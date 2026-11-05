@@ -383,6 +383,11 @@ declare namespace Api {
       latestOrder: OrderBrief | null;
       /** 成本汇总指针——恒在：无用量＝空 cost＋unpriced:false 明确空态（provider 文档钉死） */
       costSummary: CostSummary;
+      /**
+       * 需用户补充（生产承接盖帽布尔，#97 接线）：Boolean 装箱三态——null＝provider 未发版
+       * 窗口「未知」，不冒充 false；上游 aiplatform #390 发版后真值直读。
+       */
+      needsUserSupplement: boolean | null;
     }
 
     /** 生产承接状态（#92）：1=待安排生产 2=生产中（两态单向推进，无终态概念）。 */

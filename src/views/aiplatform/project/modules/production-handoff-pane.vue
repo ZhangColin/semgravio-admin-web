@@ -86,7 +86,7 @@ function handleSupplement(required: boolean) {
       supplementSubmitting.value = false;
       if (!error) {
         // 回执 data=null 不消费：成功后才推动受控开关，并回读承接其余事实。
-        // admin HEAD 的 handoff 读面不含盖帽布尔；已确认值由父抽屉跨切签保留，重开抽屉仍明示未知。
+        // handoff 读面仍不含盖帽布尔；已确认值由父抽屉跨切签保留，重开抽屉以详情真值重初始化（#97）。
         supplementRequired.value = required;
         window.$message?.success(
           $t(required ? 'page.aiplatform.production.success.supplementSet' : 'page.aiplatform.production.success.supplementCleared')

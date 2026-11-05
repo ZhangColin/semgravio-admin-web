@@ -149,6 +149,10 @@
 
 > 通过 `/grill-with-docs` 逐条结晶。已定稿的迁移至 `docs/adr/`。
 
+### 2026-11-05 接线小票：生产承接盖帽开关读详情真值 ✅（#97——admin #119 遗留接线，#79 关后落空补票）
+
+BFF 已上线（semgravio-admin 869e8d2）`AiplatformProjectDetailResponse.needsUserSupplement`（Boolean 装箱三态）。前端接线：`project-detail-drawer.vue` `loadDetail()` 以 `data.needsUserSupplement ?? null` 初始化 `productionSupplementRequired`——null＝provider 未发版窗口「未知」不冒充 false（上游 [aiplatform#390](https://github.com/ZhangColin/aiplatform/issues/390) 发版后真值直读、三态自然收敛）；`?? null` 兜旧 BFF 缺字段的 undefined。重开抽屉以服务端真值重初始化（原「重开仍未知」降级态消除）；「本抽屉内已确认目标值切签重挂不丢」提升逻辑原样保留。typings `ProjectDetail` 补 `needsUserSupplement: boolean | null`（app.d.ts 同名键是 i18n schema，不相干）。e2e：project-fixtures 三档铺开三态（待安排 null＝未知窗口靶／生产中 false＝真值直读断言新增／归档 true 不被生产签打开）＋待安排档原「初始显式未知」断言语义更新为「详情下发 null＝未发版窗口」；**production-handoff 25/25＋project 94/94＋workspace 48/48＋cost 46/46 回归绿**＋typecheck/lint 干净。贯通两步独立：本票后盖帽开关从盲写收敛为「写后本抽屉可见」，aiplatform #390 发版后收敛为全量真值。
+
 ### 2026-11-04 生产部署形态：SPA 静态容器 + 同源 BFF 反代（#94）
 
 admin-web 具备可部署生产形态。**只写部署物 + 静态契约检查，不构建镜像/不起栈/不连真实服务器**。
@@ -468,7 +472,7 @@ mock E2E（payment **49/49 两轮全绿** + 既有十二域全量回归绿：ord
 mock E2E（production-handoff **24/24 两轮全绿**＋order **52/52 两轮全绿**＋其余十三域全量回归绿：project 94 / workspace 48 / cost 46 / price-entry 48 / material 46 / skill 68 / skill-assignment 52 / skill-draft 47 / agent-config 64 / contract 63 / payment 49 / model-provider 76 / model-tier 58）＋typecheck/lint 干净。项目抽屉第六签「生产承接」按 production:read 显隐，四段 null「—」、两态 statusName 直读、留痕新→旧与系统建档均如实呈现；update 五字段整组替换（空段 null＋预计开始本地 ISO＋basis 必填）、advance $dialog.warning＋必填依据＋生产中按钮消失＋409 PRJ_056 透传、supplement 受控开关＋确认＋data=null 回执 toast 后回读；三写分别按 production:update/advance/supplement 门控。订单抽屉新增「范围录入」（order:scope ∩ status 1|2），三 textarea 整组替换、空段 null、ORD_033 透传、成功回读；详情加 PRD/Demo 双版本与 scope 三段，清单不加列；ORD_047 取消文案含「需求变化请在对话区沟通」原样透传，不判数字业务码；statusName 与成本中心零改。
 
 - **回执口径**：update/advance 回 `ProductionHandoff` 全量详情（含 transitions）——响应即新事实直填整签，E2E 以 GET 计数不增钉死无二次回读；supplement 回 data=null、scope 回 `OrderResponse` 非详情——均不消费，toast 后回读。生产读失败沿用 NEmpty＋onError toast 先例；所有 PRJ/ORD 守卫只透传 message，不在 UI 编业务码分支。
-- **上游读面缺口（如实降级，不伪造端点）**：① admin/provider HEAD 的订单详情 DTO 均不带 prdVersionNo/demoVersionNo（admin#108 明确双版本仅镜像到 `OrderResponse`），故详情 typings 将两字段标可选、null/缺省显「—」；E2E 按当前真实详情契约断言「—」，双版本仅保留在 scope 写回执 fixture，不能再伪造详情字段制造假绿。② `AiplatformProductionHandoffResponse` 不含 needsUserSupplement（布尔在项目聚合读面），开关以 null 明示「当前状态未随承接读面下发」，已确认目标值提升到项目抽屉、跨切签保留；重开抽屉仍回未知，不能声称恢复真实盖帽状态。两项均需后端补读面或母票 #79 联调时定案。
+- **上游读面缺口（如实降级，不伪造端点）**：① admin/provider HEAD 的订单详情 DTO 均不带 prdVersionNo/demoVersionNo（admin#108 明确双版本仅镜像到 `OrderResponse`），故详情 typings 将两字段标可选、null/缺省显「—」；E2E 按当前真实详情契约断言「—」，双版本仅保留在 scope 写回执 fixture，不能再伪造详情字段制造假绿。② `AiplatformProductionHandoffResponse` 不含 needsUserSupplement（布尔在项目聚合读面），开关以 null 明示「当前状态未随承接读面下发」，已确认目标值提升到项目抽屉、跨切签保留；重开抽屉仍回未知，不能声称恢复真实盖帽状态（**② 已由 #97 接线收口**——BFF 详情读面补字段后重开即真值，见 2026-11-05 段）。两项均需后端补读面或母票 #79 联调时定案。
 - **E2E**：production-handoff-fixtures 两项目覆盖两态、四段有值/全 null、创建/推进/信息更新留痕；harness 对 update/advance 就地追加留痕并回完整 detail，supplement 回 null；订单 scope mock 就地改详情三段并支持 5033 失败注入，取消注入 5047 钉住原文透传。词表新语义与 ORD_047 指引本轮仅以 admin/provider 源码核实＋mock 验证，未启动真实后端，真链收口仍归 #79。
 - **code-review 修正（双轴 review，紧随本票）**：① 删除订单详情 fixture 伪造的 prdVersionNo/demoVersionNo，断言改为 admin HEAD 真实契约下的「—」（Standards/Spec 同指假绿）；② supplement 布尔改三态 `boolean|null`，null 明示读面未知，已确认值 v-model 提升父抽屉跨切签保留并新增重挂断言；③ `trimmedOrNull` 五份拷贝收编 utils/common（合同/通道/档位存量三处顺路迁移）；④ e2e/README 补生产承接流与 fixtures 条目。上游两项读面缺口仍记录在案，不以 mock 冒充已闭环。
 
@@ -484,7 +488,7 @@ mock E2E（production-handoff **24/24 两轮全绿**＋order **52/52 两轮全�
 
 **契约事实与发现**：① **PUT 通道/档位＝全量终态替换**：partial PUT（只传 enabled/displayName）400 4069/4070（baseUrl/providerKey+modelName 必填）——#80 票面 `{providerKey?, ...}` 可选标记与 wire 不符（前端本就全量回传，零影响；档位停用须携全肢＋enabled:false）；② **edge 读面 modelId 是生效值**（覆盖值回落缺省后回显 flash 等，`modelIdOverridden` 区分真绑定）——删除守卫只认真绑定，四点全回落态时删 flash 合法放行（联调曾误删种子档，按 V44 种子值重建、边缘清回，终态 2 通道 3 档原样）；③ 词表 wire 名 3=「已支付」（枚举注释明示语义＝开工条件满足双门禁，UI 直读零改 standing decision 不变——语义由转换时点实证：合同签署完成后单据仍 2，开工门全额到账瞬间转 3）；④ 远端清单真拉无缓存（55 条、staleTiers 对照、上游 status 原文透传），假 baseUrl → 502 4077 明确报错；⑤ apiKey 全链掩码铁律实证（明文只在写口出现一次，回执/读面/留痕恒 `****尾4`）；⑥ mock e2e menus fixture 的 agent-config 路径与真库 V19 种子漂移（`agent-config` vs `agent/config`）——mock-only，真链不受影响，fixture 待顺路校正。
 
-**读面缺口定案（#92 记录在案两项，联调实证后提 admin 仓票）**：① 订单详情不带 prdVersionNo/demoVersionNo（仅 OrderResponse 写回执有）→ 前端「—」降级呈现维持 → [admin#120](https://github.com/ZhangColin/semgravio-admin/issues/120)；② **needsUserSupplement 在 admin BFF 任何可达读面均缺席**（项目聚合/订单详情/承接读面都无）→ 前端三态开关恒 null「未知」，**盖帽动作可写不可读** → [admin#119](https://github.com/ZhangColin/semgravio-admin/issues/119)（优先级更高——交互盲写 vs 展示完整性）。两项均后端读面增量，前端零改（降级形态已按 wire 事实实现）。
+**读面缺口定案（#92 记录在案两项，联调实证后提 admin 仓票）**：① 订单详情不带 prdVersionNo/demoVersionNo（仅 OrderResponse 写回执有）→ 前端「—」降级呈现维持 → [admin#120](https://github.com/ZhangColin/semgravio-admin/issues/120)；② **needsUserSupplement 在 admin BFF 任何可达读面均缺席**（项目聚合/订单详情/承接读面都无）→ 前端三态开关恒 null「未知」，**盖帽动作可写不可读** → [admin#119](https://github.com/ZhangColin/semgravio-admin/issues/119)（优先级更高——交互盲写 vs 展示完整性；**已收口**——BFF 869e8d2 上线详情字段，前端接线归 admin-web #97，2026-11-05）。两项均后端读面增量，前端零改（降级形态已按 wire 事实实现）。
 
 **观察限制（如实记录）**：needsUpdate=true 真链不可达——单订单造数下「草稿窗内改价」与「开工门全额到账推 3」互斥（派生逻辑归 provider 测试面，前端 tag 渲染已由 mock E2E 钉）；ORD_047（5047）专属窗口（已签署未支付）已过，终态实证 5005 先到先得、5047 文案以 provider 源码＋mock 钉住。
 

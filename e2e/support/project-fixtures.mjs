@@ -193,6 +193,8 @@ export const PROJECT_DETAILS = {
     generatedAt: '2026-09-10T18:46:00',
     activeOrder: { id: '7393120209100200009', status: 2, statusName: '已报价' },
     latestOrder: { id: '7393120209100200009', status: 2, statusName: '已报价' },
+    // 盖帽布尔三态靶（#97）：null＝provider 未发版窗口「未知」——生产承接 e2e 初始未知断言锚
+    needsUserSupplement: null,
     // 币种桶（admin#75 文档化）：已计价 USD 12.34——详情抽屉 chips 断言锚点
     costSummary: { cost: { USD: 12.34 }, unpriced: false }
   },
@@ -213,6 +215,8 @@ export const PROJECT_DETAILS = {
     generatedAt: '2026-09-11T17:35:00',
     activeOrder: null,
     latestOrder: { id: '7393120209100500010', status: 3, statusName: '已支付' },
+    // 盖帽布尔真值靶（#97）：显式 false——生产中档直读关闭（非未知），e2e 真值初始化断言锚
+    needsUserSupplement: false,
     // 空桶 + unpriced：空态文案（不伪装 0）+ 警示标记断言锚点
     costSummary: { cost: {}, unpriced: true }
   },
@@ -233,6 +237,8 @@ export const PROJECT_DETAILS = {
     generatedAt: '2026-09-09T16:08:00',
     activeOrder: null,
     latestOrder: { id: '7393120209092500007', status: 4, statusName: '已归档' },
+    // 盖帽布尔三态靶（#97）：显式 true——三态在 fixtures 层全铺开，归档档不被生产签 e2e 打开
+    needsUserSupplement: true,
     costSummary: { cost: { CNY: 5.2 }, unpriced: false }
   }
 };

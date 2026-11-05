@@ -33,18 +33,23 @@ const visible = defineModel<boolean>('visible', { default: false });
 
 const detail = ref<Api.Aiplatform.ProjectDetail | null>(null);
 const loading = ref(false);
+// 盖帽布尔三态（#97）：详情下发真值初始化，null＝未知；本抽屉内已确认目标值切签重挂不丢。
+const productionSupplementRequired = ref<boolean | null>(null);
 
 async function loadDetail() {
   loading.value = true;
   const { data, error } = await fetchGetAiplatformProject(props.projectId);
   loading.value = false;
-  if (!error) detail.value = data;
+  if (!error) {
+    detail.value = data;
+    // BFF 详情已含盖帽布尔（admin #119 遗留接线）：真值初始化，写后盲写收敛为「写后本抽屉可见」。
+    // `?? null`：旧 BFF 缺字段时 undefined 归一为未知，不冒充 false。
+    productionSupplementRequired.value = data.needsUserSupplement ?? null;
+  }
 }
 
 const activeTab = ref<'basic' | 'conversation' | 'prd' | 'versions' | 'files' | 'production'>('basic');
 const canReadProduction = useAuth().hasAuth(PRODUCTION_READ_AUTH);
-// 承接读面无盖帽布尔：null＝未知；仅保留本抽屉内已确认目标值，切签重挂不丢。
-const productionSupplementRequired = ref<boolean | null>(null);
 
 watch(visible, val => {
   if (val) {

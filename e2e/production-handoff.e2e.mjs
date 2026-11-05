@@ -123,7 +123,7 @@ async function main() {
 
   /* 5. 需用户补充：受控 NSwitch＋确认；data=null 不消费，toast＋回读；置位/清零双路 */
   const supplementSwitch = drawer.locator('.n-switch');
-  h.check('需用户补充初始显式未知（不冒充关闭）',
+  h.check('需用户补充初始显式未知（详情下发 null＝未发版窗口，不冒充关闭）',
     (await supplementSwitch.getAttribute('aria-checked')) === 'false' &&
       (await drawer.getByText('当前状态未随承接读面下发', { exact: true }).count()) === 1);
   await supplementSwitch.click();
@@ -169,6 +169,9 @@ async function main() {
   drawer = await openProductionTab(IN_PRODUCTION_PROJECT_ID);
   await drawer.getByText('生产中', { exact: true }).first().waitFor({ timeout: 10000 });
   h.check('生产中 statusName 直读', await drawer.getByText('生产中', { exact: true }).first().isVisible());
+  h.check('盖帽开关真值直读初始化（#97：详情显式 false，非未知）',
+    (await drawer.locator('.n-switch').getAttribute('aria-checked')) === 'false' &&
+      (await drawer.getByText('当前状态未随承接读面下发', { exact: true }).count()) === 0);
   const productionPanel = drawer.locator('.n-tab-pane').filter({ hasText: '交付联系人' });
   h.check('四段 null 均以「—」占位', (await productionPanel.getByText('—', { exact: true }).count()) >= 4);
 }

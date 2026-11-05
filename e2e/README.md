@@ -36,7 +36,8 @@ e2e/
                            域 fixtures 可选挂载；账号档案 ACCOUNT_PROFILES 恒挂载——有码无页嵌件，
                            externalIdOwnerMap 由它派生＝订单/项目 externalId 筛选与档案端点同一批账号）
     order-fixtures.mjs     订单 fixtures（AiplatformOrderSummaryResponse / DetailResponse 形状）
-    project-fixtures.mjs   项目 fixtures（ProjectSummary / Detail（costSummary 币种桶）/ Conversation
+    project-fixtures.mjs   项目 fixtures（ProjectSummary / Detail（costSummary 币种桶 + needsUserSupplement
+                           三态靶——null/false/true 三档铺开，#97）/ Conversation
                            （#64 四载荷 + kind=7）/ Prd / Version / Files / FileContent 形状 + 文件拒读响应）
     workspace-fixtures.mjs 沙箱 fixtures（WorkspaceSummary / Detail 形状——期望态/实态全状态矩阵；
                            harness applyWorkspaceAction 按 action 变异基档回「动作后观测详情」）
@@ -151,7 +152,8 @@ e2e/
                            整组替换（空段 null＋预计开始本地 ISO＋basis 必填）＋回执详情与时间线直填
                            无二次 GET/advance $dialog 必填依据＋409 PRJ_056 透传＋生产中按钮消失/
                            needs-user-supplement 受控开关＋取消确认零请求＋data=null 回执 toast 后一次
-                           回读；读面不含盖帽布尔，null 明示未知，已确认值由父抽屉跨切签保留、重开仍未知）
+                           回读；盖帽布尔三态（#97 接线）：详情 null＝未发版窗口明示未知、显式 false
+                           真值直读非未知，已确认值由父抽屉跨切签保留、重开抽屉以详情真值重初始化）
   production-handoff-fixtures.mjs 生产承接 fixtures（AiplatformProductionHandoffResponse 形状——
                            两项目覆盖待安排生产/生产中、四段有值/全 null、信息更新/推进/系统建档留痕；
                            update/advance 由 harness 就地追加留痕并回完整 detail，supplement 回 data=null）
