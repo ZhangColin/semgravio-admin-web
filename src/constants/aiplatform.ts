@@ -314,6 +314,22 @@ export const AGENT_CONFIG_UPDATE_AUTH = 'admin:aiplatform:agent-config:update';
 /** 工具开关权限码（门控增强工具 NSwitch 可操作；无码 disabled 呈现态）。 */
 export const AGENT_TOOL_TOGGLE_AUTH = 'admin:aiplatform:agent-tool:toggle';
 
+/* ---- 智能体配置提速十件（#100；#432 批次，仅 executor 行消费）---- */
+
+/**
+ * 决策提示禁用键封闭集四键（契约 PRJ_083 封闭集——多选值域；越界 400 4083）。
+ * 留痕/回滚侧另有存储形逗号串异形，键集本身不变。
+ */
+export const DECISION_HINT_DISABLED_KEYS = ['failure_stop_loss', 'anti_mock', 'context_economy', 'parallel_tools'] as const;
+
+/** 决策提示禁用键 label（端侧四键映射——契约 string 裸键，label i18n 单点）。 */
+export const decisionHintDisabledLabel: Record<(typeof DECISION_HINT_DISABLED_KEYS)[number], App.I18n.I18nKey> = {
+  failure_stop_loss: 'page.aiplatform.agentConfig.speedup.disabledKey.failureStopLoss',
+  anti_mock: 'page.aiplatform.agentConfig.speedup.disabledKey.antiMock',
+  context_economy: 'page.aiplatform.agentConfig.speedup.disabledKey.contextEconomy',
+  parallel_tools: 'page.aiplatform.agentConfig.speedup.disabledKey.parallelTools'
+};
+
 /* ---- 合同域（#87 A 批 T1——六态人工承接；门控矩阵单点＝workspace 先例）---- */
 
 /**

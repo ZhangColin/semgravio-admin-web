@@ -1,8 +1,11 @@
 /**
- * AI 平台智能体配置 E2E（#69 初建；#91 档位化）——headless Chrome＋page.route 全量 mock。
- * 覆盖三座（main/executor/designer）主/强档双下拉、页面级一次档位清单、停用档不可选与
- * 已绑定停用警示、五字段保存/回滚、强档留痕、边缘四点合一签（窄 body＋收起留痕＋清空
- * 回落 flash）、PRJ_034/074/075 写失败透传，以及既有工具面全量回归。
+ * AI 平台智能体配置 E2E（#69 初建；#91 档位化；#100 提速十件）——headless Chrome＋page.route
+ * 全量 mock。覆盖三座（main/executor/designer）主/强档双下拉、页面级一次档位清单、停用档
+ * 不可选与已绑定停用警示、全字段保存/回滚、强档留痕、边缘四点合一签（窄 body＋收起留痕
+ * ＋清空回落 flash）、PRJ_034/074/075 写失败透传，以及既有工具面全量回归。
+ * #100：executor 提速十件编辑区（三闸缺省关/null＝关、决策三键覆盖标记＋默认预览、
+ * 2–10/1–3/封闭集前端守卫、PUT 15 字段全量回传、PRJ_081/082/083 透传、留痕逗号串
+ * 原样呈现、回滚逗号串 split 写回、main/designer 隐藏）。
  *
  * 前置：dev server 跑在 :3001（`pnpm dev`）。运行：`node e2e/agent-config.e2e.mjs`。
  */
@@ -18,6 +21,13 @@ const OVERRIDE_PROMPT = skillFixtures.MAIN_OVERRIDE_PROMPT;
 const DEFAULT_PROMPT = skillFixtures.MAIN_DEFAULT_PROMPT;
 const OVERRIDE_MODEL = skillFixtures.MAIN_OVERRIDE_MODEL;
 const NEW_MODEL = 'doubao-flagship';
+
+/** #100 全量替换语义：PUT 恰 15 字段（五原字段＋提速十件）——sorted keys 断言锚。 */
+const FULL_PUT_KEYS =
+  'decisionHintDisabled,decisionHintErrorStreak,decisionHintStackCap,decisionHintsEnabled,fetchUrlEnabled,finalVerificationGateEnabled,modelId,parallelSliceMachineEnabled,proofOfOutputGateEnabled,routingStrongModelId,singleSessionGenerationEnabled,systemPrompt,verificationPresenceGateEnabled,verifySelfDecisionEnabled,webSearchEnabled';
+
+/** #100 提速十件非 executor 座透传值（main/designer 读面缺省靶——fixtures 单源 SPEEDUP_COMMAND_DEFAULTS，勿重抄）。 */
+const SPEEDUP_DEFAULT_ECHO = skillFixtures.SPEEDUP_COMMAND_DEFAULTS;
 
 const h = createHarness();
 
@@ -139,6 +149,8 @@ async function main() {
   await sleep(400);
   h.check('最近写者留痕行（operatorName 直读）', editCardText.includes('运营·技能管理员'));
   h.check('保存钮在（agent-config:update 权限码门控下渲染）', (await page.getByRole('button', { name: /保存配置/ }).count()) === 1);
+  // #100：提速十件仅 executor 消费——main 签不渲染编辑区
+  h.check('main 签隐藏提速十件编辑区（仅 executor 消费）', (await page.locator('[data-speedup-section]').count()) === 0);
 
   /* ================= 3. 留痕时间线初始态：倒序＋只渲染变化项＋null 显（默认） ================= */
   h.check('main 留痕 2 条（倒序＝最近先）', (await traceCount(page)) === 2, `实际 ${await traceCount(page)} 条`);
@@ -189,14 +201,15 @@ async function main() {
   h.check('保存成功 toast（座名插值）', Boolean(savedToast), JSON.stringify(savedToast));
   const putBody = lastConfigPut(calls, 'main');
   h.check(
-    'PUT body 恰好五字段全量回传：prompt 空串清覆盖、主/强档新值、两 flag 原值透传',
+    'PUT body 恰好 15 字段全量回传（#100 全量替换：prompt 空串清覆盖、主/强档新值、两 flag 原值透传、提速十件以 GET 回显缺省值透传）',
     Boolean(putBody) &&
-      Object.keys(putBody).sort().join(',') === 'fetchUrlEnabled,modelId,routingStrongModelId,systemPrompt,webSearchEnabled' &&
+      Object.keys(putBody).sort().join(',') === FULL_PUT_KEYS &&
       putBody.systemPrompt === '' &&
       putBody.modelId === NEW_MODEL &&
       putBody.routingStrongModelId === 'pro' &&
       putBody.webSearchEnabled === true &&
-      putBody.fetchUrlEnabled === false,
+      putBody.fetchUrlEnabled === false &&
+      Object.entries(SPEEDUP_DEFAULT_ECHO).every(([key, value]) => putBody[key] === value),
     putBody ? JSON.stringify(putBody) : 'no PUT call'
   );
   await sleep(600);
@@ -214,26 +227,154 @@ async function main() {
   const saveTraceText = await newestTraceText(page);
   h.check('新痕渲染 prompt/主档/强档变化，两 flag 未动不显', saveTraceText.includes('（默认）') && saveTraceText.includes(NEW_MODEL) && saveTraceText.includes('路由强档') && saveTraceText.includes('doubao-flagship') && saveTraceText.includes('pro') && !saveTraceText.includes('联网搜索'), saveTraceText ?? '');
 
-  /* ================= 6. executor 座：全默认靶（无覆盖行）＋留痕空态 ================= */
+  /* ================= 6. executor 座：prompt/主档/强档全默认＋提速十件覆盖靶 ================= */
   await page.locator('.n-tabs-tab').filter({ hasText: 'run 执行体' }).click();
   await page.locator('textarea').first().waitFor({ timeout: 10000 });
   await sleep(600);
   h.check('切签加载 GET /agent-configs/executor', configGetCount(calls, 'executor') >= 1);
   const execCardText = await page.locator('.n-card').first().textContent();
   h.check(
-    'executor 全默认：生效值＝默认原文、覆盖标记「默认」×3、无最近写者行',
+    'executor prompt/主档/强档保持全默认：默认原文＋「默认」×3；提速区决策三键＝「已覆盖」×3',
     (await page.locator('textarea').first().inputValue()) === skillFixtures.EXECUTOR_DEFAULT_PROMPT &&
       (await page.locator('.n-tag', { hasText: '默认' }).count()) === 3 &&
-      !execCardText.includes('最近写者'),
+      (await page.locator('.n-tag', { hasText: '已覆盖' }).count()) === 3,
     execCardText.slice(0, 120)
   );
-  h.check('executor 留痕空态', (await traceCount(page)) === 0 && (await page.locator('text=暂无变更留痕').count()) === 1);
+  h.check('executor 最近写者行在（提速覆盖由运营写入——operator 两列非 null）', execCardText.includes('运营·智能体管理员'));
+  // #100 提速十件编辑区：executor 专属渲染＋覆盖态预填
+  const speedupSection = page.locator('[data-speedup-section]');
+  h.check('executor 渲染提速十件编辑区（7 开关＋2 数字＋1 多选）', (await speedupSection.count()) === 1);
+  h.check(
+    '提速开关预填＝覆盖靶（在场闸开/凭证闸开/终验闸关/单会话开/并行切片开/决策注入开/自决策开＝6 开）',
+    (await speedupSection.locator('.n-switch').count()) === 7 && (await speedupSection.locator('.n-switch--active').count()) === 6
+  );
+  h.check(
+    '决策三键预填＝覆盖值（连败 5/栈帽 2/禁用 反造假数据＋并行工具）＋已覆盖标记×3',
+    (await speedupSection.locator('.n-input-number').count()) === 2 &&
+      (await speedupSection.locator('.n-input-number').nth(0).locator('input').inputValue()) === '5' &&
+      (await speedupSection.locator('.n-input-number').nth(1).locator('input').inputValue()) === '2' &&
+      (await speedupSection.locator('.n-select').textContent()).includes('反造假数据') &&
+      (await speedupSection.locator('.n-tag', { hasText: '已覆盖' }).count()) === 3
+  );
+  h.check('executor 留痕 1 条（提速批次覆盖痕）', (await traceCount(page)) === 1, `实际 ${await traceCount(page)} 条`);
+  const execTraceText = await newestTraceText(page);
+  h.check(
+    '提速痕只渲染变化项：三闸其二关→开/并行切片关→开/连败（默认）→5/栈帽（默认）→2/禁用集逗号串原样呈现',
+    execTraceText.includes('验证在场闸') && execTraceText.includes('产出凭证闸') && execTraceText.includes('并行切片机') &&
+      execTraceText.includes('错误连败阈值') && execTraceText.includes('提示栈上限') && execTraceText.includes('禁用提示键') &&
+      execTraceText.includes('anti_mock,parallel_tools') && execTraceText.includes('（默认）') &&
+      !execTraceText.includes('终验闸') && !execTraceText.includes('系统提示词'),
+    execTraceText ?? ''
+  );
+  h.check('提速痕操作者直读', execTraceText.includes('运营·智能体管理员'));
 
-  /* ================= 6b. designer 第三座：同 panel 参数化寻址 ================= */
+  /* ================= 6b. designer 第三座：同 panel 参数化寻址＋提速区隐藏 ================= */
   await page.locator('.n-tabs-tab').filter({ hasText: '设计执行体' }).click();
   await page.locator('textarea').first().waitFor({ timeout: 10000 });
   h.check('designer 第三座加载 GET /agent-configs/designer', configGetCount(calls, 'designer') >= 1);
   h.check('designer 读面题与生效默认档直读', (await page.locator('.n-card').first().textContent()).includes('设计执行体'));
+  h.check('designer 签隐藏提速十件编辑区（仅 executor 消费）', (await page.locator('[data-speedup-section]').count()) === 0);
+
+  /* ================= 6c. #100 提速十件编辑：前端守卫 → PRJ_081/082/083 透传 → 全字段保存 ================= */
+  await page.locator('.n-tabs-tab').filter({ hasText: 'run 执行体' }).click();
+  await page.locator('[data-speedup-section]').waitFor({ timeout: 10000 });
+  await sleep(600);
+  const section = page.locator('[data-speedup-section]');
+  const streakInput = section.locator('.n-input-number').nth(0).locator('input');
+  const capInput = section.locator('.n-input-number').nth(1).locator('input');
+  const disabledSelect = section.locator('.n-select');
+  // 终验闸 关→开（覆盖靶里它是关）
+  await section.locator('.n-switch').nth(2).click();
+
+  // 前端守卫 1：连败阈值越界（=1）——不发 PUT、toast 提示
+  const putsBeforeGuard = calls.filter(c => c.method === 'PUT' && c.path === '/aiplatform/agent-configs/executor').length;
+  await streakInput.fill('1');
+  await page.getByRole('button', { name: /保存配置/ }).click();
+  const guardStreakToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('错误连败阈值') && m.includes('2–10')));
+  h.check('连败阈值=1 被前端守卫拦下（toast 提示 2–10）', Boolean(guardStreakToast), JSON.stringify(guardStreakToast));
+  h.check('守卫拦下不发 PUT', calls.filter(c => c.method === 'PUT' && c.path === '/aiplatform/agent-configs/executor').length === putsBeforeGuard);
+
+  // 前端守卫 2：栈上限越界（=4）——不发 PUT
+  await streakInput.fill('4');
+  await capInput.fill('4');
+  await page.getByRole('button', { name: /保存配置/ }).click();
+  const guardCapToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('提示栈上限') && m.includes('1–3')));
+  h.check('栈上限=4 被前端守卫拦下（toast 提示 1–3）', Boolean(guardCapToast), JSON.stringify(guardCapToast));
+  h.check('守卫拦下仍不发 PUT', calls.filter(c => c.method === 'PUT' && c.path === '/aiplatform/agent-configs/executor').length === putsBeforeGuard);
+
+  // PRJ_081/082/083 透传：值合法、后端注入拒绝——message 原样 toast＋表单保留
+  await capInput.fill('2');
+  state.failNextAgentConfigErrorStreak = true;
+  await page.getByRole('button', { name: /保存配置/ }).click();
+  const streakFailToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('PRJ_081')));
+  h.check('连败阈值 400 PRJ_081 message 原样透传', Boolean(streakFailToast), JSON.stringify(streakFailToast));
+  h.check('PRJ_081 后表单保留（连败仍 4、终验闸仍开）', (await streakInput.inputValue()) === '4' && (await section.locator('.n-switch').nth(2).locator('..').locator('.n-switch--active').count()) === 1);
+
+  state.failNextAgentConfigStackCap = true;
+  await page.getByRole('button', { name: /保存配置/ }).click();
+  const capFailToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('PRJ_082')));
+  h.check('栈上限 400 PRJ_082 message 原样透传', Boolean(capFailToast), JSON.stringify(capFailToast));
+
+  state.failNextAgentConfigDisabledKey = true;
+  await page.getByRole('button', { name: /保存配置/ }).click();
+  const keyFailToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('PRJ_083')));
+  h.check('禁用键 400 PRJ_083 message 原样透传', Boolean(keyFailToast), JSON.stringify(keyFailToast));
+
+  // 保存成功：清空禁用集（全启用→null）＋终验闸开＋连败 4——15 字段全量回传
+  await disabledSelect.hover();
+  await disabledSelect.locator('.n-base-selection .n-base-clear').click();
+  await sleep(200);
+  await page.getByRole('button', { name: /保存配置/ }).click();
+  const execSavedToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('已保存') && m.includes('run 执行体')));
+  h.check('executor 保存成功 toast（座名插值）', Boolean(execSavedToast), JSON.stringify(execSavedToast));
+  const execPutBody = lastConfigPut(calls, 'executor');
+  h.check(
+    'executor PUT body 恰好 15 字段：终验闸开、连败 4、禁用集 null（清空＝全启用）、其余覆盖值回传',
+    Boolean(execPutBody) &&
+      Object.keys(execPutBody).sort().join(',') === FULL_PUT_KEYS &&
+      execPutBody.finalVerificationGateEnabled === true &&
+      execPutBody.decisionHintErrorStreak === 4 &&
+      execPutBody.decisionHintStackCap === 2 &&
+      execPutBody.decisionHintDisabled === null &&
+      execPutBody.verificationPresenceGateEnabled === true &&
+      execPutBody.parallelSliceMachineEnabled === true,
+    execPutBody ? JSON.stringify(execPutBody) : 'no PUT call'
+  );
+  await sleep(600);
+  h.check(
+    '保存后回读：禁用键覆盖标记复位「默认」、终验闸开、留痕新增一条（2 条）',
+    (await section.locator('.n-tag', { hasText: '已覆盖' }).count()) === 2 &&
+      (await section.locator('.n-switch').nth(2).locator('..').locator('.n-switch--active').count()) === 1 &&
+      (await traceCount(page)) === 2,
+    `已覆盖=${await section.locator('.n-tag', { hasText: '已覆盖' }).count()} 痕=${await traceCount(page)}`
+  );
+  const execSaveTraceText = await newestTraceText(page);
+  h.check(
+    '新痕渲染终验闸关→开/连败 5→4/禁用集逗号串→（默认）',
+    execSaveTraceText.includes('终验闸') && execSaveTraceText.includes('错误连败阈值') &&
+      execSaveTraceText.includes('anti_mock,parallel_tools') && execSaveTraceText.includes('（默认）'),
+    execSaveTraceText ?? ''
+  );
+
+  // 回滚：新痕 old 侧禁用集是存储形逗号串——写回须 split 成数组（勿直接回塞）
+  await page.locator('.n-timeline-item').first().locator('.n-button', { hasText: '回滚' }).click();
+  await sleep(300);
+  await page.locator('.n-dialog').getByRole('button', { name: /确\s*认/ }).click();
+  const execRollbackToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('已回滚')));
+  h.check('executor 回滚成功 toast', Boolean(execRollbackToast), JSON.stringify(execRollbackToast));
+  const execRollbackBody = lastConfigPut(calls, 'executor');
+  h.check(
+    '回滚 PUT body 15 字段：禁用集 old 逗号串已 split 成数组、终验闸回关、连败回 5',
+    Boolean(execRollbackBody) &&
+      Object.keys(execRollbackBody).sort().join(',') === FULL_PUT_KEYS &&
+      JSON.stringify(execRollbackBody.decisionHintDisabled) === JSON.stringify(['anti_mock', 'parallel_tools']) &&
+      execRollbackBody.finalVerificationGateEnabled === false &&
+      execRollbackBody.decisionHintErrorStreak === 5,
+    execRollbackBody ? JSON.stringify(execRollbackBody) : 'no PUT call'
+  );
+  await sleep(600);
+  h.check('回滚后回读：禁用键复「已覆盖」、终验闸关、留痕 3 条', (await section.locator('.n-tag', { hasText: '已覆盖' }).count()) === 3 && (await traceCount(page)) === 3);
+  h.check('禁用集回读值＝数组形两键（逗号串仅留痕存储形）', (await disabledSelect.textContent()).includes('反造假数据'));
 
   /* ================= 7. 回 main 座回滚：$dialog.warning → PUT old 五值写回＝留新痕 ================= */
   await page.locator('.n-tabs-tab').filter({ hasText: '主智能体' }).click();
@@ -248,14 +389,15 @@ async function main() {
   h.check('回滚成功 toast（旧值已写回）', Boolean(rollbackToast), JSON.stringify(rollbackToast));
   const rollbackBody = lastConfigPut(calls, 'main');
   h.check(
-    '回滚 PUT body＝该次变更前 old 五值快照（prompt＋主/强档旧值＋两 flag 原值）',
+    '回滚 PUT body＝该次变更前 old 快照全 15 字段（prompt＋主/强档旧值＋两 flag 原值＋提速十件 old 值）',
     Boolean(rollbackBody) &&
-      Object.keys(rollbackBody).sort().join(',') === 'fetchUrlEnabled,modelId,routingStrongModelId,systemPrompt,webSearchEnabled' &&
+      Object.keys(rollbackBody).sort().join(',') === FULL_PUT_KEYS &&
       rollbackBody.systemPrompt === OVERRIDE_PROMPT &&
       rollbackBody.modelId === OVERRIDE_MODEL &&
       rollbackBody.routingStrongModelId === 'doubao-flagship' &&
       rollbackBody.webSearchEnabled === true &&
-      rollbackBody.fetchUrlEnabled === false,
+      rollbackBody.fetchUrlEnabled === false &&
+      Object.entries(SPEEDUP_DEFAULT_ECHO).every(([key, value]) => rollbackBody[key] === value),
     rollbackBody ? JSON.stringify({ ...rollbackBody, systemPrompt: rollbackBody.systemPrompt?.slice(0, 18) }) : 'no PUT call'
   );
   await sleep(600);

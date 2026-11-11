@@ -410,6 +410,66 @@ export const EMPTY_SLOT_ROW_ID = '740223456789000301';
  * designer＝全默认；边缘 naming=pro 覆盖，其余默认。留痕覆盖变化项过滤＋null「（默认）」。
  * ---- */
 
+/* ---- #100 提速批次十件（#432 V53–V57，BFF admin#122 镜像）：
+ * 仅 executor 行消费；三座读面同扩列。缺省方向**不一致**：webSearch 类（singleSession/
+ * decisionHints/verifySelfDecision）缺省开；三闸与 parallelSliceMachine 缺省关；三闸
+ * null＝关（#435 归一口径）。决策注入三键带 Overridden 标记＋defaultDecisionHint* 预览；
+ * 留痕 decisionHintDisabled 为存储形逗号串（读面 string[] 异形——回滚写回须 split）。
+ * 覆盖矩阵：executor＝提速十件覆盖靶（三闸开其二/并行切片开/连败 5/栈帽 2/禁用二元组）/
+ * main·designer＝提速十件全缺省靶。 ---- */
+
+/** 提速十件缺省态（main/designer 靶——读面带全列但全缺省回落）。 */
+export const SPEEDUP_DEFAULTS = {
+  verificationPresenceGateEnabled: false,
+  proofOfOutputGateEnabled: false,
+  finalVerificationGateEnabled: false,
+  singleSessionGenerationEnabled: true,
+  parallelSliceMachineEnabled: false,
+  decisionHintsEnabled: true,
+  decisionHintErrorStreak: null,
+  decisionHintStackCap: null,
+  decisionHintDisabled: null,
+  verifySelfDecisionEnabled: true,
+  decisionHintErrorStreakOverridden: false,
+  decisionHintStackCapOverridden: false,
+  decisionHintDisabledOverridden: false,
+  defaultDecisionHintErrorStreak: 3,
+  defaultDecisionHintStackCap: 3
+};
+
+/** 提速十件覆盖靶（executor——E2E 编辑区预填/PUT body/回滚转换断言锚）。 */
+export const EXECUTOR_SPEEDUP_OVERRIDES = {
+  verificationPresenceGateEnabled: true,
+  proofOfOutputGateEnabled: true,
+  finalVerificationGateEnabled: false,
+  singleSessionGenerationEnabled: true,
+  parallelSliceMachineEnabled: true,
+  decisionHintsEnabled: true,
+  decisionHintErrorStreak: 5,
+  decisionHintStackCap: 2,
+  decisionHintDisabled: ['anti_mock', 'parallel_tools'],
+  verifySelfDecisionEnabled: true,
+  decisionHintErrorStreakOverridden: true,
+  decisionHintStackCapOverridden: true,
+  decisionHintDisabledOverridden: true,
+  defaultDecisionHintErrorStreak: 3,
+  defaultDecisionHintStackCap: 3
+};
+
+/** 提速十件写面缺省投影（PUT body 非 executor 座透传靶——SPEEDUP_DEFAULTS 去掉读面专属 Overridden/default* 五列；e2e 单源引用勿重抄）。 */
+export const SPEEDUP_COMMAND_DEFAULTS = {
+  verificationPresenceGateEnabled: false,
+  proofOfOutputGateEnabled: false,
+  finalVerificationGateEnabled: false,
+  singleSessionGenerationEnabled: true,
+  parallelSliceMachineEnabled: false,
+  decisionHintsEnabled: true,
+  decisionHintErrorStreak: null,
+  decisionHintStackCap: null,
+  decisionHintDisabled: null,
+  verifySelfDecisionEnabled: true
+};
+
 /** main 座枚举默认 prompt（覆盖预览/回落落点断言锚——清空覆盖即回此值）。 */
 export const MAIN_DEFAULT_PROMPT = '你是主智能体：负责需求梳理、答询与迭代受理，永不读写沙箱代码。（E2E 默认 prompt 锚）';
 
@@ -440,7 +500,8 @@ export const AGENT_CONFIGS = {
     defaultRoutingStrongModelId: 'pro',
     operatorId: '700200',
     operatorName: '运营·技能管理员',
-    updatedAt: '2026-09-20T09:30:00Z'
+    updatedAt: '2026-09-20T09:30:00Z',
+    ...SPEEDUP_DEFAULTS
   },
   executor: {
     agentKey: 'executor',
@@ -456,9 +517,10 @@ export const AGENT_CONFIGS = {
     routingStrongModelId: 'pro',
     routingStrongModelIdOverridden: false,
     defaultRoutingStrongModelId: 'pro',
-    operatorId: null,
-    operatorName: null,
-    updatedAt: null
+    operatorId: '700210',
+    operatorName: '运营·智能体管理员',
+    updatedAt: '2026-11-05T09:00:00Z',
+    ...EXECUTOR_SPEEDUP_OVERRIDES
   },
   designer: {
     agentKey: 'designer',
@@ -476,7 +538,8 @@ export const AGENT_CONFIGS = {
     defaultRoutingStrongModelId: 'pro',
     operatorId: null,
     operatorName: null,
-    updatedAt: null
+    updatedAt: null,
+    ...SPEEDUP_DEFAULTS
   }
 };
 
@@ -487,7 +550,27 @@ export const AGENT_KEYS = ['main', 'executor', 'designer'];
  * 配置变更留痕（operatedAt 倒序预排——最近在前；harness 写变异 unshift 新痕）。
  * t2（新）＝仅 fetchUrl 关——「只渲染变化项」靶；t1（旧）＝prompt+主档+强档三覆盖——
  * 多字段变化＋null 显「（默认）」靶（两 flag 未动不显）。
+ * #100：十件留痕列并入——main 两痕十件 old==new（未动不显靶）；executor 一痕＝提速
+ * 批次覆盖（三闸开其二/并行切片开/连败 5/栈帽 2/禁用存储形逗号串——渲染原样呈现靶）。
  */
+
+/** 提速十件留痕侧投影（decisionHintDisabled 恒存储形逗号串——读面 string[] 异形，勿直塞）。 */
+export function speedupTraceSide(prefix, values) {
+  const disabled = values.decisionHintDisabled;
+  return {
+    [`${prefix}VerificationPresenceGateEnabled`]: values.verificationPresenceGateEnabled,
+    [`${prefix}ProofOfOutputGateEnabled`]: values.proofOfOutputGateEnabled,
+    [`${prefix}FinalVerificationGateEnabled`]: values.finalVerificationGateEnabled,
+    [`${prefix}SingleSessionGenerationEnabled`]: values.singleSessionGenerationEnabled,
+    [`${prefix}ParallelSliceMachineEnabled`]: values.parallelSliceMachineEnabled,
+    [`${prefix}DecisionHintsEnabled`]: values.decisionHintsEnabled,
+    [`${prefix}DecisionHintErrorStreak`]: values.decisionHintErrorStreak,
+    [`${prefix}DecisionHintStackCap`]: values.decisionHintStackCap,
+    [`${prefix}DecisionHintDisabled`]: disabled == null ? null : disabled.join(','),
+    [`${prefix}VerifySelfDecisionEnabled`]: values.verifySelfDecisionEnabled
+  };
+}
+
 export const AGENT_TRACES = {
   main: [
     {
@@ -497,11 +580,13 @@ export const AGENT_TRACES = {
       oldWebSearchEnabled: true,
       oldFetchUrlEnabled: true,
       oldRoutingStrongModelId: 'doubao-flagship',
+      ...speedupTraceSide('old', SPEEDUP_DEFAULTS),
       newSystemPrompt: MAIN_OVERRIDE_PROMPT,
       newModelId: MAIN_OVERRIDE_MODEL,
       newWebSearchEnabled: true,
       newFetchUrlEnabled: false,
       newRoutingStrongModelId: 'doubao-flagship',
+      ...speedupTraceSide('new', SPEEDUP_DEFAULTS),
       operatorId: '700200',
       operatorName: '运营·技能管理员',
       operatedAt: '2026-09-20T09:30:00Z'
@@ -513,17 +598,38 @@ export const AGENT_TRACES = {
       oldWebSearchEnabled: true,
       oldFetchUrlEnabled: true,
       oldRoutingStrongModelId: null,
+      ...speedupTraceSide('old', SPEEDUP_DEFAULTS),
       newSystemPrompt: MAIN_OVERRIDE_PROMPT,
       newModelId: MAIN_OVERRIDE_MODEL,
       newWebSearchEnabled: true,
       newFetchUrlEnabled: true,
       newRoutingStrongModelId: 'doubao-flagship',
+      ...speedupTraceSide('new', SPEEDUP_DEFAULTS),
       operatorId: '1',
       operatorName: '王建设',
       operatedAt: '2026-09-10T08:00:00Z'
     }
   ],
-  executor: [],
+  executor: [
+    {
+      id: '740224000000000201',
+      oldSystemPrompt: null,
+      oldModelId: null,
+      oldWebSearchEnabled: true,
+      oldFetchUrlEnabled: true,
+      oldRoutingStrongModelId: null,
+      ...speedupTraceSide('old', SPEEDUP_DEFAULTS),
+      newSystemPrompt: null,
+      newModelId: null,
+      newWebSearchEnabled: true,
+      newFetchUrlEnabled: true,
+      newRoutingStrongModelId: null,
+      ...speedupTraceSide('new', EXECUTOR_SPEEDUP_OVERRIDES),
+      operatorId: '700210',
+      operatorName: '运营·智能体管理员',
+      operatedAt: '2026-11-05T09:00:00Z'
+    }
+  ],
   designer: []
 };
 
@@ -574,7 +680,7 @@ export const EDGE_CONFIGS = {
   }
 };
 
-/** 边缘留痕与三座同 DTO；非档位快照件恒缺省态。 */
+/** 边缘留痕与三座同 DTO（#100 十件列并入——边缘点不消费十件，old==new 未动不显）；非档位快照件恒缺省态。 */
 export const EDGE_TRACES = {
   naming: [
     {
@@ -584,11 +690,13 @@ export const EDGE_TRACES = {
       oldWebSearchEnabled: true,
       oldFetchUrlEnabled: true,
       oldRoutingStrongModelId: null,
+      ...speedupTraceSide('old', SPEEDUP_DEFAULTS),
       newSystemPrompt: null,
       newModelId: 'pro',
       newWebSearchEnabled: true,
       newFetchUrlEnabled: true,
       newRoutingStrongModelId: null,
+      ...speedupTraceSide('new', SPEEDUP_DEFAULTS),
       operatorId: '700210',
       operatorName: '运营·智能体管理员',
       operatedAt: '2026-10-20T10:00:00Z'

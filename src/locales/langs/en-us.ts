@@ -1595,12 +1595,54 @@ const local: App.I18n.Schema = {
           modelId: 'Model Tier',
           routingStrongModelId: 'Routing Strong Tier',
           webSearch: 'Web Search',
-          fetchUrl: 'Fetch URL'
+          fetchUrl: 'Fetch URL',
+          verificationPresenceGate: 'Verification Presence Gate',
+          proofOfOutputGate: 'Proof-of-Output Gate',
+          finalVerificationGate: 'Final Verification Gate',
+          singleSessionGeneration: 'Single-Session Generation',
+          parallelSliceMachine: 'Parallel Slice Machine',
+          decisionHints: 'Decision Hints Master',
+          decisionHintErrorStreak: 'Error Streak Threshold',
+          decisionHintStackCap: 'Hint Stack Cap',
+          decisionHintDisabled: 'Disabled Hint Keys',
+          verifySelfDecision: 'Verify-Self Decision'
         },
         /** Trace value rendering: null = default-fallback state, booleans two-state. */
         defaultValue: '(Default)',
         stateOn: 'On',
         stateOff: 'Off',
+        /**
+         * Speedup switches editor (#100; #432 batch, executor tab only — three gates default
+         * OFF with null=off, opposite to the tools' null=on convention).
+         */
+        speedup: {
+          sectionTitle: 'Speedup Switches (consumed by Run Executor only)',
+          sectionTip: 'Read live from the DB on every decision — takes effect immediately; all fields round-trip on save.',
+          gateTitle: 'Quality Gates (default off; null = off)',
+          generationTitle: 'Generation Mode',
+          decisionTitle: 'Decision Hints',
+          verificationPresenceGate: 'Verification Presence Gate',
+          proofOfOutputGate: 'Proof-of-Output Gate',
+          finalVerificationGate: 'Final Verification Gate',
+          singleSessionGeneration: 'Single-Session Generation (default on)',
+          parallelSliceMachine: 'Parallel Slice Machine (default off)',
+          decisionHints: 'Decision Hints Master Switch (default on)',
+          decisionHintErrorStreak: 'Error Streak Threshold',
+          decisionHintStackCap: 'Hint Stack Cap',
+          decisionHintDisabled: 'Disabled Hint Keys',
+          decisionHintDisabledAll: 'All enabled',
+          verifySelfDecision: 'Verify-Self Decision (default on)',
+          emptyMeansDefault: 'Empty = default {default}',
+          validationErrorStreak: 'Error streak must be an integer in 2–10 (empty = default {default})',
+          validationStackCap: 'Stack cap must be an integer in 1–3 (empty = default {default})',
+          validationDisabledKey: 'Disabled hint keys out of closed set — the four keys only',
+          disabledKey: {
+            failureStopLoss: 'Failure Stop-Loss',
+            antiMock: 'Anti-Mock',
+            contextEconomy: 'Context Economy',
+            parallelTools: 'Parallel Tools'
+          }
+        },
         tool: {
           name: 'Tool',
           kind: 'Kind',

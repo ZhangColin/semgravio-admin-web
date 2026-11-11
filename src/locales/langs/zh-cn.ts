@@ -1593,12 +1593,54 @@ const local: App.I18n.Schema = {
           modelId: '模型档位',
           routingStrongModelId: '路由强档',
           webSearch: '联网搜索',
-          fetchUrl: '网页抓取'
+          fetchUrl: '网页抓取',
+          verificationPresenceGate: '验证在场闸',
+          proofOfOutputGate: '产出凭证闸',
+          finalVerificationGate: '终验闸',
+          singleSessionGeneration: '单会话生成',
+          parallelSliceMachine: '并行切片机',
+          decisionHints: '决策注入总开关',
+          decisionHintErrorStreak: '错误连败阈值',
+          decisionHintStackCap: '提示栈上限',
+          decisionHintDisabled: '禁用提示键',
+          verifySelfDecision: '自决策执行'
         },
         /** 留痕/时间线值面呈现：null＝缺省回落态、布尔两态。 */
         defaultValue: '（默认）',
         stateOn: '开',
         stateOff: '关',
+        /**
+         * 提速十件编辑区（#100；#432 批次，仅 executor 签渲染——三闸 null＝关与工具开关
+         * 「null＝开」方向相反，占位/重置按字段区分缺省方向）。
+         */
+        speedup: {
+          sectionTitle: '提速开关（仅 run 执行体消费）',
+          sectionTip: '判定处动态查库不缓存——保存后即时生效；全部字段随保存全量回传。',
+          gateTitle: '质量三闸（缺省关，null＝关）',
+          generationTitle: '生成模式',
+          decisionTitle: '决策注入',
+          verificationPresenceGate: '验证在场闸',
+          proofOfOutputGate: '产出凭证闸',
+          finalVerificationGate: '终验闸',
+          singleSessionGeneration: '单会话生成（缺省开）',
+          parallelSliceMachine: '并行切片机（缺省关）',
+          decisionHints: '决策注入总开关（缺省开）',
+          decisionHintErrorStreak: '错误连败阈值',
+          decisionHintStackCap: '提示栈上限',
+          decisionHintDisabled: '禁用提示键',
+          decisionHintDisabledAll: '全启用',
+          verifySelfDecision: '自决策执行（缺省开）',
+          emptyMeansDefault: '留空＝缺省 {default}',
+          validationErrorStreak: '错误连败阈值须为 2–10 的整数（留空＝缺省 {default}）',
+          validationStackCap: '提示栈上限须为 1–3 的整数（留空＝缺省 {default}）',
+          validationDisabledKey: '禁用提示键越界——仅限四键封闭集',
+          disabledKey: {
+            failureStopLoss: '失败止损',
+            antiMock: '反造假数据',
+            contextEconomy: '上下文经济',
+            parallelTools: '并行工具'
+          }
+        },
         tool: {
           name: '工具名',
           kind: '类别',

@@ -1811,10 +1811,49 @@ declare namespace App {
               routingStrongModelId: string;
               webSearch: string;
               fetchUrl: string;
+              verificationPresenceGate: string;
+              proofOfOutputGate: string;
+              finalVerificationGate: string;
+              singleSessionGeneration: string;
+              parallelSliceMachine: string;
+              decisionHints: string;
+              decisionHintErrorStreak: string;
+              decisionHintStackCap: string;
+              decisionHintDisabled: string;
+              verifySelfDecision: string;
             };
             defaultValue: string;
             stateOn: string;
             stateOff: string;
+            /** 提速十件编辑区（#100；#432 批次，仅 executor 签渲染）。 */
+            speedup: {
+              sectionTitle: string;
+              sectionTip: string;
+              gateTitle: string;
+              generationTitle: string;
+              decisionTitle: string;
+              verificationPresenceGate: string;
+              proofOfOutputGate: string;
+              finalVerificationGate: string;
+              singleSessionGeneration: string;
+              parallelSliceMachine: string;
+              decisionHints: string;
+              decisionHintErrorStreak: string;
+              decisionHintStackCap: string;
+              decisionHintDisabled: string;
+              decisionHintDisabledAll: string;
+              verifySelfDecision: string;
+              emptyMeansDefault: string;
+              validationErrorStreak: string;
+              validationStackCap: string;
+              validationDisabledKey: string;
+              disabledKey: {
+                failureStopLoss: string;
+                antiMock: string;
+                contextEconomy: string;
+                parallelTools: string;
+              };
+            };
             tool: {
               name: string;
               kind: string;

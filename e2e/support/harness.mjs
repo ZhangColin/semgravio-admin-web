@@ -56,7 +56,7 @@ export async function waitForMessage(page, predicate, timeoutMs = 10000) {
  *
  * @param page playwright page
  * @param fixtures { order?, project?, workspace?, cost?, priceEntry?, material?, skill?, contract?, modelProvider?, modelTier?, payment? } 各域 fixtures（见 support/*-fixtures.mjs；域缺省＝不挂该域路由）
- * @returns {{calls: Array, state: {failNextQuote: boolean, failNextWorkspaceWrite: boolean, failNextReprice: boolean, failNextMaterialWrite: boolean, failNextSkillInstall: boolean, failNextSkillWrite: boolean, failNextSkillUninstall: boolean, failNextSkillUpdate: boolean, failNextSkillAssign: boolean, failNextSkillPrecheck: boolean, failNextSkillDraftPromote: boolean, failNextSkillDraftReject: boolean, failNextAgentConfigUpdate: boolean, failNextAgentToolToggle: boolean, failNextContractWrite: boolean, failNextProviderDelete: boolean, failNextRemotePull: boolean, failNextTierCreate: boolean, failNextTierDelete: boolean, delayNextTierList: boolean, failNextPaymentNodes: boolean, failNextPaymentVerify: boolean}}}
+ * @returns {{calls: Array, state: {failNextQuote: boolean, failNextWorkspaceWrite: boolean, failNextReprice: boolean, failNextMaterialWrite: boolean, failNextSkillInstall: boolean, failNextSkillWrite: boolean, failNextSkillUninstall: boolean, failNextSkillUpdate: boolean, failNextSkillAssign: boolean, failNextSkillPrecheck: boolean, failNextSkillDraftPromote: boolean, failNextSkillDraftReject: boolean, failNextAgentConfigUpdate: boolean, failNextAgentConfigErrorStreak: boolean, failNextAgentConfigStackCap: boolean, failNextAgentConfigDisabledKey: boolean, failNextAgentToolToggle: boolean, failNextContractWrite: boolean, failNextProviderDelete: boolean, failNextRemotePull: boolean, failNextTierCreate: boolean, failNextTierDelete: boolean, delayNextTierList: boolean, failNextPaymentNodes: boolean, failNextPaymentVerify: boolean}}}
  *          calls=拦截到的请求流水（断言查询参数用）；state.failNext*＝下一次对应写抛业务错误信封
  *          （quote/workspaceWrite/reprice 抛 409，material 抛 400/404，skill 按动作族抛 502/400/409/409/400，
  *          skillDraftPromote 抛 409 SKL_016、skillDraftReject 抛 400 SKL_018，
@@ -87,6 +87,9 @@ export async function installAiplatformMocks(page, fixtures) {
     failNextSkillDraftPromote: false,
     failNextSkillDraftReject: false,
     failNextAgentConfigUpdate: false,
+    failNextAgentConfigErrorStreak: false,
+    failNextAgentConfigStackCap: false,
+    failNextAgentConfigDisabledKey: false,
     failNextAgentToolToggle: false,
     failNextContractWrite: false,
     failNextProviderDelete: false,
@@ -479,13 +482,25 @@ export async function installAiplatformMocks(page, fixtures) {
       modelId: row.modelIdOverridden ? row.modelId : null,
       webSearchEnabled: row.webSearchEnabled,
       fetchUrlEnabled: row.fetchUrlEnabled,
-      routingStrongModelId: row.routingStrongModelIdOverridden ? row.routingStrongModelId : null
+      routingStrongModelId: row.routingStrongModelIdOverridden ? row.routingStrongModelId : null,
+      verificationPresenceGateEnabled: row.verificationPresenceGateEnabled,
+      proofOfOutputGateEnabled: row.proofOfOutputGateEnabled,
+      finalVerificationGateEnabled: row.finalVerificationGateEnabled,
+      singleSessionGenerationEnabled: row.singleSessionGenerationEnabled,
+      parallelSliceMachineEnabled: row.parallelSliceMachineEnabled,
+      decisionHintsEnabled: row.decisionHintsEnabled,
+      decisionHintErrorStreak: row.decisionHintErrorStreak,
+      decisionHintStackCap: row.decisionHintStackCap,
+      decisionHintDisabled: row.decisionHintDisabled,
+      verifySelfDecisionEnabled: row.verifySelfDecisionEnabled
     };
   }
 
   /**
-   * 配置全量写（PUT，provider update 镜像）：命令归一（空白 null、flag 缺省 true）→ 值面比对，
-   * 无动＝幂等回执零写入；有动＝行 upsert＋留痕 unshift（变更前后全量值面快照＋操作者）。
+   * 配置全量写（PUT，provider update 镜像）：命令归一（空白 null、flag 缺省回各自缺省——
+   * 三闸/parallelSlice 缺省关、singleSession/decisionHints/verifySelfDecision 缺省开）→ 值面
+   * 比对，无动＝幂等回执零写入；有动＝行 upsert＋留痕 unshift（变更前后全量值面快照＋操作者）。
+   * 留痕侧投影复用 fixtures.speedupTraceSide（单源——provider 存储形逗号串镜像同一份）。
    */
   function applyAgentConfigUpdate(key, command) {
     const row = fixtures.skill.AGENT_CONFIGS[key];
@@ -495,7 +510,17 @@ export async function installAiplatformMocks(page, fixtures) {
       modelId: blankToNull(command.modelId),
       webSearchEnabled: command.webSearchEnabled ?? true,
       fetchUrlEnabled: command.fetchUrlEnabled ?? true,
-      routingStrongModelId: blankToNull(command.routingStrongModelId)
+      routingStrongModelId: blankToNull(command.routingStrongModelId),
+      verificationPresenceGateEnabled: command.verificationPresenceGateEnabled ?? false,
+      proofOfOutputGateEnabled: command.proofOfOutputGateEnabled ?? false,
+      finalVerificationGateEnabled: command.finalVerificationGateEnabled ?? false,
+      singleSessionGenerationEnabled: command.singleSessionGenerationEnabled ?? true,
+      parallelSliceMachineEnabled: command.parallelSliceMachineEnabled ?? false,
+      decisionHintsEnabled: command.decisionHintsEnabled ?? true,
+      decisionHintErrorStreak: command.decisionHintErrorStreak ?? null,
+      decisionHintStackCap: command.decisionHintStackCap ?? null,
+      decisionHintDisabled: command.decisionHintDisabled ?? null,
+      verifySelfDecisionEnabled: command.verifySelfDecisionEnabled ?? true
     };
     if (JSON.stringify(old) === JSON.stringify(next)) return;
     row.systemPrompt = next.systemPrompt ?? row.defaultSystemPrompt;
@@ -506,6 +531,19 @@ export async function installAiplatformMocks(page, fixtures) {
     row.fetchUrlEnabled = next.fetchUrlEnabled;
     row.routingStrongModelId = next.routingStrongModelId ?? row.defaultRoutingStrongModelId;
     row.routingStrongModelIdOverridden = next.routingStrongModelId != null;
+    row.verificationPresenceGateEnabled = next.verificationPresenceGateEnabled;
+    row.proofOfOutputGateEnabled = next.proofOfOutputGateEnabled;
+    row.finalVerificationGateEnabled = next.finalVerificationGateEnabled;
+    row.singleSessionGenerationEnabled = next.singleSessionGenerationEnabled;
+    row.parallelSliceMachineEnabled = next.parallelSliceMachineEnabled;
+    row.decisionHintsEnabled = next.decisionHintsEnabled;
+    row.decisionHintErrorStreak = next.decisionHintErrorStreak;
+    row.decisionHintStackCap = next.decisionHintStackCap;
+    row.decisionHintDisabled = next.decisionHintDisabled;
+    row.verifySelfDecisionEnabled = next.verifySelfDecisionEnabled;
+    row.decisionHintErrorStreakOverridden = next.decisionHintErrorStreak != null;
+    row.decisionHintStackCapOverridden = next.decisionHintStackCap != null;
+    row.decisionHintDisabledOverridden = next.decisionHintDisabled != null && next.decisionHintDisabled.length > 0;
     row.operatorId = '1';
     row.operatorName = 'E2E Mock';
     row.updatedAt = '2026-09-24T12:00:00Z';
@@ -516,11 +554,13 @@ export async function installAiplatformMocks(page, fixtures) {
       oldWebSearchEnabled: old.webSearchEnabled,
       oldFetchUrlEnabled: old.fetchUrlEnabled,
       oldRoutingStrongModelId: old.routingStrongModelId,
+      ...fixtures.skill.speedupTraceSide('old', old),
       newSystemPrompt: next.systemPrompt,
       newModelId: next.modelId,
       newWebSearchEnabled: next.webSearchEnabled,
       newFetchUrlEnabled: next.fetchUrlEnabled,
       newRoutingStrongModelId: next.routingStrongModelId,
+      ...fixtures.skill.speedupTraceSide('new', next),
       operatorId: '1',
       operatorName: 'E2E Mock',
       operatedAt: '2026-09-24T12:00:00Z'
@@ -2068,6 +2108,19 @@ export async function installAiplatformMocks(page, fixtures) {
           if (state.failNextAgentConfigDisabledTier) {
             state.failNextAgentConfigDisabledTier = false;
             return json(route, 400, { code: 4075, message: '绑定的模型档位已停用——启用该档位或改绑其他档位（PRJ_075）', data: null, requestId: 'e2e-mock', errors: null });
+          }
+          // #100 提速十件校验拒绝三样（PRJ_081/082/083——前端已锚定同域校验，注入靶验 onError 透传）
+          if (state.failNextAgentConfigErrorStreak) {
+            state.failNextAgentConfigErrorStreak = false;
+            return json(route, 400, { code: 4081, message: '决策提示错误连败阈值越界——须为 2–10 的整数（PRJ_081）', data: null, requestId: 'e2e-mock', errors: null });
+          }
+          if (state.failNextAgentConfigStackCap) {
+            state.failNextAgentConfigStackCap = false;
+            return json(route, 400, { code: 4082, message: '决策提示栈上限越界——须为 1–3 的整数（PRJ_082）', data: null, requestId: 'e2e-mock', errors: null });
+          }
+          if (state.failNextAgentConfigDisabledKey) {
+            state.failNextAgentConfigDisabledKey = false;
+            return json(route, 400, { code: 4083, message: '决策提示禁用集含非法键——仅限四键封闭集（PRJ_083）', data: null, requestId: 'e2e-mock', errors: null });
           }
           if (state.failNextAgentConfigUpdate) {
             state.failNextAgentConfigUpdate = false;

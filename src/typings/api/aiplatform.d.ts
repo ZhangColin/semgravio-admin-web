@@ -1066,6 +1066,9 @@ declare namespace Api {
      * 智能体配置读面（GET/PUT /agent-configs/{agentKey} 回执同形）：生效值（库覆盖值或枚举
      * 默认）＋覆盖标记＋默认预览＋两增强工具开关＋最近写者。覆盖标记与生效值分治：false 时
      * 生效值即 default* 原文；operator 两列 null＝从未配置。
+     * #100 提速十件（#432 批次，仅 executor 行消费——main/designer 编辑区隐藏）：三闸
+     * null＝关（与工具开关「null＝开」方向相反）；singleSession/decisionHints/verifySelf
+     * 缺省开、parallelSliceMachine 缺省关；决策注入三键带 Overridden 标记＋default* 预览。
      */
     interface AgentConfig {
       agentKey: AgentKey;
@@ -1090,6 +1093,33 @@ declare namespace Api {
       routingStrongModelIdOverridden: boolean;
       /** 代码缺省强档（清空覆盖即落此值） */
       defaultRoutingStrongModelId: string;
+      /** 验证在场闸生效态（缺省 false＝关；null＝关——#435 归一口径） */
+      verificationPresenceGateEnabled: boolean;
+      /** 产出凭证闸生效态（缺省 false＝关） */
+      proofOfOutputGateEnabled: boolean;
+      /** 终验闸生效态（缺省 false＝关） */
+      finalVerificationGateEnabled: boolean;
+      /** 单会话生成生效态（缺省 true＝开） */
+      singleSessionGenerationEnabled: boolean;
+      /** 并行切片机生效态（缺省 false＝关） */
+      parallelSliceMachineEnabled: boolean;
+      /** 决策注入总开关生效态（缺省 true＝开） */
+      decisionHintsEnabled: boolean;
+      /** 决策提示错误连败阈值生效值（null＝回落缺省 defaultDecisionHintErrorStreak） */
+      decisionHintErrorStreak: number | null;
+      /** 决策提示栈上限生效值（null＝回落缺省 defaultDecisionHintStackCap） */
+      decisionHintStackCap: number | null;
+      /** 决策提示禁用键集生效值（null/空＝全启用；封闭集四键） */
+      decisionHintDisabled: string[] | null;
+      /** 自决策执行开关生效态（缺省 true＝开） */
+      verifySelfDecisionEnabled: boolean;
+      decisionHintErrorStreakOverridden: boolean;
+      decisionHintStackCapOverridden: boolean;
+      decisionHintDisabledOverridden: boolean;
+      /** 缺省错误连败阈值预览（清空覆盖即落此值） */
+      defaultDecisionHintErrorStreak: number;
+      /** 缺省栈上限预览（清空覆盖即落此值） */
+      defaultDecisionHintStackCap: number;
       operatorId: string | null;
       operatorName: string | null;
       updatedAt: string | null;
@@ -1098,8 +1128,9 @@ declare namespace Api {
     /**
      * PUT /agent-configs/{agentKey} body——全量终态：systemPrompt/modelId/routingStrongModelId
      * null/缺省/纯空白＝清空覆盖回落默认；webSearchEnabled/fetchUrlEnabled **缺省＝true（开）**——
-     * 前端保存时五字段全量回传（两 flag 以 GET 回显原值透传，防静默误开）。值面无动＝幂等回执
-     * （不落痕不写行）。
+     * 前端保存时全字段回传（两 flag 以 GET 回显原值透传，防静默误开；#100 十件同理——
+     * **不带新字段保存会把三闸静默刷回关**，故任何座保存都须带全 15 字段）。值面无动＝幂等回执
+     * （不落痕不写行）。决策三键 null＝清覆盖回落缺省；decisionHintDisabled 写面 string[]。
      */
     interface AgentConfigUpdateCommand {
       systemPrompt: string | null;
@@ -1107,12 +1138,27 @@ declare namespace Api {
       webSearchEnabled: boolean;
       fetchUrlEnabled: boolean;
       routingStrongModelId: string | null;
+      verificationPresenceGateEnabled: boolean;
+      proofOfOutputGateEnabled: boolean;
+      finalVerificationGateEnabled: boolean;
+      singleSessionGenerationEnabled: boolean;
+      parallelSliceMachineEnabled: boolean;
+      decisionHintsEnabled: boolean;
+      /** null＝回落缺省 3（写面整数，越界 400 PRJ_081＝4081） */
+      decisionHintErrorStreak: number | null;
+      /** null＝回落缺省 3（写面整数，越界 400 PRJ_082＝4082） */
+      decisionHintStackCap: number | null;
+      /** null/空数组＝全启用（封闭集四键，非法 400 PRJ_083＝4083） */
+      decisionHintDisabled: string[] | null;
+      verifySelfDecisionEnabled: boolean;
     }
 
     /**
      * 配置变更留痕行（GET /agent-configs/{agentKey}/traces；服务端定死 operatedAt 倒序＝最近先）：
-     * old/new 五件对全量快照，null＝缺省回落态；**无专用回滚端点**——回滚＝old 五值快照
-     * PUT 写回（＝一次新变更、留新痕）。
+     * old/new 全件对全量快照，null＝缺省回落态；**无专用回滚端点**——回滚＝old 值快照
+     * PUT 写回（＝一次新变更、留新痕）。#100 十件列并入；**decisionHintDisabled 留痕是存储形
+     * 逗号接键串**（如 "anti_mock,parallel_tools"，null＝该侧全启用）——渲染原样呈现，
+     * 回滚写回须 split 转 string[]，勿直接回塞。
      */
     interface AgentConfigTrace {
       /** TSID 十进制串 */
@@ -1122,11 +1168,33 @@ declare namespace Api {
       oldWebSearchEnabled: boolean;
       oldFetchUrlEnabled: boolean;
       oldRoutingStrongModelId: string | null;
+      oldVerificationPresenceGateEnabled: boolean;
+      oldProofOfOutputGateEnabled: boolean;
+      oldFinalVerificationGateEnabled: boolean;
+      oldSingleSessionGenerationEnabled: boolean;
+      oldParallelSliceMachineEnabled: boolean;
+      oldDecisionHintsEnabled: boolean;
+      oldDecisionHintErrorStreak: number | null;
+      oldDecisionHintStackCap: number | null;
+      /** 存储形逗号接键串（null＝该侧全启用——读面 string[] 异形，回滚须 split） */
+      oldDecisionHintDisabled: string | null;
+      oldVerifySelfDecisionEnabled: boolean;
       newSystemPrompt: string | null;
       newModelId: string | null;
       newWebSearchEnabled: boolean;
       newFetchUrlEnabled: boolean;
       newRoutingStrongModelId: string | null;
+      newVerificationPresenceGateEnabled: boolean;
+      newProofOfOutputGateEnabled: boolean;
+      newFinalVerificationGateEnabled: boolean;
+      newSingleSessionGenerationEnabled: boolean;
+      newParallelSliceMachineEnabled: boolean;
+      newDecisionHintsEnabled: boolean;
+      newDecisionHintErrorStreak: number | null;
+      newDecisionHintStackCap: number | null;
+      /** 存储形逗号接键串（null＝该侧全启用——读面 string[] 异形，回滚须 split） */
+      newDecisionHintDisabled: string | null;
+      newVerifySelfDecisionEnabled: boolean;
       operatorId: string;
       operatorName: string;
       operatedAt: string;

@@ -50,8 +50,9 @@
  *
  * 智能体配置域（#69 智能体配置，技能线 agent-configs 3 + agent-tools 2 端点）：两座智能体
  *   （main/executor）systemPrompt/模型档位覆盖态编辑＋变更留痕时间线（回滚＝old* 快照写回，
- *   无专用端点）；工具面按三槽位列挂载工具。保存四字段全量回传（两工具 flag 以 GET 回显原值
- *   透传——契约「缺省＝true 开」，防静默误开）；工具开关独走 tool 端点（agent-tool:toggle 码），
+ *   无专用端点）；工具面按三槽位列挂载工具。保存全字段回传（#100 提速十件并入 15 字段——
+ *   PUT 全量替换，不带新字段会把三闸静默刷回关；两工具 flag 以 GET 回显原值透传——契约
+ *   「缺省＝true 开」，防静默误开）；工具开关独走 tool 端点（agent-tool:toggle 码），
  *   config 表单不动两 flag。
  *
  * 合同域（#87 A 批 T1，9 端点）：六态人工承接（1 准备中→2 待核对与签署→3 签署进行中→4 签署
@@ -444,7 +445,7 @@ export function fetchGetAiplatformAgentConfig(agentKey: Api.Aiplatform.AgentKey)
   return request<Api.Aiplatform.AgentConfig>({ url: `/aiplatform/agent-configs/${agentKey}`, method: 'get' });
 }
 
-/** PUT /aiplatform/agent-configs/{agentKey}——配置全量写（覆盖态终态＋变更留痕；systemPrompt/modelId null/缺省/纯空白＝清覆盖回落默认，值面无动＝幂等回执零写入）。回执与 GET 同形（前端 toast＋回读刷新，不消费此体）。 */
+/** PUT /aiplatform/agent-configs/{agentKey}——配置全量写（覆盖态终态＋变更留痕；systemPrompt/modelId/routingStrongModelId null/缺省/纯空白＝清覆盖回落默认，值面无动＝幂等回执零写入）。#100 全量替换语义：15 字段全带（不带提速十件＝三闸静默刷回关）；决策三键越界 400 PRJ_081/082/083。回执与 GET 同形（前端 toast＋回读刷新，不消费此体）。 */
 export function fetchUpdateAiplatformAgentConfig(agentKey: Api.Aiplatform.AgentKey, data: Api.Aiplatform.AgentConfigUpdateCommand) {
   return request<Api.Aiplatform.AgentConfig>({ url: `/aiplatform/agent-configs/${agentKey}`, method: 'put', data });
 }
