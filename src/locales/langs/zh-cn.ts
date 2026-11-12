@@ -1603,7 +1603,9 @@ const local: App.I18n.Schema = {
           decisionHintErrorStreak: '错误连败阈值',
           decisionHintStackCap: '提示栈上限',
           decisionHintDisabled: '禁用提示键',
-          verifySelfDecision: '自决策执行'
+          verifySelfDecision: '自决策执行',
+          routingFileCountSignal: '文件数阈值判据',
+          routingSizeLabelSignal: '规模标签映射判据'
         },
         /** 留痕/时间线值面呈现：null＝缺省回落态、布尔两态。 */
         defaultValue: '（默认）',
@@ -1640,6 +1642,20 @@ const local: App.I18n.Schema = {
             contextEconomy: '上下文经济',
             parallelTools: '并行工具'
           }
+        },
+        /**
+         * 路由结构性信号开关两枚（#101；#454 V58/ADR-0037，仅 executor 签渲染）：
+         * 开＝恢复对应结构性判据参与升档判定（旋钮照旧生效——开关只控判据参与、不控旋钮
+         * 取值）；关仅退出判据参与，观测值照常留进判定快照（≠停止观测）。两控件文案均须
+         * 带「失败重试升档信号不受此开关影响、常开」口径。
+         */
+        routingSignal: {
+          sectionTitle: '路由结构性信号（仅 run 执行体消费）',
+          sectionTip: '判定处动态查库不缓存——保存后即时生效；失败重试升档信号不受以下两开关影响、常开。',
+          fileCount: '文件数阈值判据（缺省关）',
+          fileCountTip: '开＝恢复文件数阈值判据参与升档判定（阈值旋钮照旧生效）；关仅退出判据参与，观测值照常留进判定快照。失败重试升档信号不受此开关影响、常开。',
+          sizeLabel: '规模标签映射判据（缺省关）',
+          sizeLabelTip: '开＝恢复规模标签映射判据参与升档判定（映射旋钮照旧生效）；关仅退出判据参与，观测值照常留进判定快照。失败重试升档信号不受此开关影响、常开。'
         },
         tool: {
           name: '工具名',

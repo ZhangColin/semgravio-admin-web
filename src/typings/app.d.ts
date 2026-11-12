@@ -1821,6 +1821,8 @@ declare namespace App {
               decisionHintStackCap: string;
               decisionHintDisabled: string;
               verifySelfDecision: string;
+              routingFileCountSignal: string;
+              routingSizeLabelSignal: string;
             };
             defaultValue: string;
             stateOn: string;
@@ -1853,6 +1855,15 @@ declare namespace App {
                 contextEconomy: string;
                 parallelTools: string;
               };
+            };
+            /** 路由结构性信号开关两枚（#101；#454 V58，仅 executor 签渲染）。 */
+            routingSignal: {
+              sectionTitle: string;
+              sectionTip: string;
+              fileCount: string;
+              fileCountTip: string;
+              sizeLabel: string;
+              sizeLabelTip: string;
             };
             tool: {
               name: string;

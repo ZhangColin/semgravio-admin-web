@@ -445,7 +445,7 @@ export function fetchGetAiplatformAgentConfig(agentKey: Api.Aiplatform.AgentKey)
   return request<Api.Aiplatform.AgentConfig>({ url: `/aiplatform/agent-configs/${agentKey}`, method: 'get' });
 }
 
-/** PUT /aiplatform/agent-configs/{agentKey}——配置全量写（覆盖态终态＋变更留痕；systemPrompt/modelId/routingStrongModelId null/缺省/纯空白＝清覆盖回落默认，值面无动＝幂等回执零写入）。#100 全量替换语义：15 字段全带（不带提速十件＝三闸静默刷回关）；决策三键越界 400 PRJ_081/082/083。回执与 GET 同形（前端 toast＋回读刷新，不消费此体）。 */
+/** PUT /aiplatform/agent-configs/{agentKey}——配置全量写（覆盖态终态＋变更留痕；systemPrompt/modelId/routingStrongModelId null/缺省/纯空白＝清覆盖回落默认，值面无动＝幂等回执零写入）。#100/#101 全量替换语义：17 字段全带（不带提速十件＝三闸静默刷回关、不带路由信号两枚＝静默刷回关）；决策三键越界 400 PRJ_081/082/083。回执与 GET 同形（前端 toast＋回读刷新，不消费此体）。 */
 export function fetchUpdateAiplatformAgentConfig(agentKey: Api.Aiplatform.AgentKey, data: Api.Aiplatform.AgentConfigUpdateCommand) {
   return request<Api.Aiplatform.AgentConfig>({ url: `/aiplatform/agent-configs/${agentKey}`, method: 'put', data });
 }

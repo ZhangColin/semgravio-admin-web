@@ -470,6 +470,27 @@ export const SPEEDUP_COMMAND_DEFAULTS = {
   verifySelfDecisionEnabled: true
 };
 
+/* ---- #101 路由结构性信号开关两枚（#454 V58/ADR-0037，BFF admin#123 镜像）：
+ * 仅 executor 行消费（main/designer 编辑区隐藏）；读面两枚**原生 boolean 恒在场**（无
+ * Overridden/default* 伴随件——非提速批次形制）；命令 Boolean 装箱 **null＝false 同向**
+ * （无提速批次方向陷阱）；留痕 old/new 四枚恒有值（缺省态恒 false）。覆盖矩阵：三座初始
+ * 皆缺省关（executor 覆盖行系 V58 前写入，迁移缺省 false）——e2e 在 executor 座现场
+ * 开两枚（写读＋留痕＋回滚靶），main/designer 以 GET 回显值透传。 ---- */
+
+/** 路由信号两枚缺省态（三座读面同值；PUT body 非 executor 座透传靶——读面/写面同投影，单源）。 */
+export const ROUTING_SIGNAL_DEFAULTS = {
+  routingFileCountSignalEnabled: false,
+  routingSizeLabelSignalEnabled: false
+};
+
+/** 路由信号留痕侧投影（四枚恒有值 boolean 直投影——无提速批次逗号串异形）。 */
+export function routingSignalTraceSide(prefix, values) {
+  return {
+    [`${prefix}RoutingFileCountSignalEnabled`]: values.routingFileCountSignalEnabled ?? false,
+    [`${prefix}RoutingSizeLabelSignalEnabled`]: values.routingSizeLabelSignalEnabled ?? false
+  };
+}
+
 /** main 座枚举默认 prompt（覆盖预览/回落落点断言锚——清空覆盖即回此值）。 */
 export const MAIN_DEFAULT_PROMPT = '你是主智能体：负责需求梳理、答询与迭代受理，永不读写沙箱代码。（E2E 默认 prompt 锚）';
 
@@ -501,7 +522,8 @@ export const AGENT_CONFIGS = {
     operatorId: '700200',
     operatorName: '运营·技能管理员',
     updatedAt: '2026-09-20T09:30:00Z',
-    ...SPEEDUP_DEFAULTS
+    ...SPEEDUP_DEFAULTS,
+    ...ROUTING_SIGNAL_DEFAULTS
   },
   executor: {
     agentKey: 'executor',
@@ -520,7 +542,9 @@ export const AGENT_CONFIGS = {
     operatorId: '700210',
     operatorName: '运营·智能体管理员',
     updatedAt: '2026-11-05T09:00:00Z',
-    ...EXECUTOR_SPEEDUP_OVERRIDES
+    ...EXECUTOR_SPEEDUP_OVERRIDES,
+    // V58 前写入的覆盖行——路由信号两列迁移缺省 false（开关化后可现场开启）
+    ...ROUTING_SIGNAL_DEFAULTS
   },
   designer: {
     agentKey: 'designer',
@@ -539,7 +563,8 @@ export const AGENT_CONFIGS = {
     operatorId: null,
     operatorName: null,
     updatedAt: null,
-    ...SPEEDUP_DEFAULTS
+    ...SPEEDUP_DEFAULTS,
+    ...ROUTING_SIGNAL_DEFAULTS
   }
 };
 
@@ -581,12 +606,14 @@ export const AGENT_TRACES = {
       oldFetchUrlEnabled: true,
       oldRoutingStrongModelId: 'doubao-flagship',
       ...speedupTraceSide('old', SPEEDUP_DEFAULTS),
+      ...routingSignalTraceSide('old', ROUTING_SIGNAL_DEFAULTS),
       newSystemPrompt: MAIN_OVERRIDE_PROMPT,
       newModelId: MAIN_OVERRIDE_MODEL,
       newWebSearchEnabled: true,
       newFetchUrlEnabled: false,
       newRoutingStrongModelId: 'doubao-flagship',
       ...speedupTraceSide('new', SPEEDUP_DEFAULTS),
+      ...routingSignalTraceSide('new', ROUTING_SIGNAL_DEFAULTS),
       operatorId: '700200',
       operatorName: '运营·技能管理员',
       operatedAt: '2026-09-20T09:30:00Z'
@@ -599,12 +626,14 @@ export const AGENT_TRACES = {
       oldFetchUrlEnabled: true,
       oldRoutingStrongModelId: null,
       ...speedupTraceSide('old', SPEEDUP_DEFAULTS),
+      ...routingSignalTraceSide('old', ROUTING_SIGNAL_DEFAULTS),
       newSystemPrompt: MAIN_OVERRIDE_PROMPT,
       newModelId: MAIN_OVERRIDE_MODEL,
       newWebSearchEnabled: true,
       newFetchUrlEnabled: true,
       newRoutingStrongModelId: 'doubao-flagship',
       ...speedupTraceSide('new', SPEEDUP_DEFAULTS),
+      ...routingSignalTraceSide('new', ROUTING_SIGNAL_DEFAULTS),
       operatorId: '1',
       operatorName: '王建设',
       operatedAt: '2026-09-10T08:00:00Z'
@@ -619,12 +648,15 @@ export const AGENT_TRACES = {
       oldFetchUrlEnabled: true,
       oldRoutingStrongModelId: null,
       ...speedupTraceSide('old', SPEEDUP_DEFAULTS),
+      ...routingSignalTraceSide('old', ROUTING_SIGNAL_DEFAULTS),
       newSystemPrompt: null,
       newModelId: null,
       newWebSearchEnabled: true,
       newFetchUrlEnabled: true,
       newRoutingStrongModelId: null,
       ...speedupTraceSide('new', EXECUTOR_SPEEDUP_OVERRIDES),
+      // 提速痕系 V58 前写入——路由信号两侧恒迁移缺省 false（未动不显）
+      ...routingSignalTraceSide('new', ROUTING_SIGNAL_DEFAULTS),
       operatorId: '700210',
       operatorName: '运营·智能体管理员',
       operatedAt: '2026-11-05T09:00:00Z'
@@ -691,12 +723,14 @@ export const EDGE_TRACES = {
       oldFetchUrlEnabled: true,
       oldRoutingStrongModelId: null,
       ...speedupTraceSide('old', SPEEDUP_DEFAULTS),
+      ...routingSignalTraceSide('old', ROUTING_SIGNAL_DEFAULTS),
       newSystemPrompt: null,
       newModelId: 'pro',
       newWebSearchEnabled: true,
       newFetchUrlEnabled: true,
       newRoutingStrongModelId: null,
       ...speedupTraceSide('new', SPEEDUP_DEFAULTS),
+      ...routingSignalTraceSide('new', ROUTING_SIGNAL_DEFAULTS),
       operatorId: '700210',
       operatorName: '运营·智能体管理员',
       operatedAt: '2026-10-20T10:00:00Z'

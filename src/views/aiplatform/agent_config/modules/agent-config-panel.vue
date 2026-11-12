@@ -10,7 +10,12 @@
  * 三闸缺省关（null＝关，与工具开关「null＝开」相反）；决策注入三键带覆盖标记＋默认
  * 预览（errorStreak 2–10 / stackCap 1–3 / 禁用键四键封闭集——前端先校验，后端
  * PRJ_081/082/083 锚同域）。**PUT 全量替换**：不带新字段保存会把三闸静默刷回关——
- * 任何座保存都带全 15 字段（非 executor 座以 GET 回显值透传）。
+ * 任何座保存都带全 17 字段（非 executor 座以 GET 回显值透传）。
+ *
+ * #101 路由结构性信号两枚（#454 V58/ADR-0037，同仅 executor 签渲染）：原生 boolean、
+ * 缺省 false＝关（null 同向——无方向陷阱）；开＝恢复对应结构性判据参与升档判定（旋钮
+ * 照旧生效），关≠不观测；失败重试升档信号不受两开关影响、常开（控件文案带此口径）。
+ * 留痕 old/new 四枚恒有值（缺省态恒 false），未动不显。
  *
  * 留痕只渲染 old≠new 的变化项（null 显「（默认）」，禁用键集逗号串原样呈现）；
  * 回滚＝确认后 old 值快照 PUT 写回——decisionHintDisabled 留痕是存储形逗号串，
@@ -69,6 +74,8 @@ const form = reactive<{
   decisionHintStackCap: number | null;
   decisionHintDisabled: string[] | null;
   verifySelfDecisionEnabled: boolean;
+  routingFileCountSignalEnabled: boolean;
+  routingSizeLabelSignalEnabled: boolean;
 }>({
   systemPrompt: '',
   modelId: '',
@@ -82,7 +89,9 @@ const form = reactive<{
   decisionHintErrorStreak: null,
   decisionHintStackCap: null,
   decisionHintDisabled: null,
-  verifySelfDecisionEnabled: true
+  verifySelfDecisionEnabled: true,
+  routingFileCountSignalEnabled: false,
+  routingSizeLabelSignalEnabled: false
 });
 
 /** 卡片题（读面到手直读 agentName；在途回落端侧映射——签 label 同源）。 */
@@ -118,14 +127,17 @@ async function load() {
     form.decisionHintStackCap = configRes.data.decisionHintStackCap;
     form.decisionHintDisabled = configRes.data.decisionHintDisabled ? [...configRes.data.decisionHintDisabled] : null;
     form.verifySelfDecisionEnabled = configRes.data.verifySelfDecisionEnabled;
+    form.routingFileCountSignalEnabled = configRes.data.routingFileCountSignalEnabled;
+    form.routingSizeLabelSignalEnabled = configRes.data.routingSizeLabelSignalEnabled;
   }
   if (!tracesRes.error) traces.value = tracesRes.data ?? [];
   loading.value = false;
 }
 
 /**
- * 保存命令体＝全字段回传（#100 全量替换陷阱：不带十件保存会把三闸静默刷回关——
- * 两 flag 以 GET 回显原值透传的范式扩到全部新字段；非 executor 座 form 即读面回显值）。
+ * 保存命令体＝全字段回传（#100/#101 全量替换陷阱：不带新件保存会把三闸/路由信号静默
+ * 刷回关——两 flag 以 GET 回显原值透传的范式扩到全部新字段；非 executor 座 form 即
+ * 读面回显值）。
  */
 function buildCommand(): Api.Aiplatform.AgentConfigUpdateCommand {
   return {
@@ -143,7 +155,9 @@ function buildCommand(): Api.Aiplatform.AgentConfigUpdateCommand {
     decisionHintErrorStreak: form.decisionHintErrorStreak,
     decisionHintStackCap: form.decisionHintStackCap,
     decisionHintDisabled: form.decisionHintDisabled?.length ? [...form.decisionHintDisabled] : null,
-    verifySelfDecisionEnabled: form.verifySelfDecisionEnabled
+    verifySelfDecisionEnabled: form.verifySelfDecisionEnabled,
+    routingFileCountSignalEnabled: form.routingFileCountSignalEnabled,
+    routingSizeLabelSignalEnabled: form.routingSizeLabelSignalEnabled
   };
 }
 
@@ -197,7 +211,9 @@ type TraceFieldKey =
   | 'decisionHintErrorStreak'
   | 'decisionHintStackCap'
   | 'decisionHintDisabled'
-  | 'verifySelfDecisionEnabled';
+  | 'verifySelfDecisionEnabled'
+  | 'routingFileCountSignalEnabled'
+  | 'routingSizeLabelSignalEnabled';
 
 interface TraceFieldChange {
   key: TraceFieldKey;
@@ -221,7 +237,9 @@ const FIELD_LABEL: Record<TraceFieldKey, App.I18n.I18nKey> = {
   decisionHintErrorStreak: 'page.aiplatform.agentConfig.field.decisionHintErrorStreak',
   decisionHintStackCap: 'page.aiplatform.agentConfig.field.decisionHintStackCap',
   decisionHintDisabled: 'page.aiplatform.agentConfig.field.decisionHintDisabled',
-  verifySelfDecisionEnabled: 'page.aiplatform.agentConfig.field.verifySelfDecision'
+  verifySelfDecisionEnabled: 'page.aiplatform.agentConfig.field.verifySelfDecision',
+  routingFileCountSignalEnabled: 'page.aiplatform.agentConfig.field.routingFileCountSignal',
+  routingSizeLabelSignalEnabled: 'page.aiplatform.agentConfig.field.routingSizeLabelSignal'
 };
 
 function changedFields(trace: Api.Aiplatform.AgentConfigTrace): TraceFieldChange[] {
@@ -240,7 +258,9 @@ function changedFields(trace: Api.Aiplatform.AgentConfigTrace): TraceFieldChange
     { key: 'decisionHintErrorStreak', from: trace.oldDecisionHintErrorStreak, to: trace.newDecisionHintErrorStreak },
     { key: 'decisionHintStackCap', from: trace.oldDecisionHintStackCap, to: trace.newDecisionHintStackCap },
     { key: 'decisionHintDisabled', from: trace.oldDecisionHintDisabled, to: trace.newDecisionHintDisabled },
-    { key: 'verifySelfDecisionEnabled', from: trace.oldVerifySelfDecisionEnabled, to: trace.newVerifySelfDecisionEnabled }
+    { key: 'verifySelfDecisionEnabled', from: trace.oldVerifySelfDecisionEnabled, to: trace.newVerifySelfDecisionEnabled },
+    { key: 'routingFileCountSignalEnabled', from: trace.oldRoutingFileCountSignalEnabled, to: trace.newRoutingFileCountSignalEnabled },
+    { key: 'routingSizeLabelSignalEnabled', from: trace.oldRoutingSizeLabelSignalEnabled, to: trace.newRoutingSizeLabelSignalEnabled }
   ];
   return pairs.filter(pair => pair.from !== pair.to);
 }
@@ -288,7 +308,9 @@ function handleRollback(trace: Api.Aiplatform.AgentConfigTrace) {
         decisionHintErrorStreak: trace.oldDecisionHintErrorStreak,
         decisionHintStackCap: trace.oldDecisionHintStackCap,
         decisionHintDisabled: disabledKeysFromStorage(trace.oldDecisionHintDisabled),
-        verifySelfDecisionEnabled: trace.oldVerifySelfDecisionEnabled
+        verifySelfDecisionEnabled: trace.oldVerifySelfDecisionEnabled,
+        routingFileCountSignalEnabled: trace.oldRoutingFileCountSignalEnabled,
+        routingSizeLabelSignalEnabled: trace.oldRoutingSizeLabelSignalEnabled
       });
       if (!err) {
         window.$message?.success($t('page.aiplatform.agentConfig.traces.rolledBack'));
@@ -503,6 +525,38 @@ onMounted(load);
                     </div>
                   </div>
                 </NFormItem>
+              </div>
+            </div>
+          </div>
+          <!-- #101 路由结构性信号两枚（#454 V58/ADR-0037）：同仅 executor 签渲染——原生 boolean、
+               缺省关（null 同向）；开＝恢复对应结构性判据参与升档判定（旋钮照旧生效——开关
+               只控判据参与、不控旋钮取值）、关≠不观测；两控件文案均带「失败重试升档信号
+               不受此开关影响、常开」口径 -->
+          <div v-if="isExecutor" data-routing-signal-section class="flex-col-stretch gap-12px">
+            <NDivider class="!my-8px">
+              <span class="text-13px font-medium">{{ $t('page.aiplatform.agentConfig.routingSignal.sectionTitle') }}</span>
+            </NDivider>
+            <div class="text-12px text-gray-400">
+              {{ $t('page.aiplatform.agentConfig.routingSignal.sectionTip') }}
+            </div>
+            <div class="grid grid-cols-1 gap-8px lg:grid-cols-2">
+              <div class="flex-col-stretch gap-4px rd-6px bg-#00000006 px-12px py-8px dark:bg-#ffffff08">
+                <div class="flex items-center justify-between gap-8px">
+                  <span class="text-13px">{{ $t('page.aiplatform.agentConfig.routingSignal.fileCount') }}</span>
+                  <NSwitch v-model:value="form.routingFileCountSignalEnabled" size="small" />
+                </div>
+                <div class="text-12px leading-relaxed text-gray-400">
+                  {{ $t('page.aiplatform.agentConfig.routingSignal.fileCountTip') }}
+                </div>
+              </div>
+              <div class="flex-col-stretch gap-4px rd-6px bg-#00000006 px-12px py-8px dark:bg-#ffffff08">
+                <div class="flex items-center justify-between gap-8px">
+                  <span class="text-13px">{{ $t('page.aiplatform.agentConfig.routingSignal.sizeLabel') }}</span>
+                  <NSwitch v-model:value="form.routingSizeLabelSignalEnabled" size="small" />
+                </div>
+                <div class="text-12px leading-relaxed text-gray-400">
+                  {{ $t('page.aiplatform.agentConfig.routingSignal.sizeLabelTip') }}
+                </div>
               </div>
             </div>
           </div>

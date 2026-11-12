@@ -492,7 +492,9 @@ export async function installAiplatformMocks(page, fixtures) {
       decisionHintErrorStreak: row.decisionHintErrorStreak,
       decisionHintStackCap: row.decisionHintStackCap,
       decisionHintDisabled: row.decisionHintDisabled,
-      verifySelfDecisionEnabled: row.verifySelfDecisionEnabled
+      verifySelfDecisionEnabled: row.verifySelfDecisionEnabled,
+      routingFileCountSignalEnabled: row.routingFileCountSignalEnabled,
+      routingSizeLabelSignalEnabled: row.routingSizeLabelSignalEnabled
     };
   }
 
@@ -520,7 +522,10 @@ export async function installAiplatformMocks(page, fixtures) {
       decisionHintErrorStreak: command.decisionHintErrorStreak ?? null,
       decisionHintStackCap: command.decisionHintStackCap ?? null,
       decisionHintDisabled: command.decisionHintDisabled ?? null,
-      verifySelfDecisionEnabled: command.verifySelfDecisionEnabled ?? true
+      verifySelfDecisionEnabled: command.verifySelfDecisionEnabled ?? true,
+      // #101 路由信号两枚：Boolean 装箱 null＝false 同向（provider 镜像）
+      routingFileCountSignalEnabled: command.routingFileCountSignalEnabled ?? false,
+      routingSizeLabelSignalEnabled: command.routingSizeLabelSignalEnabled ?? false
     };
     if (JSON.stringify(old) === JSON.stringify(next)) return;
     row.systemPrompt = next.systemPrompt ?? row.defaultSystemPrompt;
@@ -544,6 +549,8 @@ export async function installAiplatformMocks(page, fixtures) {
     row.decisionHintErrorStreakOverridden = next.decisionHintErrorStreak != null;
     row.decisionHintStackCapOverridden = next.decisionHintStackCap != null;
     row.decisionHintDisabledOverridden = next.decisionHintDisabled != null && next.decisionHintDisabled.length > 0;
+    row.routingFileCountSignalEnabled = next.routingFileCountSignalEnabled;
+    row.routingSizeLabelSignalEnabled = next.routingSizeLabelSignalEnabled;
     row.operatorId = '1';
     row.operatorName = 'E2E Mock';
     row.updatedAt = '2026-09-24T12:00:00Z';
@@ -555,12 +562,14 @@ export async function installAiplatformMocks(page, fixtures) {
       oldFetchUrlEnabled: old.fetchUrlEnabled,
       oldRoutingStrongModelId: old.routingStrongModelId,
       ...fixtures.skill.speedupTraceSide('old', old),
+      ...fixtures.skill.routingSignalTraceSide('old', old),
       newSystemPrompt: next.systemPrompt,
       newModelId: next.modelId,
       newWebSearchEnabled: next.webSearchEnabled,
       newFetchUrlEnabled: next.fetchUrlEnabled,
       newRoutingStrongModelId: next.routingStrongModelId,
       ...fixtures.skill.speedupTraceSide('new', next),
+      ...fixtures.skill.routingSignalTraceSide('new', next),
       operatorId: '1',
       operatorName: 'E2E Mock',
       operatedAt: '2026-09-24T12:00:00Z'

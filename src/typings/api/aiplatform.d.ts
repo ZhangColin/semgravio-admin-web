@@ -1069,6 +1069,8 @@ declare namespace Api {
      * #100 提速十件（#432 批次，仅 executor 行消费——main/designer 编辑区隐藏）：三闸
      * null＝关（与工具开关「null＝开」方向相反）；singleSession/decisionHints/verifySelf
      * 缺省开、parallelSliceMachine 缺省关；决策注入三键带 Overridden 标记＋default* 预览。
+     * #101 路由信号两枚（#454 V58/ADR-0037，仅 executor 行消费）：原生 boolean 恒在场、
+     * 无 Overridden/default* 伴随件（非提速批次形制）；缺省 false＝关（无覆盖行语境同 false）。
      */
     interface AgentConfig {
       agentKey: AgentKey;
@@ -1120,6 +1122,10 @@ declare namespace Api {
       defaultDecisionHintErrorStreak: number;
       /** 缺省栈上限预览（清空覆盖即落此值） */
       defaultDecisionHintStackCap: number;
+      /** 文件面信号开关生效态（#454；缺省 false＝关——文件数阈值判据不参与升档判定。仅 run 执行体行消费） */
+      routingFileCountSignalEnabled: boolean;
+      /** 规模标签信号开关生效态（#454；缺省 false＝关——规模标签映射判据不参与。仅 run 执行体行消费） */
+      routingSizeLabelSignalEnabled: boolean;
       operatorId: string | null;
       operatorName: string | null;
       updatedAt: string | null;
@@ -1129,7 +1135,8 @@ declare namespace Api {
      * PUT /agent-configs/{agentKey} body——全量终态：systemPrompt/modelId/routingStrongModelId
      * null/缺省/纯空白＝清空覆盖回落默认；webSearchEnabled/fetchUrlEnabled **缺省＝true（开）**——
      * 前端保存时全字段回传（两 flag 以 GET 回显原值透传，防静默误开；#100 十件同理——
-     * **不带新字段保存会把三闸静默刷回关**，故任何座保存都须带全 15 字段）。值面无动＝幂等回执
+     * **不带新字段保存会把三闸静默刷回关**，故任何座保存都须带全 17 字段；#101 路由信号
+     * 两枚同陷阱——Boolean 装箱缺省与 null 同向 false，不带即静默刷回关）。值面无动＝幂等回执
      * （不落痕不写行）。决策三键 null＝清覆盖回落缺省；decisionHintDisabled 写面 string[]。
      */
     interface AgentConfigUpdateCommand {
@@ -1151,6 +1158,10 @@ declare namespace Api {
       /** null/空数组＝全启用（封闭集四键，非法 400 PRJ_083＝4083） */
       decisionHintDisabled: string[] | null;
       verifySelfDecisionEnabled: boolean;
+      /** 文件面信号开关（#454；null＝缺省 false＝关。仅 run 执行体行消费，非 executor 座以 GET 回显值透传） */
+      routingFileCountSignalEnabled: boolean;
+      /** 规模标签信号开关（#454；null＝缺省 false＝关。仅 run 执行体行消费，非 executor 座以 GET 回显值透传） */
+      routingSizeLabelSignalEnabled: boolean;
     }
 
     /**
@@ -1158,7 +1169,8 @@ declare namespace Api {
      * old/new 全件对全量快照，null＝缺省回落态；**无专用回滚端点**——回滚＝old 值快照
      * PUT 写回（＝一次新变更、留新痕）。#100 十件列并入；**decisionHintDisabled 留痕是存储形
      * 逗号接键串**（如 "anti_mock,parallel_tools"，null＝该侧全启用）——渲染原样呈现，
-     * 回滚写回须 split 转 string[]，勿直接回塞。
+     * 回滚写回须 split 转 string[]，勿直接回塞。#101 路由信号 old/new 四枚并入（原生
+     * boolean **恒有值**——缺省态恒 false，无 null 面）。
      */
     interface AgentConfigTrace {
       /** TSID 十进制串 */
@@ -1179,6 +1191,10 @@ declare namespace Api {
       /** 存储形逗号接键串（null＝该侧全启用——读面 string[] 异形，回滚须 split） */
       oldDecisionHintDisabled: string | null;
       oldVerifySelfDecisionEnabled: boolean;
+      /** 变更前文件面信号开关（#454；恒有值——缺省态恒 false＝不参与升档判定） */
+      oldRoutingFileCountSignalEnabled: boolean;
+      /** 变更前规模标签信号开关（#454；恒有值） */
+      oldRoutingSizeLabelSignalEnabled: boolean;
       newSystemPrompt: string | null;
       newModelId: string | null;
       newWebSearchEnabled: boolean;
@@ -1195,6 +1211,10 @@ declare namespace Api {
       /** 存储形逗号接键串（null＝该侧全启用——读面 string[] 异形，回滚须 split） */
       newDecisionHintDisabled: string | null;
       newVerifySelfDecisionEnabled: boolean;
+      /** 变更后文件面信号开关（#454；恒有值） */
+      newRoutingFileCountSignalEnabled: boolean;
+      /** 变更后规模标签信号开关（#454；恒有值） */
+      newRoutingSizeLabelSignalEnabled: boolean;
       operatorId: string;
       operatorName: string;
       operatedAt: string;

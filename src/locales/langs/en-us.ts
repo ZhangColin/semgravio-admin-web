@@ -1605,7 +1605,9 @@ const local: App.I18n.Schema = {
           decisionHintErrorStreak: 'Error Streak Threshold',
           decisionHintStackCap: 'Hint Stack Cap',
           decisionHintDisabled: 'Disabled Hint Keys',
-          verifySelfDecision: 'Verify-Self Decision'
+          verifySelfDecision: 'Verify-Self Decision',
+          routingFileCountSignal: 'File-Count Threshold Criterion',
+          routingSizeLabelSignal: 'Size-Label Mapping Criterion'
         },
         /** Trace value rendering: null = default-fallback state, booleans two-state. */
         defaultValue: '(Default)',
@@ -1642,6 +1644,21 @@ const local: App.I18n.Schema = {
             contextEconomy: 'Context Economy',
             parallelTools: 'Parallel Tools'
           }
+        },
+        /**
+         * Routing structural signal switches (#101; #454 V58/ADR-0037, executor tab only):
+         * on = restore the matching structural criterion in escalation routing (knobs still
+         * apply — the switch only gates criterion participation, not knob values); off only
+         * opts the criterion out — observations still land in decision snapshots. Both
+         * controls' copy must carry the always-on failure-retry note.
+         */
+        routingSignal: {
+          sectionTitle: 'Routing Structural Signals (consumed by Run Executor only)',
+          sectionTip: 'Read live from the DB on every decision — takes effect immediately; the failure-retry escalation signal stays always-on, unaffected by these two switches.',
+          fileCount: 'File-Count Threshold Criterion (default off)',
+          fileCountTip: 'On = restore the file-count threshold criterion in escalation routing (threshold knob still applies); off only opts the criterion out — observations still land in decision snapshots. The failure-retry escalation signal is always on, unaffected by this switch.',
+          sizeLabel: 'Size-Label Mapping Criterion (default off)',
+          sizeLabelTip: 'On = restore the size-label mapping criterion in escalation routing (mapping knob still applies); off only opts the criterion out — observations still land in decision snapshots. The failure-retry escalation signal is always on, unaffected by this switch.'
         },
         tool: {
           name: 'Tool',
