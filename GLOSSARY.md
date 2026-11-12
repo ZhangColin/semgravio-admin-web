@@ -149,6 +149,18 @@
 
 > 通过 `/grill-with-docs` 逐条结晶。已定稿的迁移至 `docs/adr/`。
 
+### 2026-11-12 数据标注页新面：沉淀草稿队列＋三键处置 ✅（#102——知识线 sediment-drafts 5 端点，admin #124 镜像 aiplatform #464）
+
+「数据标注」叶（**V24 种子 290**：`aiplatform_sediment_draft` / `/aiplatform/sediment/draft` 正典推导 / `carbon:tag`——词表定名，勿用审核中心/标注平台）。页面＝标注队列（三过滤＋分页 1 基）→ 详情抽屉判读（正文全文 markdown 照 PRD 面 pre 直读＋payload 恒空面占位＋scanFindings 七键投影＋终态留痕四件——**任意状态可查**，在途 null「待审」/已激活 rejectReason null 显「—」）→ 三键处置。语义钉死：
+
+- **缺省待办视角**：队列契约缺省含终态行（留档可查）——过滤条 status 缺省 1（待办优先），**重置也回 1** 非「全部」；清空 status 即切全量看终态。
+- **三键按钮态由行 status 驱动**：仅 status=1 可按、终态置灰（重按必 409 KNW_009）；逐写码 `admin:aiplatform:sediment-draft:{activate,reject,relabel}` hasAuth `v-if`（read 码无页内落点）。
+- **文案红线：「已激活」≠「已入库」**——升格 knw_materials 归 aiplatform #465（未落地），素材检索暂不命中；激活 $dialog 与成功 toast 均用 spec 允许的告诫形「……检索命中以升格落地为准」，禁「可检索/已入库」暗示（E2E 正则钉死两处文案面）。
+- **KNW_012 判码＝#56「错误不判业务码」standing 决策的有据例外**：admin #124 BFF @Operation 明文钉死交互侧——409 KNW_012（信封数字码 2012，常量 `SEDIMENT_RELABEL_FULL_CODE` 收编）须 modal 内联提示「目标类别在途已满，先审结该类别草稿」；余错误照 onError 透传。**后续域勿效仿**——仅 BFF 文档化钉死的交互可开此例外。
+- **inflightSlot（1-3）**＝每项目每 kind 在途上限 3 的结构性承载：队列拥挤度 tag `n/3`（1 default/2 warning/3 error 标红）；改标签跨类别占目标类别**最低空位**（mock applySedimentRelabel 同语义）。
+- 写后（成功/失败）无条件刷新队列（不判码也解他端审结 stale——skill-draft 先例）＋成功时同目标抽屉**回读**终态（终态留档可查——区别 skill-draft 的随行关闭）。
+- **E2E**（`e2e/sediment-draft.e2e.mjs` 69/69 两轮绿＋十五域全量回归绿＋typecheck/lint 干净）：fixtures 15 行＝在途 11（待办两页 @10）＋终态 4；项目 B CASE 满 3＝relabel 自然 409 靶＋`failNextSediment{Activate,Reject,Relabel}` 三注入旗标（KNW_009/010/012）。
+
 ### 2026-11-05 接线小票：生产承接盖帽开关读详情真值 ✅（#97——admin #119 遗留接线，#79 关后落空补票）
 
 BFF 已上线（semgravio-admin 869e8d2）`AiplatformProjectDetailResponse.needsUserSupplement`（Boolean 装箱三态）。前端接线：`project-detail-drawer.vue` `loadDetail()` 以 `data.needsUserSupplement ?? null` 初始化 `productionSupplementRequired`——null＝provider 未发版窗口「未知」不冒充 false（上游 [aiplatform#390](https://github.com/ZhangColin/aiplatform/issues/390) 发版后真值直读、三态自然收敛）；`?? null` 兜旧 BFF 缺字段的 undefined。重开抽屉以服务端真值重初始化（原「重开仍未知」降级态消除）；「本抽屉内已确认目标值切签重挂不丢」提升逻辑原样保留。typings `ProjectDetail` 补 `needsUserSupplement: boolean | null`（app.d.ts 同名键是 i18n schema，不相干）。e2e：project-fixtures 三档铺开三态（待安排 null＝未知窗口靶／生产中 false＝真值直读断言新增／归档 true 不被生产签打开）＋待安排档原「初始显式未知」断言语义更新为「详情下发 null＝未发版窗口」；**production-handoff 25/25＋project 94/94＋workspace 48/48＋cost 46/46 回归绿**＋typecheck/lint 干净。贯通两步独立：本票后盖帽开关从盲写收敛为「写后本抽屉可见」，aiplatform #390 发版后收敛为全量真值。

@@ -244,6 +244,65 @@ export const skillDraftWriteAuth: Record<Api.Aiplatform.SkillDraftAction, string
   reject: 'admin:aiplatform:skill-draft:reject'
 };
 
+/* ---- 沉淀草稿域（#102 数据标注）---- */
+
+/** 沉淀类别 label（端侧三值映射——响应无 *Name；队列列/改标签下拉/成功 toast 插值共用单点）。 */
+export const sedimentDraftKindLabel: Record<Api.Aiplatform.SedimentKind, App.I18n.I18nKey> = {
+  CASE: 'page.aiplatform.sedimentDraft.kindLabel.case',
+  MODULE: 'page.aiplatform.sedimentDraft.kindLabel.module',
+  RULE: 'page.aiplatform.sedimentDraft.kindLabel.rule'
+};
+
+/** 沉淀类别筛选下拉（单选；原始值直显＝专有名词不翻译，material kind "PRD" 先例；缺省＝全部）。 */
+export const sedimentKindOptions: CommonType.Option<Api.Aiplatform.SedimentKind, string>[] = [
+  { value: 'CASE', label: 'CASE' },
+  { value: 'MODULE', label: 'MODULE' },
+  { value: 'RULE', label: 'RULE' }
+];
+
+/** 标注状态标签色（三态）：在途 info（待审）/ 已激活 success / 已拒绝 error（终态不逆）。 */
+export const sedimentDraftStatusTagColor: Record<Api.Aiplatform.SedimentDraftStatus, NaiveUI.ThemeColor> = {
+  1: 'info',
+  2: 'success',
+  3: 'error'
+};
+
+/** 标注状态筛选下拉（单选；缺省视角＝在途 1——待办优先，可清空切全部看终态留档）。 */
+export const sedimentStatusOptions: CommonType.Option<Api.Aiplatform.SedimentDraftStatus, App.I18n.I18nKey>[] = [
+  { value: 1, label: 'page.aiplatform.sedimentDraft.statusEnum.inflight' },
+  { value: 2, label: 'page.aiplatform.sedimentDraft.statusEnum.activated' },
+  { value: 3, label: 'page.aiplatform.sedimentDraft.statusEnum.rejected' }
+];
+
+/** 扫描判定标签色（语义同技能草稿线：SAFE 安全 success / CAUTION 注意 warning——DANGEROUS 不可达）。 */
+export const sedimentDraftScanVerdictTagColor: Record<Api.Aiplatform.SedimentScanVerdict, NaiveUI.ThemeColor> = {
+  SAFE: 'success',
+  CAUTION: 'warning'
+};
+
+/** 扫描判定 label（端侧两值映射——响应无 *Name）。 */
+export const sedimentDraftScanVerdictLabel: Record<Api.Aiplatform.SedimentScanVerdict, App.I18n.I18nKey> = {
+  SAFE: 'page.aiplatform.sedimentDraft.verdict.safe',
+  CAUTION: 'page.aiplatform.sedimentDraft.verdict.caution'
+};
+
+/**
+ * 标注三写权限码（hasAuth 门控用）——行内三键与抽屉动作条双入口共用单点（skillDraftWriteAuth
+ * 先例：逐码 `v-if`，read 码无页内落点——菜单可见性归 RBAC/种子）。
+ */
+export const sedimentDraftWriteAuth: Record<Api.Aiplatform.SedimentDraftAction, string> = {
+  activate: 'admin:aiplatform:sediment-draft:activate',
+  reject: 'admin:aiplatform:sediment-draft:reject',
+  relabel: 'admin:aiplatform:sediment-draft:relabel'
+};
+
+/**
+ * 改标签目标类别满 3 的信封数字业务码（KNW_012＝域码 2×1000＋序号 12）。**#56「错误不判
+ * 业务码」standing 决策的有据例外**——admin #124 BFF @Operation 明文钉死交互侧：409 KNW_012
+ * 须提示「目标类别在途已满，先审结该类别草稿」（modal 内联判码提示；余错误照 onError 透传）。
+ */
+export const SEDIMENT_RELABEL_FULL_CODE = 2012;
+
 /* ---- 指派域（#68）---- */
 
 /**

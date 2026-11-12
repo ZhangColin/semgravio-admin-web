@@ -262,7 +262,9 @@ const local: App.I18n.Schema = {
     aiplatform_contract: 'Contracts',
     aiplatform_model: 'Models',
     aiplatform_model_provider: 'Model Providers',
-    aiplatform_model_tier: 'Model Tiers'
+    aiplatform_model_tier: 'Model Tiers',
+    aiplatform_sediment: 'Sediment',
+    aiplatform_sediment_draft: 'Data Annotation'
   },
   page: {
     login: {
@@ -1898,6 +1900,92 @@ const local: App.I18n.Schema = {
           create: 'Tier created',
           update: 'Tier saved',
           delete: 'Tier deleted'
+        }
+      },
+      /** Data annotation page (#102 — knowledge-line sediment-drafts, 5 endpoints). */
+      sedimentDraft: {
+        title: 'Annotation Queue',
+        filterTitle: 'Annotation Queue Filters',
+        detailTitle: 'Draft Detail',
+        basic: 'Basic Info',
+        id: 'Draft Handle',
+        kind: 'Kind',
+        draftTitle: 'Title',
+        summary: 'Summary',
+        slot: 'Source Slot',
+        projectId: 'Source Project',
+        runId: 'Source Run',
+        scanVerdict: 'Scan Verdict',
+        inflightSlot: 'In-flight Slot',
+        status: 'Status',
+        createdAt: 'Submitted At',
+        detail: 'Detail',
+        content: 'Full Content',
+        payload: 'Payload',
+        payloadEmpty: 'No payload yet (always empty in phase one)',
+        trace: {
+          title: 'Terminal Trace',
+          operator: 'Reviewer',
+          reviewedAt: 'Reviewed At',
+          rejectReason: 'Reject Reason',
+          pending: 'Pending'
+        },
+        kindLabel: {
+          case: 'Case',
+          module: 'Module',
+          rule: 'Rule'
+        },
+        statusEnum: {
+          inflight: 'In-flight',
+          activated: 'Activated',
+          rejected: 'Rejected'
+        },
+        verdict: {
+          safe: 'Safe',
+          caution: 'Caution'
+        },
+        finding: {
+          title: 'Scan Findings',
+          empty: 'No findings',
+          patternId: 'Pattern',
+          severity: 'Severity',
+          category: 'Category',
+          location: 'Location',
+          description: 'Description'
+        },
+        filter: {
+          projectIdPlaceholder: 'Source project id (malformed values are ignored)',
+          kindPlaceholder: 'All kinds',
+          statusPlaceholder: 'In-flight (default) / clear for all'
+        },
+        action: {
+          activate: 'Activate',
+          reject: 'Reject',
+          relabel: 'Relabel'
+        },
+        confirm: {
+          target: 'Target: {title}',
+          activate: 'Activate Draft',
+          activateTip: 'Activate = human-review adoption: flips in-flight to activated with operator trace, and promotes the content verbatim into knowledge materials (no edits, irreversible). Unreviewed drafts are never searchable; material search hits depend on the promotion landing.'
+        },
+        success: {
+          activate: 'Activated — promoted to knowledge material; search hits depend on the promotion landing',
+          reject: 'Rejected (terminal, archived)',
+          relabel: 'Relabeled to {kind}'
+        },
+        rejectModal: {
+          title: 'Reject Draft',
+          reason: 'Reject Reason',
+          reasonPlaceholder: 'Archived terminally — a rejection must be justified (required)',
+          confirm: 'Reject'
+        },
+        relabelModal: {
+          title: 'Relabel',
+          kind: 'Target Kind',
+          kindPlaceholder: 'Choose target kind',
+          sameKind: 'Selected kind is the current one — same-kind is an idempotent no-op (nothing to submit)',
+          fullHint: 'Target kind is full in-flight; adjudicate that kind first',
+          confirm: 'Relabel'
         }
       }
     }

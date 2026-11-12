@@ -834,6 +834,100 @@ declare namespace Api {
 
     type MaterialFilter = Omit<MaterialSearchParams, 'page' | 'size'>;
 
+    /* ---- 沉淀草稿域（#102 数据标注——知识线 sediment-drafts 5 端点；admin #124 镜像 aiplatform #464）---- */
+
+    /** 沉淀物类别（三值封闭）：CASE=需求案例 MODULE=功能模块 RULE=业务规则——无 *Name，label 端侧映射。 */
+    type SedimentKind = 'CASE' | 'MODULE' | 'RULE';
+
+    /** 草稿状态（三态）：1=在途 2=已激活 3=已拒绝——终态不逆；队列缺省含终态行（留档可查）。 */
+    type SedimentDraftStatus = 1 | 2 | 3;
+
+    /** 标注三写动作（激活/拒绝/改标签；权限码 Record 的键约束——改标签不翻终态）。 */
+    type SedimentDraftAction = 'activate' | 'reject' | 'relabel';
+
+    /** 扫描判定（两值封闭，同技能草稿线语义）：SAFE/CAUTION——DANGEROUS 写入口拒收不可达。 */
+    type SedimentScanVerdict = 'SAFE' | 'CAUTION';
+
+    /**
+     * 标注队列行（GET /sediment-drafts items 元素）。队列分页 1-based、**缺省含终态行**（终态
+     * 留档可查——待办视角须显式 status=1）；自荐时间倒序 provider 定死。id 为 TSID 十进制串
+     * 透传；血统三件（projectId/runId/slot）为审核溯源锚；inflightSlot 1-3＝每项目每 kind
+     * 在途上限 3 的结构性承载（队列拥挤度可视化锚——终态翻行即释放名额）。
+     */
+    interface SedimentDraftSummary {
+      /** 草稿柄（详情/三键寻址，TSID 十进制串勿做数值假设；未寻址 404 KNW_008） */
+      id: string;
+      /** 沉淀物类别（CASE/MODULE/RULE；改标签跨类别占目标类别在途名额） */
+      kind: SedimentKind;
+      title: string;
+      /** 一句话摘要 */
+      summary: string;
+      /** 来源槽位稳定键（main/executor/subagent——复用指派域 SkillSlot；响应无 slotName） */
+      slot: SkillSlot;
+      /** 来源项目 id（血统三件之一） */
+      projectId: string;
+      /** 来源 run 标识（血统三件之一） */
+      runId: string;
+      /** 写入前静态扫描判定（SAFE/CAUTION） */
+      scanVerdict: SedimentScanVerdict;
+      /** 在途序号 1-3（每项目每 kind 上限 3 的结构性承载——拥挤度可视化锚） */
+      inflightSlot: number;
+      /** 状态 code（1=在途 2=已激活 3=已拒绝；三键仅在途可按——终态重按 409 KNW_009） */
+      status: SedimentDraftStatus;
+      statusName: string;
+      /** 自荐时刻（队列按此刻倒序） */
+      createdAt: string;
+    }
+
+    /**
+     * 标注详情（GET /sediment-drafts/{id}；队列行同形超集＝人审判读承载面，任意状态可查——
+     * 终态留档）。content 正文全文 markdown——激活**原样升格不改稿**（审核面所见即入库内容）；
+     * 语义红线：「已激活」≠「已入库」，升格落地前素材检索不命中，文案不得暗示可检索。
+     * payload untyped 一期恒空面（kind 开放生长面）；scanFindings untyped 七键投影（缺键跳过）。
+     * 终态留痕四件在途恒 null、三键审结后回填。
+     */
+    interface SedimentDraftDetail extends SedimentDraftSummary {
+      /** 正文全文 markdown（PRD 面同款 pre 直读；激活升格时原样入库） */
+      content: string;
+      /** 扩展载荷（一期恒空面——untyped 透传不做形状断言） */
+      payload: Record<string, unknown> | null;
+      /** 扫描 findings 留档（untyped；空列表＝无发现） */
+      scanFindings: Record<string, unknown>[];
+      /** 终态审核操作者 id（在途为 null） */
+      operatorId: string | null;
+      /** 终态审核操作者名（在途为 null） */
+      operatorName: string | null;
+      /** 终态时刻（激活/拒绝落定时刻；在途为 null） */
+      reviewedAt: string | null;
+      /** 拒绝理由（已拒绝态携带；其余 null） */
+      rejectReason: string | null;
+    }
+
+    /**
+     * GET /sediment-drafts 查询参数。分页 1-based 直传（缺省 1/20、上界 100）；projectId 精确
+     * **宽松口径**（畸形值＝不过滤返回全量，与 kind/status 非法即 400 有意不同）；kind/status
+     * 单选（kind 非法 400 KNW_011 带合法取值表）。
+     */
+    interface SedimentDraftSearchParams {
+      page: number;
+      size: number;
+      projectId?: string;
+      kind?: SedimentKind;
+      status?: SedimentDraftStatus;
+    }
+
+    type SedimentDraftFilter = Omit<SedimentDraftSearchParams, 'page' | 'size'>;
+
+    /** POST /sediment-drafts/{id}/reject body——空白 400 KNW_010 兜底（前端必填先行拦截）。 */
+    interface RejectSedimentDraftCommand {
+      reason: string;
+    }
+
+    /** POST /sediment-drafts/{id}/relabel body——同类别幂等 no-op；目标类别满 3 409 KNW_012。 */
+    interface RelabelSedimentDraftCommand {
+      kind: SedimentKind;
+    }
+
     /* ---- 技能域（#67 技能管理——技能线 8 端点；#71 观测扩展）---- */
 
     /** 技能来源（三态）：1=内置 2=安装 3=自产（sourceName 中文名随行直读；自产行 sourcePackage/version＝虚拟值 self）。 */

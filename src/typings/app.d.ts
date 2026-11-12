@@ -2107,6 +2107,91 @@ declare namespace App {
               delete: string;
             };
           };
+          sedimentDraft: {
+            title: string;
+            filterTitle: string;
+            detailTitle: string;
+            basic: string;
+            id: string;
+            kind: string;
+            draftTitle: string;
+            summary: string;
+            slot: string;
+            projectId: string;
+            runId: string;
+            scanVerdict: string;
+            inflightSlot: string;
+            status: string;
+            createdAt: string;
+            detail: string;
+            content: string;
+            payload: string;
+            payloadEmpty: string;
+            trace: {
+              title: string;
+              operator: string;
+              reviewedAt: string;
+              rejectReason: string;
+              pending: string;
+            };
+            kindLabel: {
+              case: string;
+              module: string;
+              rule: string;
+            };
+            statusEnum: {
+              inflight: string;
+              activated: string;
+              rejected: string;
+            };
+            verdict: {
+              safe: string;
+              caution: string;
+            };
+            finding: {
+              title: string;
+              empty: string;
+              patternId: string;
+              severity: string;
+              category: string;
+              location: string;
+              description: string;
+            };
+            filter: {
+              projectIdPlaceholder: string;
+              kindPlaceholder: string;
+              statusPlaceholder: string;
+            };
+            action: {
+              activate: string;
+              reject: string;
+              relabel: string;
+            };
+            confirm: {
+              target: string;
+              activate: string;
+              activateTip: string;
+            };
+            success: {
+              activate: string;
+              reject: string;
+              relabel: string;
+            };
+            rejectModal: {
+              title: string;
+              reason: string;
+              reasonPlaceholder: string;
+              confirm: string;
+            };
+            relabelModal: {
+              title: string;
+              kind: string;
+              kindPlaceholder: string;
+              sameKind: string;
+              fullHint: string;
+              confirm: string;
+            };
+          };
         };
       };
       form: {

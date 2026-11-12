@@ -1,0 +1,367 @@
+/**
+ * AI 平台沉淀草稿域 E2E（#102 验收）——headless Chrome（playwright-core 系统 channel）+
+ * page.route 全量 mock（fixtures 派生自 admin #124 DTO 源码，见 support/sediment-draft-fixtures.mjs）。
+ *
+ * 覆盖验收（#102）：标注队列三过滤＋分页（缺省待办优先 status=1、可切全部看终态留档；行含
+ * 血统三件/scanVerdict tag/inflightSlot 拥挤度 3 满标红/status）/ 详情抽屉（正文全文 markdown
+ * 照 PRD 面 pre 直读＋payload 恒空占位＋scanFindings 七键投影＋终态留痕四件——在途「待审」/
+ * 终态回填）/ 激活（$dialog 升格说明、文案红线不含「可检索」暗示；无请求体；成功 toast 同
+ * 红线口径）/ 拒绝（modal reason 必填前端拦截、服务端空白 400 KNW_010 兜底）/ 改标签（下拉
+ * 三类＋同类别幂等 no-op；409 KNW_012 提示「目标类别在途已满，先审结该类别草稿」）/ 三键
+ * 按钮态随行 status 驱动（终态置灰）＋写码权限控制 / 失败链透传 toast＋无条件刷新。
+ *
+ * 前置：dev server 跑在 :3001（`pnpm dev`）。运行：`node e2e/sediment-draft.e2e.mjs`。
+ */
+import { chromium } from 'playwright-core';
+import { createHarness, installAiplatformMocks, sleep, waitForMessage } from './support/harness.mjs';
+import * as orderFixtures from './support/order-fixtures.mjs';
+import * as sedimentFixtures from './support/sediment-draft-fixtures.mjs';
+
+const BASE = 'http://localhost:3001';
+const ROW = '.n-data-table-tbody .n-data-table-tr';
+/** 草稿靶（fixtures 单一事实源）：s1 激活+改标签成功靶 / s2 拒绝靶（findings 两条）/ s6 只读详情靶 /
+ *  s4 已激活终态靶 / s5 已拒绝终态靶 / b4 改标签自然 409 靶（项目 B CASE 满 3）。 */
+const ACTIVATE_ID = sedimentFixtures.ACTIVATE_ID;
+const REJECT_ID = sedimentFixtures.REJECT_ID;
+const DRAWER_ID = sedimentFixtures.DRAWER_ID;
+const REJECTED_ID = sedimentFixtures.REJECTED_ID;
+const RELABEL_FULL_ID = sedimentFixtures.RELABEL_FULL_ID;
+const PROJECT_B = sedimentFixtures.PROJECT_B;
+
+const h = createHarness();
+
+/** 浏览器引用提升（main 的 finally 要收口关闭；不关闭会挂住 node 事件循环）。 */
+let browser = null;
+
+/** 取 calls 里最后一条标注队列 GET（筛选/分页断言用）。 */
+function lastListCall(calls) {
+  return calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/sediment-drafts').at(-1);
+}
+
+/** 队列 GET 计数（无条件刷新断言锚）。 */
+function listCount(calls) {
+  return calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/sediment-drafts').length;
+}
+
+/** LocalDateTime（无 Z 墙上时钟北京时间）→ 显示形 'YYYY-MM-DD HH:mm:ss'（formatDateTime 原样直显不折算）。 */
+function localFmt(localDateTime) {
+  return localDateTime.replace('T', ' ');
+}
+
+/** 在行/抽屉内点指定动作小钮（本页三键为行内直钮，非下拉）。 */
+async function clickRowButton(scoped, label) {
+  await scoped.getByRole('button', { name: new RegExp(`^${label.replace(/[()]/g, '\\$&')}\\s*$`) }).click();
+}
+
+/** 等表格刷新稳定（写后 600ms 内列表 GET 已回、行数可断言）。 */
+async function settle() {
+  await sleep(700);
+}
+
+async function main() {
+  // ---- 前置：dev server 须在 :3001（CORS 只放行 3001，残留旧 server 会顺延 3002） ----
+  try {
+    const res = await fetch(BASE);
+    h.check('dev server :3001 可访问', res.ok);
+  } catch {
+    h.check('dev server :3001 可访问', false, '先跑 pnpm dev（端口必须落 3001）');
+    return h.summary('aiplatform-sediment-draft E2E');
+  }
+
+  browser = await chromium.launch({ channel: 'chrome', headless: true });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  page.on('pageerror', err => console.log('  [pageerror]', err.message.split('\n')[0]));
+
+  // order fixtures 一并挂载：menus mock 的 home=aiplatform_order（不挂撞 benign 空成功，六域先例）
+  const { calls, state } = await installAiplatformMocks(page, { order: orderFixtures, sedimentDraft: sedimentFixtures });
+
+  /* ================= 1. 登录 → 侧栏「数据标注」叶点亮 → 直达标注页 ================= */
+  await page.goto(`${BASE}/auth/login`);
+  await page.getByPlaceholder('请输入用户名').fill('admin');
+  await page.getByPlaceholder('请输入密码').fill('Hcy@2026');
+  await page.getByRole('button', { name: /确\s*认/ }).click();
+  await page.waitForURL(/aiplatform\/order/, { timeout: 15000 });
+  await page.locator('[role=menuitem], [role=treeitem]').first().waitFor({ timeout: 10000 });
+  const menuItemTexts = await page.locator('[role=menuitem], [role=treeitem]').allTextContents();
+  h.check('侧栏渲染「数据标注」叶子', menuItemTexts.some(t => t.includes('数据标注')));
+  // 菜单→路由跳转与 addRoute 时序竞态（#58 坑与定案）——直达 URL 规避
+  await page.goto(`${BASE}/aiplatform/sediment/draft`);
+  await page.locator(ROW).first().waitFor({ timeout: 15000 });
+  h.check('落 /aiplatform/sediment/draft 且队列渲染', page.url().includes('/aiplatform/sediment/draft'));
+
+  /* ================= 2. 缺省待办优先：初始请求 status=1＋分页 1-based；行契约字段 ================= */
+  const initialCall = lastListCall(calls);
+  h.check(
+    '初始请求缺省待办视角（status=1&page=1&size=10，1-based 直传）',
+    initialCall?.query.includes('status=1') && initialCall?.query.includes('page=1') && initialCall?.query.includes('size=10'),
+    initialCall?.query
+  );
+  h.check('待办视角 11 行＝首页 10 行', (await page.locator(ROW).count()) === 10, `实际 ${await page.locator(ROW).count()} 行`);
+  h.check('分页总数呈现（共 11 条）', (await page.locator('.n-pagination').textContent()).includes('11'));
+  const firstRow = page.locator(ROW).first();
+  // 类别端侧映射（CASE＝需求案例）＋标题＋摘要
+  h.check('类别映射：CASE →「需求案例」', (await firstRow.getByText('需求案例').count()) > 0);
+  h.check('标题/摘要列直读', (await firstRow.getByText('官网改版需求案例').count()) > 0 && (await firstRow.getByText('客户官网改版的需求背景与验收要点沉淀').count()) > 0);
+  // 血统三件：projectId/runId mono 直读＋槽位端侧映射
+  h.check(
+    '血统三件：projectId/runId mono 直读',
+    (await firstRow.getByText('7395120209080100501').count()) > 0 && (await firstRow.getByText('run-20261110-0342').count()) > 0
+  );
+  h.check('槽位端侧映射（executor＝run 执行体）', (await firstRow.getByText('run 执行体').count()) > 0);
+  const rejectRow = page.locator(ROW).filter({ hasText: '电商购物车功能模块' });
+  h.check('槽位端侧映射（subagent＝子智能体）', (await rejectRow.getByText('子智能体').count()) > 0);
+  // 扫描判定 NTag：SAFE 安全 / CAUTION 注意
+  h.check('扫描判定：SAFE →「安全」tag', (await firstRow.locator('.n-tag', { hasText: '安全' }).count()) > 0);
+  h.check('扫描判定：CAUTION →「注意」tag', (await rejectRow.locator('.n-tag', { hasText: '注意' }).count()) > 0);
+  // inflightSlot 拥挤度：s2＝3/3 满标红（Naive tag 无类型类——计算色断言：error 红 vs 在途 info 蓝）
+  const fullSlotTag = rejectRow.locator('.n-tag', { hasText: '3/3' });
+  const fullSlotColor = (await fullSlotTag.count()) > 0 ? await fullSlotTag.first().evaluate(el => getComputedStyle(el).color) : '';
+  h.check('在途名额拥挤度：3/3 满标红（error 色）', fullSlotColor === 'rgb(245, 34, 45)', fullSlotColor);
+  // 状态列：待办视角恒「在途」tag
+  h.check('状态列：在途 tag', (await firstRow.locator('.n-tag', { hasText: '在途' }).count()) > 0);
+  // 自荐时刻直显（墙上时钟不折算）
+  h.check('自荐时刻直显', (await firstRow.getByText(localFmt('2026-11-10T15:42:10')).count()) > 0);
+
+  /* ================= 3. 三过滤：切全部（含终态留档）→ kind → projectId → 重置回待办 ================= */
+  // 检索卡内两枚下拉（projectId 是 NInput 非-selection；分页 size 选择器在表格卡不混入）
+  const searchCard = page.locator('.n-card').first();
+  const kindSelect = searchCard.locator('.n-base-selection').nth(0);
+  const statusSelect = searchCard.locator('.n-base-selection').nth(1);
+  // 3.1 清除 status（可清空＝全部）——终态行进队、按钮置灰靶
+  await statusSelect.hover();
+  await statusSelect.locator('.n-base-clear').click();
+  await page.getByRole('button', { name: /搜\s*索/ }).click();
+  await page.locator(ROW).first().waitFor({ timeout: 5000 });
+  await settle();
+  h.check('切「全部」：status 参数消失（缺省＝全量含终态）', !(lastListCall(calls)?.query ?? '').includes('status'), lastListCall(calls)?.query);
+  h.check('全部视角 15 行（首页 10）', (await page.locator(ROW).count()) === 10 && (await page.locator('.n-pagination').textContent()).includes('15'), `实际 ${await page.locator(ROW).count()} 行`);
+  const activatedRow = page.locator(ROW).filter({ hasText: '预约到店需求案例' });
+  const rejectedRow = page.locator(ROW).filter({ hasText: '退款审批业务规则' });
+  h.check('终态留档行在场：已激活/已拒绝 tag', (await activatedRow.locator('.n-tag', { hasText: '已激活' }).count()) > 0 && (await rejectedRow.locator('.n-tag', { hasText: '已拒绝' }).count()) > 0);
+  h.check(
+    '终态行三键置灰（重按必 409 KNW_009）',
+    (await activatedRow.getByRole('button', { name: /^激\s*活$/ }).isDisabled()) &&
+      (await activatedRow.getByRole('button', { name: /^拒\s*绝$/ }).isDisabled()) &&
+      (await activatedRow.getByRole('button', { name: /^改\s*标\s*签$/ }).isDisabled())
+  );
+  // 3.2 kind=CASE（下拉原始值 CASE/MODULE/RULE）
+  await kindSelect.click();
+  await page.locator('.n-base-select-option', { hasText: 'CASE' }).first().click();
+  await page.getByRole('button', { name: /搜\s*索/ }).click();
+  await settle();
+  h.check('kind=CASE 过滤：query 带.kind=CASE', (lastListCall(calls)?.query ?? '').includes('kind=CASE'), lastListCall(calls)?.query);
+  h.check('kind=CASE 命中 6 行（全部视角——含已激活终态 CASE 行）', (await page.locator(ROW).count()) === 6, `实际 ${await page.locator(ROW).count()} 行`);
+  // 3.3 projectId 精确（组合：kind 重置＋projectId=B）
+  await kindSelect.hover();
+  await kindSelect.locator('.n-base-clear').click();
+  await page.getByPlaceholder(/项目/).fill(PROJECT_B);
+  await page.getByRole('button', { name: /搜\s*索/ }).click();
+  await settle();
+  h.check('projectId 过滤：query 带 projectId', (lastListCall(calls)?.query ?? '').includes(`projectId=${PROJECT_B}`), lastListCall(calls)?.query);
+  h.check('项目 B 全部 7 行（含终态留档）', (await page.locator(ROW).count()) === 7, `实际 ${await page.locator(ROW).count()} 行`);
+  // 3.4 重置：回缺省待办视角
+  await page.getByRole('button', { name: /重\s*置/ }).click();
+  await settle();
+  h.check('重置回缺省待办视角（status=1）', (lastListCall(calls)?.query ?? '').includes('status=1') && !(lastListCall(calls)?.query ?? '').includes('projectId'), lastListCall(calls)?.query);
+
+  /* ================= 4. 分页：待办 11 行翻第 2 页 → page=2（零 ±1） ================= */
+  await page.locator('.n-pagination .n-pagination-item', { hasText: /^2$/ }).click();
+  await settle();
+  h.check('翻第 2 页请求 page=2（1-based 直传）', (lastListCall(calls)?.query ?? '').includes('page=2'), lastListCall(calls)?.query);
+  h.check('第 2 页 1 行（待办共 11）', (await page.locator(ROW).count()) === 1, `实际 ${await page.locator(ROW).count()} 行`);
+  await page.locator('.n-pagination .n-pagination-item', { hasText: /^1$/ }).click();
+  await settle();
+
+  /* ================= 5. 详情抽屉（s6 在途）：四节＋payload 恒空占位＋终态留痕「待审」＋动作条 ================= */
+  await page.locator(ROW).filter({ hasText: '订单状态流转业务规则' }).getByRole('button', { name: /详\s*情/ }).click();
+  const drawer = page.locator('.n-drawer');
+  await drawer.getByText('草稿详情').first().waitFor({ timeout: 5000 });
+  await drawer.getByText(sedimentFixtures.CONTENT_MARK).waitFor({ timeout: 5000 });
+  // 一、基本信息（id mono＝TSID 串＋类别映射＋判定 tag）
+  h.check('抽屉一节：基本信息（id mono＋类别「业务规则」）', (await drawer.getByText(DRAWER_ID).count()) > 0 && (await drawer.getByText('业务规则').count()) > 0);
+  h.check('抽屉一节：血统三件（项目/run mono＋槽位映射）', (await drawer.getByText('7395120209080100501').count()) > 0 && (await drawer.getByText('run-20261103-0119').count()) > 0 && (await drawer.getByText('主智能体').count()) > 0);
+  // 二、findings 投影（一条七键全：patternId/severity/category/file:line/matchText/description）
+  h.check('抽屉二节：findings 一条七键全', (await drawer.getByText('pii-mention').count()) > 0 && (await drawer.getByText('LOW').count()) > 0 && (await drawer.getByText('sediment.md:7').count()) > 0 && (await drawer.getByText('记录参会人手机号').count()) > 0);
+  // 三、payload 恒空占位
+  h.check('抽屉三节：payload 恒空面占位', (await drawer.getByText('一期恒空面').count()) > 0);
+  // 四、正文全文（markdown 照 PRD 面 pre 直读）
+  h.check('抽屉四节：正文全文锚点（markdown pre 直读）', (await drawer.getByText('## 使用约束').count()) > 0);
+  // 五、终态留痕四件：在途「待审」态
+  h.check('终态留痕：在途「待审」态（操作者/时刻/理由三行占位）', (await drawer.getByText('待审', { exact: true }).count()) >= 3);
+  // 动作条：三键全在场且可按（在途行）
+  h.check(
+    '抽屉动作条：激活/拒绝/改标签三钮在场可按',
+    !(await drawer.getByRole('button', { name: /^激\s*活$/ }).isDisabled()) &&
+      !(await drawer.getByRole('button', { name: /^拒\s*绝$/ }).isDisabled()) &&
+      !(await drawer.getByRole('button', { name: /^改\s*标\s*签$/ }).isDisabled())
+  );
+  await page.keyboard.press('Escape');
+  await sleep(600);
+
+  /* ================= 6. 详情抽屉（s5 已拒绝终态）：留痕四件回填＋三键置灰 ================= */
+  // 切「全部」看终态留档行
+  await statusSelect.hover();
+  await statusSelect.locator('.n-base-clear').click();
+  await page.getByRole('button', { name: /搜\s*索/ }).click();
+  await settle();
+  await page.locator(ROW).filter({ hasText: '退款审批业务规则' }).getByRole('button', { name: /详\s*情/ }).click();
+  await drawer.getByText('草稿详情').first().waitFor({ timeout: 5000 });
+  await drawer.getByText(sedimentFixtures.CONTENT_MARK).waitFor({ timeout: 5000 });
+  h.check('终态留痕回填：操作者（E2E Mock＋id mono）', (await drawer.getByText('E2E Mock').count()) > 0 && (await drawer.getByText(REJECTED_ID).count()) > 0);
+  h.check('终态留痕回填：落定时刻直显', (await drawer.getByText(localFmt('2026-11-05T10:00:00')).count()) > 0);
+  h.check('终态留痕回填：拒绝理由原文', (await drawer.getByText('与既有沉淀重叠，证据不足').count()) > 0);
+  h.check(
+    '终态行抽屉动作条三键置灰',
+    (await drawer.getByRole('button', { name: /^激\s*活$/ }).isDisabled()) &&
+      (await drawer.getByRole('button', { name: /^拒\s*绝$/ }).isDisabled()) &&
+      (await drawer.getByRole('button', { name: /^改\s*标\s*签$/ }).isDisabled())
+  );
+  await page.keyboard.press('Escape');
+  await sleep(600);
+  // 回缺省待办视角
+  await page.getByRole('button', { name: /重\s*置/ }).click();
+  await settle();
+
+  /* ================= 7. 改标签链（s1 CASE→RULE，行内发起）：同类别 no-op → 提交 body → 行类别翻新 ================= */
+  const s1Row = page.locator(ROW).filter({ hasText: '官网改版需求案例' });
+  await clickRowButton(s1Row, '改标签');
+  const modal = page.locator('.n-modal, .n-dialog');
+  await modal.getByText('改标签').first().waitFor({ timeout: 5000 });
+  // 同类别幂等 no-op：当前类别即 CASE——提交钮禁用（不发请求）
+  h.check('同类别幂等 no-op：当前类别提交钮禁用', await modal.getByRole('button', { name: /^改\s*标\s*签$/ }).isDisabled());
+  // 选目标类别 RULE（业务规则）
+  await modal.locator('.n-base-selection').click();
+  await page.locator('.n-base-select-option', { hasText: '业务规则' }).first().click();
+  await sleep(300);
+  h.check('选异类别后提交钮可点', !(await modal.getByRole('button', { name: /^改\s*标\s*签$/ }).isDisabled()));
+  await modal.getByRole('button', { name: /^改\s*标\s*签$/ }).click();
+  await sleep(600);
+  const relabelCall = calls.filter(c => c.method === 'POST' && c.path === `/aiplatform/sediment-drafts/${ACTIVATE_ID}/relabel`).at(-1);
+  h.check('改标签 POST body：kind 单字段（RULE）', JSON.parse(relabelCall?.body ?? '{}').kind === 'RULE', relabelCall?.body);
+  h.check('改标签成功关窗', !(await modal.isVisible()));
+  await settle();
+  // 行类别翻新：官网改版行现为「业务规则」（名额跨类别转移——A RULE 在途 2）
+  const s1AfterRelabel = page.locator(ROW).filter({ hasText: '官网改版需求案例' });
+  h.check('改标签后行类别翻「业务规则」＋名额 2/3', (await s1AfterRelabel.getByText('业务规则').count()) > 0 && (await s1AfterRelabel.locator('.n-tag', { hasText: '2/3' }).count()) > 0);
+
+  /* ================= 8. 激活链（s1 抽屉动作条发起）：$dialog 升格说明（文案红线）→ 无请求体 → 抽屉回读终态 ================= */
+  await s1AfterRelabel.getByRole('button', { name: /详\s*情/ }).click();
+  await drawer.getByText('草稿详情').first().waitFor({ timeout: 5000 });
+  await drawer.getByText(sedimentFixtures.CONTENT_MARK).waitFor({ timeout: 5000 });
+  await drawer.getByRole('button', { name: /^激\s*活$/ }).click();
+  const dialog = page.locator('.n-dialog');
+  await dialog.getByText('激活草稿').waitFor({ timeout: 5000 });
+  const activateDialogContent = (await dialog.textContent()) ?? '';
+  h.check('激活确认框：目标对账＋原样升格说明', activateDialogContent.includes('官网改版需求案例') && activateDialogContent.includes('原样升格'), activateDialogContent.slice(0, 120));
+  h.check('文案红线：确认框不暗示「可检索/已入库」', !/可检索|已入库|即可被检索/.test(activateDialogContent), activateDialogContent.slice(0, 120));
+  await dialog.getByRole('button', { name: /确\s*认/ }).click();
+  const activateToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('已激活')));
+  const activateCall = calls.filter(c => c.method === 'POST' && c.path === `/aiplatform/sediment-drafts/${ACTIVATE_ID}/activate`).at(-1);
+  h.check('激活 POST 无请求体', !activateCall?.body || activateCall.body === '' || activateCall.body === '{}', activateCall?.body);
+  h.check('激活成功 toast（升格口径、红线内）', Boolean(activateToast) && !/可检索|已入库/.test(activateToast ?? ''), JSON.stringify(activateToast));
+  // 抽屉回读终态：已激活 tag＋操作者留痕（终态行详情仍可查）
+  await sleep(800);
+  h.check('激活后抽屉回读终态（已激活 tag＋操作者留痕）', (await drawer.locator('.n-tag', { hasText: '已激活' }).count()) > 0 && (await drawer.getByText('E2E Mock').count()) > 0);
+  h.check('激活后抽屉三键置灰', await drawer.getByRole('button', { name: /^激\s*活$/ }).isDisabled());
+  await page.keyboard.press('Escape');
+  await sleep(600);
+  await settle();
+  // 待办视角刷新：s1 移出（11→10 行，单页）
+  h.check('激活后待办清单刷新（10 行单页）', (await page.locator(ROW).count()) === 10, `实际 ${await page.locator(ROW).count()} 行`);
+
+  /* ================= 9. 拒绝链（s2 抽屉动作条发起）：必填拦截 → body reason → 抽屉回读终态留痕 ================= */
+  await page.locator(ROW).filter({ hasText: '电商购物车功能模块' }).getByRole('button', { name: /详\s*情/ }).click();
+  await drawer.getByText('草稿详情').first().waitFor({ timeout: 5000 });
+  await drawer.getByText(sedimentFixtures.CONTENT_MARK).waitFor({ timeout: 5000 });
+  // findings 两条：七键全＋缺键跳过（缺键断言收窄到第二张卡片——「类别」与基本信息列名同文）
+  const findingCards = drawer.locator('.rounded-8px.border');
+  h.check('findings 卡片数＝2', (await findingCards.count()) === 2, `实际 ${await findingCards.count()} 张`);
+  h.check('findings 第一条七键全', (await drawer.getByText('external-fetch').count()) > 0 && (await drawer.getByText('sediment.md:12').count()) > 0);
+  h.check('findings 缺键跳过：第二条无「类别」行', (await findingCards.nth(1).getByText('类别', { exact: true }).count()) === 0);
+  await drawer.getByRole('button', { name: /^拒\s*绝$/ }).click();
+  await modal.getByText('拒绝草稿').first().waitFor({ timeout: 5000 });
+  const rejectConfirmBtn = modal.getByRole('button', { name: /^拒\s*绝$/ });
+  h.check('拒绝理由必填：空白时确认钮禁用（前端拦截）', await rejectConfirmBtn.isDisabled());
+  await modal.getByPlaceholder(/拒绝须有据/).fill(sedimentFixtures.REJECT_REASON);
+  await sleep(300);
+  h.check('填入理由后确认钮可点', !(await rejectConfirmBtn.isDisabled()));
+  await rejectConfirmBtn.click();
+  await sleep(600);
+  const rejectCall = calls.filter(c => c.method === 'POST' && c.path === `/aiplatform/sediment-drafts/${REJECT_ID}/reject`).at(-1);
+  h.check('拒绝 POST body：reason 终态留档原文', JSON.parse(rejectCall?.body ?? '{}').reason === sedimentFixtures.REJECT_REASON, rejectCall?.body);
+  h.check('拒绝成功关窗', !(await modal.isVisible()));
+  await sleep(800);
+  // 抽屉回读终态留痕：已拒绝 tag＋理由原文
+  h.check('拒绝后抽屉回读终态（已拒绝 tag＋理由原文）', (await drawer.locator('.n-tag', { hasText: '已拒绝' }).count()) > 0 && (await drawer.getByText(sedimentFixtures.REJECT_REASON).count()) > 0);
+  await page.keyboard.press('Escape');
+  await sleep(600);
+  await settle();
+  h.check('拒绝后待办清单刷新（9 行）', (await page.locator(ROW).count()) === 9, `实际 ${await page.locator(ROW).count()} 行`);
+
+  /* ================= 10. 改标签失败链（b4 MODULE→CASE 自然满 3）：409 KNW_012 判码提示＋留窗可修正 ================= */
+  await page.locator(ROW).filter({ hasText: '积分商城功能模块' }).getByRole('button', { name: /^改\s*标\s*签$/ }).click();
+  await modal.getByText('改标签').first().waitFor({ timeout: 5000 });
+  await modal.locator('.n-base-selection').click();
+  await page.locator('.n-base-select-option', { hasText: '需求案例' }).first().click();
+  await sleep(300);
+  await modal.getByRole('button', { name: /^改\s*标\s*签$/ }).click();
+  const fullToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('KNW_012')));
+  const relabelFullCall = calls.filter(c => c.method === 'POST' && c.path === `/aiplatform/sediment-drafts/${RELABEL_FULL_ID}/relabel`).at(-1);
+  h.check('目标类别满 3：b4 → CASE 寻址正确（RELABEL_FULL_ID）', Boolean(relabelFullCall), relabelFullCall?.path);
+  h.check('目标类别满 3：透传 toast（KNW_012）', Boolean(fullToast), JSON.stringify(fullToast));
+  h.check('判码提示落地：「目标类别在途已满，先审结该类别草稿」', (await modal.getByText('目标类别在途已满，先审结该类别草稿').count()) > 0);
+  h.check('失败留窗可修正（不关不吞）', await modal.isVisible());
+  await modal.getByRole('button', { name: /取\s*消/ }).click();
+  await sleep(400);
+
+  /* ================= 10b. 改标签注入链（failNext 注入 409 KNW_012）：判码提示同路径落地 ================= */
+  state.failNextSedimentRelabel = true;
+  await clickRowButton(page.locator(ROW).filter({ hasText: '消息中心功能模块' }), '改标签');
+  await modal.getByText('改标签').first().waitFor({ timeout: 5000 });
+  await modal.locator('.n-base-selection').click();
+  await page.locator('.n-base-select-option', { hasText: '业务规则' }).first().click();
+  await sleep(300);
+  await modal.getByRole('button', { name: /^改\s*标\s*签$/ }).click();
+  const injectedToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('KNW_012')));
+  h.check('注入链同路径：KNW_012 toast＋判码提示（旗标非死重）', Boolean(injectedToast) && (await modal.getByText('目标类别在途已满，先审结该类别草稿').count()) > 0);
+  await modal.getByRole('button', { name: /取\s*消/ }).click();
+  await sleep(400);
+
+  /* ================= 11. 激活失败链（failNext 注入 409 KNW_009）：透传 toast＋无条件刷新 ================= */
+  await page.locator(ROW).first().waitFor({ timeout: 5000 });
+  const listGetsBefore = listCount(calls);
+  state.failNextSedimentActivate = true;
+  await clickRowButton(page.locator(ROW).filter({ hasText: '会员体系需求案例' }), '激活');
+  await dialog.getByText('激活草稿').waitFor({ timeout: 5000 });
+  await dialog.getByRole('button', { name: /确\s*认/ }).click();
+  const activateFailToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('KNW_009')));
+  h.check('激活失败 toast 透传 provider message（KNW_009 已审结）', Boolean(activateFailToast), JSON.stringify(activateFailToast));
+  await settle();
+  h.check('失败后无条件刷新队列（GET +1——不判码也解他端审结 stale）', listCount(calls) === listGetsBefore + 1, `before ${listGetsBefore} after ${listCount(calls)}`);
+
+  /* ================= 12. 拒绝失败链（failNext 注入 400 KNW_010 兜底）：透传 toast＋留表单态 ================= */
+  const listGetsBefore2 = listCount(calls);
+  state.failNextSedimentReject = true;
+  await clickRowButton(page.locator(ROW).filter({ hasText: '库存预警需求案例' }), '拒绝');
+  await modal.getByText('拒绝草稿').first().waitFor({ timeout: 5000 });
+  await modal.getByPlaceholder(/拒绝须有据/).fill('与服务端兜底注入无关的合法理由');
+  await modal.getByRole('button', { name: /^拒\s*绝$/ }).click();
+  const rejectFailToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('KNW_010')));
+  h.check('拒绝失败 toast 透传 provider message（KNW_010 兜底）', Boolean(rejectFailToast), JSON.stringify(rejectFailToast));
+  h.check('失败留表单态（可修正重试）', (await modal.getByPlaceholder(/拒绝须有据/).isVisible()) === true);
+  await settle();
+  h.check('失败后无条件刷新队列（GET +1）', listCount(calls) === listGetsBefore2 + 1, `before ${listGetsBefore2} after ${listCount(calls)}`);
+  await modal.getByRole('button', { name: /取\s*消/ }).click();
+  await sleep(400);
+}
+
+main()
+  .catch(err => {
+    console.error('E2E 执行异常：', err);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await sleep(300);
+    if (browser) await browser.close();
+    h.summary('aiplatform-sediment-draft E2E');
+  });

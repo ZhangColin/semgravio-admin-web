@@ -86,6 +86,9 @@ export async function installAiplatformMocks(page, fixtures) {
     failNextSkillPrecheck: false,
     failNextSkillDraftPromote: false,
     failNextSkillDraftReject: false,
+    failNextSedimentActivate: false,
+    failNextSedimentReject: false,
+    failNextSedimentRelabel: false,
     failNextAgentConfigUpdate: false,
     failNextAgentConfigErrorStreak: false,
     failNextAgentConfigStackCap: false,
@@ -315,6 +318,65 @@ export async function installAiplatformMocks(page, fixtures) {
     if (idx >= 0) fixtures.material.MATERIAL_ROWS.splice(idx, 1);
     delete fixtures.material.MATERIAL_DETAILS[row.id];
     return receipt;
+  }
+
+  /** 沉淀草稿队列 mock：projectId 精确/kind·status 单选三维可组合（缺省＝全量含终态行）。 */
+  function sedimentDraftListResponse(query) {
+    let rows = [...fixtures.sedimentDraft.SEDIMENT_DRAFT_ROWS];
+    const projectId = query.get('projectId');
+    if (projectId) rows = rows.filter(row => row.projectId === projectId);
+    const kind = query.get('kind');
+    if (kind) rows = rows.filter(row => row.kind === kind);
+    const status = query.get('status');
+    if (status) rows = rows.filter(row => row.status === Number(status));
+    return paginate(rows, query);
+  }
+
+  /** 沉淀行·详情同步取详情形（详情＝行超集——变异后回执与回读同源）。 */
+  function sedimentDetailOf(id) {
+    return fixtures.sedimentDraft.SEDIMENT_DRAFT_DETAILS[id];
+  }
+
+  /**
+   * 沉淀审结（激活/拒绝共用的终态翻行）——行翻 status/statusName；详情另回填终态留痕四件
+   * （操作者留痕＝X-User-* 头 mock 等价；拒绝携 rejectReason）。回执＝详情形。
+   */
+  function applySedimentTerminal(row, rejected, reason) {
+    row.status = rejected ? 3 : 2;
+    row.statusName = rejected ? '已拒绝' : '已激活';
+    const detail = sedimentDetailOf(row.id);
+    if (detail) {
+      detail.status = row.status;
+      detail.statusName = row.statusName;
+      detail.operatorId = '1';
+      detail.operatorName = 'E2E Mock';
+      detail.reviewedAt = '2026-11-12T10:00:00';
+      detail.rejectReason = rejected ? reason : null;
+      return { ...detail };
+    }
+    return { ...row };
+  }
+
+  /**
+   * 沉淀改标签（在途内调整类别）——跨类别占目标类别在途序号最低空位（每项目每 kind 上限 3
+   * 结构性约束跨类别生效）；行·详情同步；回执＝详情（新类别直读）。
+   */
+  function applySedimentRelabel(row, kind) {
+    const taken = new Set(
+      fixtures.sedimentDraft.SEDIMENT_DRAFT_ROWS
+        .filter(r => r.projectId === row.projectId && r.kind === kind && r.status === 1 && r.id !== row.id)
+        .map(r => r.inflightSlot)
+    );
+    let slot = 1;
+    while (taken.has(slot)) slot += 1;
+    row.kind = kind;
+    row.inflightSlot = slot;
+    const detail = sedimentDetailOf(row.id);
+    if (detail) {
+      detail.kind = kind;
+      detail.inflightSlot = slot;
+    }
+    return { ...detail ?? row };
   }
 
   /** 技能启停（可逆开关）——行·详情同步就地变异（抽屉 reload 后拿到新事实）、操作者留最近一次。 */
@@ -1143,6 +1205,10 @@ export async function installAiplatformMocks(page, fixtures) {
             { code: 'admin:aiplatform:skill-draft:read', name: 'AI 平台 / 草稿审核查看' },
             { code: 'admin:aiplatform:skill-draft:promote', name: 'AI 平台 / 草稿晋升' },
             { code: 'admin:aiplatform:skill-draft:reject', name: 'AI 平台 / 草稿拒绝' },
+            { code: 'admin:aiplatform:sediment-draft:read', name: 'AI 平台 / 数据标注查看' },
+            { code: 'admin:aiplatform:sediment-draft:activate', name: 'AI 平台 / 数据标注激活' },
+            { code: 'admin:aiplatform:sediment-draft:reject', name: 'AI 平台 / 数据标注拒绝' },
+            { code: 'admin:aiplatform:sediment-draft:relabel', name: 'AI 平台 / 数据标注改标签' },
             { code: 'admin:aiplatform:agent-config:read', name: 'AI 平台 / 智能体配置查看' },
             { code: 'admin:aiplatform:agent-config:update', name: 'AI 平台 / 智能体配置更新' },
             { code: 'admin:aiplatform:agent-tool:toggle', name: 'AI 平台 / 智能体工具开关' },
@@ -1381,6 +1447,21 @@ export async function installAiplatformMocks(page, fixtures) {
                   i18nKey: 'route.aiplatform_model_tier',
                   parentId: '82',
                   sortOrder: 13,
+                  menuType: 2,
+                  status: 1
+                },
+                {
+                  // V24 种子 290：三段键 aiplatform_sediment_draft、path 正典 /aiplatform/sediment/draft
+                  id: '290',
+                  menuName: '数据标注',
+                  routeName: 'aiplatform_sediment_draft',
+                  routePath: '/aiplatform/sediment/draft',
+                  component: 'view.aiplatform_sediment_draft',
+                  icon: 'carbon:tag',
+                  iconType: 1,
+                  i18nKey: 'route.aiplatform_sediment_draft',
+                  parentId: '82',
+                  sortOrder: 14,
                   menuType: 2,
                   status: 1
                 }
@@ -2226,6 +2307,76 @@ export async function installAiplatformMocks(page, fixtures) {
         return skl404();
       }
     }
+    // ---- 沉淀草稿域（#102；sediment-drafts 5 端点——队列分页 1-based 缺省含终态行、
+    // 详情任意状态可查、三键写口。守卫自然裁决：已审结 409 KNW_009、拒绝空白 400 KNW_010、
+    // kind 非法 400 KNW_011、目标类别在途满 3 409 KNW_012、未寻址 404 KNW_008；
+    // failNext 注入＝KNW_009/010/012 断言靶（激活竞态/兜底空白/满额提示文案）----
+    if (fixtures.sedimentDraft && path === '/aiplatform/sediment-drafts' && method === 'GET') {
+      return json(route, 200, sedimentDraftListResponse(url.searchParams));
+    }
+    if (fixtures.sedimentDraft) {
+      const sedMatch = path.match(/^\/aiplatform\/sediment-drafts\/([^/]+)(\/(activate|reject|relabel))?$/);
+      if (sedMatch) {
+        const knw = (status, code, message) => json(route, status, { code, message, data: null, requestId: 'e2e-mock', errors: null });
+        const row = fixtures.sedimentDraft.SEDIMENT_DRAFT_ROWS.find(r => r.id === sedMatch[1]);
+        const detail = sedimentDetailOf(sedMatch[1]);
+        if (!row || !detail) {
+          return knw(404, 2008, '沉淀草稿不存在（KNW_008）');
+        }
+        if (sedMatch[3] === 'activate' && method === 'POST') {
+          if (state.failNextSedimentActivate) {
+            state.failNextSedimentActivate = false;
+            return knw(409, 2009, '草稿已审结，不可重复处置（KNW_009）');
+          }
+          if (row.status !== 1) {
+            return knw(409, 2009, '草稿已审结，不可重复处置（KNW_009）');
+          }
+          return json(route, 200, { code: 200, message: 'ok', data: applySedimentTerminal(row, false), requestId: 'e2e-mock', errors: null });
+        }
+        if (sedMatch[3] === 'reject' && method === 'POST') {
+          const command = JSON.parse(route.request().postData() ?? '{}');
+          if (!command.reason || String(command.reason).trim() === '') {
+            return knw(400, 2010, '拒绝理由不能为空白（KNW_010）');
+          }
+          if (state.failNextSedimentReject) {
+            state.failNextSedimentReject = false;
+            return knw(400, 2010, '拒绝理由不能为空白（KNW_010）');
+          }
+          if (row.status !== 1) {
+            return knw(409, 2009, '草稿已审结，不可重复处置（KNW_009）');
+          }
+          return json(route, 200, { code: 200, message: 'ok', data: applySedimentTerminal(row, true, String(command.reason).trim()), requestId: 'e2e-mock', errors: null });
+        }
+        if (sedMatch[3] === 'relabel' && method === 'POST') {
+          const command = JSON.parse(route.request().postData() ?? '{}');
+          const kind = String(command.kind ?? '');
+          if (!['CASE', 'MODULE', 'RULE'].includes(kind)) {
+            return knw(400, 2011, '沉淀类别非法（KNW_011）——合法取值 CASE/MODULE/RULE');
+          }
+          if (state.failNextSedimentRelabel) {
+            state.failNextSedimentRelabel = false;
+            return knw(409, 2012, '目标类别在途已满，先审结该类别草稿（KNW_012）');
+          }
+          if (row.status !== 1) {
+            return knw(409, 2009, '草稿已审结，不可重复处置（KNW_009）');
+          }
+          // 同类别幂等 no-op（不占名额不翻状态——回执照旧）
+          if (row.kind === kind) {
+            return json(route, 200, { code: 200, message: 'ok', data: { ...detail }, requestId: 'e2e-mock', errors: null });
+          }
+          const targetInflight = fixtures.sedimentDraft.SEDIMENT_DRAFT_ROWS.filter(
+            r => r.projectId === row.projectId && r.kind === kind && r.status === 1
+          ).length;
+          if (targetInflight >= 3) {
+            return knw(409, 2012, '目标类别在途已满，先审结该类别草稿（KNW_012）');
+          }
+          return json(route, 200, { code: 200, message: 'ok', data: applySedimentRelabel(row, kind), requestId: 'e2e-mock', errors: null });
+        }
+        if (!sedMatch[3] && method === 'GET') {
+          return json(route, 200, { code: 200, message: 'ok', data: { ...detail }, requestId: 'e2e-mock', errors: null });
+        }
+        }
+      }
 
     // ---- 账号域（#56 收口：有码无页——嵌件端点，恒挂载不按域 fixtures 门控）----
     const accountMatch = path.match(/^\/aiplatform\/accounts\/([^/]+)$/);

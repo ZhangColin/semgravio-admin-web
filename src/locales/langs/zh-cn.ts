@@ -258,7 +258,9 @@ const local: App.I18n.Schema = {
     aiplatform_contract: '合同管理',
     aiplatform_model: '模型',
     aiplatform_model_provider: '模型供应商',
-    aiplatform_model_tier: '模型档位'
+    aiplatform_model_tier: '模型档位',
+    aiplatform_sediment: '沉淀',
+    aiplatform_sediment_draft: '数据标注'
   },
   page: {
     login: {
@@ -1895,6 +1897,92 @@ const local: App.I18n.Schema = {
           create: '档位已创建',
           update: '档位已保存',
           delete: '档位已删除'
+        }
+      },
+      /** 数据标注页（#102——知识线 sediment-drafts 5 端点；行字段/抽屉文案独立成段）。 */
+      sedimentDraft: {
+        title: '标注队列',
+        filterTitle: '标注队列检索',
+        detailTitle: '草稿详情',
+        basic: '基本信息',
+        id: '草稿柄',
+        kind: '类别',
+        draftTitle: '标题',
+        summary: '摘要',
+        slot: '来源槽位',
+        projectId: '来源项目',
+        runId: '来源 Run',
+        scanVerdict: '扫描判定',
+        inflightSlot: '在途名额',
+        status: '状态',
+        createdAt: '自荐时刻',
+        detail: '详情',
+        content: '正文全文',
+        payload: '扩展载荷',
+        payloadEmpty: '暂无扩展载荷（一期恒空面）',
+        trace: {
+          title: '终态留痕',
+          operator: '审核操作者',
+          reviewedAt: '落定时刻',
+          rejectReason: '拒绝理由',
+          pending: '待审'
+        },
+        kindLabel: {
+          case: '需求案例',
+          module: '功能模块',
+          rule: '业务规则'
+        },
+        statusEnum: {
+          inflight: '在途',
+          activated: '已激活',
+          rejected: '已拒绝'
+        },
+        verdict: {
+          safe: '安全',
+          caution: '注意'
+        },
+        finding: {
+          title: '扫描发现',
+          empty: '无发现',
+          patternId: '模式',
+          severity: '严重度',
+          category: '类别',
+          location: '位置',
+          description: '说明'
+        },
+        filter: {
+          projectIdPlaceholder: '来源项目 id（畸形值按不过滤处理）',
+          kindPlaceholder: '全部类别',
+          statusPlaceholder: '在途（缺省）／清空看全部'
+        },
+        action: {
+          activate: '激活',
+          reject: '拒绝',
+          relabel: '改标签'
+        },
+        confirm: {
+          target: '目标：{title}',
+          activate: '激活草稿',
+          activateTip: '激活＝人审采纳：在途翻已激活＋操作者留痕，正文原样升格为知识素材（不改稿、不可逆）；未审核草稿不参与检索，素材检索命中以升格落地为准。'
+        },
+        success: {
+          activate: '已激活——已升格为知识素材，检索命中以升格落地为准',
+          reject: '已拒绝（终态留档）',
+          relabel: '已改标签为 {kind}'
+        },
+        rejectModal: {
+          title: '拒绝草稿',
+          reason: '拒绝理由',
+          reasonPlaceholder: '终态留档可查——拒绝须有据（必填）',
+          confirm: '拒绝'
+        },
+        relabelModal: {
+          title: '改标签',
+          kind: '目标类别',
+          kindPlaceholder: '选择目标类别',
+          sameKind: '当前类别即所选——同类别为幂等 no-op（无需提交）',
+          fullHint: '目标类别在途已满，先审结该类别草稿',
+          confirm: '改标签'
         }
       }
     }

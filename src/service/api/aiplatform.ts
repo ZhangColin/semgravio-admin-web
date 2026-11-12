@@ -410,6 +410,51 @@ export function fetchRejectAiplatformSkillDraft(id: string, data: Api.Aiplatform
   return request<Api.Aiplatform.SkillDraftDetail>({ url: `/aiplatform/skills/drafts/${id}/reject`, method: 'post', data });
 }
 
+/* ---- 沉淀草稿域（#102 数据标注，知识线 sediment-drafts 5 端点；队列分页 1-based 缺省含终态、id＝TSID 串透传）。 ---- */
+
+/**
+ * GET /aiplatform/sediment-drafts——标注队列（projectId 宽松精确/kind·status 单选三过滤可组合，
+ * 分页 1-based 缺省 1/20 上界 100；自荐倒序、缺省含终态行——待办视角须显式 status=1）。
+ */
+export function fetchGetAiplatformSedimentDraftList(params: Api.Aiplatform.SedimentDraftSearchParams) {
+  return request<Api.Common.PageResponse<Api.Aiplatform.SedimentDraftSummary>>({
+    url: '/aiplatform/sediment-drafts',
+    method: 'get',
+    params
+  });
+}
+
+/** GET /aiplatform/sediment-drafts/{id}——标注详情（正文全文＋payload＋scanFindings＋终态留痕四件；任意状态可查，查无 404 KNW_008）。 */
+export function fetchGetAiplatformSedimentDraft(id: string) {
+  return request<Api.Aiplatform.SedimentDraftDetail>({ url: `/aiplatform/sediment-drafts/${id}`, method: 'get' });
+}
+
+/**
+ * POST /aiplatform/sediment-drafts/{id}/activate——激活（人审采纳，无 body、操作者 X-User 头）。
+ * 回执＝终态详情（已激活留痕直读）；已审结 409 KNW_009 / 缺操作者 400 KNW_006。语义红线：
+ * 「已激活」≠「已入库」——升格落地前素材检索不命中，成功文案不得暗示可检索。
+ */
+export function fetchActivateAiplatformSedimentDraft(id: string) {
+  return request<Api.Aiplatform.SedimentDraftDetail>({ url: `/aiplatform/sediment-drafts/${id}/activate`, method: 'post' });
+}
+
+/**
+ * POST /aiplatform/sediment-drafts/{id}/reject——拒绝（终态留档不复活；空白理由 400 KNW_010 兜底）。
+ * 回执＝终态详情（留痕四件直读）。
+ */
+export function fetchRejectAiplatformSedimentDraft(id: string, data: Api.Aiplatform.RejectSedimentDraftCommand) {
+  return request<Api.Aiplatform.SedimentDraftDetail>({ url: `/aiplatform/sediment-drafts/${id}/reject`, method: 'post', data });
+}
+
+/**
+ * POST /aiplatform/sediment-drafts/{id}/relabel——改标签（在途内调整类别，不翻终态）。同类别幂等
+ * no-op；占目标类别在途名额（每项目每 kind 上限 3）——满 409 KNW_012（判码提示「先审结该类别
+ * 草稿」）；kind 非法 400 KNW_011。回执＝详情（新类别直读）。
+ */
+export function fetchRelabelAiplatformSedimentDraft(id: string, data: Api.Aiplatform.RelabelSedimentDraftCommand) {
+  return request<Api.Aiplatform.SedimentDraftDetail>({ url: `/aiplatform/sediment-drafts/${id}/relabel`, method: 'post', data });
+}
+
 /* ---- 指派域（#68 指派配置＋#72 预检，技能线 assignments 2＋precheck 1 端点；slot 路径段三值寻址）。 ---- */
 
 /** GET /aiplatform/skills/assignments/{slot}——槽位指派读面（含停用行——「指派了但已停用」实态；未知槽位 404 SKL_010）。 */
