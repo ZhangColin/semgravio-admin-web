@@ -149,6 +149,16 @@
 
 > 通过 `/grill-with-docs` 逐条结晶。已定稿的迁移至 `docs/adr/`。
 
+### 2026-11-13 单价行时段带维度：清单带列＋对账随行＋改价沿用被关行 band ✅（#107——admin #131 镜像 aiplatform #498／ADR-0044 峰谷 2/4，BFF 已落地 fc71b9d）
+
+单价表域接时段带维度（#106 时段规则定义带、本票带进入价目行）。语义钉死：
+
+- **band/bandName 两列随行直读**（清单＋改价回执 closed/opened＋停用回执共形三端点，同 schema 加列）：band Integer code（1=峰 2=谷）＋bandName「峰/谷」；**null＝不区分时段**（两列同 null 落空——存量行/按张行常态，UI 呈现「不区分时段」而非「未配置」）。带是匹配键的**正交列**（峰/谷/不区分三态），清单加带列展示（峰 warning／谷 success tag——复用 #106 timeBandTagColor 同映射），**无带过滤**（端点形状零变动）。
+- **改价表单不露出 band 编辑**：命令体不变（`{unitPrice, currency, effectiveFrom}` 三字段）——带是匹配键成分、**不可漂移**，新行由 provider 沿用被关行 band（harness applyReprice 照抄被关行 band/bandName，E2E 断言新开行带呈现＝沿用）。带只作对账呈现：改价目标行＋回执两行 key（`provider / model · tokenKindName · bandName`）＋停用确认框目标行（locale `target` 升四件套插值）。
+- **峰/谷价目行可同键同起点共存**：METER_008 只拒同键同带同起点（409 数字码 3008 原样透传），不同带不误拒——前端表单无带相关拦截（无可拦），fixtures 加 pro 输入峰/谷两行同起点共存靶呈现。
+- **端点/权限零变动**（price-entry:read/reprice/deactivate）；开行仍归种子脚本签名通道（spec #62 北向不建开行端点，band 由脚本种入）。
+- **E2E**（`e2e/price-entry.e2e.mjs` 59/59＋十七域全量回归 1067/1067 绿＋typecheck/lint 干净）：fixtures 13 行全带 band/bandName（flash 输入峰/输出谷/缓存读不区分＋pro 输入峰/谷同起点共存＋anthropic/qwen/openai 按张全 null 常态）＋历史行陈运营痕带随行；断言＝峰/谷 tag 直读＋色分化（warning≠success）＋null 呈现「不区分时段」＋改价目标对账含带＋表单无带表单项＋回执两行带随行＋新开行沿用被关行 band。
+
 ### 2026-11-13 时段规则页新面：规则史清单＋开行/原子改窗/停用三键 ✅（#106——admin #130 镜像 aiplatform #497／ADR-0044 峰谷 1/4）
 
 「时段规则」叶（**V26 种子 310**：`aiplatform_time_band_rule` / `/aiplatform/time/band/rule` 正典推导 / `carbon:time`——词表定名，勿用峰谷配置/计价时段）。时段规则＝供应商峰谷定价的时段定义（通道 × 生效区间 × 星期口径 × UTC 窗口行，一行一窗口）。页面＝规则史清单（provider 精确过滤＋分页 1 基，现行与历史版本全量）→ 三键处置。语义钉死：

@@ -7,6 +7,9 @@
  * effectiveFrom ISO Instant UTC 带 Z + 回执 closed/opened 两行呈现 + 成功后刷新——新行入清单首行）/
  * 停用（即时）触发正确端点 + 行关死 / 失败透传 provider message 统一 toast（409 METER_008）。
  *
+ * #107（时段带维度）：清单带列峰/谷 tag 直读＋null＝不区分时段（存量/按张行常态）＋峰/谷同键同起点
+ * 共存呈现 / 改价目标对账含带＋表单不露出带编辑 / 回执两行带随行 / 新开行沿用被关行 band（谷）。
+ *
  * 前置：dev server 跑在 :3001（`pnpm dev`）。运行：`node e2e/price-entry.e2e.mjs`。
  */
 import { chromium } from 'playwright-core';
@@ -136,6 +139,32 @@ async function main() {
     (await perImageRow.getByRole('button', { name: /改\s*价/ }).count()) > 0 && (await perImageRow.getByRole('button', { name: /停\s*用/ }).count()) > 0
   );
 
+  // 2c. #107 时段带维度：峰/谷 tag 直读（bandName 随行）＋ null＝不区分时段（存量行/按张行常态）
+  const peakRow = rowBy('357701022055576431');
+  const valleyRow = rowBy(REPRICE_ID);
+  h.check('带列：峰 tag 直读（flash 输入）', (await peakRow.locator('.n-tag', { hasText: '峰' }).count()) > 0);
+  h.check('带列：谷 tag 直读（flash 输出）', (await valleyRow.locator('.n-tag', { hasText: '谷' }).count()) > 0);
+  h.check(
+    '带列：存量行呈现「不区分时段」文本（非「未配置」）',
+    (await rowBy('357701020855000210').getByText('不区分时段', { exact: true }).count()) > 0 &&
+      (await perImageRow.getByText('不区分时段', { exact: true }).count()) > 0
+  );
+  h.check('带列：历史行随行呈现（陈运营改价痕＝峰）', (await historyRow.locator('.n-tag', { hasText: '峰' }).count()) > 0);
+  // 峰/谷同键同起点共存：pro 输入两行同起点、分带峰/谷（METER_008 只拒同键同带同起点——不同带不误拒）
+  const proPeak = rowBy('357701021099000321');
+  const proValley = rowBy('357701021726783651');
+  h.check(
+    '峰/谷同键同起点共存：pro 输入两行同起点（本地折算）＋分带峰/谷',
+    (await proPeak.getByText(localFmt('2026-01-01T16:00:00Z')).count()) > 0 &&
+      (await proValley.getByText(localFmt('2026-01-01T16:00:00Z')).count()) > 0 &&
+      (await proPeak.locator('.n-tag', { hasText: '峰' }).count()) > 0 &&
+      (await proValley.locator('.n-tag', { hasText: '谷' }).count()) > 0
+  );
+  // 带 tag 色分化（峰 warning 警示 / 谷 success 低价——#106 时段规则同映射）
+  const peakBg = await tagBg(peakRow.locator('.n-tag', { hasText: '峰' }).first());
+  const valleyBg = await tagBg(valleyRow.locator('.n-tag', { hasText: '谷' }).first());
+  h.check('带 tag 色分化（峰 ≠ 谷，同 #106 映射）', peakBg !== valleyBg, `${peakBg} vs ${valleyBg}`);
+
   /* ================= 3. provider/model 过滤（精确等值）+ 重置 ================= */
   await page.getByPlaceholder('精确匹配，如 deepseek', { exact: true }).fill('anthropic');
   await page.getByRole('button', { name: /搜\s*索/ }).click();
@@ -177,6 +206,9 @@ async function main() {
   const prefillCurrency = await modal.getByPlaceholder('币种（ISO 4217）').inputValue();
   h.check('预填 unitPrice 响应原串（0.00000132）', prefillPrice === '0.00000132', prefillPrice);
   h.check('预填 currency（USD）', prefillCurrency === 'USD', prefillCurrency);
+  // #107：目标对账行含时段带（谷）；表单不露出带编辑（命令体三字段不变——带由 provider 沿用被关行）
+  h.check('改价目标对账行含时段带（…· 谷）', (await modal.getByText('deepseek / deepseek-v4-flash · 输出 · 谷').count()) > 0);
+  h.check('改价表单不露出带编辑（时段带无表单项）', (await modal.locator('.n-form-item', { hasText: '时段带' }).count()) === 0);
   await modal.getByPlaceholder('明文小数，如 0.00000132').fill('0.0000025');
   await fillDateTime(page, '2026-10-01 00:00:00');
   await modal.getByRole('button', { name: /确认改价/ }).click();
@@ -210,6 +242,8 @@ async function main() {
   const openedBlock = modal.locator('.mb-8px').filter({ hasText: '新开行' });
   h.check('回执 closed/opened 两行呈现', (await closedBlock.count()) === 1 && (await openedBlock.count()) === 1);
   h.check('已关行：原价 + 止点=新起点（本地折算）', (await closedBlock.getByText('0.00000132 USD').count()) > 0 && (await closedBlock.getByText(localFmt(expectedFrom)).count()) > 0);
+  // #107：回执两行带随行呈现（目标行＝谷；命令体不含 band——provider 沿用被关行，harness 照抄）
+  h.check('回执 closed/opened 两行带随行（…· 谷）', (await closedBlock.getByText('输出 · 谷').count()) > 0 && (await openedBlock.getByText('输出 · 谷').count()) > 0);
   h.check('新开行：新价 + 敞口生效中 + 操作者落痕', (await openedBlock.getByText('0.0000025 USD').count()) > 0 && (await openedBlock.getByText('敞口生效中').count()) > 0 && (await openedBlock.getByText('E2E Mock').count()) > 0);
   const repricedToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('改价成功')));
   h.check('改价成功 toast', Boolean(repricedToast));
@@ -221,6 +255,7 @@ async function main() {
   // 刷新后清单：新行入首行（当前行 + 操作者）+ 原行关死（止点=新起点、无写操作）
   const newRow = page.locator(ROW).first();
   h.check('刷新后新开行入清单首行（id + 当前 tag + 操作者）', (await newRow.getByText(OPENED_ID).count()) > 0 && (await newRow.locator('.n-tag', { hasText: '当前' }).count()) > 0 && (await newRow.getByText('E2E Mock').count()) > 0);
+  h.check('新开行沿用被关行 band（谷 tag 呈现——带不可漂移）', (await newRow.locator('.n-tag', { hasText: '谷' }).count()) > 0);
   const closedListRow = page.locator(ROW).filter({ hasText: REPRICE_ID });
   h.check('原行关死：effectiveTo=新起点（本地折算）', (await closedListRow.getByText(localFmt(expectedFrom)).count()) > 0);
   h.check('原行关死：无改价/停用按钮', (await closedListRow.getByRole('button').count()) === 0);
@@ -234,6 +269,7 @@ async function main() {
   const dialog = page.locator('.n-dialog');
   await dialog.getByText('停用单价行').waitFor({ timeout: 5000 });
   h.check('停用确认框：目标对账（qwen / qwen4-max · 输出）', (await dialog.getByText('qwen / qwen4-max · 输出').count()) > 0);
+  h.check('停用确认框：存量行带呈现「不区分时段」', (await dialog.getByText('输出 · 不区分时段').count()) > 0);
   h.check('停用确认框：即时关行提示', (await dialog.getByText('未配价警示').count()) > 0);
   await dialog.getByRole('button', { name: /确\s*认/ }).click();
   const deactivatedToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('已停用')));

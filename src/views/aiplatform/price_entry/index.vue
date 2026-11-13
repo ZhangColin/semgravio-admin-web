@@ -7,10 +7,12 @@
  * 改价/停用只作用于当前行（METER_007 目标非当前行 409，不可达操作不出现），历史行无操作。
  * 原子改价走 reprice-modal（预发布字段必填；回执 closed/opened 两行呈现）；停用即时生效
  * （$dialog 二次确认）。写身份经 admin 出站头自动注入，前端无感。分页全链 1-based 直传零 ±1。
+ * #107：清单带列（band/bandName 随行，null＝不区分时段）；改价命令体不含 band——新行由 provider
+ * 沿用被关行 band（带是匹配键成分不可漂移），表单不露出带编辑。
  */
 import { ref } from 'vue';
 import { NButton, NTag } from 'naive-ui';
-import { priceEntryWriteAuth, priceTokenKindTagColor } from '@/constants/aiplatform';
+import { priceEntryWriteAuth, priceTokenKindTagColor, timeBandTagColor } from '@/constants/aiplatform';
 import { fetchDeactivateAiplatformPriceEntry, fetchGetAiplatformPriceEntryList } from '@/service/api';
 import { useAppStore } from '@/store/modules/app';
 import { useAuth } from '@/hooks/business/auth';
@@ -68,6 +70,22 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
             {row.tokenKindName}
           </NTag>
         )
+      },
+      {
+        key: 'band',
+        title: $t('page.aiplatform.priceEntry.band'),
+        align: 'center',
+        width: 100,
+        // 带三态：峰/谷 tag（色同 #106 时段规则——峰 warning 警示 / 谷 success）；null＝不区分时段
+        // （存量行/按张行常态，呈现「不区分时段」而非「未配置」）。带是匹配键正交列，展示即可、无过滤。
+        render: row =>
+          row.band !== null && row.bandName !== null ? (
+            <NTag type={timeBandTagColor[row.band]} size="small">
+              {row.bandName}
+            </NTag>
+          ) : (
+            $t('page.aiplatform.priceEntry.bandNone')
+          )
       },
       {
         key: 'unitPrice',
@@ -185,7 +203,8 @@ function handleDeactivate(row: Api.Aiplatform.UnitPriceEntry) {
     content: `${$t('page.aiplatform.priceEntry.target', {
       provider: row.provider,
       model: row.model,
-      tokenKindName: row.tokenKindName
+      tokenKindName: row.tokenKindName,
+      bandName: row.bandName ?? $t('page.aiplatform.priceEntry.bandNone')
     })}\n${$t('page.aiplatform.priceEntry.confirm.deactivateTip')}`,
     positiveText: $t('common.confirm'),
     negativeText: $t('common.cancel'),

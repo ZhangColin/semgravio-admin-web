@@ -1329,14 +1329,17 @@ const local: App.I18n.Schema = {
         provider: 'Provider',
         model: 'Model',
         tokenKind: 'Tier',
+        band: 'Time Band',
+        /** Rendered when band/bandName are both null — the norm for legacy and per-image rows (not "unconfigured"). */
+        bandNone: 'No time band',
         unitPrice: 'Unit Price (per token)',
         currency: 'Currency',
         effectiveFrom: 'Effective From',
         effectiveTo: 'Effective To',
         operator: 'Operator',
         current: 'Current',
-        /** Shared target reconciliation line for the reprice modal and deactivate confirm. */
-        target: 'Target: {provider} / {model} · {tokenKindName}',
+        /** Shared target reconciliation line for the reprice modal and deactivate confirm (matching-key quartet, band included). */
+        target: 'Target: {provider} / {model} · {tokenKindName} · {bandName}',
         action: {
           reprice: 'Reprice',
           deactivate: 'Deactivate'

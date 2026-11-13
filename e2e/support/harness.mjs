@@ -252,6 +252,7 @@ export async function installAiplatformMocks(page, fixtures) {
   /**
    * 原子改价（库内两步）——就地变异 fixture 行：被关行 effectiveTo=新起点（保留原开行操作者
    * 不被改写），新行敞口生效、落写头痕、unshift 清单首（生效起点倒序，刷新后如实呈现）。
+   * #107：band/bandName 照抄被关行（带是匹配键成分不可漂移，命令体不含 band——provider 沿用语义）。
    */
   function applyReprice(row, command) {
     row.effectiveTo = command.effectiveFrom;
@@ -261,6 +262,8 @@ export async function installAiplatformMocks(page, fixtures) {
       model: row.model,
       tokenKind: row.tokenKind,
       tokenKindName: row.tokenKindName,
+      band: row.band,
+      bandName: row.bandName,
       unitPrice: String(command.unitPrice),
       currency: command.currency,
       effectiveFrom: command.effectiveFrom,

@@ -7,6 +7,9 @@
  * 提交时才转 number。effectiveFrom ISO-8601 Instant UTC 带 Z（tsToUtcInstant——成本域时间窗同形）。
  * 起点早于被关行起点/区间重叠由 provider 裁决（METER_005/008），前端只做基础正数/必填拦截，失败透传 toast。
  *
+ * #107（时段带维度）：命令体不变（{unitPrice, currency, effectiveFrom} 三字段）——band 是匹配键成分、
+ * 不可漂移，改价新行由 provider 沿用被关行 band，表单**不露出带编辑**；带只作对账呈现（目标行＋回执）。
+ *
  * 成功后弹窗**不关**，切换回执视图呈现 closed/opened 两行（同事务库内事实——closed 保留原开行操作者、
  * effectiveTo=新起点；opened 敞口生效），完成即关。列表刷新由父页 success 钩子承担。
  */
@@ -80,10 +83,11 @@ async function handlePositiveClick() {
   return false;
 }
 
-/** 回执行摘要（closed/opened 同构；单次映射，模板直读）。 */
+/** 回执行摘要（closed/opened 同构；单次映射，模板直读）。带随行呈现（null＝不区分时段）。 */
 function toReceiptRowMeta(row: Api.Aiplatform.UnitPriceEntry) {
+  const bandName = row.bandName ?? $t('page.aiplatform.priceEntry.bandNone');
   return {
-    key: `${row.provider} / ${row.model} · ${row.tokenKindName}`,
+    key: `${row.provider} / ${row.model} · ${row.tokenKindName} · ${bandName}`,
     price: `${row.unitPrice} ${row.currency}`,
     range: row.effectiveTo ? `${formatDateTime(row.effectiveFrom)} → ${formatDateTime(row.effectiveTo)}` : formatDateTime(row.effectiveFrom),
     operator: row.operatorName ?? '-'
@@ -138,7 +142,8 @@ const receiptRows = computed(() => (receipt.value ? [receipt.value.closed, recei
           $t('page.aiplatform.priceEntry.target', {
             provider: entry?.provider,
             model: entry?.model,
-            tokenKindName: entry?.tokenKindName
+            tokenKindName: entry?.tokenKindName,
+            bandName: entry?.bandName ?? $t('page.aiplatform.priceEntry.bandNone')
           })
         }}
       </div>

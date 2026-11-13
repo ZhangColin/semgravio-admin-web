@@ -799,6 +799,10 @@ declare namespace Api {
      * 清单含历史行全量（价史全貌），排序服务端定死＝生效起点倒序（新段在前，同起点 id 倒序稳定）；
      * `effectiveTo` null 即当前行（改价/停用目标位，其余为已关历史行）。operator 两列为该行**最近
      * 管理动作**留痕（开行或停用；种子行 null）。
+     * band/bandName 两列（#107）：band Integer code（1=峰 2=谷）＋bandName「峰/谷」随行直读；
+     * **null＝不区分时段**（两列同 null 落空——存量行/按张行常态）。带是匹配键成分、不可漂移——
+     * 改价新行由 provider 沿用被关行 band（改价命令体不含 band；峰/谷价目行可同起点共存，
+     * METER_008 只拒同键同带同起点）。
      */
     interface UnitPriceEntry {
       /** TSID → string */
@@ -807,6 +811,10 @@ declare namespace Api {
       model: string;
       tokenKind: PriceTokenKind;
       tokenKindName: string;
+      /** 时段带（1=峰 2=谷）；null＝不区分时段（bandName 同 null 落空） */
+      band: TimeBand | null;
+      /** 「峰/谷」随行直读；null＝不区分时段 */
+      bandName: string | null;
       /** BigDecimal 明文小数 → JSON string（请求侧 number——REQ-20 #75）；按 token 计价，非每千 token */
       unitPrice: string;
       /** ISO 4217 */

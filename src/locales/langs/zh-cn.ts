@@ -1325,14 +1325,17 @@ const local: App.I18n.Schema = {
         provider: 'Provider',
         model: '模型',
         tokenKind: '档位',
+        band: '时段带',
+        /** band/bandName 双 null 的呈现——存量行/按张行常态（非「未配置」）。 */
+        bandNone: '不区分时段',
         unitPrice: '单价（每 token）',
         currency: '币种',
         effectiveFrom: '生效起点',
         effectiveTo: '生效止点',
         operator: '操作者',
         current: '当前',
-        /** 改价弹窗与停用确认共用的目标对账行（匹配键三件套插值）。 */
-        target: '目标：{provider} / {model} · {tokenKindName}',
+        /** 改价弹窗与停用确认共用的目标对账行（匹配键四件套插值——含时段带）。 */
+        target: '目标：{provider} / {model} · {tokenKindName} · {bandName}',
         action: {
           reprice: '改价',
           deactivate: '停用'

@@ -1540,6 +1540,8 @@ declare namespace App {
             provider: string;
             model: string;
             tokenKind: string;
+            band: string;
+            bandNone: string;
             unitPrice: string;
             currency: string;
             effectiveFrom: string;
