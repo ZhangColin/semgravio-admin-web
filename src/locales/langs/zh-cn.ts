@@ -1218,6 +1218,11 @@ const local: App.I18n.Schema = {
           absent: '无容器',
           unknown: '未知'
         },
+        /** 实态列采样快照口径（BFF #126）：未采样占位 + 新鲜度标注（X 分钟/小时前；超 24h 兜底完整时刻） */
+        notSampled: '未采样',
+        sampledMinutesAgo: '采样于 {n} 分钟前',
+        sampledHoursAgo: '采样于 {n} 小时前',
+        sampledAtTime: '采样于 {time}',
         drawer: {
           project: '所属项目',
           projectId: '项目 ID',

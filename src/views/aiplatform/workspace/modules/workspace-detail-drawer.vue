@@ -19,7 +19,7 @@ import {
 import { fetchGetAiplatformWorkspace } from '@/service/api';
 import { useAuth } from '@/hooks/business/auth';
 import { $t } from '@/locales';
-import { formatDateTime, formatFileSize } from '@/utils/common';
+import { formatDateTime, formatFileSize, formatSampledAgo } from '@/utils/common';
 
 defineOptions({ name: 'WorkspaceDetailDrawer' });
 
@@ -118,11 +118,14 @@ defineExpose({
             <NTag :type="desiredStateTagColor[detail.desiredState]" size="small">{{ detail.desiredStateName }}</NTag>
           </span>
           <span class="text-right text-#999">{{ $t('page.aiplatform.workspace.containerState') }}</span>
-          <span>
+          <!-- 采样快照口径（BFF #126/#103）：未采样 →「未采样」占位；已采样 → tag + 新鲜度小字 -->
+          <span v-if="detail.sampledAt !== null && detail.containerState !== null">
             <NTag :type="containerStateTagColor[detail.containerState]" size="small">
               {{ detail.containerStateName }}
             </NTag>
+            <span class="ml-8px text-12px text-#999">{{ formatSampledAgo(detail.sampledAt) }}</span>
           </span>
+          <span v-else class="text-#999">{{ $t('page.aiplatform.workspace.notSampled') }}</span>
           <span class="text-right text-#999">{{ $t('page.aiplatform.workspace.lastTouchAt') }}</span>
           <span>{{ formatDateTime(detail.lastTouchAt) }}</span>
           <span class="text-right text-#999">{{ $t('page.aiplatform.workspace.volumeSize') }}</span>

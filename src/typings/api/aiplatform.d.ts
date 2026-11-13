@@ -552,7 +552,7 @@ declare namespace Api {
     /** 期望态（DB 意图侧，ADR-0016）：1=运行 2=休眠 3=封存。 */
     type WorkspaceDesiredState = 1 | 2 | 3;
 
-    /** 容器实态（docker 探查一瞥，不落库）：1=运行中 2=已停止 3=无容器 4=未知（探查失败的诚实位）。 */
+    /** 容器实态（扫描轮采样快照，BFF #126）：1=运行中 2=已停止 3=无容器 4=未知（采样到探查失败的诚实位）；未采样为 null。 */
     type WorkspaceContainerState = 1 | 2 | 3 | 4;
 
     /** 沙箱四写动作（wake/hibernate/rebuild/seal，均无 body）。 */
@@ -585,11 +585,23 @@ declare namespace Api {
       statusName: string;
       desiredState: WorkspaceDesiredState;
       desiredStateName: string;
-      containerState: WorkspaceContainerState;
-      containerStateName: string;
+      /**
+       * 容器实态**采样快照**（BFF #126：扫描轮采样落库约 5 分钟新鲜度，provider 侧零 docker 调用）：
+       * 1=运行中 2=已停止 3=无容器 4=未知（采样到探查失败——诚实位，≠ 未采样）；未采样（新工作区
+       * 首个采样窗内）为 null（与 containerStateName/volumeSizeBytes/sampledAt 同 null）。
+       */
+      containerState: WorkspaceContainerState | null;
+      /** 容器实态名（未采样为 null） */
+      containerStateName: string | null;
       lastTouchAt: string;
-      /** Long（字节）→ JSON string；封存容缺（卷已删）/探查失败为 null */
+      /**
+       * 卷用量采样（Long（字节）→ JSON string；封存行恒 null（卷已删，看 sealedAt/archiveSizeBytes）/
+       * 未采样/采样失败为 null）。
+       */
       volumeSizeBytes: string | null;
+      /** 实态列采样时刻（新鲜度标注，宜展示「采样于 X 分钟前」；未采样为 null） */
+      sampledAt: string | null;
+      /** 封存时刻（未封存为 null） */
       sealedAt: string | null;
       /** Long（字节）→ JSON string；未封存为 null */
       archiveSizeBytes: string | null;

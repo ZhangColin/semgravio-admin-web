@@ -30,7 +30,7 @@ import { useAppStore } from '@/store/modules/app';
 import { useAuth } from '@/hooks/business/auth';
 import { defaultTransform, useNaivePaginatedTable } from '@/hooks/common/table';
 import { $t } from '@/locales';
-import { formatDateTime, formatFileSize } from '@/utils/common';
+import { formatDateTime, formatFileSize, formatSampledAgo } from '@/utils/common';
 import AiplatformWorkspaceSearch from './modules/workspace-search.vue';
 import WorkspaceDetailDrawer from './modules/workspace-detail-drawer.vue';
 
@@ -106,12 +106,22 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
         key: 'containerState',
         title: $t('page.aiplatform.workspace.containerState'),
         align: 'center',
-        width: 90,
-        render: row => (
-          <NTag type={containerStateTagColor[row.containerState]} size="small">
-            {row.containerStateName}
-          </NTag>
-        )
+        width: 130,
+        render: row => {
+          // 采样快照口径（BFF #126/#103）：未采样（sampledAt null）→「未采样」占位而非「未知」；
+          // 已采样 → 实态 tag + 新鲜度小字（动作回执同为动作前采样帧——旧实态属预期，不乐观刷新）。
+          if (row.sampledAt === null || row.containerState === null) {
+            return <span class="text-#999">{$t('page.aiplatform.workspace.notSampled')}</span>;
+          }
+          return (
+            <div class="flex-col-center gap-2px leading-1.2">
+              <NTag type={containerStateTagColor[row.containerState]} size="small">
+                {row.containerStateName}
+              </NTag>
+              <span class="text-12px whitespace-nowrap text-#999">{formatSampledAgo(row.sampledAt)}</span>
+            </div>
+          );
+        }
       },
       {
         key: 'lastTouchAt',

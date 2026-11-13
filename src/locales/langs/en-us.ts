@@ -1222,6 +1222,11 @@ const local: App.I18n.Schema = {
           absent: 'No container',
           unknown: 'Unknown'
         },
+        /** Sampled container-state semantics (BFF #126): not-yet-sampled placeholder + freshness label */
+        notSampled: 'Not sampled',
+        sampledMinutesAgo: 'Sampled {n} min ago',
+        sampledHoursAgo: 'Sampled {n} h ago',
+        sampledAtTime: 'Sampled at {time}',
         drawer: {
           project: 'Project',
           projectId: 'Project ID',

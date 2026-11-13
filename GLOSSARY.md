@@ -149,6 +149,17 @@
 
 > 通过 `/grill-with-docs` 逐条结晶。已定稿的迁移至 `docs/adr/`。
 
+### 2026-11-13 沙箱实态列转采样快照口径：sampledAt 新鲜度＋未采样占位 ✅（#103——admin #126 已落地，镜像 aiplatform #487）
+
+照 #102 镜像接线小票：BFF 把沙箱实态列（containerState/containerStateName/volumeSizeBytes）从「请求时现场 docker 探查」转为「扫描轮采样快照落库」（约 5 分钟新鲜度，响应秒级稳定），新增 `sampledAt`（date-time 可空）。前端展示口径：
+
+- **新鲜度标注**：`utils/common.ts` `formatSampledAgo(sampledAt)`——<1h「采样于 N 分钟前」、<24h「采样于 N 小时前」、更早兜底「采样于 + 完整时刻」；时钟回拨按 0 分钟计。i18n 键挂 workspace 页域（唯二消费方＝清单列＋详情抽屉）；实态 tag 下小字呈现（清单）/同行小字（抽屉）。
+- **未采样占位 ≠ 未知**：`sampledAt === null`（新工作区首个采样窗内，三字段全 null）→「未采样」灰字占位；containerState=4「未知」是**采样到探查失败**的诚实位（sampledAt 非 null）——两者不可混（#103 核心区分，E2E 双对照靶：置备中全 null 档 vs 未知行 2 小时前）。
+- **封存行 volumeSizeBytes 恒 null**（卷已删）不变：看 sealedAt/archiveSizeBytes（既有渲染）；`formatFileSize(null)`='-' 原样。
+- **四写回执同口径**：回执实态列＝动作前采样帧——抽屉直填后「新实态 tag＋旧采样时刻」同框属预期，**不做乐观刷新**（E2E 正则钉死同框）。
+- typings：`containerState`/`containerStateName` 转可空、`sampledAt: string | null` 新增（**`lostAt` 属 #127 范围，本票不接**）。
+- **E2E**（`e2e/workspace.e2e.mjs` 54/54 两轮绿＋全量回归）：fixtures `sampledAt` 一律**相对 now 动态生成**（`sampledMinutesAgo/HoursAgo`——静态 9 月旧日期会落进完整时刻兜底分支，分钟/小时前断言无从钉）；首屏断言取精确分钟数（模块加载后秒级），写流程后取正则（分钟标签随用例时长自然漂移）；置备中行改未采样档 ⇒ 漂移清单（actual=3）自然 3→2 行（mock 过滤真实生效的镜像证据）。
+
 ### 2026-11-12 数据标注页新面：沉淀草稿队列＋三键处置 ✅（#102——知识线 sediment-drafts 5 端点，admin #124 镜像 aiplatform #464）
 
 「数据标注」叶（**V24 种子 290**：`aiplatform_sediment_draft` / `/aiplatform/sediment/draft` 正典推导 / `carbon:tag`——词表定名，勿用审核中心/标注平台）。页面＝标注队列（三过滤＋分页 1 基）→ 详情抽屉判读（正文全文 markdown 照 PRD 面 pre 直读＋payload 恒空面占位＋scanFindings 七键投影＋终态留痕四件——**任意状态可查**，在途 null「待审」/已激活 rejectReason null 显「—」）→ 三键处置。语义钉死：

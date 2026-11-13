@@ -1,5 +1,5 @@
 /**
- * AI 平台沙箱域 E2E（#60 验收）——headless Chrome（playwright-core 系统 channel，免下载浏览器）
+ * AI 平台沙箱域 E2E（#60 验收，#103 扩采样快照口径）——headless Chrome（playwright-core 系统 channel，免下载浏览器）
  * + page.route 全量 mock（fixtures 派生自 /v3/api-docs，见 support/workspace-fixtures.mjs）。
  *
  * 覆盖验收（#60 五条）：清单渲染契约字段（期望态/实态两列分示）/ 期望态·实态过滤
@@ -7,6 +7,12 @@
  * 四写按状态门控（非 DEV 行零操作、封存/置备中仅唤醒——不可达操作不出现）+ 触发正确端点 +
  * 成功后抽屉直填（响应＝动作后观测详情，**不二次回读**——GET 计数钉死）+ 列表刷新 /
  * 写失败透传 provider message 统一 toast（409 WSP_015）。
+ *
+ * 覆盖验收（#103 采样快照口径，BFF #126）：实态列新鲜度标注「采样于 N 分钟/小时前」/
+ * 未采样占位 ≠ 未知（置备中行全 null 档 vs 探查失败行 sampledAt 非 null + 未知 tag）/
+ * 四写回执＝动作前采样帧（重建后新实态与旧采样时刻同框——不乐观刷新）。
+ * fixtures sampledAt 相对 now 动态生成：首屏断言取精确分钟数（加载后秒级），写流程后取正则
+ * （分钟标签随用例时长自然漂移）。
  *
  * 前置：dev server 跑在 :3001（`pnpm dev`）。运行：`node e2e/workspace.e2e.mjs`。
  */
@@ -100,6 +106,12 @@ async function main() {
   const provisioningRow = page.locator(ROW).filter({ hasText: 'ws-7394120209100300102-app' });
   h.check('置备中行状态直读（置备中）', (await provisioningRow.getByText('置备中', { exact: true }).count()) > 0);
 
+  /* ---------- 2b. 采样快照口径（#103）：新鲜度标注 / 未采样占位 ≠ 未知 ---------- */
+  h.check('实态列新鲜度标注（首行 采样于 3 分钟前）', await firstRow.getByText('采样于 3 分钟前').isVisible());
+  h.check('置备中行未采样占位（实态三字段全 null——非「未知」）', (await provisioningRow.getByText('未采样').count()) > 0 && (await provisioningRow.getByText('未知').count()) === 0);
+  const unknownRow = page.locator(ROW).filter({ hasText: '班会课素材生成器' });
+  h.check('探查失败行＝未知 tag + 采样时刻（2 小时前——≠ 未采样的对照靶）', (await unknownRow.getByText('未知', { exact: true }).count()) > 0 && (await unknownRow.getByText('采样于 2 小时前').count()) > 0);
+
   /* ================= 3. 期望态/实态过滤：漂移组合 desired=运行 + actual=无容器 ================= */
   await selectOption(page, 0, '运行');
   await selectOption(page, 1, '无容器');
@@ -107,8 +119,8 @@ async function main() {
   await sleep(600);
   let q = new URLSearchParams(lastListCall(calls)?.query ?? '');
   h.check('漂移过滤绑定 desired=1&actual=3', q.get('desired') === '1' && q.get('actual') === '3', lastListCall(calls)?.query);
-  h.check('漂移清单命中 3 行（置备中/漂移/失败）', (await page.locator(ROW).count()) === 3, `实际 ${await page.locator(ROW).count()} 行`);
-  h.check('漂移行全为期望运行+实态无容器', (await page.locator(ROW).getByText('运行', { exact: true }).count()) === 3 && (await page.locator(ROW).getByText('无容器', { exact: true }).count()) === 3);
+  h.check('漂移清单命中 2 行（漂移/失败——置备中行为未采样档，实态过滤自然排除）', (await page.locator(ROW).count()) === 2, `实际 ${await page.locator(ROW).count()} 行`);
+  h.check('漂移行全为期望运行+实态无容器', (await page.locator(ROW).getByText('运行', { exact: true }).count()) === 2 && (await page.locator(ROW).getByText('无容器', { exact: true }).count()) === 2);
 
   // 3b. 单维切换：仅期望态=封存（先重置清实态）
   await page.getByRole('button', { name: /重\s*置/ }).click();
@@ -140,6 +152,7 @@ async function main() {
   await drawer.getByText('预览网络名').waitFor({ timeout: 10000 });
   h.check('抽屉全字段：workspaceId/containerName/networkName', (await drawer.getByText(DRIFT_ID).count()) > 0 && (await drawer.getByText('ws-7394120209100200099-app').count()) > 0 && (await drawer.getByText('ws-7394120209100200099-preview').count()) > 0);
   h.check('抽屉：期望运行/实态无容器分示', (await drawer.locator('.n-tag', { hasText: '运行' }).count()) > 0 && (await drawer.locator('.n-tag', { hasText: '无容器' }).count()) > 0);
+  h.check('抽屉实态新鲜度标注（采样于 N 分钟前——sampledAt 动态相对 now）', (await drawer.getByText(/采样于 \d+ 分钟前/).count()) > 0);
   h.check('抽屉：卷大小（2 GB）+ 最近触碰/审计时间列', (await drawer.getByText('2 GB', { exact: true }).count()) > 0 && (await drawer.getByText('2026-09-12 08:15:00').count()) > 0 && (await drawer.getByText('2026-09-10 14:05:00').count()) > 0);
   h.check('抽屉：封存字段不渲染（未封存）', (await drawer.getByText('封存时刻').count()) === 0);
   h.check('抽屉：resources 双资源（PostgreSQL + Redis + 连接串原文）', (await drawer.getByText('PostgreSQL').count()) > 0 && (await drawer.getByText('Redis').count()) > 0 && (await drawer.getByText('postgresql://dev:***@postgres:5432/app').count()) > 0 && (await drawer.getByText('redis://redis:6379/0').count()) > 0);
@@ -181,6 +194,7 @@ async function main() {
   const provisioningActions = await provisioningDrawer.locator('.action-row button').allTextContents();
   h.check('置备中抽屉仅唤醒', provisioningActions.length === 1 && provisioningActions[0].includes('唤醒'), JSON.stringify(provisioningActions));
   h.check('置备中抽屉：无所属项目空态（工作区先于项目）', (await provisioningDrawer.getByText('无所属项目', { exact: false }).count()) > 0);
+  h.check('置备中抽屉实态未采样占位（#103 全 null 档）', (await provisioningDrawer.getByText('未采样').count()) > 0);
   await page.keyboard.press('Escape');
   await sleep(600);
 
@@ -210,6 +224,7 @@ async function main() {
   h.check('重建 POST /workspaces/{id}/rebuild', calls.some(c => c.method === 'POST' && c.path === `/aiplatform/workspaces/${DRIFT_ID}/rebuild`));
   await sleep(600);
   h.check('重建后抽屉直填实态运行中（响应即新事实）', (await writeDrawer.locator('.n-tag', { hasText: '运行中' }).count()) > 0);
+  h.check('重建回执＝动作前采样帧（新实态 + 旧采样时刻同框——不乐观刷新，#103 同口径）', (await writeDrawer.getByText(/采样于 \d+ 分钟前/).count()) > 0);
   h.check('重建后无二次回读（GET 详情计数不增）', detailGetCount(calls) === getsBefore, `${getsBefore} → ${detailGetCount(calls)}`);
   h.check('重建后列表刷新', calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/workspaces').length > listCallsBefore);
 

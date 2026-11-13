@@ -1,23 +1,40 @@
 /**
- * 沙箱域 E2E mock fixtures（#60）——字段形状派生自 admin :8081 `/v3/api-docs`：
+ * 沙箱域 E2E mock fixtures（#60，#103 扩采样快照口径）——字段形状派生自 admin :8081 `/v3/api-docs`：
  * - `AiplatformWorkspaceSummaryResponse`（列表行：workspaceId/containerName/kind·kindName/
  *   status·statusName/desiredState·desiredStateName/containerState·containerStateName/
- *   lastTouchAt/volumeSizeBytes/sealedAt/archiveSizeBytes/project）
+ *   lastTouchAt/volumeSizeBytes/sampledAt/sealedAt/archiveSizeBytes/project）
  * - `AiplatformWorkspaceDetailResponse`（详情＝清单超集：+ networkName/provisionError/
  *   archivePath/createdAt/updatedAt/resources；resources 元素 {kind,containerName,internalUrl}
  *   无 kindName——kind 端侧小映射 1=PostgreSQL 2=Redis）
  *
  * 契约要点（api-docs + provider 枚举印证，2026-09-16）：workspaceId 为 TSID 字符串；
- * 期望态 1=运行 2=休眠 3=封存（意图侧）/实态 1=运行中 2=已停止 3=无容器 4=未知（探查一瞥不落库）；
+ * 期望态 1=运行 2=休眠 3=封存（意图侧）/实态 1=运行中 2=已停止 3=无容器 4=未知（采样到探查失败）；
  * 置备状态 1=置备中 2=就绪 3=失败；环境类型 1=开发 2=测试 3=生产（v1 仅 DEV，TEST 行专测
- * WSP_007 门控）；volumeSizeBytes/archiveSizeBytes Long（字节）→ **string**（封存容缺/探查失败 null）；
- * project 软引用可空（工作区先于项目存在）；清单新沙箱在前（TSID 倒序）。
+ * WSP_007 门控）；volumeSizeBytes/archiveSizeBytes Long（字节）→ **string**（封存行卷恒 null/
+ * 未采样/采样失败 null）；project 软引用可空（工作区先于项目存在）；清单新沙箱在前（TSID 倒序）。
+ *
+ * 采样快照口径（#103，BFF #126＝aiplatform #487）：实态列转扫描轮采样快照（约 5 分钟新鲜度），
+ * sampledAt 标注采样时刻；未采样（新工作区首个采样窗内）containerState/containerStateName/
+ * volumeSizeBytes/sampledAt **全 null**——前端呈现「未采样」占位而非「未知」。置备中行即未采样档。
+ * sampledAt 一律**相对 now 动态生成**（分钟/小时前断言用——静态 9 月旧日期会落入完整时刻兜底分支）。
  *
  * 与订单/项目域 fixtures 交叉一致：教研备课知识库/校园社团招新小程序/口算天天练的
  * workspaceId 即 project-fixtures 详情里的 workspaceId 字段（同批 TSID，跨域排查叙事连贯）。
  */
 
-/** 列表行（12 条 = 两页 @size10；全状态矩阵：健康/漂移/泄漏/休眠收敛/封存/置备中/失败/未知/TEST）。 */
+/** 本地 ISO 形（YYYY-MM-DDTHH:mm:ss，无 Z——镜像 Java LocalDateTime 序列化墙上时钟形）。 */
+function localIso(d) {
+  const p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+/** 采样时刻基准：相对 now 倒推 n 分钟（新鲜度标注「N 分钟前」断言靶；E2E 全程 <1 分钟，分钟数稳定）。 */
+const sampledMinutesAgo = n => localIso(new Date(Date.now() - n * 60_000));
+
+/** 采样时刻基准（小时档）：未知行用——「N 小时前」断言靶。 */
+const sampledHoursAgo = n => sampledMinutesAgo(n * 60);
+
+/** 列表行（12 条 = 两页 @size10；全状态矩阵：健康/置备中未采样/漂移/泄漏/休眠收敛/封存/失败/未知/TEST）。 */
 export const WORKSPACE_ROWS = [
   {
     workspaceId: '7394120209100500098',
@@ -32,11 +49,13 @@ export const WORKSPACE_ROWS = [
     containerStateName: '运行中',
     lastTouchAt: '2026-09-12T11:35:00',
     volumeSizeBytes: '5368709120',
+    sampledAt: sampledMinutesAgo(3),
     sealedAt: null,
     archiveSizeBytes: null,
     project: { projectId: '7392120209100500010', name: '校园社团招新小程序', archived: false }
   },
   {
+    // 未采样档（#103）：置备中新工作区首个采样窗内——实态三字段+sampledAt 全 null，「未采样」占位
     workspaceId: '7394120209100300102',
     containerName: 'ws-7394120209100300102-app',
     kind: 1,
@@ -45,10 +64,11 @@ export const WORKSPACE_ROWS = [
     statusName: '置备中',
     desiredState: 1,
     desiredStateName: '运行',
-    containerState: 3,
-    containerStateName: '无容器',
+    containerState: null,
+    containerStateName: null,
     lastTouchAt: '2026-09-12T10:20:00',
     volumeSizeBytes: null,
+    sampledAt: null,
     sealedAt: null,
     archiveSizeBytes: null,
     project: null
@@ -66,6 +86,7 @@ export const WORKSPACE_ROWS = [
     containerStateName: '运行中',
     lastTouchAt: '2026-09-12T09:48:00',
     volumeSizeBytes: '3221225472',
+    sampledAt: sampledMinutesAgo(8),
     sealedAt: null,
     archiveSizeBytes: null,
     project: { projectId: '7392120209101200012', name: '智能排课助手', archived: false }
@@ -83,6 +104,7 @@ export const WORKSPACE_ROWS = [
     containerStateName: '无容器',
     lastTouchAt: '2026-09-12T08:15:00',
     volumeSizeBytes: '2147483648',
+    sampledAt: sampledMinutesAgo(15),
     sealedAt: null,
     archiveSizeBytes: null,
     project: { projectId: '7392120209100200009', name: '教研备课知识库', archived: false }
@@ -100,6 +122,7 @@ export const WORKSPACE_ROWS = [
     containerStateName: '运行中',
     lastTouchAt: '2026-09-11T22:40:00',
     volumeSizeBytes: '1073741824',
+    sampledAt: sampledMinutesAgo(22),
     sealedAt: null,
     archiveSizeBytes: null,
     project: { projectId: '7392120209092800008', name: '家校沟通助手', archived: false }
@@ -117,11 +140,13 @@ export const WORKSPACE_ROWS = [
     containerStateName: '已停止',
     lastTouchAt: '2026-09-11T18:02:00',
     volumeSizeBytes: '524288000',
+    sampledAt: sampledMinutesAgo(35),
     sealedAt: null,
     archiveSizeBytes: null,
     project: { projectId: '7392120209091500005', name: '实验报告批改助手', archived: false }
   },
   {
+    // 探查失败档：sampledAt 非 null + containerState=4——「未知」≠「未采样」的对照靶（#103 核心区分）
     workspaceId: '7394120209092800001',
     containerName: 'ws-7394120209092800001-app',
     kind: 1,
@@ -134,11 +159,13 @@ export const WORKSPACE_ROWS = [
     containerStateName: '未知',
     lastTouchAt: '2026-09-11T14:30:00',
     volumeSizeBytes: null,
+    sampledAt: sampledHoursAgo(2),
     sealedAt: null,
     archiveSizeBytes: null,
     project: { projectId: '7392120209091000004', name: '班会课素材生成器', archived: false }
   },
   {
+    // 封存行：卷大小恒 null（卷已删）看封存包；实态采样仍可读（无容器）
     workspaceId: '7394120209092500097',
     containerName: 'ws-7394120209092500097-app',
     kind: 1,
@@ -151,6 +178,7 @@ export const WORKSPACE_ROWS = [
     containerStateName: '无容器',
     lastTouchAt: '2026-09-10T09:00:00',
     volumeSizeBytes: null,
+    sampledAt: sampledMinutesAgo(30),
     sealedAt: '2026-09-10T09:00:00',
     archiveSizeBytes: '104857600',
     project: { projectId: '7392120209092500007', name: '口算天天练', archived: true }
@@ -168,6 +196,7 @@ export const WORKSPACE_ROWS = [
     containerStateName: '运行中',
     lastTouchAt: '2026-09-10T16:22:00',
     volumeSizeBytes: '2684354560',
+    sampledAt: sampledMinutesAgo(50),
     sealedAt: null,
     archiveSizeBytes: null,
     project: { projectId: '7392120209092000006', name: '英语晨读陪练', archived: true }
@@ -185,6 +214,7 @@ export const WORKSPACE_ROWS = [
     containerStateName: '无容器',
     lastTouchAt: '2026-09-09T11:10:00',
     volumeSizeBytes: null,
+    sampledAt: sampledMinutesAgo(18),
     sealedAt: null,
     archiveSizeBytes: null,
     project: { projectId: '7392120209090500003', name: '错题本同步工具', archived: true }
@@ -202,6 +232,7 @@ export const WORKSPACE_ROWS = [
     containerStateName: '运行中',
     lastTouchAt: '2026-09-08T10:05:00',
     volumeSizeBytes: '1288490188',
+    sampledAt: sampledMinutesAgo(11),
     sealedAt: null,
     archiveSizeBytes: null,
     project: { projectId: '7392120209090100002', name: '听力训练助手', archived: false }
@@ -219,6 +250,7 @@ export const WORKSPACE_ROWS = [
     containerStateName: '运行中',
     lastTouchAt: '2026-09-07T09:12:00',
     volumeSizeBytes: '1610612736',
+    sampledAt: sampledMinutesAgo(27),
     sealedAt: null,
     archiveSizeBytes: null,
     project: { projectId: '7392120209082800001', name: '作文批改引擎', archived: false }
@@ -246,6 +278,7 @@ export const WORKSPACE_DETAILS = {
     containerStateName: '无容器',
     lastTouchAt: '2026-09-12T08:15:00',
     volumeSizeBytes: '2147483648',
+    sampledAt: sampledMinutesAgo(15),
     sealedAt: null,
     archivePath: null,
     archiveSizeBytes: null,
@@ -273,6 +306,7 @@ export const WORKSPACE_DETAILS = {
     containerStateName: '无容器',
     lastTouchAt: '2026-09-10T09:00:00',
     volumeSizeBytes: null,
+    sampledAt: sampledMinutesAgo(30),
     sealedAt: '2026-09-10T09:00:00',
     archivePath: 'workspace-sealed/7394120209092500097.tar.gz',
     archiveSizeBytes: '104857600',
@@ -281,7 +315,7 @@ export const WORKSPACE_DETAILS = {
     resources: [],
     project: { projectId: '7392120209092500007', name: '口算天天练', archived: true }
   },
-  /** 置备中档：project=null（工作区先于项目存在）；重活三写拒（置备在途），仅唤醒。 */
+  /** 置备中档：project=null（工作区先于项目存在）＋未采样（#103 实态三字段+sampledAt 全 null）；重活三写拒（置备在途），仅唤醒。 */
   '7394120209100300102': {
     workspaceId: '7394120209100300102',
     containerName: 'ws-7394120209100300102-app',
@@ -293,10 +327,11 @@ export const WORKSPACE_DETAILS = {
     provisionError: null,
     desiredState: 1,
     desiredStateName: '运行',
-    containerState: 3,
-    containerStateName: '无容器',
+    containerState: null,
+    containerStateName: null,
     lastTouchAt: '2026-09-12T10:20:00',
     volumeSizeBytes: null,
+    sampledAt: null,
     sealedAt: null,
     archivePath: null,
     archiveSizeBytes: null,
@@ -321,6 +356,7 @@ export const WORKSPACE_DETAILS = {
     containerStateName: '无容器',
     lastTouchAt: '2026-09-09T11:10:00',
     volumeSizeBytes: null,
+    sampledAt: sampledMinutesAgo(18),
     sealedAt: null,
     archivePath: null,
     archiveSizeBytes: null,

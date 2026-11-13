@@ -1436,6 +1436,11 @@ declare namespace App {
               absent: string;
               unknown: string;
             };
+            /** 采样快照口径（BFF #126/#103）：未采样占位 + 新鲜度标注 */
+            notSampled: string;
+            sampledMinutesAgo: string;
+            sampledHoursAgo: string;
+            sampledAtTime: string;
             drawer: {
               project: string;
               projectId: string;

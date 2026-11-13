@@ -132,6 +132,27 @@ export function formatFileSize(bytes?: number | string | null): string {
 }
 
 /**
+ * 采样快照新鲜度标注（#103，沙箱实态列 `sampledAt`——BFF #126 采样快照口径）：
+ * <1h → 「采样于 N 分钟前」；<24h → 「采样于 N 小时前」；更早 → 「采样于 + 完整时刻」兜底。
+ * 时钟回拨（负差）按 0 分钟计，不产负数文案。
+ *
+ * 未采样（`null`/非法）由调用方呈现「未采样」占位——本函数返回 `''`（占位与新鲜度分工）。
+ * i18n 键挂 workspace 页域（唯二消费方＝沙箱清单列 + 详情抽屉）。
+ *
+ * @param value sampledAt datetime 字符串，可空
+ */
+export function formatSampledAgo(value?: string | null): string {
+  if (!value) return '';
+  const d = dayjs(value);
+  if (!d.isValid()) return '';
+  const minutes = Math.max(0, Math.floor(dayjs().diff(d, 'm', true)));
+  if (minutes < 60) return $t('page.aiplatform.workspace.sampledMinutesAgo', { n: minutes });
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return $t('page.aiplatform.workspace.sampledHoursAgo', { n: hours });
+  return $t('page.aiplatform.workspace.sampledAtTime', { time: d.format('YYYY-MM-DD HH:mm:ss') });
+}
+
+/**
  * Format a 0–1 decimal rate as a percentage string (`95.60%`).
  *
  * payment 统计的比率（successRate / approvalRate）线上为 **小数 0–1 区间**（BigDecimal → number，
