@@ -1223,6 +1223,11 @@ const local: App.I18n.Schema = {
         sampledMinutesAgo: '采样于 {n} 分钟前',
         sampledHoursAgo: '采样于 {n} 小时前',
         sampledAtTime: '采样于 {time}',
+        /** 在册失联口径（BFF #127/#104）：lostAt 非 null＝项目行已删物理资源仍在的静止现场——标记 + 失联时长标注 */
+        lostAt: '在册失联',
+        lostMinutesAgo: '失联于 {n} 分钟前',
+        lostHoursAgo: '失联于 {n} 小时前',
+        lostAtTime: '失联于 {time}',
         drawer: {
           project: '所属项目',
           projectId: '项目 ID',

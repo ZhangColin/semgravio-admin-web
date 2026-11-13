@@ -132,6 +132,27 @@ export function formatFileSize(bytes?: number | string | null): string {
 }
 
 /**
+ * 相对时刻新鲜度标注的档距逻辑（#103/#104 共用——「X 于 N 分钟前 / N 小时前 / 完整时刻」三档）：
+ * <1h → 分钟档；<24h → 小时档；更早 → 完整时刻兜底。时钟回拨（负差）按 0 分钟计，不产负数文案。
+ * 空值/非法由调用方呈现占位——本函数返回 `''`（占位与新鲜度分工）。
+ *
+ * @param value  datetime 字符串，可空
+ * @param minuteKey 分钟档 i18n 键（挂 workspace 页域）
+ * @param hourKey   小时档 i18n 键
+ * @param timeKey   完整时刻兜底 i18n 键
+ */
+function formatAgoBy(value: string | null | undefined, minuteKey: App.I18n.I18nKey, hourKey: App.I18n.I18nKey, timeKey: App.I18n.I18nKey): string {
+  if (!value) return '';
+  const d = dayjs(value);
+  if (!d.isValid()) return '';
+  const minutes = Math.max(0, Math.floor(dayjs().diff(d, 'm', true)));
+  if (minutes < 60) return $t(minuteKey, { n: minutes });
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return $t(hourKey, { n: hours });
+  return $t(timeKey, { time: d.format('YYYY-MM-DD HH:mm:ss') });
+}
+
+/**
  * 采样快照新鲜度标注（#103，沙箱实态列 `sampledAt`——BFF #126 采样快照口径）：
  * <1h → 「采样于 N 分钟前」；<24h → 「采样于 N 小时前」；更早 → 「采样于 + 完整时刻」兜底。
  * 时钟回拨（负差）按 0 分钟计，不产负数文案。
@@ -142,14 +163,21 @@ export function formatFileSize(bytes?: number | string | null): string {
  * @param value sampledAt datetime 字符串，可空
  */
 export function formatSampledAgo(value?: string | null): string {
-  if (!value) return '';
-  const d = dayjs(value);
-  if (!d.isValid()) return '';
-  const minutes = Math.max(0, Math.floor(dayjs().diff(d, 'm', true)));
-  if (minutes < 60) return $t('page.aiplatform.workspace.sampledMinutesAgo', { n: minutes });
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return $t('page.aiplatform.workspace.sampledHoursAgo', { n: hours });
-  return $t('page.aiplatform.workspace.sampledAtTime', { time: d.format('YYYY-MM-DD HH:mm:ss') });
+  return formatAgoBy(value, 'page.aiplatform.workspace.sampledMinutesAgo', 'page.aiplatform.workspace.sampledHoursAgo', 'page.aiplatform.workspace.sampledAtTime');
+}
+
+/**
+ * 在册失联时长标注（#104，沙箱 `lostAt`——BFF #127 镜像 aiplatform #488/ADR-0045）：
+ * 档位逻辑同 {@link formatSampledAgo}，文案锚「失联于」：lostAt != null ＝「注册行在而项目行已删、
+ * 物理资源仍在」的静止现场判定时刻（首标即定、复扫不覆盖）——运营可见性锚，处置出口＝后续 BFF
+ * 一键回收票（前端不得渲染自清理动作）。
+ *
+ * 未失联（`null`/非法）由调用方不渲染失联行——本函数返回 `''`。
+ *
+ * @param value lostAt datetime 字符串，可空
+ */
+export function formatLostAgo(value?: string | null): string {
+  return formatAgoBy(value, 'page.aiplatform.workspace.lostMinutesAgo', 'page.aiplatform.workspace.lostHoursAgo', 'page.aiplatform.workspace.lostAtTime');
 }
 
 /**

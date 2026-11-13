@@ -30,7 +30,7 @@ import { useAppStore } from '@/store/modules/app';
 import { useAuth } from '@/hooks/business/auth';
 import { defaultTransform, useNaivePaginatedTable } from '@/hooks/common/table';
 import { $t } from '@/locales';
-import { formatDateTime, formatFileSize, formatSampledAgo } from '@/utils/common';
+import { formatDateTime, formatFileSize, formatLostAgo, formatSampledAgo } from '@/utils/common';
 import AiplatformWorkspaceSearch from './modules/workspace-search.vue';
 import WorkspaceDetailDrawer from './modules/workspace-detail-drawer.vue';
 
@@ -119,6 +119,26 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
                 {row.containerStateName}
               </NTag>
               <span class="text-12px whitespace-nowrap text-#999">{formatSampledAgo(row.sampledAt)}</span>
+            </div>
+          );
+        }
+      },
+      {
+        key: 'lostAt',
+        title: $t('page.aiplatform.workspace.lostAt'),
+        align: 'center',
+        width: 130,
+        render: row => {
+          // 在册失联口径（BFF #127/#104）：lostAt 非 null＝项目行已删而物理资源仍在的静止现场——
+          // error tag + 失联时长小字（首标即定不翻新）；未失联 →「-」占位。处置出口＝后续 BFF
+          // 一键回收票，本页不渲染任何「自动清理」类动作。
+          if (row.lostAt === null) return '-';
+          return (
+            <div class="flex-col-center gap-2px leading-1.2">
+              <NTag type="error" size="small">
+                {$t('page.aiplatform.workspace.lostAt')}
+              </NTag>
+              <span class="text-12px whitespace-nowrap text-#999">{formatLostAgo(row.lostAt)}</span>
             </div>
           );
         }

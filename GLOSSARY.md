@@ -149,6 +149,16 @@
 
 > 通过 `/grill-with-docs` 逐条结晶。已定稿的迁移至 `docs/adr/`。
 
+### 2026-11-13 沙箱在册失联标记：lostAt 锚「失联多久」✅（#104——admin #127 已落地，镜像 aiplatform #488/ADR-0045）
+
+照 #103 镜像接线小票模式（BFF 已落地，前端只管展示口径）：清单/详情响应行新增 `lostAt`（date-time 可空）＝「注册行在而项目行已删、物理资源仍在」的静止现场判定时刻（销毁中途吞错），**首标即定、复扫不覆盖**（`lostAt` 稳定不翻新，「失联多久」以此为锚）。
+
+- **呈现口径**：清单新列「在册失联」（实态列后）——非 null → error tag「在册失联」＋失联时长小字；null →「-」占位。详情抽屉**条件渲染**（照 sealedAt 口径：未失联不渲染失联行）。
+- **失联行形状**：`project` 恒 null（软引用目标已删）而 containerState/volumeSizeBytes **如实保留**（物理资源仍在跑）——与置备中行「全 null 档」（#103）是三种不同现场，E2E 三靶分离。
+- **时长标注复用三档逻辑**：`formatSampledAgo` 抽公共 `formatAgoBy(value, 三键)`（<1h 分钟档/<24h 小时档/更早完整时刻兜底，时钟回拨按 0 分钟），新增 `formatLostAgo(lostAt)` 换「失联于」文案键；i18n 键挂 workspace 页域。
+- **前端不得渲染「自动清理」类动作**（ADR-0045：在册≠无主，机器不删可能是用户数据的卷）——处置出口＝后续 BFF 一键回收票（aiplatform #490）；四写门控不因此变动。
+- **E2E**（`e2e/workspace.e2e.mjs` 62/62 两轮绿）：fixtures 全行补 `lostAt`（失联靶＝原「英语晨读陪练」行改造——project 置 null/lostAt 相对 now 45 分钟前，实态运行中＋卷 2.5 GB 保留），新增失联详情档（5th）；清单三断言（标记/精确分钟数/健康行缺席）＋抽屉三断言（条件渲染反断言＋失联标记＋项目已删空态）。
+
 ### 2026-11-13 沙箱实态列转采样快照口径：sampledAt 新鲜度＋未采样占位 ✅（#103——admin #126 已落地，镜像 aiplatform #487）
 
 照 #102 镜像接线小票：BFF 把沙箱实态列（containerState/containerStateName/volumeSizeBytes）从「请求时现场 docker 探查」转为「扫描轮采样快照落库」（约 5 分钟新鲜度，响应秒级稳定），新增 `sampledAt`（date-time 可空）。前端展示口径：

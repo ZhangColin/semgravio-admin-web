@@ -601,6 +601,13 @@ declare namespace Api {
       volumeSizeBytes: string | null;
       /** 实态列采样时刻（新鲜度标注，宜展示「采样于 X 分钟前」；未采样为 null） */
       sampledAt: string | null;
+      /**
+       * 在册失联判定时刻（BFF #127 镜像 aiplatform #488/ADR-0045）：非 null＝「注册行在而项目行已删、
+       * 物理资源仍在」的静止现场（销毁中途吞错）；首标即定、复扫不覆盖——「失联多久」以此为锚。
+       * 失联行 project 恒 null（软引用目标已删）而实态/卷如实保留。处置出口＝后续 BFF 一键回收票，
+       * 前端不得渲染「自动清理」类动作。未失联为 null。
+       */
+      lostAt: string | null;
       /** 封存时刻（未封存为 null） */
       sealedAt: string | null;
       /** Long（字节）→ JSON string；未封存为 null */

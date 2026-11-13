@@ -14,6 +14,11 @@
  * fixtures sampledAt 相对 now 动态生成：首屏断言取精确分钟数（加载后秒级），写流程后取正则
  * （分钟标签随用例时长自然漂移）。
  *
+ * 覆盖验收（#104 在册失联标记，BFF #127＝aiplatform #488）：失联行呈现失联标记＋「失联于 N 分钟前」
+ * （lostAt 为锚，首标即定复扫不覆盖）/ 失联行 project 恒 null（项目行已删）而实态/卷如实保留
+ * （物理资源仍在）/ 未失联行与抽屉不渲染失联行（lostAt null——照封存字段口径条件渲染）/
+ * 前端无「自动清理」类动作（处置出口＝后续 BFF 一键回收票）。
+ *
  * 前置：dev server 跑在 :3001（`pnpm dev`）。运行：`node e2e/workspace.e2e.mjs`。
  */
 import { chromium } from 'playwright-core';
@@ -112,6 +117,13 @@ async function main() {
   const unknownRow = page.locator(ROW).filter({ hasText: '班会课素材生成器' });
   h.check('探查失败行＝未知 tag + 采样时刻（2 小时前——≠ 未采样的对照靶）', (await unknownRow.getByText('未知', { exact: true }).count()) > 0 && (await unknownRow.getByText('采样于 2 小时前').count()) > 0);
 
+  /* ---------- 2c. 在册失联标记（#104，BFF #127）：lostAt 锚「失联多久」 ---------- */
+  const lostRow = page.locator(ROW).filter({ hasText: 'ws-7394120209092000096-app' });
+  h.check('失联行呈现「在册失联」标记', (await lostRow.getByText('在册失联').count()) > 0);
+  h.check('失联行「失联于 45 分钟前」（lostAt 相对 now 动态锚，首标即定）', (await lostRow.getByText('失联于 45 分钟前').count()) > 0);
+  h.check('失联行项目列空档（项目行已删）而实态/卷如实保留（物理资源仍在）', (await lostRow.getByText('2.5 GB', { exact: true }).count()) > 0 && (await lostRow.getByText('运行中', { exact: true }).count()) > 0);
+  h.check('健康行无失联标记（首行）', (await firstRow.getByText('在册失联').count()) === 0);
+
   /* ================= 3. 期望态/实态过滤：漂移组合 desired=运行 + actual=无容器 ================= */
   await selectOption(page, 0, '运行');
   await selectOption(page, 1, '无容器');
@@ -157,6 +169,19 @@ async function main() {
   h.check('抽屉：封存字段不渲染（未封存）', (await drawer.getByText('封存时刻').count()) === 0);
   h.check('抽屉：resources 双资源（PostgreSQL + Redis + 连接串原文）', (await drawer.getByText('PostgreSQL').count()) > 0 && (await drawer.getByText('Redis').count()) > 0 && (await drawer.getByText('postgresql://dev:***@postgres:5432/app').count()) > 0 && (await drawer.getByText('redis://redis:6379/0').count()) > 0);
   h.check('抽屉：project 引用（教研备课知识库 + projectId）', (await drawer.getByText('7392120209100200009').count()) > 0);
+  h.check('抽屉：未失联不渲染在册失联行（lostAt null——照封存字段条件渲染口径，#104）', (await drawer.getByText('在册失联').count()) === 0);
+
+  /* ---------- 5b. 在册失联抽屉（#104，BFF #127）：失联标记 + 失联时长 + 项目行已删空态 ---------- */
+  await page.keyboard.press('Escape');
+  await sleep(600);
+  await page.locator(ROW).filter({ hasText: 'ws-7394120209092000096-app' }).getByRole('button', { name: /详\s*情/ }).click();
+  const lostDrawer = page.locator('.n-drawer');
+  await lostDrawer.getByText('预览网络名').waitFor({ timeout: 10000 });
+  h.check('失联抽屉：在册失联标记 + 失联时长标注（失联于 N 分钟前）', (await lostDrawer.getByText('在册失联').count()) > 0 && (await lostDrawer.getByText(/失联于 \d+ 分钟前/).count()) > 0);
+  h.check('失联抽屉：实态/卷如实保留（物理资源仍在——运行中 + 2.5 GB）', (await lostDrawer.locator('.n-tag', { hasText: '运行中' }).count()) > 0 && (await lostDrawer.getByText('2.5 GB', { exact: true }).count()) > 0);
+  h.check('失联抽屉：项目行已删 → 无所属项目空态', (await lostDrawer.getByText('无所属项目', { exact: false }).count()) > 0);
+  await page.keyboard.press('Escape');
+  await sleep(600);
 
   /* ================= 6. 四写门控：按状态显隐（不可达不出现） ================= */
   // 6a. 漂移行（DEV·就绪·期望运行）：四写全开

@@ -1,8 +1,8 @@
 /**
- * 沙箱域 E2E mock fixtures（#60，#103 扩采样快照口径）——字段形状派生自 admin :8081 `/v3/api-docs`：
+ * 沙箱域 E2E mock fixtures（#60，#103 扩采样快照口径，#104 扩在册失联标记）——字段形状派生自 admin :8081 `/v3/api-docs`：
  * - `AiplatformWorkspaceSummaryResponse`（列表行：workspaceId/containerName/kind·kindName/
  *   status·statusName/desiredState·desiredStateName/containerState·containerStateName/
- *   lastTouchAt/volumeSizeBytes/sampledAt/sealedAt/archiveSizeBytes/project）
+ *   lastTouchAt/volumeSizeBytes/sampledAt/sealedAt/archiveSizeBytes/lostAt/project）
  * - `AiplatformWorkspaceDetailResponse`（详情＝清单超集：+ networkName/provisionError/
  *   archivePath/createdAt/updatedAt/resources；resources 元素 {kind,containerName,internalUrl}
  *   无 kindName——kind 端侧小映射 1=PostgreSQL 2=Redis）
@@ -17,6 +17,12 @@
  * sampledAt 标注采样时刻；未采样（新工作区首个采样窗内）containerState/containerStateName/
  * volumeSizeBytes/sampledAt **全 null**——前端呈现「未采样」占位而非「未知」。置备中行即未采样档。
  * sampledAt 一律**相对 now 动态生成**（分钟/小时前断言用——静态 9 月旧日期会落入完整时刻兜底分支）。
+ *
+ * 在册失联口径（#104，BFF #127＝aiplatform #488/ADR-0045）：lostAt＝「注册行在而项目行已删、物理资源
+ * 仍在」的静止现场判定时刻（销毁中途吞错），首标即定复扫不覆盖；未失联为 null。失联行 project 恒 null
+ * （软引用目标已删）而 containerState/volumeSizeBytes 如实保留（物理资源仍在跑）——与置备中行的
+ * 「全 null 档」区分。处置出口＝后续 BFF 一键回收票；机器不当无主资源自动清，前端不得渲染自清理动作。
+ * lostAt 亦相对 now 动态生成（失联时长断言靶）。
  *
  * 与订单/项目域 fixtures 交叉一致：教研备课知识库/校园社团招新小程序/口算天天练的
  * workspaceId 即 project-fixtures 详情里的 workspaceId 字段（同批 TSID，跨域排查叙事连贯）。
@@ -52,6 +58,7 @@ export const WORKSPACE_ROWS = [
     sampledAt: sampledMinutesAgo(3),
     sealedAt: null,
     archiveSizeBytes: null,
+    lostAt: null,
     project: { projectId: '7392120209100500010', name: '校园社团招新小程序', archived: false }
   },
   {
@@ -71,6 +78,7 @@ export const WORKSPACE_ROWS = [
     sampledAt: null,
     sealedAt: null,
     archiveSizeBytes: null,
+    lostAt: null,
     project: null
   },
   {
@@ -89,6 +97,7 @@ export const WORKSPACE_ROWS = [
     sampledAt: sampledMinutesAgo(8),
     sealedAt: null,
     archiveSizeBytes: null,
+    lostAt: null,
     project: { projectId: '7392120209101200012', name: '智能排课助手', archived: false }
   },
   {
@@ -107,6 +116,7 @@ export const WORKSPACE_ROWS = [
     sampledAt: sampledMinutesAgo(15),
     sealedAt: null,
     archiveSizeBytes: null,
+    lostAt: null,
     project: { projectId: '7392120209100200009', name: '教研备课知识库', archived: false }
   },
   {
@@ -125,6 +135,7 @@ export const WORKSPACE_ROWS = [
     sampledAt: sampledMinutesAgo(22),
     sealedAt: null,
     archiveSizeBytes: null,
+    lostAt: null,
     project: { projectId: '7392120209092800008', name: '家校沟通助手', archived: false }
   },
   {
@@ -143,6 +154,7 @@ export const WORKSPACE_ROWS = [
     sampledAt: sampledMinutesAgo(35),
     sealedAt: null,
     archiveSizeBytes: null,
+    lostAt: null,
     project: { projectId: '7392120209091500005', name: '实验报告批改助手', archived: false }
   },
   {
@@ -162,6 +174,7 @@ export const WORKSPACE_ROWS = [
     sampledAt: sampledHoursAgo(2),
     sealedAt: null,
     archiveSizeBytes: null,
+    lostAt: null,
     project: { projectId: '7392120209091000004', name: '班会课素材生成器', archived: false }
   },
   {
@@ -181,9 +194,12 @@ export const WORKSPACE_ROWS = [
     sampledAt: sampledMinutesAgo(30),
     sealedAt: '2026-09-10T09:00:00',
     archiveSizeBytes: '104857600',
+    lostAt: null,
     project: { projectId: '7392120209092500007', name: '口算天天练', archived: true }
   },
   {
+    // 在册失联档（#104）：项目行已删（project null）而物理资源仍在（实态运行中/卷保留）——
+    // 「失联多久」以 lostAt 为锚；首标即定复扫不覆盖。对照置备中行全 null 档与封存行。
     workspaceId: '7394120209092000096',
     containerName: 'ws-7394120209092000096-app',
     kind: 1,
@@ -199,7 +215,8 @@ export const WORKSPACE_ROWS = [
     sampledAt: sampledMinutesAgo(50),
     sealedAt: null,
     archiveSizeBytes: null,
-    project: { projectId: '7392120209092000006', name: '英语晨读陪练', archived: true }
+    lostAt: sampledMinutesAgo(45),
+    project: null
   },
   {
     workspaceId: '7394120209091500095',
@@ -217,6 +234,7 @@ export const WORKSPACE_ROWS = [
     sampledAt: sampledMinutesAgo(18),
     sealedAt: null,
     archiveSizeBytes: null,
+    lostAt: null,
     project: { projectId: '7392120209090500003', name: '错题本同步工具', archived: true }
   },
   {
@@ -235,6 +253,7 @@ export const WORKSPACE_ROWS = [
     sampledAt: sampledMinutesAgo(11),
     sealedAt: null,
     archiveSizeBytes: null,
+    lostAt: null,
     project: { projectId: '7392120209090100002', name: '听力训练助手', archived: false }
   },
   {
@@ -253,6 +272,7 @@ export const WORKSPACE_ROWS = [
     sampledAt: sampledMinutesAgo(27),
     sealedAt: null,
     archiveSizeBytes: null,
+    lostAt: null,
     project: { projectId: '7392120209082800001', name: '作文批改引擎', archived: false }
   }
 ];
@@ -282,6 +302,7 @@ export const WORKSPACE_DETAILS = {
     sealedAt: null,
     archivePath: null,
     archiveSizeBytes: null,
+    lostAt: null,
     createdAt: '2026-09-10T14:05:00',
     updatedAt: '2026-09-12T08:15:00',
     resources: [
@@ -310,6 +331,7 @@ export const WORKSPACE_DETAILS = {
     sealedAt: '2026-09-10T09:00:00',
     archivePath: 'workspace-sealed/7394120209092500097.tar.gz',
     archiveSizeBytes: '104857600',
+    lostAt: null,
     createdAt: '2026-09-09T08:35:00',
     updatedAt: '2026-09-10T09:00:00',
     resources: [],
@@ -335,6 +357,7 @@ export const WORKSPACE_DETAILS = {
     sealedAt: null,
     archivePath: null,
     archiveSizeBytes: null,
+    lostAt: null,
     createdAt: '2026-09-12T10:18:00',
     updatedAt: '2026-09-12T10:20:00',
     resources: [],
@@ -360,9 +383,36 @@ export const WORKSPACE_DETAILS = {
     sealedAt: null,
     archivePath: null,
     archiveSizeBytes: null,
+    lostAt: null,
     createdAt: '2026-09-07T13:20:00',
     updatedAt: '2026-09-09T11:10:00',
     resources: [],
     project: { projectId: '7392120209090500003', name: '错题本同步工具', archived: true }
+  },
+  /** 在册失联档（#104）：lostAt 锚 + 项目行已删（project null）而物理资源仍在（实态运行中/卷 2.5 GB）。 */
+  '7394120209092000096': {
+    workspaceId: '7394120209092000096',
+    containerName: 'ws-7394120209092000096-app',
+    networkName: 'ws-7394120209092000096-preview',
+    kind: 1,
+    kindName: '开发',
+    status: 2,
+    statusName: '就绪',
+    provisionError: null,
+    desiredState: 1,
+    desiredStateName: '运行',
+    containerState: 1,
+    containerStateName: '运行中',
+    lastTouchAt: '2026-09-10T16:22:00',
+    volumeSizeBytes: '2684354560',
+    sampledAt: sampledMinutesAgo(50),
+    sealedAt: null,
+    archivePath: null,
+    archiveSizeBytes: null,
+    lostAt: sampledMinutesAgo(45),
+    createdAt: '2026-09-08T09:30:00',
+    updatedAt: '2026-09-10T16:22:00',
+    resources: [{ kind: 1, containerName: 'ws-7394120209092000096-pg', internalUrl: 'postgresql://dev:***@postgres:5432/app' }],
+    project: null
   }
 };

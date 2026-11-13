@@ -1227,6 +1227,11 @@ const local: App.I18n.Schema = {
         sampledMinutesAgo: 'Sampled {n} min ago',
         sampledHoursAgo: 'Sampled {n} h ago',
         sampledAtTime: 'Sampled at {time}',
+        /** Lost-in-registry marker (BFF #127/#104): non-null lostAt = project row deleted while physical resources remain */
+        lostAt: 'Lost',
+        lostMinutesAgo: 'Lost {n} min ago',
+        lostHoursAgo: 'Lost {n} h ago',
+        lostAtTime: 'Lost at {time}',
         drawer: {
           project: 'Project',
           projectId: 'Project ID',

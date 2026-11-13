@@ -19,7 +19,7 @@ import {
 import { fetchGetAiplatformWorkspace } from '@/service/api';
 import { useAuth } from '@/hooks/business/auth';
 import { $t } from '@/locales';
-import { formatDateTime, formatFileSize, formatSampledAgo } from '@/utils/common';
+import { formatDateTime, formatFileSize, formatLostAgo, formatSampledAgo } from '@/utils/common';
 
 defineOptions({ name: 'WorkspaceDetailDrawer' });
 
@@ -126,6 +126,15 @@ defineExpose({
             <span class="ml-8px text-12px text-#999">{{ formatSampledAgo(detail.sampledAt) }}</span>
           </span>
           <span v-else class="text-#999">{{ $t('page.aiplatform.workspace.notSampled') }}</span>
+          <!-- 在册失联（BFF #127/#104）：lostAt 非 null 才渲染（照封存字段条件渲染口径）——
+               项目行已删而物理资源仍在的静止现场；处置出口＝后续 BFF 一键回收票 -->
+          <template v-if="detail.lostAt">
+            <span class="text-right text-#999">{{ $t('page.aiplatform.workspace.lostAt') }}</span>
+            <span>
+              <NTag type="error" size="small">{{ $t('page.aiplatform.workspace.lostAt') }}</NTag>
+              <span class="ml-8px text-12px text-#999">{{ formatLostAgo(detail.lostAt) }}</span>
+            </span>
+          </template>
           <span class="text-right text-#999">{{ $t('page.aiplatform.workspace.lastTouchAt') }}</span>
           <span>{{ formatDateTime(detail.lastTouchAt) }}</span>
           <span class="text-right text-#999">{{ $t('page.aiplatform.workspace.volumeSize') }}</span>

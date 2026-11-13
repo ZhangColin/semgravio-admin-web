@@ -1441,6 +1441,11 @@ declare namespace App {
             sampledMinutesAgo: string;
             sampledHoursAgo: string;
             sampledAtTime: string;
+            /** 在册失联标记（BFF #127/#104）：失联标记 + 失联时长标注（lostAt 非 null 才渲染） */
+            lostAt: string;
+            lostMinutesAgo: string;
+            lostHoursAgo: string;
+            lostAtTime: string;
             drawer: {
               project: string;
               projectId: string;
