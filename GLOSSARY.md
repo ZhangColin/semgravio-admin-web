@@ -149,6 +149,18 @@
 
 > 通过 `/grill-with-docs` 逐条结晶。已定稿的迁移至 `docs/adr/`。
 
+### 2026-11-13 后台资源面：资源大盘六面＋手动清扫回执 ✅（#108——admin #128 已落地 2d0c649，镜像 aiplatform #489／ADR-0045）
+
+「资源面」叶（**V25 种子 300**：`aiplatform_resource` / `/aiplatform/resource` 正典推导 / `carbon:data-center`——词表定名，勿用资源回收站/资源中心）。资源面＝资源回收通道的观测与手动处置面：`GET /aiplatform/resources/overview` 大盘（纯读库零 docker 调用秒级）＋`POST /aiplatform/resources/sweep` 手动清扫（与扫描轮自动收编同准绳：保留集＝注册表全量＋10 分钟宽限双闸、点名删非 prune）。语义钉死：
+
+- **null＝缺测、0＝真零两态必须分开展示**（前端渲染红线）：从未采样（首个扫描窗内）host/docker/orphans 整面 null →「采样中」占位而非零；docker 不可达采样轮 docker 面各列 null →「缺测」tag（host/orphans/sampledAt 照常——缺测≠未采样≠零）；真零（如无主收编后 0）如实呈现「0」。
+- **体量呈现两基并存（有意）**：docker 四类体量＝docker 显示同基**十进制**、保留一位小数＋单位（`formatDockerSize`——不当精确字节求和，ADR-0045 呈现建议）；主机盘三字节＝df -h 对账口径**1024 基**（既有 `formatFileSize`）；usedBytes＝total−usable 派生（与 df Used 列含保留块口径略异——注脚呈现不做二次换算）。
+- **在册失联≠无主**：lostWorkspaceCount 只标记待人工裁决（项目行已删而物理资源仍在），出口＝一键回收（#105）——页面不得渲染自清理动作；无主计数口径注呈现「docker system df『可回收』口径含休眠卷（ADR-0016），永不进本面」防误读。
+- **读写分权每写一码**：`admin:aiplatform:resource:read`（大盘读口）/ `resource:sweep`（动刀写口）独立授受（ADR-0045 动刀类走 admin 手动＋留痕）；清扫钮按 sweep 码 hasAuth 显隐。写身份 X-User 头自动注入落痕（缺头落空 null）。
+- **清扫触发＝页内弹窗优先**（CONTEXT.md 口径）：$dialog 二次确认（收编语义＋在册〔含休眠保卷〕/宽限窗不动＋不消费「可回收」口径）→ 回执 modal（reclaim-receipt-modal 先例）→ 关窗回读大盘（lastSweep 定格＋orphans 如实变化——服务端事实非乐观刷新）。回执票面：registryReachable=false＝库不可达**一刀未动**（error 警示如实呈报不重试、items 空态不虚拟处置项）；items 逐项处置全量可审计（SWEPT/SKIPPED/FAILED 分色 tag＋skipReason 三因端侧映射〔SWEPT/FAILED 恒 '-'——只有跳过才有原因〕＋resourceCreatedAt 在册项 null '-'）；计数四件与 items 同源一致（服务端口径前端不另算）。
+- **错误透传**：docker CLI 自身失败 500 WSP_002（未执行完的清扫不留痕不定格）信封原样走 onError toast，前端不重试。
+- **E2E**（`e2e/resource.e2e.mjs` 34/34＋十八域全量回归绿＋typecheck/lint 干净）：fixtures 正常采样档（host 500/300/200 GiB 1024 基干净值＋docker 4.4/2.1/12.9/3.2 GB 十进制干净值＋orphans 1/1＋lost 2＋sampledAt 相对 now 3 分钟＋lastSweep 陈运营痕）＋SWEEP_RECEIPT 逐项全矩阵（SWEPT 容器＋卷/SKIPPED 三因齐〔GRACE_WINDOW 项 resourceCreatedAt 动态晚于宽限线〕/FAILED——计数 1/1/3/1 与 items 一致）；harness 四态旗标（dockerUnreachable/neverSampled/lastSweepNone 读面靶＋sweepRegistryUnreachable 一刀未动靶＋failNextSweep 500 透传靶）＋受理即收编变异（orphans 清零真零呈现靶＋lastSweep 定格）；spec 两教训：回执等待锚取回执特有文案（「逐项处置」——确认框文案含「宽限线」，关闭中的确认框会抢先命中）＋waitForMessage 谓词收数组须 `msgs.some(...)`。
+
 ### 2026-11-13 单价行时段带维度：清单带列＋对账随行＋改价沿用被关行 band ✅（#107——admin #131 镜像 aiplatform #498／ADR-0044 峰谷 2/4，BFF 已落地 fc71b9d）
 
 单价表域接时段带维度（#106 时段规则定义带、本票带进入价目行）。语义钉死：

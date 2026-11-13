@@ -267,7 +267,8 @@ const local: App.I18n.Schema = {
     aiplatform_sediment_draft: 'Data Annotation',
     aiplatform_time: 'Time',
     aiplatform_time_band: 'Time',
-    aiplatform_time_band_rule: 'Time Band Rules'
+    aiplatform_time_band_rule: 'Time Band Rules',
+    aiplatform_resource: 'Resources'
   },
   page: {
     login: {
@@ -1734,6 +1735,90 @@ const local: App.I18n.Schema = {
         residueWarning: 'Reclaim incomplete — residue is left to the sweep channel (scheduled scan / manual cleanup); no retry offered',
         operator: 'Operator',
         reclaimedAt: 'Reclaimed At'
+      },
+      /** Resources (#108 — BFF #128 mirroring aiplatform #489/ADR-0045: resource overview six faces + manual sweep receipt). */
+      resource: {
+        title: 'Resource Overview',
+        /** Sampled freshness (null = never sampled — not zero/NA); the "NA" tag = docker-unreachable round column-level null */
+        notSampled: 'Never sampled',
+        sampling: 'Sampling…',
+        na: 'NA',
+        loadError: 'Failed to load resource overview',
+        sampledMinutesAgo: 'Sampled {n} min ago',
+        sampledHoursAgo: 'Sampled {n} hours ago',
+        sampledAtTime: 'Sampled at {time}',
+        host: {
+          title: 'Host Disk',
+          path: 'Anchor path',
+          total: 'Total',
+          used: 'Used',
+          usable: 'Usable',
+          usedNote: 'Used is derived as total − usable (slightly differs from the df Used column, which includes reserved blocks)'
+        },
+        docker: {
+          title: 'Docker Usage',
+          count: 'Count',
+          size: 'Size',
+          face: {
+            image: 'Images',
+            container: 'Containers',
+            volume: 'Volumes',
+            buildCache: 'Build Cache'
+          }
+        },
+        orphans: {
+          title: 'Orphaned Resources',
+          container: 'Orphaned containers',
+          volume: 'Orphaned volumes',
+          note: 'Computed by diffing docker-side ws-<id>/vol-ws-<id> against the registry; the docker system df "reclaimable" basis includes hibernated volumes and never enters this face'
+        },
+        lost: {
+          title: 'Lost (Registered)',
+          count: 'Lost workspaces',
+          note: 'Flagged only, pending manual decision — the exit is one-click reclaim; registered ≠ orphaned, never auto-cleaned as orphaned'
+        },
+        lastSweep: {
+          title: 'Latest Manual Sweep',
+          none: 'No manual sweep yet',
+          operator: 'Operator',
+          sweptAt: 'Swept At',
+          sweptContainers: 'Swept containers',
+          sweptVolumes: 'Swept volumes',
+          skippedCount: 'Skipped',
+          failedCount: 'Failed'
+        },
+        sweep: {
+          action: 'Sweep Now',
+          confirmTitle: 'Run manual sweep?',
+          confirmContent:
+            'Manual sweep reclaims orphaned resources by name (only those created before the grace line); registered resources (incl. hibernated volumes) and resources inside the 10-minute grace window are untouched; failed deletions self-heal on the next scan round. The docker system df "reclaimable" basis is never used.',
+          receiptTitle: 'Sweep Receipt',
+          done: 'Got it',
+          registryUnreachable: 'Registry unreachable — nothing was touched, reported as-is (no retry)',
+          operator: 'Operator',
+          sweptAt: 'Swept At',
+          graceLine: 'Grace line',
+          sweptContainers: 'Swept containers',
+          sweptVolumes: 'Swept volumes',
+          skippedCount: 'Skipped',
+          failedCount: 'Failed',
+          items: 'Per-item dispositions',
+          itemsEmpty: 'No items',
+          kind: {
+            container: 'Container',
+            volume: 'Volume'
+          },
+          disposition: {
+            swept: 'Swept',
+            skipped: 'Skipped',
+            failed: 'Failed'
+          },
+          skipReason: {
+            registered: 'Registered',
+            graceWindow: 'Grace window',
+            timestampUnreadable: 'Timestamp unreadable'
+          }
+        }
       },
       /** Account profile widget (#56 code-without-page — shared by order/project detail drawers, driven by externalId filter). */
       account: {

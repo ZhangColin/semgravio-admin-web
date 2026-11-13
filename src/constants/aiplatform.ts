@@ -598,3 +598,55 @@ export const modelTierWriteAuth: Record<ModelTierAction, string> = {
   update: 'admin:aiplatform:model-tier:update',
   delete: 'admin:aiplatform:model-tier:delete'
 };
+
+/* ---- 资源面域（#108——BFF #128 镜像 aiplatform #489/ADR-0045；观测读码/动刀写码分权）---- */
+
+/** 资源面读权限码（大盘观测读口——页面路由由菜单授权承载，读码单点留档与 harness 种子对齐）。 */
+export const RESOURCE_READ_AUTH = 'admin:aiplatform:resource:read';
+
+/**
+ * 手动清扫权限码（动刀写码——与观测读码分权独立授受，ADR-0045 动刀类走 admin 手动＋留痕；
+ * 只给值班员配大盘查看而不给清扫的场景由两码分离承载）。清扫钮按码显隐。
+ */
+export const RESOURCE_SWEEP_AUTH = 'admin:aiplatform:resource:sweep';
+
+/** 清扫处置标签色（语义：已收编 success／跳过 default〔在册·宽限·时刻不可读三类如实分示〕/ 删除未成 error〔下轮扫描自愈，不虚报全清〕）。 */
+export const resourceSweepDispositionTagColor: Record<Api.Aiplatform.ResourceSweepDisposition, NaiveUI.ThemeColor> = {
+  SWEPT: 'success',
+  SKIPPED: 'default',
+  FAILED: 'error'
+};
+
+/** 清扫处置 label（端侧三值映射——响应裸值无 *Name；reclaimFaceStatusLabel 先例）。 */
+export const resourceSweepDispositionLabel: Record<Api.Aiplatform.ResourceSweepDisposition, App.I18n.I18nKey> = {
+  SWEPT: 'page.aiplatform.resource.sweep.disposition.swept',
+  SKIPPED: 'page.aiplatform.resource.sweep.disposition.skipped',
+  FAILED: 'page.aiplatform.resource.sweep.disposition.failed'
+};
+
+/**
+ * 跳过原因 label（端侧三值映射）：REGISTERED=在册〔含休眠保卷——ADR-0016 用户数据不动〕/
+ * GRACE_WINDOW=宽限窗内〔新建 10 分钟窗口保护〕/ TIMESTAMP_UNREADABLE=时刻不可读〔无从判宽限〕。
+ * SWEPT/FAILED 恒 null 不至此（呈现 '-' 占位）。
+ */
+export const resourceSweepSkipReasonLabel: Record<Api.Aiplatform.ResourceSweepSkipReason, App.I18n.I18nKey> = {
+  REGISTERED: 'page.aiplatform.resource.sweep.skipReason.registered',
+  GRACE_WINDOW: 'page.aiplatform.resource.sweep.skipReason.graceWindow',
+  TIMESTAMP_UNREADABLE: 'page.aiplatform.resource.sweep.skipReason.timestampUnreadable'
+};
+
+/** 清扫资源类 label（端侧两值映射——CONTAINER/VOLUME 裸值无 *Name）。 */
+export const resourceSweepKindLabel: Record<Api.Aiplatform.ResourceSweepKind, App.I18n.I18nKey> = {
+  CONTAINER: 'page.aiplatform.resource.sweep.kind.container',
+  VOLUME: 'page.aiplatform.resource.sweep.kind.volume'
+};
+
+/** docker 四类用量键序（tile 渲染序＝镜像 docker system df 呈现习惯：镜像/容器/卷/build cache）。 */
+export const RESOURCE_DOCKER_FACES = [
+  { key: 'image', countKey: 'imageCount', sizeKey: 'imageSizeBytes' },
+  { key: 'container', countKey: 'containerCount', sizeKey: 'containerSizeBytes' },
+  { key: 'volume', countKey: 'volumeCount', sizeKey: 'volumeSizeBytes' },
+  { key: 'buildCache', countKey: 'buildCacheCount', sizeKey: 'buildCacheSizeBytes' }
+] as const;
+
+export type ResourceDockerFaceKey = (typeof RESOURCE_DOCKER_FACES)[number]['key'];

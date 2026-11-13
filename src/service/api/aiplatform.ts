@@ -788,3 +788,28 @@ export function fetchDownloadAiplatformPaymentVoucher(voucherId: string) {
     responseType: 'blob'
   });
 }
+
+/* ---- 资源面域（#108 资源面，admin #128 镜像 aiplatform #489／ADR-0045）：观测读口＋动刀写口
+ * 分权（resource:read 大盘查看／resource:sweep 手动清扫——观测权与动刀权独立授受）。两端点均无
+ * 请求体；写身份经 admin 出站 X-User 头自动注入落痕（缺头落空 NULL）。大盘纯读库秒级（provider
+ * 侧零 docker 调用）；sweep 与扫描轮自动收编同准绳（宽限双闸＋点名删），registryReachable=false
+ * 一刀未动如实呈报不重试；docker CLI 自身失败 500 WSP_002 原样透传走 onError。 ---- */
+
+/**
+ * GET /aiplatform/resources/overview——资源大盘（主机盘/docker 四类/无主计数/在册失联计数/
+ * 采样新鲜度/最近清扫留痕直读）。null＝缺测≠0＝真零两态须分开展示（从未采样整面 null、
+ * docker 不可达轮 docker 列内 null）；体量为 docker 显示同基近似值（十进制基一位小数呈现）。
+ */
+export function fetchGetAiplatformResourceOverview() {
+  return request<Api.Aiplatform.ResourceOverview>({ url: '/aiplatform/resources/overview', method: 'get' });
+}
+
+/**
+ * POST /aiplatform/resources/sweep——手动清扫（无主收编：保留集＝注册表全量＋10 分钟宽限双闸、
+ * 点名删非 prune；docker system df「可回收」口径永不作判定）。回执＝逐项处置报告（SWEPT/SKIPPED
+ * 三因/FAILED＋registryReachable/graceLine/四类计数）——前端弹窗呈现回执＋关窗回读大盘
+ * （lastSweep 定格＋orphans 如实变化）；500 WSP_002（docker CLI 失败，未执行完不留痕）走 onError。
+ */
+export function fetchSweepAiplatformResources() {
+  return request<Api.Aiplatform.ResourceSweepResponse>({ url: '/aiplatform/resources/sweep', method: 'post' });
+}

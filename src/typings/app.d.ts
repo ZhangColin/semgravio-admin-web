@@ -1934,6 +1934,89 @@ declare namespace App {
             operator: string;
             reclaimedAt: string;
           };
+          /** 资源面（#108——BFF #128 镜像 aiplatform #489/ADR-0045：资源大盘六面＋手动清扫回执）。 */
+          resource: {
+            title: string;
+            /** 采样新鲜度（null＝未采样——非零/缺测）；「缺测」tag＝docker 不可达轮列内 null */
+            notSampled: string;
+            sampling: string;
+            na: string;
+            loadError: string;
+            sampledMinutesAgo: string;
+            sampledHoursAgo: string;
+            sampledAtTime: string;
+            host: {
+              title: string;
+              path: string;
+              total: string;
+              used: string;
+              usable: string;
+              usedNote: string;
+            };
+            docker: {
+              title: string;
+              count: string;
+              size: string;
+              face: {
+                image: string;
+                container: string;
+                volume: string;
+                buildCache: string;
+              };
+            };
+            orphans: {
+              title: string;
+              container: string;
+              volume: string;
+              note: string;
+            };
+            lost: {
+              title: string;
+              count: string;
+              note: string;
+            };
+            lastSweep: {
+              title: string;
+              none: string;
+              operator: string;
+              sweptAt: string;
+              sweptContainers: string;
+              sweptVolumes: string;
+              skippedCount: string;
+              failedCount: string;
+            };
+            sweep: {
+              action: string;
+              confirmTitle: string;
+              confirmContent: string;
+              receiptTitle: string;
+              done: string;
+              registryUnreachable: string;
+              operator: string;
+              sweptAt: string;
+              graceLine: string;
+              sweptContainers: string;
+              sweptVolumes: string;
+              skippedCount: string;
+              failedCount: string;
+              items: string;
+              itemsEmpty: string;
+              kind: {
+                container: string;
+                volume: string;
+              };
+              disposition: {
+                swept: string;
+                skipped: string;
+                failed: string;
+              };
+              skipReason: {
+                registered: string;
+                graceWindow: string;
+                timestampUnreadable: string;
+              };
+            };
+          };
           /** 账号档案嵌件（#56 有码无页——订单/项目详情抽屉共用，externalId 筛选驱动）。 */
           account: {
             title: string;

@@ -180,6 +180,15 @@ export const generatedRoutes: GeneratedRoute[] = [
         }
       },
       {
+        name: 'aiplatform_resource',
+        path: '/aiplatform/resource',
+        component: 'view.aiplatform_resource',
+        meta: {
+          title: 'aiplatform_resource',
+          i18nKey: 'route.aiplatform_resource'
+        }
+      },
+      {
         name: 'aiplatform_sediment',
         path: '/aiplatform/sediment',
         meta: {

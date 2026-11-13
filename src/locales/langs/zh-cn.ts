@@ -263,7 +263,8 @@ const local: App.I18n.Schema = {
     aiplatform_sediment_draft: '数据标注',
     aiplatform_time: '时段',
     aiplatform_time_band: '时段',
-    aiplatform_time_band_rule: '时段规则'
+    aiplatform_time_band_rule: '时段规则',
+    aiplatform_resource: '资源面'
   },
   page: {
     login: {
@@ -1731,6 +1732,90 @@ const local: App.I18n.Schema = {
         residueWarning: '回收未全成——残留归收编通道（扫描轮/手动清扫收编），不提供重试',
         operator: '操作者',
         reclaimedAt: '回收时刻'
+      },
+      /** 资源面（#108——BFF #128 镜像 aiplatform #489/ADR-0045：资源大盘六面＋手动清扫回执）。 */
+      resource: {
+        title: '资源大盘',
+        /** 采样新鲜度（null＝未采样——非零/缺测）；「缺测」tag＝docker 不可达轮列内 null */
+        notSampled: '未采样',
+        sampling: '采样中',
+        na: '缺测',
+        loadError: '资源大盘加载失败',
+        sampledMinutesAgo: '采样于 {n} 分钟前',
+        sampledHoursAgo: '采样于 {n} 小时前',
+        sampledAtTime: '采样于 {time}',
+        host: {
+          title: '主机盘面',
+          path: '测量锚路径',
+          total: '总量',
+          used: '已用',
+          usable: '可用',
+          usedNote: '已用＝总量−可用派生（与 df Used 列含保留块口径略异）'
+        },
+        docker: {
+          title: 'Docker 用量',
+          count: '计数',
+          size: '体量',
+          face: {
+            image: '镜像',
+            container: '容器',
+            volume: '本地卷',
+            buildCache: 'Build Cache'
+          }
+        },
+        orphans: {
+          title: '无主资源',
+          container: '无主容器',
+          volume: '无主卷',
+          note: '口径＝docker 侧 ws-<id>/vol-ws-<id> 对注册表求差；docker system df「可回收」口径含休眠卷，永不进本面'
+        },
+        lost: {
+          title: '在册失联',
+          count: '失联工作区',
+          note: '只标记待人工裁决——处置出口＝一键回收；在册≠无主，不得当无主自动清'
+        },
+        lastSweep: {
+          title: '最近手动清扫',
+          none: '从未手动清扫',
+          operator: '操作者',
+          sweptAt: '清扫时刻',
+          sweptContainers: '收编容器',
+          sweptVolumes: '收编卷',
+          skippedCount: '跳过数',
+          failedCount: '删除未成数'
+        },
+        sweep: {
+          action: '手动清扫',
+          confirmTitle: '确认手动清扫？',
+          confirmContent:
+            '手动清扫＝对无主资源点名收编（早于宽限线创建才动刀）；在册资源〔含休眠保卷〕与宽限窗内新建资源不动；删除未成下轮扫描自愈。不消费 docker system df「可回收」口径。',
+          receiptTitle: '清扫回执',
+          done: '知道了',
+          registryUnreachable: '注册表不可达——一刀未动，如实呈报（不重试）',
+          operator: '操作者',
+          sweptAt: '清扫时刻',
+          graceLine: '宽限线',
+          sweptContainers: '收编容器',
+          sweptVolumes: '收编卷',
+          skippedCount: '跳过数',
+          failedCount: '删除未成数',
+          items: '逐项处置',
+          itemsEmpty: '无处置项',
+          kind: {
+            container: '容器',
+            volume: '卷'
+          },
+          disposition: {
+            swept: '已收编',
+            skipped: '跳过',
+            failed: '删除未成'
+          },
+          skipReason: {
+            registered: '在册',
+            graceWindow: '宽限窗内',
+            timestampUnreadable: '时刻不可读'
+          }
+        }
       },
       /** 账号档案嵌件（#56 有码无页——订单/项目详情抽屉共用，externalId 筛选驱动）。 */
       account: {

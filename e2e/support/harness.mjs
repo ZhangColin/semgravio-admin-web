@@ -1,5 +1,5 @@
 /**
- * E2E 公共 harness（#57 落地、#58 泛化，#60/#61/#62/#63 扩沙箱/成本/单价表/素材域，#67 扩技能域（#68 指派、#69 智能体配置、#71 草稿域），#87 扩合同域，#88 扩模型供应商域，#89 扩付款核验域，#90 扩模型档位域，#106 扩时段规则域，共用 seam）——page.route mock + 断言汇总。
+ * E2E 公共 harness（#57 落地、#58 泛化，#60/#61/#62/#63 扩沙箱/成本/单价表/素材域，#67 扩技能域（#68 指派、#69 智能体配置、#71 草稿域），#87 扩合同域，#88 扩模型供应商域，#89 扩付款核验域，#90 扩模型档位域，#106 扩时段规则域，#108 扩资源面域，共用 seam）——page.route mock + 断言汇总。
  *
  * mock 派生自 admin :8081 `/v3/api-docs`（fixtures 见各域 support/*-fixtures.mjs）；
  * 错误信封按 AiplatformUpstreamErrorAdvice 形状：HTTP 状态照抄 provider、
@@ -55,8 +55,8 @@ export async function waitForMessage(page, predicate, timeoutMs = 10000) {
  * 安装 /proxy-default/** 全量 mock（auth / menus.my / aiplatform 各域）。
  *
  * @param page playwright page
- * @param fixtures { order?, project?, workspace?, cost?, priceEntry?, material?, skill?, contract?, modelProvider?, modelTier?, payment?, sedimentDraft?, timeBandRule? } 各域 fixtures（见 support/*-fixtures.mjs；域缺省＝不挂该域路由）
- * @returns {{calls: Array, state: {failNextQuote: boolean, failNextWorkspaceWrite: boolean, failNextReprice: boolean, failNextMaterialWrite: boolean, failNextSkillInstall: boolean, failNextSkillWrite: boolean, failNextSkillUninstall: boolean, failNextSkillUpdate: boolean, failNextSkillAssign: boolean, failNextSkillPrecheck: boolean, failNextSkillDraftPromote: boolean, failNextSkillDraftReject: boolean, failNextAgentConfigUpdate: boolean, failNextAgentConfigErrorStreak: boolean, failNextAgentConfigStackCap: boolean, failNextAgentConfigDisabledKey: boolean, failNextAgentToolToggle: boolean, failNextContractWrite: boolean, failNextProviderDelete: boolean, failNextRemotePull: boolean, failNextTierCreate: boolean, failNextTierDelete: boolean, delayNextTierList: boolean, failNextPaymentNodes: boolean, failNextPaymentVerify: boolean}}}
+ * @param fixtures { order?, project?, workspace?, cost?, priceEntry?, material?, skill?, contract?, modelProvider?, modelTier?, payment?, sedimentDraft?, timeBandRule?, resource? } 各域 fixtures（见 support/*-fixtures.mjs；域缺省＝不挂该域路由）
+ * @returns {{calls: Array, state: {failNextQuote: boolean, failNextWorkspaceWrite: boolean, failNextReprice: boolean, failNextMaterialWrite: boolean, failNextSkillInstall: boolean, failNextSkillWrite: boolean, failNextSkillUninstall: boolean, failNextSkillUpdate: boolean, failNextSkillAssign: boolean, failNextSkillPrecheck: boolean, failNextSkillDraftPromote: boolean, failNextSkillDraftReject: boolean, failNextAgentConfigUpdate: boolean, failNextAgentConfigErrorStreak: boolean, failNextAgentConfigStackCap: boolean, failNextAgentConfigDisabledKey: boolean, failNextAgentToolToggle: boolean, failNextContractWrite: boolean, failNextProviderDelete: boolean, failNextRemotePull: boolean, failNextTierCreate: boolean, failNextTierDelete: boolean, delayNextTierList: boolean, failNextPaymentNodes: boolean, failNextPaymentVerify: boolean, failNextSweep: boolean, sweepRegistryUnreachable: boolean, dockerUnreachable: boolean, neverSampled: boolean, lastSweepNone: boolean }}}
  *          calls=拦截到的请求流水（断言查询参数用）；state.failNext*＝下一次对应写抛业务错误信封
  *          （quote/workspaceWrite/reprice 抛 409，material 抛 400/404，skill 按动作族抛 502/400/409/409/400，
  *          skillDraftPromote 抛 409 SKL_016、skillDraftReject 抛 400 SKL_018，
@@ -67,7 +67,9 @@ export async function waitForMessage(page, predicate, timeoutMs = 10000) {
  *          tierCreate 抛 409 PRJ_068 撞名——B 批 T1 透传 toast 断言靶；
  *          tierDelete 抛 409 PRJ_073 被绑定引用——B 批 T2 删除竞态透传靶；
  *          paymentNodes 抛 409 ORD_044 重录窗口、paymentVerify 抛 400 ORD_041 录入无效——
- *          A 批 T2 写失败代表样 409/400 透传 toast 断言靶）
+ *          A 批 T2 写失败代表样 409/400 透传 toast 断言靶；failNextSweep 抛 500 WSP_002——
+ *          #108 资源面透传靶；sweepRegistryUnreachable＝库不可达一刀未动回执（计数全零＋items 空）；
+ *          dockerUnreachable/neverSampled/lastSweepNone＝大盘缺测·采样中·从未清扫三态读面靶）
  */
 export async function installAiplatformMocks(page, fixtures) {
   const calls = [];
@@ -104,7 +106,12 @@ export async function installAiplatformMocks(page, fixtures) {
     failNextPaymentVerify: false,
     failNextProductionAdvance: false,
     failNextTimeBandRewindow: false,
-    failNextTimeBandDeactivate: false
+    failNextTimeBandDeactivate: false,
+    failNextSweep: false,
+    sweepRegistryUnreachable: false,
+    dockerUnreachable: false,
+    neverSampled: false,
+    lastSweepNone: false
   };
 
   const json = (route, status, body) =>
@@ -1353,7 +1360,9 @@ export async function installAiplatformMocks(page, fixtures) {
             { code: 'admin:aiplatform:production:read', name: 'AI 平台 / 生产承接查看' },
             { code: 'admin:aiplatform:production:update', name: 'AI 平台 / 生产承接信息更新' },
             { code: 'admin:aiplatform:production:advance', name: 'AI 平台 / 生产承接推进' },
-            { code: 'admin:aiplatform:production:supplement', name: 'AI 平台 / 需用户补充置位' }
+            { code: 'admin:aiplatform:production:supplement', name: 'AI 平台 / 需用户补充置位' },
+            { code: 'admin:aiplatform:resource:read', name: 'AI 平台 / 资源面查看' },
+            { code: 'admin:aiplatform:resource:sweep', name: 'AI 平台 / 资源手动清扫' }
           ],
           menus: []
         },
@@ -1594,6 +1603,21 @@ export async function installAiplatformMocks(page, fixtures) {
                   i18nKey: 'route.aiplatform_time_band_rule',
                   parentId: '82',
                   sortOrder: 16,
+                  menuType: 2,
+                  status: 1
+                },
+                {
+                  // V25 种子 300：资源面叶、path 正典 /aiplatform/resource、carbon:data-center
+                  id: '300',
+                  menuName: '资源面',
+                  routeName: 'aiplatform_resource',
+                  routePath: '/aiplatform/resource',
+                  component: 'view.aiplatform_resource',
+                  icon: 'carbon:data-center',
+                  iconType: 1,
+                  i18nKey: 'route.aiplatform_resource',
+                  parentId: '82',
+                  sortOrder: 15,
                   menuType: 2,
                   status: 1
                 }
@@ -1918,6 +1942,65 @@ export async function installAiplatformMocks(page, fixtures) {
         if (detail) return json(route, 200, { code: 200, message: 'ok', data: detail, requestId: 'e2e-mock', errors: null });
         return json(route, 404, { code: 1001, message: '工作区不存在（WSP_001）', data: null, requestId: 'e2e-mock', errors: null });
       }
+    }
+
+    // ---- 资源面域（#108；resources/overview 大盘读口＋resources/sweep 手动清扫写口——观测读码/
+    // 动刀写码分权 ADR-0045。null＝缺测≠0＝真零两态分示：neverSampled 整面 null「采样中」/
+    // dockerUnreachable docker 列 null「缺测」（orphans 面不动＝缺测≠零断言锚）；sweep 受理即
+    // 收编——orphans 清零（真零呈现靶）＋lastSweep 定格回执摘要；failNextSweep＝500 WSP_002 透传靶；
+    // sweepRegistryUnreachable＝库不可达一刀未动靶（计数全零、items 空、警示如实呈报））----
+    if (fixtures.resource && path === '/aiplatform/resources/overview' && method === 'GET') {
+      const base = fixtures.resource.OVERVIEW;
+      if (state.neverSampled) {
+        return json(route, 200, {
+          code: 200,
+          message: 'ok',
+          data: { host: null, docker: null, orphans: null, lostWorkspaceCount: base.lostWorkspaceCount, sampledAt: null, lastSweep: base.lastSweep },
+          requestId: 'e2e-mock',
+          errors: null
+        });
+      }
+      // docker 不可达采样轮：docker 面各列 null（缺测），host/orphans/sampledAt 照常——两态分示锚
+      const docker = state.dockerUnreachable
+        ? {
+            imageCount: null, imageSizeBytes: null,
+            containerCount: null, containerSizeBytes: null,
+            volumeCount: null, volumeSizeBytes: null,
+            buildCacheCount: null, buildCacheSizeBytes: null
+          }
+        : base.docker;
+      return json(route, 200, {
+        code: 200,
+        message: 'ok',
+        data: { ...base, docker, lastSweep: state.lastSweepNone ? null : base.lastSweep },
+        requestId: 'e2e-mock',
+        errors: null
+      });
+    }
+    if (fixtures.resource && path === '/aiplatform/resources/sweep' && method === 'POST') {
+      if (state.failNextSweep) {
+        state.failNextSweep = false;
+        // docker CLI 自身失败 500 WSP_002（域码 2×1000＋2）——未执行完的清扫不留痕不定格
+        const e = fixtures.resource.SWEEP_DOCKER_CLI_ERROR;
+        return json(route, 500, { code: e.code, message: e.message, data: null, requestId: 'e2e-mock', errors: null });
+      }
+      const receipt = state.sweepRegistryUnreachable
+        ? fixtures.resource.SWEEP_REGISTRY_UNREACHABLE
+        : fixtures.resource.SWEEP_RECEIPT;
+      state.sweepRegistryUnreachable = false;
+      // 受理即收编：无主计数清零（真零呈现靶——区别于缺测 null）＋最近清扫定格回执摘要
+      fixtures.resource.OVERVIEW.orphans = { containerCount: '0', volumeCount: '0' };
+      fixtures.resource.OVERVIEW.lastSweep = {
+        sweptAt: receipt.sweptAt,
+        operatorId: receipt.operatorId,
+        operatorName: receipt.operatorName,
+        registryReachable: receipt.registryReachable,
+        sweptContainers: receipt.sweptContainers,
+        sweptVolumes: receipt.sweptVolumes,
+        skippedCount: receipt.skippedCount,
+        failedCount: receipt.failedCount
+      };
+      return json(route, 200, { code: 200, message: 'ok', data: receipt, requestId: 'e2e-mock', errors: null });
     }
 
     // ---- 成本域（#61；四读口 from/to 必填——缺参镜像 BFF 400 框架信封）----

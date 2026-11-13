@@ -681,6 +681,142 @@ declare namespace Api {
       reclaimedAt: string;
     }
 
+    /* ---- 资源面域（#108——BFF #128 镜像 aiplatform #489/ADR-0045：资源大盘观测＋手动清扫动刀）---- */
+
+    /**
+     * 手动清扫资源类：CONTAINER=容器（ws-<id>） VOLUME=本地卷（vol-ws-<id>）——响应裸值无端侧映射外的
+     * 中文名，kind/disposition/skipReason 三枚均为裸值（端侧 label 映射见 constants resourceSweep*）。
+     */
+    type ResourceSweepKind = 'CONTAINER' | 'VOLUME';
+
+    /** 逐项处置：SWEPT=已收编 SKIPPED=跳过（原因见 skipReason） FAILED=删除未成（下轮扫描自愈）。 */
+    type ResourceSweepDisposition = 'SWEPT' | 'SKIPPED' | 'FAILED';
+
+    /**
+     * 跳过原因（SWEPT/FAILED 恒 null——只有跳过才有原因）：REGISTERED=在册（含休眠保卷——ADR-0016
+     * 用户数据不动） GRACE_WINDOW=宽限窗内（新建「资源已建、记录未落」窗口保护 10 分钟）
+     * TIMESTAMP_UNREADABLE=时刻解析不出（无从判宽限）。
+     */
+    type ResourceSweepSkipReason = 'REGISTERED' | 'GRACE_WINDOW' | 'TIMESTAMP_UNREADABLE';
+
+    /**
+     * 资源大盘（GET /resources/overview——纯读库零 docker 调用秒级返回；数据全部来自扫描轮采样落库）。
+     * 红线：**null＝缺测、0＝真零两态必须分开展示**——从未采样（首个扫描窗内）host/docker/orphans
+     * 整面 null（呈现「采样中」而非零）；docker 不可达采样轮 docker 面各列 null（「缺测」≠「零」）。
+     * 体量为 docker 显示同基近似值（十进制单位 3 位有效数字）——保留一位小数＋单位，不当精确字节求和；
+     * 主机盘 usedBytes＝total−usable 派生（与 df Used 列含保留块口径略异）；host/docker/orphans 的
+     * 字节与计数为 boxed Long → JSON **string**（缺测 null）；lostWorkspaceCount 为 primitive long
+     * → JSON 数字。lostWorkspaceCount 在册失联（项目行已删而物理资源仍在）只标记待人工裁决——出口＝
+     * 一键回收 reclaim（#105），**不得当无主自动清**：在册≠无主。lastSweep 从未手动清扫为 null。
+     */
+    interface ResourceOverview {
+      /** 主机盘面（null＝从未采样） */
+      host: ResourceHostFace | null;
+      /** docker 四类用量面（null＝从未采样；列内 null＝该轮 docker 不可达缺测） */
+      docker: ResourceDockerFace | null;
+      /** 无主资源计数面（null＝从未采样；ADR-0045 准绳——docker 侧 ws-<id>/vol-ws-<id> 对注册表求差，docker system df「可回收」口径永不进本面） */
+      orphans: ResourceOrphanFace | null;
+      /** 在册失联工作区计数（primitive long → JSON 数字） */
+      lostWorkspaceCount: number;
+      /** 采样时刻（新鲜度标注；未采样 null） */
+      sampledAt: string | null;
+      /** 最近一次手动清扫（留痕行直读；从未手动清扫为 null） */
+      lastSweep: ResourceLastSweep | null;
+    }
+
+    /** 主机盘面：平台进程所在文件系统（path＝与 df 对账的路径锚；三字节任一缺测 usedBytes 为 null）。 */
+    interface ResourceHostFace {
+      /** 测量锚路径 */
+      path: string;
+      /** 总字节（statfs；Long-string） */
+      totalBytes: string | null;
+      /** 可用字节（statfs；Long-string） */
+      usableBytes: string | null;
+      /** 已用字节（total−usable 派生；任一缺测为 null；Long-string） */
+      usedBytes: string | null;
+    }
+
+    /** docker 四类用量面（计数/体量——体量十进制基与 docker 显示同基；列内 null＝该轮不可达缺测）。 */
+    interface ResourceDockerFace {
+      imageCount: string | null;
+      /** 镜像体量字节（docker 显示同基近似值；Long-string） */
+      imageSizeBytes: string | null;
+      containerCount: string | null;
+      containerSizeBytes: string | null;
+      volumeCount: string | null;
+      volumeSizeBytes: string | null;
+      buildCacheCount: string | null;
+      buildCacheSizeBytes: string | null;
+    }
+
+    /** 无主资源计数面（在册≠无主——在册失联另有 lostWorkspaceCount 承载，出口＝一键回收）。 */
+    interface ResourceOrphanFace {
+      /** 无主容器计数（Long-string） */
+      containerCount: string | null;
+      /** 无主卷计数（Long-string） */
+      volumeCount: string | null;
+    }
+
+    /** 最近一次手动清扫（留痕行直读——大盘的「收编结果」面；operator 两列＝透传头落痕，缺头落空 null）。 */
+    interface ResourceLastSweep {
+      /** 清扫时刻 */
+      sweptAt: string;
+      operatorId: string | null;
+      operatorName: string | null;
+      /** 注册表可达否（false＝库不可达轮——一刀未动如实呈报） */
+      registryReachable: boolean;
+      /** 已收编容器数（primitive int → JSON 数字） */
+      sweptContainers: number;
+      /** 已收编卷数 */
+      sweptVolumes: number;
+      /** 跳过数（在册/宽限窗/时刻解析不出三类原因之和） */
+      skippedCount: number;
+      /** 删除未成数（下轮扫描自愈） */
+      failedCount: number;
+    }
+
+    /**
+     * 手动清扫回执（POST /resources/sweep——与扫描轮自动收编同一实现同一准绳：保留集＝注册表全量
+     * ＋10 分钟宽限双闸、点名删非 prune；「可回收」口径永不作判定）。registryReachable=false＝库不可达
+     * 一刀未动（如实呈报不重试）；graceLine＝宽限线（早于本线创建的无主资源才收）；operator 两列＝
+     * X-User 透传头落痕回显（缺头落空 null）。错误：docker CLI 自身失败 500 WSP_002（未执行完的清扫
+     * 不留痕不定格）原样透传走 onError。
+     */
+    interface ResourceSweepResponse {
+      /** 清扫时刻 */
+      sweptAt: string;
+      operatorId: string | null;
+      operatorName: string | null;
+      /** 注册表可达否（false＝库不可达——一刀未动如实呈报，不重试） */
+      registryReachable: boolean;
+      /** 宽限线（早于本线创建的无主资源才收——新建窗口保护 10 分钟） */
+      graceLine: string;
+      /** 已收编容器数（primitive int → JSON 数字） */
+      sweptContainers: number;
+      /** 已收编卷数 */
+      sweptVolumes: number;
+      /** 跳过数（三类原因之和） */
+      skippedCount: number;
+      /** 删除未成数（下轮扫描自愈，不虚报全清） */
+      failedCount: number;
+      /** 逐项处置（主命名资源全量：容器＋卷——动了没动都可审计） */
+      items: ResourceSweepItem[];
+    }
+
+    /** 逐项处置行：skipReason 仅 SKIPPED 非 null；resourceCreatedAt＝docker 回执启动/创建时刻（在册项未起 inspect 恒 null）。 */
+    interface ResourceSweepItem {
+      /** 资源类（CONTAINER=容器 VOLUME=本地卷） */
+      kind: ResourceSweepKind;
+      /** docker 资源名（ws-<id>/vol-ws-<id> 主命名资源） */
+      identifier: string;
+      /** 处置（SWEPT=已收编 SKIPPED=跳过 FAILED=删除未成） */
+      disposition: ResourceSweepDisposition;
+      /** 跳过原因（SWEPT/FAILED 为 null） */
+      skipReason: ResourceSweepSkipReason | null;
+      /** 资源创建时刻（可空——在册项未起 inspect 恒 null） */
+      resourceCreatedAt: string | null;
+    }
+
     /* ---- 成本域（#61）---- */
 
     /**

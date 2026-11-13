@@ -148,6 +148,33 @@ export function formatFileSize(bytes?: number | string | null): string {
 }
 
 /**
+ * Format a byte count on the **decimal (1000-based) unit ladder**, one decimal place (`4.4 GB`).
+ *
+ * #108 资源面 docker 四类体量专用——provider 按 docker 自身显示同基（十进制单位 3 位有效数字）
+ * 预换算，与 `docker system df` / `docker images` 的人类可读输出同基；前端按「保留一位小数＋单位」
+ * 呈现、**不当精确字节求和**（ADR-0045 呈现建议）。与 {@link formatFileSize}（1024 基，主机盘
+ * df -h 对账口径）有意不同基。
+ *
+ * `null` / 空串 / 非数 / 负数 → `'-'`（缺测占位由调用方呈现「缺测」tag——本函数只管可数值）。
+ *
+ * @param bytes 字节 size（**string** 为契约正形，number 兼容），可空
+ */
+export function formatDockerSize(bytes?: number | string | null): string {
+  if (bytes === null || bytes === undefined || bytes === '') return '-';
+  const n = Number(bytes);
+  if (Number.isNaN(n) || n < 0) return '-';
+  let value = n;
+  let unit = 'B';
+  for (const next of ['KB', 'MB', 'GB', 'TB']) {
+    if (value < 1000) break;
+    value /= 1000;
+    unit = next;
+  }
+  const text = unit === 'B' ? `${value}` : value.toFixed(1);
+  return `${text} ${unit}`;
+}
+
+/**
  * 相对时刻新鲜度标注的档距逻辑（#103/#104 共用——「X 于 N 分钟前 / N 小时前 / 完整时刻」三档）：
  * <1h → 分钟档；<24h → 小时档；更早 → 完整时刻兜底。时钟回拨（负差）按 0 分钟计，不产负数文案。
  * 空值/非法由调用方呈现占位——本函数返回 `''`（占位与新鲜度分工）。
@@ -194,6 +221,19 @@ export function formatSampledAgo(value?: string | null): string {
  */
 export function formatLostAgo(value?: string | null): string {
   return formatAgoBy(value, 'page.aiplatform.workspace.lostMinutesAgo', 'page.aiplatform.workspace.lostHoursAgo', 'page.aiplatform.workspace.lostAtTime');
+}
+
+/**
+ * 资源大盘采样新鲜度标注（#108，资源面 `sampledAt`——BFF #128 采样面口径）：
+ * 档位逻辑同 {@link formatSampledAgo}，文案锚同款「采样于」；i18n 键挂资源面页域（自包含页先例——
+ * 不跨页复用 workspace 键，防两页文案漂移牵连）。
+ *
+ * 未采样（`null`/非法）由调用方呈现「未采样」占位——本函数返回 `''`。
+ *
+ * @param value sampledAt datetime 字符串，可空
+ */
+export function formatResourceSampledAgo(value?: string | null): string {
+  return formatAgoBy(value, 'page.aiplatform.resource.sampledMinutesAgo', 'page.aiplatform.resource.sampledHoursAgo', 'page.aiplatform.resource.sampledAtTime');
 }
 
 /**
