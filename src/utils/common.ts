@@ -35,6 +35,22 @@ export function tsToUtcInstant(ts: number): string {
 }
 
 /**
+ * Format a UTC minute-of-day (0..1440) as `HH:mm` wall text — 时段规则窗口列/回执行共用。
+ *
+ * 时段规则契约（admin #130）：startMinute/endMinute 为 **UTC 分钟**（end 不含、上界 1440）——
+ * 纯墙上时钟渲染，**不做时区转换**（与 formatDateTime 的 LocalDateTime 直读同族）；1440 渲染
+ * 为 `24:00`（22:00–24:00 拆行语义的终点形）。
+ *
+ * @param minute UTC 分钟（0..1440），非数/越界 → `'-'`
+ */
+export function formatUtcMinute(minute?: number | null): string {
+  if (minute === null || minute === undefined || Number.isNaN(minute) || minute < 0 || minute > 1440) return '-';
+  const h = Math.floor(minute / 60);
+  const m = minute % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+/**
  * Serialize a picker timestamp as an ISO-8601 **local** string (no timezone suffix).
  *
  * 订单/项目/合同等筛选条创建时间区间的契约形（BFF `@DateTimeFormat(iso = DATE_TIME)`

@@ -264,7 +264,10 @@ const local: App.I18n.Schema = {
     aiplatform_model_provider: 'Model Providers',
     aiplatform_model_tier: 'Model Tiers',
     aiplatform_sediment: 'Sediment',
-    aiplatform_sediment_draft: 'Data Annotation'
+    aiplatform_sediment_draft: 'Data Annotation',
+    aiplatform_time: 'Time',
+    aiplatform_time_band: 'Time',
+    aiplatform_time_band_rule: 'Time Band Rules'
   },
   page: {
     login: {
@@ -2038,6 +2041,83 @@ const local: App.I18n.Schema = {
           sameKind: 'Selected kind is the current one — same-kind is an idempotent no-op (nothing to submit)',
           fullHint: 'Target kind is full in-flight; adjudicate that kind first',
           confirm: 'Relabel'
+        }
+      },
+      timeBandRule: {
+        title: 'Time Band Rules',
+        filterTitle: 'Time Band Rule Search',
+        id: 'Row ID',
+        provider: 'Provider',
+        band: 'Band',
+        dayMask: 'Days',
+        window: 'Window (UTC)',
+        effectiveFrom: 'Effective From',
+        effectiveTo: 'Effective To',
+        operator: 'Operator',
+        current: 'Current',
+        /** Target reconciliation line shared by rewindow/deactivate confirms (provider + version start). */
+        target: 'Target: {provider} · version from {effectiveFrom}',
+        /** "Open-ended" tag on receipt rows with effectiveTo null (open/rewindow receipts). */
+        receiptOpen: 'Open-ended',
+        action: {
+          open: 'Open',
+          rewindow: 'Rewindow',
+          deactivate: 'Deactivate'
+        },
+        bandEnum: {
+          peak: 'Peak',
+          valley: 'Valley'
+        },
+        weekday: {
+          mon: 'Mon',
+          tue: 'Tue',
+          wed: 'Wed',
+          thu: 'Thu',
+          fri: 'Fri',
+          sat: 'Sat',
+          sun: 'Sun'
+        },
+        form: {
+          providerPlaceholder: 'Provider match key, e.g. deepseek',
+          providerRequired: 'Please enter the provider match key',
+          effectiveFrom: 'Effective from (empty = immediate)',
+          effectiveFromPlaceholder: 'Empty = effective immediately; future instant = pre-release',
+          windowsLabel: 'Time windows (N windows in one order = one rule version)',
+          addWindow: 'Add window',
+          removeWindow: 'Remove',
+          windowBand: 'Band',
+          windowStart: 'Start (UTC, inclusive)',
+          windowEnd: 'End (UTC, exclusive)',
+          crossMidnightHint: 'Windows must not cross midnight (v1) — split 22:00–02:00 into two rows: 22:00–24:00 + 00:00–02:00',
+          windowIncomplete: 'Every window needs: band / at least one day / start & end, with start before end'
+        },
+        openModal: {
+          title: 'Open Time Band Rule',
+          confirm: 'Confirm Open',
+          receiptTitle: 'Open receipt (all rows of the new version)',
+          receiptOpened: 'Opened rows',
+          receiptNote: 'N windows in one order = one rule version; a pre-release version takes effect at its start instant',
+          done: 'Done'
+        },
+        rewindowModal: {
+          title: 'Atomic Rewindow',
+          tip: 'The new window list replaces the whole version: none of the closed version windows carry over; closed rows keep their original operator',
+          versionTruncated: 'This provider has reached the page-size cap (100 rows); the closed version may not be fully loaded — under whole-version replacement a missing window is silently dropped, so submission is blocked. Clean up old versions first or contact an administrator.',
+          confirm: 'Confirm Rewindow',
+          receiptTitle: 'Rewindow receipt (close old version + open new one in one transaction)',
+          receiptClosed: 'Closed rows (original operator kept)',
+          receiptOpened: 'Opened rows',
+          receiptNote: 'Closed rows get effectiveTo = new version start; new windows take effect from that start',
+          done: 'Done'
+        },
+        confirm: {
+          deactivate: 'Deactivate Time Band Rule',
+          deactivateTip: 'Immediately closes all rows of the current version with no successor — the provider ts then matches no window (no band); deactivating a not-yet-effective pre-release version clamps it to an empty interval'
+        },
+        success: {
+          opened: 'Rule version opened',
+          rewindowed: 'Rewindowed',
+          deactivated: 'Time band rule deactivated'
         }
       }
     }

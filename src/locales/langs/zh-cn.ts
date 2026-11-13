@@ -260,7 +260,10 @@ const local: App.I18n.Schema = {
     aiplatform_model_provider: '模型供应商',
     aiplatform_model_tier: '模型档位',
     aiplatform_sediment: '沉淀',
-    aiplatform_sediment_draft: '数据标注'
+    aiplatform_sediment_draft: '数据标注',
+    aiplatform_time: '时段',
+    aiplatform_time_band: '时段',
+    aiplatform_time_band_rule: '时段规则'
   },
   page: {
     login: {
@@ -2035,6 +2038,83 @@ const local: App.I18n.Schema = {
           sameKind: '当前类别即所选——同类别为幂等 no-op（无需提交）',
           fullHint: '目标类别在途已满，先审结该类别草稿',
           confirm: '改标签'
+        }
+      },
+      timeBandRule: {
+        title: '时段规则',
+        filterTitle: '时段规则检索',
+        id: '行 ID',
+        provider: 'Provider',
+        band: '时段带',
+        dayMask: '星期口径',
+        window: '窗口（UTC）',
+        effectiveFrom: '生效起点',
+        effectiveTo: '生效止点',
+        operator: '操作者',
+        current: '当前',
+        /** 改窗/停用确认共用的目标对账行（通道＋版本起点插值）。 */
+        target: '目标：{provider} · 版本起点 {effectiveFrom}',
+        /** 回执行「敞口生效中」tag（effectiveTo null 行——开行/改窗回执共用）。 */
+        receiptOpen: '敞口生效中',
+        action: {
+          open: '开行',
+          rewindow: '改窗',
+          deactivate: '停用'
+        },
+        bandEnum: {
+          peak: '峰',
+          valley: '谷'
+        },
+        weekday: {
+          mon: '周一',
+          tue: '周二',
+          wed: '周三',
+          thu: '周四',
+          fri: '周五',
+          sat: '周六',
+          sun: '周日'
+        },
+        form: {
+          providerPlaceholder: '通道匹配键，如 deepseek',
+          providerRequired: '请输入通道匹配键',
+          effectiveFrom: '生效起点（可空＝即时）',
+          effectiveFromPlaceholder: '缺省＝即时生效；未来时点＝预发布',
+          windowsLabel: '时段窗口（一单 N 窗口＝一个规则版本）',
+          addWindow: '添加窗口',
+          removeWindow: '移除',
+          windowBand: '时段带',
+          windowStart: '起（UTC，含）',
+          windowEnd: '止（UTC，不含）',
+          crossMidnightHint: '窗不跨午夜（v1 不支持）——22:00–02:00 请拆两行提交：22:00–24:00 ＋ 00:00–02:00',
+          windowIncomplete: '每个窗口须填齐：时段带／至少一天／起止时刻，且起点早于终点'
+        },
+        openModal: {
+          title: '开行时段规则',
+          confirm: '确认开行',
+          receiptTitle: '开行回执（新版本全部行）',
+          receiptOpened: '新开行',
+          receiptNote: '一单 N 窗口＝一个规则版本；预发布版本在生效起点前不生效',
+          done: '完成'
+        },
+        rewindowModal: {
+          title: '原子改窗',
+          tip: '新版本窗口清单＝整版本替换：被关版本的全部窗口不再延续；被关行保留原操作者',
+          versionTruncated: '该通道规则行数达分页上界（100），被关版本预填可能不完整——整版本替换语义下缺窗即丢窗，已阻断提交。请先清理历史版本或联系管理员。',
+          confirm: '确认改窗',
+          receiptTitle: '改窗回执（同事务关旧版本、开新版本）',
+          receiptClosed: '已关行（保留原操作者）',
+          receiptOpened: '新开行',
+          receiptNote: '被关行 effectiveTo＝新版本起点；新版本窗口自起点生效',
+          done: '完成'
+        },
+        confirm: {
+          deactivate: '停用时段规则',
+          deactivateTip: '即时关当前版本全部行、不接新行——此后该通道 ts 无窗口命中＝不归带；对未生效的预发布版本停用＝钳到自身起点成空区间'
+        },
+        success: {
+          opened: '开行成功',
+          rewindowed: '改窗成功',
+          deactivated: '时段规则已停用'
         }
       }
     }

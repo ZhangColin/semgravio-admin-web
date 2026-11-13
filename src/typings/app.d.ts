@@ -2244,6 +2244,81 @@ declare namespace App {
               confirm: string;
             };
           };
+          timeBandRule: {
+            title: string;
+            filterTitle: string;
+            id: string;
+            provider: string;
+            band: string;
+            dayMask: string;
+            window: string;
+            effectiveFrom: string;
+            effectiveTo: string;
+            operator: string;
+            current: string;
+            target: string;
+            receiptOpen: string;
+            action: {
+              open: string;
+              rewindow: string;
+              deactivate: string;
+            };
+            bandEnum: {
+              peak: string;
+              valley: string;
+            };
+            weekday: {
+              mon: string;
+              tue: string;
+              wed: string;
+              thu: string;
+              fri: string;
+              sat: string;
+              sun: string;
+            };
+            form: {
+              providerPlaceholder: string;
+              providerRequired: string;
+              effectiveFrom: string;
+              effectiveFromPlaceholder: string;
+              windowsLabel: string;
+              addWindow: string;
+              removeWindow: string;
+              windowBand: string;
+              windowStart: string;
+              windowEnd: string;
+              crossMidnightHint: string;
+              windowIncomplete: string;
+            };
+            openModal: {
+              title: string;
+              confirm: string;
+              receiptTitle: string;
+              receiptOpened: string;
+              receiptNote: string;
+              done: string;
+            };
+            rewindowModal: {
+              title: string;
+              tip: string;
+              versionTruncated: string;
+              confirm: string;
+              receiptTitle: string;
+              receiptClosed: string;
+              receiptOpened: string;
+              receiptNote: string;
+              done: string;
+            };
+            confirm: {
+              deactivate: string;
+              deactivateTip: string;
+            };
+            success: {
+              opened: string;
+              rewindowed: string;
+              deactivated: string;
+            };
+          };
         };
       };
       form: {

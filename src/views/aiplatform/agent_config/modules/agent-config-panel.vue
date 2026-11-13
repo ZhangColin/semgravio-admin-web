@@ -528,10 +528,12 @@ onMounted(load);
               </div>
             </div>
           </div>
-          <!-- #101 路由结构性信号两枚（#454 V58/ADR-0037）：同仅 executor 签渲染——原生 boolean、
+          <!--
+ #101 路由结构性信号两枚（#454 V58/ADR-0037）：同仅 executor 签渲染——原生 boolean、
                缺省关（null 同向）；开＝恢复对应结构性判据参与升档判定（旋钮照旧生效——开关
                只控判据参与、不控旋钮取值）、关≠不观测；两控件文案均带「失败重试升档信号
-               不受此开关影响、常开」口径 -->
+               不受此开关影响、常开」口径 
+-->
           <div v-if="isExecutor" data-routing-signal-section class="flex-col-stretch gap-12px">
             <NDivider class="!my-8px">
               <span class="text-13px font-medium">{{ $t('page.aiplatform.agentConfig.routingSignal.sectionTitle') }}</span>

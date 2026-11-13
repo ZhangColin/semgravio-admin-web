@@ -328,6 +328,49 @@ export function fetchDeactivateAiplatformPriceEntry(id: string) {
   return request<Api.Aiplatform.UnitPriceEntry>({ url: `/aiplatform/price-entries/${id}/deactivate`, method: 'post' });
 }
 
+/* ---- 时段规则域（#106 时段规则，峰谷运营位 time-band-rules 4 端点；admin #130 镜像 aiplatform #497／ADR-0044——METER 域同门，单价表域同形：清单含历史版本、写只作用当前版本）。 ---- */
+
+/**
+ * GET /aiplatform/time-band-rules——时段规则行清单（现行与历史行全量=规则史全貌；provider 精确
+ * 等值过滤可缺省；排序服务端定死生效起点倒序——一版本多窗口行同起点相邻；effectiveTo null 即当前行）。
+ */
+export function fetchGetAiplatformTimeBandRuleList(params: Api.Aiplatform.TimeBandRuleSearchParams) {
+  return request<Api.Common.PageResponse<Api.Aiplatform.TimeBandRuleRow>>({
+    url: '/aiplatform/time-band-rules',
+    method: 'get',
+    params
+  });
+}
+
+/**
+ * POST /aiplatform/time-band-rules——开行（空通道首开；一单 N 窗口＝一个规则版本，同单各窗口共享
+ * 生效起点；effectiveFrom 可空＝缺省即时、含未来时点＝预发布，ISO-8601 Instant UTC 带 Z）。窗口项
+ * 非法/跨午夜 400 METER_013（3013）；同通道区间重叠 409 METER_008（3008）。回执＝新版本全部行。
+ */
+export function fetchOpenAiplatformTimeBandRule(data: Api.Aiplatform.OpenTimeBandRuleCommand) {
+  return request<Api.Aiplatform.TimeBandRuleRow[]>({ url: '/aiplatform/time-band-rules', method: 'post', data });
+}
+
+/**
+ * POST /aiplatform/time-band-rules/{id}/rewindow——原子改窗（单调用关当前版本全部行＋开新版本；
+ * 寻址行须当前版本成员——版本级操作任一行皆可达；新版本窗口清单整版本替换语义＝清单即终态）。
+ * effectiveFrom 可空＝缺省即时；早于被关版本起点 400 METER_014（3014）；目标非当前行 409
+ * METER_016（3016）；区间重叠 409 METER_008（3008）。回执 {closed, opened} 双段＝库内事实
+ * （被关行保留原操作者、effectiveTo＝新起点）。
+ */
+export function fetchRewindowAiplatformTimeBandRule(id: string, data: Api.Aiplatform.RewindowTimeBandRuleCommand) {
+  return request<Api.Aiplatform.TimeBandRewindowReceipt>({ url: `/aiplatform/time-band-rules/${id}/rewindow`, method: 'post', data });
+}
+
+/**
+ * POST /aiplatform/time-band-rules/{id}/deactivate——停用（即时生效，关当前版本全部行、不接新行——
+ * 此后该通道 ts 无窗口命中＝不归带；对未生效的预发布版本停用＝钳到自身起点成空区间）。**无请求体**。
+ * 行不存在（含畸形 id）404 METER_015（3015）；目标非当前行 409 METER_016（3016）。回执＝被关版本全部行。
+ */
+export function fetchDeactivateAiplatformTimeBandRule(id: string) {
+  return request<Api.Aiplatform.TimeBandRuleRow[]>({ url: `/aiplatform/time-band-rules/${id}/deactivate`, method: 'post' });
+}
+
 /* ---- 素材域（T7，5 端点；三写回执＝summary——无 content，抽屉开着须二次回读详情）。 */
 
 /** GET /aiplatform/materials——知识素材清单（三维过滤：status 单选/沉淀时间闭区间 Instant UTC/来源项目 id 精确；排序沉淀倒序服务端定死）。 */

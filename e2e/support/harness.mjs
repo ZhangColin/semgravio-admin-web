@@ -1,5 +1,5 @@
 /**
- * E2E 公共 harness（#57 落地、#58 泛化，#60/#61/#62/#63 扩沙箱/成本/单价表/素材域，#67 扩技能域（#68 指派、#69 智能体配置、#71 草稿域），#87 扩合同域，#88 扩模型供应商域，#89 扩付款核验域，#90 扩模型档位域，共用 seam）——page.route mock + 断言汇总。
+ * E2E 公共 harness（#57 落地、#58 泛化，#60/#61/#62/#63 扩沙箱/成本/单价表/素材域，#67 扩技能域（#68 指派、#69 智能体配置、#71 草稿域），#87 扩合同域，#88 扩模型供应商域，#89 扩付款核验域，#90 扩模型档位域，#106 扩时段规则域，共用 seam）——page.route mock + 断言汇总。
  *
  * mock 派生自 admin :8081 `/v3/api-docs`（fixtures 见各域 support/*-fixtures.mjs）；
  * 错误信封按 AiplatformUpstreamErrorAdvice 形状：HTTP 状态照抄 provider、
@@ -55,7 +55,7 @@ export async function waitForMessage(page, predicate, timeoutMs = 10000) {
  * 安装 /proxy-default/** 全量 mock（auth / menus.my / aiplatform 各域）。
  *
  * @param page playwright page
- * @param fixtures { order?, project?, workspace?, cost?, priceEntry?, material?, skill?, contract?, modelProvider?, modelTier?, payment? } 各域 fixtures（见 support/*-fixtures.mjs；域缺省＝不挂该域路由）
+ * @param fixtures { order?, project?, workspace?, cost?, priceEntry?, material?, skill?, contract?, modelProvider?, modelTier?, payment?, sedimentDraft?, timeBandRule? } 各域 fixtures（见 support/*-fixtures.mjs；域缺省＝不挂该域路由）
  * @returns {{calls: Array, state: {failNextQuote: boolean, failNextWorkspaceWrite: boolean, failNextReprice: boolean, failNextMaterialWrite: boolean, failNextSkillInstall: boolean, failNextSkillWrite: boolean, failNextSkillUninstall: boolean, failNextSkillUpdate: boolean, failNextSkillAssign: boolean, failNextSkillPrecheck: boolean, failNextSkillDraftPromote: boolean, failNextSkillDraftReject: boolean, failNextAgentConfigUpdate: boolean, failNextAgentConfigErrorStreak: boolean, failNextAgentConfigStackCap: boolean, failNextAgentConfigDisabledKey: boolean, failNextAgentToolToggle: boolean, failNextContractWrite: boolean, failNextProviderDelete: boolean, failNextRemotePull: boolean, failNextTierCreate: boolean, failNextTierDelete: boolean, delayNextTierList: boolean, failNextPaymentNodes: boolean, failNextPaymentVerify: boolean}}}
  *          calls=拦截到的请求流水（断言查询参数用）；state.failNext*＝下一次对应写抛业务错误信封
  *          （quote/workspaceWrite/reprice 抛 409，material 抛 400/404，skill 按动作族抛 502/400/409/409/400，
@@ -102,7 +102,9 @@ export async function installAiplatformMocks(page, fixtures) {
     delayNextTierList: false,
     failNextPaymentNodes: false,
     failNextPaymentVerify: false,
-    failNextProductionAdvance: false
+    failNextProductionAdvance: false,
+    failNextTimeBandRewindow: false,
+    failNextTimeBandDeactivate: false
   };
 
   const json = (route, status, body) =>
@@ -276,6 +278,112 @@ export async function installAiplatformMocks(page, fixtures) {
     row.operatorId = '1';
     row.operatorName = 'E2E Mock';
     return { ...row };
+  }
+
+  /* ---- 时段规则域（#106）---- */
+
+  const TIME_BAND_DAY_NAMES = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+  /** 星期口径压缩名（镜像 provider dayMaskName 口径：连续段压缩——31→「周一至周五」、96→「周六至周日」、127→「每天」、单天→「周X」、多段「、」连）。 */
+  function timeBandDayMaskName(mask) {
+    if (mask === 127) return '每天';
+    const runs = [];
+    let start = -1;
+    for (let bit = 0; bit <= 7; bit += 1) {
+      const on = bit < 7 && (mask & (1 << bit)) !== 0;
+      if (on && start < 0) start = bit;
+      if (!on && start >= 0) {
+        runs.push([start, bit - 1]);
+        start = -1;
+      }
+    }
+    return runs
+      .map(([from, to]) => (from === to ? TIME_BAND_DAY_NAMES[from] : `${TIME_BAND_DAY_NAMES[from]}至${TIME_BAND_DAY_NAMES[to]}`))
+      .join('、');
+  }
+
+  /** 时段规则清单 mock：provider 精确等值过滤（缺省＝全量行）；每次请求重排生效起点倒序、同起点 id 倒序（镜像 provider 定死排序——变异 unshift 后不漂移）。 */
+  function timeBandRuleListResponse(query) {
+    let rows = [...fixtures.timeBandRule.TIME_BAND_RULE_ROWS];
+    const provider = query.get('provider');
+    if (provider) rows = rows.filter(row => row.provider === provider);
+    rows.sort((a, b) => b.effectiveFrom.localeCompare(a.effectiveFrom) || b.id.localeCompare(a.id));
+    return paginate(rows, query);
+  }
+
+  /** 时段规则新行 id 发号器（harness 固定段 3577010999……，E2E 刷新断言锚点）。 */
+  let timeBandOpenedSeq = 0;
+  function nextTimeBandRowId() {
+    timeBandOpenedSeq += 1;
+    return `3577010999${String(timeBandOpenedSeq).padStart(8, '0')}`;
+  }
+
+  /** 窗口写项 → 规则行（bandName/dayMaskName 随行——provider 落名口径的 mock 等价）。 */
+  function timeBandRowOf(provider, windowCommand, effectiveFrom, operator) {
+    return {
+      id: nextTimeBandRowId(),
+      provider,
+      band: windowCommand.band,
+      bandName: windowCommand.band === 1 ? '峰' : '谷',
+      dayMask: windowCommand.dayMask,
+      dayMaskName: timeBandDayMaskName(windowCommand.dayMask),
+      startMinute: windowCommand.startMinute,
+      endMinute: windowCommand.endMinute,
+      effectiveFrom,
+      effectiveTo: null,
+      operatorId: operator.id,
+      operatorName: operator.name
+    };
+  }
+
+  /** 区间重叠裁决（镜像 provider METER_008 语义）：新版本恒敞口 [from, ∞)——与既有行 [from, to) 交叠 iff from < to（to null＝+∞）。 */
+  function timeBandOverlap(provider, effectiveFrom) {
+    return fixtures.timeBandRule.TIME_BAND_RULE_ROWS.some(
+      row => row.provider === provider && (row.effectiveTo === null || effectiveFrom < row.effectiveTo)
+    );
+  }
+
+  /** 版本行集（同通道＋同生效起点＋当前行——一版本多窗口行共享起点）。 */
+  function timeBandVersionRows(row) {
+    return fixtures.timeBandRule.TIME_BAND_RULE_ROWS.filter(
+      r => r.provider === row.provider && r.effectiveFrom === row.effectiveFrom && r.effectiveTo === null
+    );
+  }
+
+  /**
+   * 开行（一单 N 窗口＝一个规则版本）——新行落 X-User 头痕（mock 等价）、unshift 清单（重排后
+   * 如实呈现）；区间重叠 409 METER_008 自然裁决（同通道已有现行/交叠版本即拦）。
+   */
+  function applyTimeBandOpen(command) {
+    const effectiveFrom = command.effectiveFrom ?? fixtures.timeBandRule.DEFAULT_EFFECTIVE_FROM;
+    const rows = command.windows.map(w => timeBandRowOf(command.provider, w, effectiveFrom, { id: '1', name: 'E2E Mock' }));
+    fixtures.timeBandRule.TIME_BAND_RULE_ROWS.unshift(...rows);
+    return rows;
+  }
+
+  /**
+   * 原子改窗（同事务两段）——被关版本全部行 effectiveTo＝新起点（**保留原操作者**不被改写），
+   * 新版本各行落写头痕、unshift 清单；回执 {closed, opened} 双段＝库内事实。
+   */
+  function applyTimeBandRewindow(row, command) {
+    const effectiveFrom = command.effectiveFrom ?? fixtures.timeBandRule.DEFAULT_EFFECTIVE_FROM;
+    const closedRows = timeBandVersionRows(row);
+    closedRows.forEach(r => {
+      r.effectiveTo = effectiveFrom;
+    });
+    const opened = command.windows.map(w => timeBandRowOf(row.provider, w, effectiveFrom, { id: '1', name: 'E2E Mock' }));
+    fixtures.timeBandRule.TIME_BAND_RULE_ROWS.unshift(...opened);
+    return { closed: closedRows.map(r => ({ ...r })), opened };
+  }
+
+  /** 停用（即时关版本不接新行）——被关版本全部行 effectiveTo＝停用时刻＋落写头痕（被关行是唯一落点）；回执＝被关版本全部行。 */
+  function applyTimeBandDeactivate(row) {
+    const closedRows = timeBandVersionRows(row);
+    closedRows.forEach(r => {
+      r.effectiveTo = fixtures.timeBandRule.DEACTIVATED_AT;
+      r.operatorId = '1';
+      r.operatorName = 'E2E Mock';
+    });
+    return closedRows.map(r => ({ ...r }));
   }
 
   /** 素材清单 mock：status 单选/沉淀时间闭区间（Instant UTC 字符串比较）/projectId 精确，三维可组合。 */
@@ -1211,6 +1319,10 @@ export async function installAiplatformMocks(page, fixtures) {
             { code: 'admin:aiplatform:sediment-draft:activate', name: 'AI 平台 / 数据标注激活' },
             { code: 'admin:aiplatform:sediment-draft:reject', name: 'AI 平台 / 数据标注拒绝' },
             { code: 'admin:aiplatform:sediment-draft:relabel', name: 'AI 平台 / 数据标注改标签' },
+            { code: 'admin:aiplatform:time-band-rule:read', name: 'AI 平台 / 时段规则查看' },
+            { code: 'admin:aiplatform:time-band-rule:open', name: 'AI 平台 / 时段规则开行' },
+            { code: 'admin:aiplatform:time-band-rule:rewindow', name: 'AI 平台 / 时段规则改窗' },
+            { code: 'admin:aiplatform:time-band-rule:deactivate', name: 'AI 平台 / 时段规则停用' },
             { code: 'admin:aiplatform:agent-config:read', name: 'AI 平台 / 智能体配置查看' },
             { code: 'admin:aiplatform:agent-config:update', name: 'AI 平台 / 智能体配置更新' },
             { code: 'admin:aiplatform:agent-tool:toggle', name: 'AI 平台 / 智能体工具开关' },
@@ -1464,6 +1576,21 @@ export async function installAiplatformMocks(page, fixtures) {
                   i18nKey: 'route.aiplatform_sediment_draft',
                   parentId: '82',
                   sortOrder: 14,
+                  menuType: 2,
+                  status: 1
+                },
+                {
+                  // V26 种子 310：四段键 aiplatform_time_band_rule、path 正典 /aiplatform/time/band/rule
+                  id: '310',
+                  menuName: '时段规则',
+                  routeName: 'aiplatform_time_band_rule',
+                  routePath: '/aiplatform/time/band/rule',
+                  component: 'view.aiplatform_time_band_rule',
+                  icon: 'carbon:time',
+                  iconType: 1,
+                  i18nKey: 'route.aiplatform_time_band_rule',
+                  parentId: '82',
+                  sortOrder: 16,
                   menuType: 2,
                   status: 1
                 }
@@ -1843,6 +1970,56 @@ export async function installAiplatformMocks(page, fixtures) {
         const row = fixtures.priceEntry.PRICE_ENTRY_ROWS.find(r => r.id === deactivateMatch[1]);
         if (!row) return meter404();
         return json(route, 200, { code: 200, message: 'ok', data: applyDeactivate(row), requestId: 'e2e-mock', errors: null });
+      }
+    }
+
+    // ---- 时段规则域（#106；time-band-rules 4 端点——清单含历史版本分页 1-based、一单 N 窗口＝
+    // 一个版本、改窗回执 closed/opened 双段、停用无 body；METER 域错误码原样透传） ----
+    if (fixtures.timeBandRule && path === '/aiplatform/time-band-rules' && method === 'GET') {
+      return json(route, 200, timeBandRuleListResponse(url.searchParams));
+    }
+    if (fixtures.timeBandRule && path === '/aiplatform/time-band-rules' && method === 'POST') {
+      const command = JSON.parse(route.request().postData() ?? '{}');
+      // 区间重叠自然裁决（同通道既有现行/交叠版本即拦——deepseek 现行在 ⇒ 首开 deepseek 必 409）
+      const effectiveFrom = command.effectiveFrom ?? fixtures.timeBandRule.DEFAULT_EFFECTIVE_FROM;
+      if (timeBandOverlap(command.provider, effectiveFrom)) {
+        return json(route, 409, { code: 3008, message: '目标区间与既有规则版本重叠（METER_008）', data: null, requestId: 'e2e-mock', errors: null });
+      }
+      return json(route, 200, { code: 200, message: 'ok', data: applyTimeBandOpen(command), requestId: 'e2e-mock', errors: null });
+    }
+    if (fixtures.timeBandRule) {
+      const meterRule404 = () =>
+        json(route, 404, { code: 3015, message: '时段规则行不存在（METER_015）', data: null, requestId: 'e2e-mock', errors: null });
+      const rewindowMatch = path.match(/^\/aiplatform\/time-band-rules\/([^/]+)\/rewindow$/);
+      if (rewindowMatch && method === 'POST') {
+        const row = fixtures.timeBandRule.TIME_BAND_RULE_ROWS.find(r => r.id === rewindowMatch[1]);
+        if (!row) return meterRule404();
+        if (state.failNextTimeBandRewindow) {
+          state.failNextTimeBandRewindow = false;
+          // 竞态：他端已改窗/停用（目标非当前行 409 METER_016）——透传 toast 断言靶
+          return json(route, 409, { code: 3016, message: '目标行非当前版本成员（METER_016）', data: null, requestId: 'e2e-mock', errors: null });
+        }
+        const command = JSON.parse(route.request().postData() ?? '{}');
+        // 关行时点自然裁决：新起点早于被关版本起点 400 METER_014
+        const effectiveFrom = command.effectiveFrom ?? fixtures.timeBandRule.DEFAULT_EFFECTIVE_FROM;
+        if (effectiveFrom < row.effectiveFrom) {
+          return json(route, 400, { code: 3014, message: '新版本起点早于被关版本起点（METER_014）', data: null, requestId: 'e2e-mock', errors: null });
+        }
+        return json(route, 200, { code: 200, message: 'ok', data: applyTimeBandRewindow(row, command), requestId: 'e2e-mock', errors: null });
+      }
+      const deactivateBandMatch = path.match(/^\/aiplatform\/time-band-rules\/([^/]+)\/deactivate$/);
+      if (deactivateBandMatch && method === 'POST') {
+        const row = fixtures.timeBandRule.TIME_BAND_RULE_ROWS.find(r => r.id === deactivateBandMatch[1]);
+        if (!row) return meterRule404();
+        if (row.effectiveTo !== null) {
+          // 目标非当前行 409 METER_016（自然裁决——历史行直调兜底；UI 不出按钮不可达）
+          return json(route, 409, { code: 3016, message: '目标行非当前版本成员（METER_016）', data: null, requestId: 'e2e-mock', errors: null });
+        }
+        if (state.failNextTimeBandDeactivate) {
+          state.failNextTimeBandDeactivate = false;
+          return json(route, 409, { code: 3016, message: '目标行非当前版本成员（METER_016）', data: null, requestId: 'e2e-mock', errors: null });
+        }
+        return json(route, 200, { code: 200, message: 'ok', data: applyTimeBandDeactivate(row), requestId: 'e2e-mock', errors: null });
       }
     }
 

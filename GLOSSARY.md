@@ -149,6 +149,18 @@
 
 > 通过 `/grill-with-docs` 逐条结晶。已定稿的迁移至 `docs/adr/`。
 
+### 2026-11-13 时段规则页新面：规则史清单＋开行/原子改窗/停用三键 ✅（#106——admin #130 镜像 aiplatform #497／ADR-0044 峰谷 1/4）
+
+「时段规则」叶（**V26 种子 310**：`aiplatform_time_band_rule` / `/aiplatform/time/band/rule` 正典推导 / `carbon:time`——词表定名，勿用峰谷配置/计价时段）。时段规则＝供应商峰谷定价的时段定义（通道 × 生效区间 × 星期口径 × UTC 窗口行，一行一窗口）。页面＝规则史清单（provider 精确过滤＋分页 1 基，现行与历史版本全量）→ 三键处置。语义钉死：
+
+- **一单 N 窗口＝一个规则版本**：开行/改窗表单＝共享窗口编辑器（时段带单选峰/谷＋星期复选七项 bitmask 按位或＋起止 UTC 分钟**文本** HH:mm——非 NTimePicker：契约终点上界 1440＝「24:00」合法而 NTimePicker 取不到，文本框正则全控）；同单各窗口共享生效起点（effectiveFrom 可空＝缺省即时，未来时点＝预发布）。
+- **窗不跨午夜（v1 不支持）**：表单侧禁跨午夜录入（start≥end 前端拦截＋拆两行提示 22:00–02:00＝22:00–24:00＋00:00–02:00，零请求），服务端拦 start≥end 400 METER_013 兜底——两层各管一段。
+- **改窗预填＝被关版本全部窗口**：版本行集**不回读父页当前页**（分页可能把版本切开）——弹窗打开时 provider 过滤重拉（size=100 上界）derive（同通道＋同生效起点＋effectiveTo null）；**整版本替换语义＝清单即终态**（被关版本的全部窗口不再延续，回读 POST body 断言钉死）。**预填截断守卫**（code-review 收口）：通道行数触 size=100 上界 ⇒ 版本可能未取全，整版本替换下**缺窗即丢窗**——触顶即阻断提交（错误面＋仅可关闭），不拿不完整的预填冒险（huge 100 行靶 E2E 钉死零 POST）。
+- **回执口径**：开行回执＝新版本全部行、改窗回执 `{closed, opened}` 双段、停用回执＝被关版本全部行（均库内事实）；**被关行保留原操作者不被改写**（陈运营痕＝E2E 断言锚），新行落 X-User 头痕缺头落空；回执呈现留弹窗（改价弹窗先例——成功不关窗切回执视图，父页只 toast＋刷列表）。
+- **按钮态由行 effectiveTo 驱动**：仅当前行（effectiveTo null）出改窗/停用（历史行直调必 409 METER_016，不可达不出现）；**预发布行（未来起点、effectiveTo null）同为当前行**——停用＝钳到自身起点成空区间。逐写码 `admin:aiplatform:time-band-rule:{open,rewindow,deactivate}` hasAuth（read 码无页内落点——读写分权每写一码，照单价表域先例）。
+- **错误透传**：METER_008→3008 区间重叠 409（开行/改窗）/ METER_013→3013 窗口非法 400 / METER_014→3014 关行时点 400 / METER_015→3015 行不存在 404 / METER_016→3016 非当前行 409——信封原样走 onError toast，前端不映射不重试（KNW_012 判码内联例外**不适用于本域**——BFF @Operation 未钉交互侧判码）。
+- **E2E**（`e2e/time-band-rule.e2e.mjs` 72/72＋十七域全量回归绿＋typecheck/lint 干净）：fixtures 12＋100 行＝moonshot 预发布现行／anthropic 现行两窗口＋历史／qwen 现行每天 127＋历史 24:00 终点形／deepseek 现行两窗口（陈运营改窗痕）＋历史两版／glm 仅历史（开行成功靶——无现行版本 ⇒ METER_008 自然守卫不拦）／huge 100 行触上界（预填截断守卫靶）；harness mock 每次请求重排生效起点倒序（变异 unshift 不漂移）＋区间重叠/关行时点**自然裁决**（overlap/早于被关起点即拦）＋METER_016 竞态双注入旗标（`failNextTimeBand{Rewindow,Deactivate}`）。
+
 ### 2026-11-13 后台一键回收：项目/沙箱回收钮＋失联行「确认回收」✅（#105——admin #129 已落地，镜像 aiplatform #490/ADR-0045）
 
 全新两端点（均无请求体、操作者走 `X-User-Id`/`X-User-Name` 自动注入，与四写同口径）**同形回执** `ReclaimResponse`：`POST projects/{id}/reclaim`（项目级——在飞 run 级联停止→工作区销毁→prj_* 真删级联，受理即删）与 `POST workspaces/{id}/reclaim`（工作区级——单台三清，项目仍在；#104 失联行的人工裁决出口）。票面语义红线（展示口径）：

@@ -217,6 +217,47 @@ export const priceEntryWriteAuth: Record<PriceEntryAction, string> = {
   deactivate: 'admin:aiplatform:price-entry:deactivate'
 };
 
+/* ---- 时段规则域（#106 时段规则——峰谷运营位；METER 域同门，单价表域同形）---- */
+
+/**
+ * 时段带标签色（语义：峰＝高价时段 warning 警示 / 谷＝低价时段 success——bandName 中文名随行
+ * 直读，此处只管色；单价表 token 档五色映射先例的峰谷语义版）。
+ */
+export const timeBandTagColor: Record<Api.Aiplatform.TimeBand, NaiveUI.ThemeColor> = {
+  1: 'warning',
+  2: 'success'
+};
+
+/** 时段带下拉选项（单选必填；组件内渲染时翻译）。 */
+export const timeBandOptions: CommonType.Option<Api.Aiplatform.TimeBand, App.I18n.I18nKey>[] = [
+  { value: 1, label: 'page.aiplatform.timeBandRule.bandEnum.peak' },
+  { value: 2, label: 'page.aiplatform.timeBandRule.bandEnum.valley' }
+];
+
+/**
+ * 星期口径复选七项（bitmask 单值：Mon=1 Tue=2 … Sun=64——勾选集按位或编码成 dayMask，
+ * 如工作日＝31；表单专用，清单 dayMaskName 压缩名服务端随行直读）。
+ */
+export const timeBandWeekdayOptions: CommonType.Option<number, App.I18n.I18nKey>[] = [
+  { value: 1, label: 'page.aiplatform.timeBandRule.weekday.mon' },
+  { value: 2, label: 'page.aiplatform.timeBandRule.weekday.tue' },
+  { value: 4, label: 'page.aiplatform.timeBandRule.weekday.wed' },
+  { value: 8, label: 'page.aiplatform.timeBandRule.weekday.thu' },
+  { value: 16, label: 'page.aiplatform.timeBandRule.weekday.fri' },
+  { value: 32, label: 'page.aiplatform.timeBandRule.weekday.sat' },
+  { value: 64, label: 'page.aiplatform.timeBandRule.weekday.sun' }
+];
+
+/**
+ * 时段规则三写权限码（hasAuth 门控用——读写分权、每写操作一码：开行权/调窗权/停用权独立授受，
+ * 照单价表域同型单点；read 码无页内落点——菜单可见性归 RBAC/种子）。
+ */
+export const timeBandRuleWriteAuth: Record<Api.Aiplatform.TimeBandRuleAction, string> = {
+  open: 'admin:aiplatform:time-band-rule:open',
+  rewindow: 'admin:aiplatform:time-band-rule:rewindow',
+  deactivate: 'admin:aiplatform:time-band-rule:deactivate'
+};
+
 /* ---- 素材域（#63）---- */
 
 /** 素材状态标签色（语义：启用成功（命中中）/ 停用终态灰（已退出命中））。 */

@@ -1896,5 +1896,97 @@ declare namespace Api {
       operatorName: string;
       operatedAt: string;
     }
+
+    /* ---- 时段规则域（#106 时段规则——峰谷运营位 time-band-rules 4 端点；admin #130 镜像 aiplatform #497／ADR-0044）---- */
+
+    /** 时段带 code（Integer）：1=峰 2=谷（bandName 中文名随行直读）。 */
+    type TimeBand = 1 | 2;
+
+    /** 时段规则三写动作（开行/原子改窗/停用；权限码 Record 的键约束——读写分权每写一码）。 */
+    type TimeBandRuleAction = 'open' | 'rewindow' | 'deactivate';
+
+    /**
+     * 时段规则行（GET /time-band-rules items 元素 = 开行/停用回执行 = 改窗回执 closed/opened 行，
+     * 同 schema `AiplatformTimeBandRuleResponse`）。一行一窗口〔通道 × 生效区间 × 星期口径 × UTC
+     * 窗口〕；一单 N 窗口＝一个规则版本（同版本各行共享 effectiveFrom）。清单含历史版本全量
+     * （规则史全貌），排序服务端定死＝生效起点倒序（新版本在前，同起点 id 倒序稳定——一版本多
+     * 窗口行同起点相邻）；`effectiveTo` null 即当前行（改窗/停用目标位——版本级操作，任一行皆
+     * 可达）。operator 两列＝该行最近管理动作留痕（改窗被关行保留**原**开行操作者不被改写；
+     * 种子行/缺 X-User 头为 null）。
+     */
+    interface TimeBandRuleRow {
+      /** TSID 十进制串（改窗/停用寻址——版本任一行皆可达） */
+      id: string;
+      /** 模型提供方匹配键（如 deepseek） */
+      provider: string;
+      /** 时段带 code（1=峰 2=谷） */
+      band: TimeBand;
+      /** 时段带中文名（随行直读——峰/谷） */
+      bandName: string;
+      /** 星期口径 bitmask（ISO 周序 Mon=1 Tue=2 … Sun=64，合法域 1..127；工作日＝31） */
+      dayMask: number;
+      /** 星期口径压缩直读名（连续段压缩——31→「周一至周五」、127→「每天」） */
+      dayMaskName: string;
+      /** UTC 窗口起点分钟（含），0..1439 */
+      startMinute: number;
+      /** UTC 窗口终点分钟（不含），1..1440（1440＝24:00）；须 start<end——跨午夜 v1 不支持 */
+      endMinute: number;
+      /** ISO-8601 Instant UTC 带 Z（版本生效起点；未来时点＝预发布） */
+      effectiveFrom: string;
+      /** ISO-8601 Instant UTC 带 Z；null＝当前行 */
+      effectiveTo: string | null;
+      operatorId: string | null;
+      operatorName: string | null;
+    }
+
+    /** GET /time-band-rules 查询参数。provider 精确等值过滤、可缺省（缺省＝全量行）；分页 1-based 直传。 */
+    interface TimeBandRuleSearchParams {
+      page: number;
+      size: number;
+      provider?: string;
+    }
+
+    type TimeBandRuleFilter = Omit<TimeBandRuleSearchParams, 'page' | 'size'>;
+
+    /**
+     * 时段窗口写项（POST /time-band-rules 与 /{id}/rewindow 的 windows 元素，同 schema
+     * `AiplatformTimeWindowCommand`）。band Integer code（1=峰 2=谷）；dayMask bitmask
+     * （1..127）；startMinute/endMinute UTC 分钟（end 不含，须 start<end——跨午夜 v1 不支持，
+     * 表单侧禁跨午夜录入：22:00–02:00 拆两行 22:00–24:00＋00:00–02:00，服务端拦 start≥end
+     * 400 METER_013→3013）。
+     */
+    interface TimeBandWindowCommand {
+      band: TimeBand;
+      dayMask: number;
+      startMinute: number;
+      endMinute: number;
+    }
+
+    /**
+     * POST /time-band-rules body——开行（空通道首开；一单 N 窗口＝一个规则版本，同单各窗口共享
+     * 生效起点）。effectiveFrom ISO-8601 Instant UTC 带 Z 可空＝缺省即时（可回溯、含未来时点＝
+     * 预发布）。窗口项非法 400 METER_013；同通道区间重叠 409 METER_008。回执＝新版本全部行。
+     */
+    interface OpenTimeBandRuleCommand {
+      provider: string;
+      windows: TimeBandWindowCommand[];
+      effectiveFrom: string | null;
+    }
+
+    /**
+     * POST /time-band-rules/{id}/rewindow body——原子改窗（寻址行须当前版本成员；新版本窗口清单
+     * **整版本替换**语义＝清单即终态，被关版本全部窗口不再延续）。effectiveFrom 可空＝缺省即时；
+     * 早于被关版本起点 400 METER_014。回执 {closed, opened} 双段＝库内事实（被关行保留原操作者）。
+     */
+    interface RewindowTimeBandRuleCommand {
+      windows: TimeBandWindowCommand[];
+      effectiveFrom: string | null;
+    }
+
+    /** 原子改窗回执（同事务两段＝库内事实）：closed＝被关版本全部行（effectiveTo＝新起点、保留原操作者）；opened＝新版本全部行。 */
+    interface TimeBandRewindowReceipt {
+      closed: TimeBandRuleRow[];
+      opened: TimeBandRuleRow[];
+    }
   }
 }

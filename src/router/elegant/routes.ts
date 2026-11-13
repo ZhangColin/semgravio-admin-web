@@ -228,6 +228,35 @@ export const generatedRoutes: GeneratedRoute[] = [
         ]
       },
       {
+        name: 'aiplatform_time',
+        path: '/aiplatform/time',
+        meta: {
+          title: 'aiplatform_time',
+          i18nKey: 'route.aiplatform_time'
+        },
+        children: [
+          {
+            name: 'aiplatform_time_band',
+            path: '/aiplatform/time/band',
+            meta: {
+              title: 'aiplatform_time_band',
+              i18nKey: 'route.aiplatform_time_band'
+            },
+            children: [
+              {
+                name: 'aiplatform_time_band_rule',
+                path: '/aiplatform/time/band/rule',
+                component: 'view.aiplatform_time_band_rule',
+                meta: {
+                  title: 'aiplatform_time_band_rule',
+                  i18nKey: 'route.aiplatform_time_band_rule'
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
         name: 'aiplatform_workspace',
         path: '/aiplatform/workspace',
         component: 'view.aiplatform_workspace',
