@@ -7,6 +7,9 @@
  * 四写（唤醒/休眠/重建/封存）按态门控（availableWorkspaceActions 单点：非 DEV 全拒；重活三写
  * 拒置备中/封存态）+ hasAuth 逐写码；$dialog 二次确认收口本页单点（行下拉与抽屉共用）；
  * 写响应＝动作后的观测详情——开着即同目标（抽屉 modal 遮罩，行触发时抽屉必关），直填抽屉免二次回读。
+ * 一键回收（#105）：失联行（lostAt 非 null）行内「确认回收」＋抽屉回收钮（均按 workspace:reclaim
+ * 码显隐，不按态门控——回收是清理出口）——$dialog 确认（展示回收范围）→ 同形回执 modal
+ * （UNKNOWN 不算清/RESIDUE 如实红不重试）→ 关抽屉 + 刷列表（受理即删）。
  * 分页全链 1-based 直传零 ±1。
  */
 import { ref } from 'vue';
@@ -17,12 +20,14 @@ import {
   containerStateTagColor,
   desiredStateTagColor,
   provisioningStatusTagColor,
+  WORKSPACE_RECLAIM_AUTH,
   workspaceWriteAuth
 } from '@/constants/aiplatform';
 import {
   fetchGetAiplatformWorkspaceList,
   fetchHibernateAiplatformWorkspace,
   fetchRebuildAiplatformWorkspace,
+  fetchReclaimAiplatformWorkspace,
   fetchSealAiplatformWorkspace,
   fetchWakeAiplatformWorkspace
 } from '@/service/api';
@@ -33,6 +38,7 @@ import { $t } from '@/locales';
 import { formatDateTime, formatFileSize, formatLostAgo, formatSampledAgo } from '@/utils/common';
 import AiplatformWorkspaceSearch from './modules/workspace-search.vue';
 import WorkspaceDetailDrawer from './modules/workspace-detail-drawer.vue';
+import ReclaimReceiptModal from '../modules/reclaim-receipt-modal.vue';
 
 defineOptions({ name: 'AiplatformWorkspace' });
 
@@ -130,8 +136,8 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
         width: 130,
         render: row => {
           // 在册失联口径（BFF #127/#104）：lostAt 非 null＝项目行已删而物理资源仍在的静止现场——
-          // error tag + 失联时长小字（首标即定不翻新）；未失联 →「-」占位。处置出口＝后续 BFF
-          // 一键回收票，本页不渲染任何「自动清理」类动作。
+          // error tag + 失联时长小字（首标即定不翻新）；未失联 →「-」占位。处置出口＝行内
+          // 「确认回收」（#105 一键回收，人工裁决）；本页不渲染任何「自动清理」类动作（ADR-0045 在册≠无主）。
           if (row.lostAt === null) return '-';
           return (
             <div class="flex-col-center gap-2px leading-1.2">
@@ -190,7 +196,7 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
         key: 'operate',
         title: $t('common.operate'),
         align: 'center',
-        width: 170,
+        width: 250,
         fixed: 'right',
         render: row => {
           const opts = rowOptions(row);
@@ -204,6 +210,13 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
                 <NDropdown trigger="click" options={opts} onSelect={key => onRowAction(row.workspaceId, key as Api.Aiplatform.WorkspaceAction)}>
                   <NButton size="small">{$t('page.aiplatform.workspace.more')}</NButton>
                 </NDropdown>
+              )}
+              {/* 在册失联行「确认回收」（#105）：lostAt 非 null 才渲染＋按 workspace:reclaim 码显隐——
+                  #127 失联标记的人工裁决出口（工作区级回收，只删单台沙箱） */}
+              {row.lostAt !== null && hasAuth(WORKSPACE_RECLAIM_AUTH) && (
+                <NButton type="error" ghost size="small" onClick={() => handleReclaim(row.workspaceId, row.containerName)}>
+                  {$t('page.aiplatform.workspace.reclaimLost')}
+                </NButton>
               )}
             </div>
           );
@@ -268,6 +281,35 @@ function handleAction(action: Api.Aiplatform.WorkspaceAction, workspaceId: strin
     }
   });
 }
+
+/* ---- 一键回收（#105）：失联行「确认回收」与抽屉回收钮共用本单点 ---- */
+const reclaimReceipt = ref<Api.Aiplatform.ReclaimResponse | null>(null);
+const reclaimReceiptVisible = ref(false);
+
+/**
+ * 工作区级回收单点：$dialog 二次确认（确认弹窗展示回收范围——只删单台沙箱、项目仍在）→
+ * 同形回执 modal（residueFree=false 如实呈现「残留归收编通道」，不提供重试）→ 目标已受理即删
+ * （开着即关抽屉）+ 列表刷新。失败走 onError 统一透传 toast（404 WSP_001/500 可重试），此处不吞。
+ */
+function handleReclaim(workspaceId: string, containerName: string) {
+  window.$dialog?.warning({
+    title: $t('page.aiplatform.workspace.confirm.reclaimTitle'),
+    content: `${$t('page.aiplatform.workspace.confirm.target', { containerName })}\n${$t('page.aiplatform.workspace.confirm.reclaimTip')}`,
+    positiveText: $t('common.confirm'),
+    negativeText: $t('common.cancel'),
+    onPositiveClick: async () => {
+      const { data: receipt, error } = await fetchReclaimAiplatformWorkspace(workspaceId);
+      if (!error && receipt) {
+        reclaimReceipt.value = receipt;
+        reclaimReceiptVisible.value = true;
+        if (drawerVisible.value && selectedWorkspaceId.value === workspaceId) {
+          drawerVisible.value = false;
+        }
+        getData();
+      }
+    }
+  });
+}
 </script>
 
 <template>
@@ -297,12 +339,16 @@ function handleAction(action: Api.Aiplatform.WorkspaceAction, workspaceId: strin
       />
     </NCard>
 
-    <!-- 详情抽屉（全量字段 + 中间件资源 + 项目引用 + 按态四写） -->
+    <!-- 详情抽屉（全量字段 + 中间件资源 + 项目引用 + 按态四写 + 回收钮） -->
     <WorkspaceDetailDrawer
       ref="drawerRef"
       v-model:visible="drawerVisible"
       :workspace-id="selectedWorkspaceId"
       @action="handleAction"
+      @reclaim="handleReclaim"
     />
+
+    <!-- 回收回执（#105：两端点同形回执共用 modal——逐面 CLEAN/RESIDUE/UNKNOWN 如实分示） -->
+    <ReclaimReceiptModal v-model:visible="reclaimReceiptVisible" :receipt="reclaimReceipt" />
   </div>
 </template>

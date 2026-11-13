@@ -9,13 +9,14 @@
 import { ref } from 'vue';
 import { NButton, NTag } from 'naive-ui';
 import { projectStatusTagColor } from '@/constants/aiplatform';
-import { fetchGetAiplatformProjectList } from '@/service/api';
+import { fetchGetAiplatformProjectList, fetchReclaimAiplatformProject } from '@/service/api';
 import { useAppStore } from '@/store/modules/app';
 import { defaultTransform, useNaivePaginatedTable } from '@/hooks/common/table';
 import { $t } from '@/locales';
 import { formatDateTime } from '@/utils/common';
 import AiplatformProjectSearch from './modules/project-search.vue';
 import ProjectDetailDrawer from './modules/project-detail-drawer.vue';
+import ReclaimReceiptModal from '../modules/reclaim-receipt-modal.vue';
 
 defineOptions({ name: 'AiplatformProject' });
 
@@ -126,6 +127,33 @@ function openDetail(projectId: string) {
   selectedProjectId.value = projectId;
   drawerVisible.value = true;
 }
+
+/* ---- 一键回收（#105）：项目连同工作区全删，受理即删 ---- */
+const reclaimReceipt = ref<Api.Aiplatform.ReclaimResponse | null>(null);
+const reclaimReceiptVisible = ref(false);
+
+/**
+ * 项目级回收单点：$dialog 二次确认（确认弹窗展示回收范围——项目连同工作区全删、不可恢复）→
+ * 同形回执 modal（residueFree=false 如实呈现「残留归收编通道」，不提供重试）→ 项目已删（关抽屉）
+ * + 列表刷新。失败走 onError 统一透传 toast（404 PRJ_001/500 可重试），此处不吞。
+ */
+function handleReclaim(projectId: string, projectName: string) {
+  window.$dialog?.warning({
+    title: $t('page.aiplatform.project.reclaimConfirm.title'),
+    content: `${projectName}（${projectId}）\n${$t('page.aiplatform.project.reclaimConfirm.tip')}`,
+    positiveText: $t('common.confirm'),
+    negativeText: $t('common.cancel'),
+    onPositiveClick: async () => {
+      const { data: receipt, error } = await fetchReclaimAiplatformProject(projectId);
+      if (!error && receipt) {
+        reclaimReceipt.value = receipt;
+        reclaimReceiptVisible.value = true;
+        drawerVisible.value = false;
+        getData();
+      }
+    }
+  });
+}
 </script>
 
 <template>
@@ -155,11 +183,15 @@ function openDetail(projectId: string) {
       />
     </NCard>
 
-    <!-- 详情抽屉：基本信息（订单引用/成本指针/工作区引用）+ 对话史 + PRD + 版本 -->
+    <!-- 详情抽屉：基本信息（订单引用/成本指针/工作区引用）+ 对话史 + PRD + 版本 + 生产承接 -->
     <ProjectDetailDrawer
       v-model:visible="drawerVisible"
       :project-id="selectedProjectId"
       :external-id="searchParams.externalId ?? null"
+      @reclaim="handleReclaim"
     />
+
+    <!-- 回收回执（#105：两端点同形回执共用 modal——逐面 CLEAN/RESIDUE/UNKNOWN 如实分示） -->
+    <ReclaimReceiptModal v-model:visible="reclaimReceiptVisible" :receipt="reclaimReceipt" />
   </div>
 </template>

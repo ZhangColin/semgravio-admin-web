@@ -5,6 +5,8 @@
  *
  * 四写按钮按态门控（availableWorkspaceActions 单点）+ hasAuth 逐写码；确认与请求收口在父页
  * （$dialog 单点，行下拉与抽屉共用）；写成功父页直接 applyDetail(动作后观测详情)——响应即新事实，免二次回读。
+ * 一键回收（#105）另立 reclaim-row（不进 action-row——四写按态门控、回收不按态：清理出口恒可达），
+ * 按 workspace:reclaim 码显隐；确认/请求/回执 modal 收口在父页。
  */
 import { computed, ref, watch } from 'vue';
 import { NButton, NDrawer, NDrawerContent, NEmpty, NTag } from 'naive-ui';
@@ -14,6 +16,7 @@ import {
   middlewareKindLabel,
   provisioningStatusTagColor,
   availableWorkspaceActions,
+  WORKSPACE_RECLAIM_AUTH,
   workspaceWriteAuth
 } from '@/constants/aiplatform';
 import { fetchGetAiplatformWorkspace } from '@/service/api';
@@ -30,6 +33,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   /** 请求四写之一（$dialog 确认 + 请求在父页单点收口；containerName 供确认框对账锚点）。 */
   action: [action: Api.Aiplatform.WorkspaceAction, workspaceId: string, containerName: string];
+  /** 请求一键回收（#105：$dialog 确认 + 请求 + 回执 modal 在父页单点收口；不按态门控——清理出口恒可达）。 */
+  reclaim: [workspaceId: string, containerName: string];
 }>();
 
 const visible = defineModel<boolean>('visible', { default: false });
@@ -95,6 +100,16 @@ defineExpose({
           </NButton>
         </div>
 
+        <!--
+          一键回收（#105）：另立危险区行（不进 action-row——四写按态门控、回收不按态）；
+          工作区级＝只删单台沙箱、项目仍在，在册失联行的人工裁决出口
+        -->
+        <div v-if="hasAuth(WORKSPACE_RECLAIM_AUTH)" class="reclaim-row border-t border-#00000010 pt-12px dark:border-#ffffff10">
+          <NButton type="error" size="small" @click="emit('reclaim', detail.workspaceId, detail.containerName)">
+            {{ $t('page.aiplatform.workspace.reclaim') }}
+          </NButton>
+        </div>
+
         <!-- 基本信息（观测面全量字段） -->
         <div class="grid grid-cols-[110px_1fr] gap-x-16px gap-y-10px text-14px">
           <span class="text-right text-#999">{{ $t('page.aiplatform.workspace.workspaceId') }}</span>
@@ -126,8 +141,10 @@ defineExpose({
             <span class="ml-8px text-12px text-#999">{{ formatSampledAgo(detail.sampledAt) }}</span>
           </span>
           <span v-else class="text-#999">{{ $t('page.aiplatform.workspace.notSampled') }}</span>
-          <!-- 在册失联（BFF #127/#104）：lostAt 非 null 才渲染（照封存字段条件渲染口径）——
-               项目行已删而物理资源仍在的静止现场；处置出口＝后续 BFF 一键回收票 -->
+          <!--
+            在册失联（BFF #127/#104）：lostAt 非 null 才渲染（照封存字段条件渲染口径）——
+            项目行已删而物理资源仍在的静止现场；处置出口＝一键回收（#105）
+          -->
           <template v-if="detail.lostAt">
             <span class="text-right text-#999">{{ $t('page.aiplatform.workspace.lostAt') }}</span>
             <span>

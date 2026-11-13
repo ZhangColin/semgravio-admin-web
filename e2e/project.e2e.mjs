@@ -12,6 +12,11 @@
  * （files/content）/ 拒读一态兜底（4022 超限与 4023 非文本两码同 UI 态——钉死「不按业务码分三态」）/
  * 下载文件包（files/package tar.gz 二进制流无信封）。
  *
+ * 覆盖验收（#105 一键回收，BFF #129＝aiplatform #490/ADR-0045）：项目详情抽屉回收钮
+ * （按 project:reclaim 码显隐）/ 确认弹窗展示回收范围（项目连同工作区全删、不可恢复）/
+ * 同形回执 modal（项目级四面全清＋零残留成功条＋级联停止在飞 run＝是）/ 受理即删
+ * （抽屉关闭＋列表行消失）。
+ *
  * 前置：dev server 跑在 :3001（`pnpm dev`）。运行：`node e2e/project.e2e.mjs`。
  */
 import { chromium } from 'playwright-core';
@@ -366,6 +371,37 @@ async function main() {
       (await zhaoDrawer.getByText('2026-08-02 11:00:00').count()) > 0 &&
       (await zhaoDrawer.getByText('赵六').count()) >= 2
   );
+
+  /* ================= 13. 一键回收（#105，BFF #129＝aiplatform #490/ADR-0045）：项目级回收钮 + 同形回执 ================= */
+  // 13a. 抽屉回收钮按 project:reclaim 码显隐（详情加载成功后渲染——项目域唯一页内动作）
+  await zhaoDrawer.getByRole('button', { name: /回\s*收\s*项\s*目/ }).waitFor({ timeout: 5000 });
+  h.check('项目抽屉渲染「回收项目」钮', (await zhaoDrawer.getByRole('button', { name: /回\s*收\s*项\s*目/ }).count()) === 1);
+
+  // 13b. 确认弹窗展示回收范围（项目连同工作区全删、不可恢复）+ 项目名/ID 对账锚点
+  await zhaoDrawer.getByRole('button', { name: /回\s*收\s*项\s*目/ }).click();
+  const reclaimDialog = page.locator('.n-dialog');
+  await reclaimDialog.getByText('回收项目').first().waitFor({ timeout: 5000 });
+  h.check('回收确认弹窗展示范围（项目连同工作区全删）', (await reclaimDialog.getByText('项目连同工作区全删').count()) > 0);
+  h.check('回收确认弹窗项目名/ID 对账锚点', (await reclaimDialog.getByText('校园社团招新小程序').count()) > 0 && (await reclaimDialog.getByText('7392120209100500010').count()) > 0);
+  await reclaimDialog.getByRole('button', { name: /确\s*认/ }).click();
+  await reclaimDialog.waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
+
+  // 13c. 同形回执：项目级 + 四面全清（含项目行——项目级如实三态）+ 零残留成功条
+  const receipt = page.locator('.n-modal, .n-dialog');
+  await receipt.getByText('回收回执').waitFor({ timeout: 5000 });
+  h.check('回执 POST /projects/{id}/reclaim', calls.some(c => c.method === 'POST' && c.path === '/aiplatform/projects/7392120209100500010/reclaim'));
+  h.check('回执展示回收范围＝项目级（项目连同工作区全删）', (await receipt.getByText('项目级（项目连同工作区全删）').count()) > 0);
+  h.check('回执项目 ID + 工作区 ID mono 呈现', (await receipt.getByText('7392120209100500010').count()) > 0 && (await receipt.getByText('7394120209100500098').count()) > 0);
+  h.check('级联停止在飞 run＝是 + 零残留判据＝是（双「是」如实分示）', (await receipt.getByText('是', { exact: true }).count()) === 2);
+  h.check('逐面结果四面全清（含项目行 CLEAN——项目级 projectRow 如实三态）', (await receipt.locator('.n-tag', { hasText: '已清' }).count()) === 4);
+  h.check('零残留成功条（回收完成，零残留）', (await receipt.getByText('回收完成，零残留').count()) > 0);
+  h.check('回执仅「知道了」单动作钮、无「重试」钮', (await receipt.getByRole('button', { name: /知\s*道\s*了/ }).count()) === 1 && (await receipt.getByRole('button', { name: /重\s*试/ }).count()) === 0);
+  await receipt.getByRole('button', { name: /知\s*道\s*了/ }).click();
+  await sleep(600);
+
+  // 13d. 受理即删：抽屉关闭 + 列表刷新后行消失（externalId 筛选清单归零）
+  h.check('回收后抽屉关闭（项目已删）', (await page.locator('.n-drawer').count()) === 0);
+  h.check('回收后列表刷新、项目行消失（受理即删）', (await page.locator(ROW).count()) === 0);
 }
 
 main()

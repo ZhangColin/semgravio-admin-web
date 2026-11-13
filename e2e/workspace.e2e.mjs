@@ -19,6 +19,12 @@
  * （物理资源仍在）/ 未失联行与抽屉不渲染失联行（lostAt null——照封存字段口径条件渲染）/
  * 前端无「自动清理」类动作（处置出口＝后续 BFF 一键回收票）。
  *
+ * 覆盖验收（#105 一键回收，BFF #129＝aiplatform #490/ADR-0045）：失联行「确认回收」显隐
+ * （lostAt 非 null＋workspace:reclaim 码）/ 确认弹窗展示回收范围（工作区级＝只删单台沙箱、
+ * 项目仍在）/ 同形回执 modal（逐面 CLEAN/UNTOUCHED 分示＋零残留成功条＋操作者落痕）/
+ * 受理即删（列表刷新行消失）/ 残留回执如实红（RESIDUE＋UNKNOWN → residueFree=false 警示条、
+ * 无重试按钮、注册行保留归收编通道）/ 抽屉回收钮（另立 reclaim-row 危险区，不进按态四写行）。
+ *
  * 前置：dev server 跑在 :3001（`pnpm dev`）。运行：`node e2e/workspace.e2e.mjs`。
  */
 import { chromium } from 'playwright-core';
@@ -285,6 +291,62 @@ async function main() {
   await sleep(600);
   h.check('深度唤醒后：封存字段清空（封存时刻不渲染）', (await wakeDrawer.getByText('封存时刻').count()) === 0);
   h.check('深度唤醒后：期望运行 + 实态运行中 + 卷探查恢复（2 GB）', (await wakeDrawer.locator('.n-tag', { hasText: '运行中' }).count()) > 0 && (await wakeDrawer.getByText('2 GB', { exact: true }).count()) > 0);
+
+  /* ================= 10. 一键回收·失联行「确认回收」（#105，BFF #129）：工作区级全清回执 ================= */
+  // 10a. 按钮显隐：失联行有「确认回收」，健康行无（lostAt 非 null＋workspace:reclaim 码双门）
+  await page.keyboard.press('Escape');
+  await sleep(600);
+  h.check('失联行渲染「确认回收」钮', (await lostRow.getByRole('button', { name: /确\s*认\s*回\s*收/ }).count()) > 0);
+  h.check('健康行无「确认回收」钮（首行）', (await firstRow.getByRole('button', { name: /确\s*认\s*回\s*收/ }).count()) === 0);
+
+  // 10b. 确认弹窗展示回收范围（工作区级＝只删单台沙箱、项目仍在）+ 容器名对账锚点
+  await lostRow.getByRole('button', { name: /确\s*认\s*回\s*收/ }).click();
+  const reclaimDialog = page.locator('.n-dialog');
+  await reclaimDialog.getByText('回收沙箱').first().waitFor({ timeout: 5000 });
+  h.check('回收确认弹窗展示范围（只删单台沙箱、项目仍在）', (await reclaimDialog.getByText('只删单台沙箱').count()) > 0);
+  h.check('回收确认弹窗容器名对账锚点', (await reclaimDialog.getByText('ws-7394120209092000096-app').count()) > 0);
+  await reclaimDialog.getByRole('button', { name: /确\s*认/ }).click();
+  // 等确认弹窗退场再断言回执单钮（onPositiveClick  Promise 收口后关窗——退场动画期双窗并存会污染按钮计数）
+  await reclaimDialog.waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
+
+  // 10c. 同形回执 modal：工作区级 + 逐面全清/项目面未触碰 + 零残留成功条 + 无重试钮
+  const receipt = page.locator('.n-modal, .n-dialog');
+  await receipt.getByText('回收回执').waitFor({ timeout: 5000 });
+  h.check('回执 POST /workspaces/{id}/reclaim', calls.some(c => c.method === 'POST' && c.path === '/aiplatform/workspaces/7394120209092000096/reclaim'));
+  h.check('回执展示回收范围＝工作区级（只删单台沙箱，项目仍在）', (await receipt.getByText('工作区级（只删单台沙箱，项目仍在）').count()) > 0);
+  h.check('回执工作区 ID mono 呈现', (await receipt.getByText('7394120209092000096').count()) > 0);
+  h.check('回执级联停止在飞 run＝否（无在飞）', (await receipt.getByText('级联停止在飞 run').count()) > 0);
+  h.check('逐面结果：容器/卷/注册表行＝已清（×3），项目行＝未触碰（工作区级恒 UNTOUCHED）', (await receipt.locator('.n-tag', { hasText: '已清' }).count()) === 3 && (await receipt.locator('.n-tag', { hasText: '未触碰' }).count()) === 1);
+  h.check('零残留成功条（回收完成，零残留）', (await receipt.getByText('回收完成，零残留').count()) > 0);
+  h.check('回执仅「知道了」单动作钮、无「重试」钮（RESIDUE/UNKNOWN 不报错重试红线）', (await receipt.getByRole('button', { name: /知\s*道\s*了/ }).count()) === 1 && (await receipt.getByRole('button', { name: /重\s*试/ }).count()) === 0);
+  h.check('操作者落痕 + 回收时刻呈现', (await receipt.getByText('E2E Mock').count()) > 0 && (await receipt.getByText('2026-11-13 10:00:00').count()) > 0);
+  await receipt.getByRole('button', { name: /知\s*道\s*了/ }).click();
+  await sleep(600);
+
+  // 10d. 受理即删：列表刷新后失联行消失
+  h.check('回收后列表刷新、失联行消失（受理即删）', (await page.locator(ROW).filter({ hasText: 'ws-7394120209092000096-app' }).count()) === 0);
+
+  /* ================= 11. 一键回收·抽屉回收钮（#105）：残留回执如实红（RESIDUE/UNKNOWN 不静默成功） ================= */
+  await page.locator(ROW).filter({ hasText: '班会课素材生成器' }).getByRole('button', { name: /详\s*情/ }).click();
+  const residueDrawer = page.locator('.n-drawer');
+  await residueDrawer.getByText('预览网络名').waitFor({ timeout: 10000 });
+  h.check('抽屉回收钮另立 reclaim-row 危险区（不进按态四写 action-row）', (await residueDrawer.locator('.reclaim-row button', { hasText: '回收沙箱' }).count()) === 1);
+  await residueDrawer.locator('.reclaim-row button', { hasText: '回收沙箱' }).click();
+  await confirmDialog(page, '回收沙箱', /ws-7394120209092800001-app/);
+  await page.locator('.n-dialog').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
+
+  // 11b. 残留回执：residueFree=false 警示条 + 卷 RESIDUE 红 + 注册表行 UNKNOWN + 无重试钮
+  const residueReceipt = page.locator('.n-modal, .n-dialog');
+  await residueReceipt.getByText('回收回执').waitFor({ timeout: 5000 });
+  h.check('残留回执 POST /workspaces/{id}/reclaim', calls.some(c => c.method === 'POST' && c.path === '/aiplatform/workspaces/7394120209092800001/reclaim'));
+  h.check('UNKNOWN 不算清：residueFree=false →「回收未全成、残留归收编通道」警示条（不当成功静默）', (await residueReceipt.getByText('回收未全成').count()) > 0);
+  h.check('逐面如实红：卷＝残留（error tag）+ 注册表行＝未知（warning tag）', (await residueReceipt.locator('.n-tag', { hasText: '残留' }).count()) === 1 && (await residueReceipt.locator('.n-tag', { hasText: '未知' }).count()) === 1);
+  h.check('零残留判据＝否（residueFree 如实分示）', (await residueReceipt.getByText('零残留判据').count()) > 0);
+  h.check('残留回执无「重试」钮（仅「知道了」——残留归扫描轮/手动清扫收编）', (await residueReceipt.getByRole('button', { name: /知\s*道\s*了/ }).count()) === 1 && (await residueReceipt.getByRole('button', { name: /重\s*试/ }).count()) === 0);
+  await residueReceipt.getByRole('button', { name: /知\s*道\s*了/ }).click();
+  await sleep(600);
+  h.check('回收后抽屉关闭（回执收口——残留归收编通道，不再是管理对话对象）', (await page.locator('.n-drawer').count()) === 0);
+  h.check('残留行保留在清单（注册表行 UNKNOWN 归收编通道，扫描轮复扫——不静默消失）', (await page.locator(ROW).filter({ hasText: 'ws-7394120209092800001-app' }).count()) === 1);
 }
 
 main()

@@ -1329,6 +1329,12 @@ declare namespace App {
             createdAt: string;
             updatedAt: string;
             detail: string;
+            /** 一键回收（#105）：详情抽屉回收钮——项目连同工作区全删，按 project:reclaim 码显隐 */
+            reclaim: string;
+            reclaimConfirm: {
+              title: string;
+              tip: string;
+            };
             form: {
               createdRange: string;
               externalId: string;
@@ -1421,6 +1427,9 @@ declare namespace App {
             updatedAt: string;
             detail: string;
             more: string;
+            /** 一键回收（#105）：抽屉回收钮 + 清单失联行「确认回收」（lostAt 非 null 才渲染，按 workspace:reclaim 码显隐） */
+            reclaim: string;
+            reclaimLost: string;
             form: {
               desiredPlaceholder: string;
               actualPlaceholder: string;
@@ -1472,6 +1481,8 @@ declare namespace App {
               rebuildTip: string;
               seal: string;
               sealTip: string;
+              reclaimTitle: string;
+              reclaimTip: string;
               target: string;
             };
             success: {
@@ -1889,6 +1900,37 @@ declare namespace App {
               stateOff: string;
               toggled: string;
             };
+          };
+          /** 一键回收回执（#105——BFF #129 镜像 aiplatform #490/ADR-0045；项目/沙箱两端点同形回执共用呈现）。 */
+          reclaim: {
+            receiptTitle: string;
+            done: string;
+            scope: string;
+            scopeProject: string;
+            scopeWorkspace: string;
+            projectId: string;
+            workspaceId: string;
+            runsStopped: string;
+            yes: string;
+            no: string;
+            faces: string;
+            face: {
+              container: string;
+              volume: string;
+              registryRow: string;
+              projectRow: string;
+            };
+            faceStatus: {
+              clean: string;
+              residue: string;
+              unknown: string;
+              untouched: string;
+            };
+            residueFree: string;
+            allClean: string;
+            residueWarning: string;
+            operator: string;
+            reclaimedAt: string;
           };
           /** 账号档案嵌件（#56 有码无页——订单/项目详情抽屉共用，externalId 筛选驱动）。 */
           account: {

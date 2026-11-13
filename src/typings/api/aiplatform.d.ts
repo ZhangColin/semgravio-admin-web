@@ -604,8 +604,8 @@ declare namespace Api {
       /**
        * 在册失联判定时刻（BFF #127 镜像 aiplatform #488/ADR-0045）：非 null＝「注册行在而项目行已删、
        * 物理资源仍在」的静止现场（销毁中途吞错）；首标即定、复扫不覆盖——「失联多久」以此为锚。
-       * 失联行 project 恒 null（软引用目标已删）而实态/卷如实保留。处置出口＝后续 BFF 一键回收票，
-       * 前端不得渲染「自动清理」类动作。未失联为 null。
+       * 失联行 project 恒 null（软引用目标已删）而实态/卷如实保留。处置出口＝一键回收（#105，
+       * 工作区级 reclaim 人工裁决），前端不得渲染「自动清理」类动作。未失联为 null。
        */
       lostAt: string | null;
       /** 封存时刻（未封存为 null） */
@@ -639,6 +639,47 @@ declare namespace Api {
     }
 
     type WorkspaceFilter = Omit<WorkspaceSearchParams, 'page' | 'size'>;
+
+    /* ---- 一键回收域（#105——BFF #129 镜像 aiplatform #490/ADR-0045；项目/沙箱两端点同形回执）---- */
+
+    /** 回收范围：PROJECT=项目连同工作区全删（在飞 run 级联停止→工作区销毁→项目真删，受理即删）；WORKSPACE=只删单台沙箱，项目仍在。 */
+    type ReclaimScope = 'PROJECT' | 'WORKSPACE';
+
+    /**
+     * 回收逐面结果：CLEAN=已清；RESIDUE=残留（归扫描轮/手动清扫收编——如实红不报错重试）；
+     * UNKNOWN=未知（销毁未全成/探查未成——不算清，residueFree=false）；UNTOUCHED=未触碰
+     * （工作区级项目面恒此值——单台三清不动项目行，非清非残留）。
+     */
+    type ReclaimFaceStatus = 'CLEAN' | 'RESIDUE' | 'UNKNOWN' | 'UNTOUCHED';
+
+    /**
+     * 一键回收回执（POST /projects/{id}/reclaim 与 POST /workspaces/{id}/reclaim 同形）。
+     * 红线：任一面 RESIDUE/UNKNOWN → residueFree=false——呈现「回收未全成、残留归收编通道」，
+     * 不得当成功静默、不提供重试按钮。操作者两列缺透传头落空 null（照沙箱动作面口径）。
+     */
+    interface ReclaimResponse {
+      scope: ReclaimScope;
+      /** 项目级＝回收的项目；工作区级＝所属项目引用（无所属 null——在册失联裁决面与 fork） */
+      projectId: string | null;
+      /** 回收的工作区（三清对象） */
+      workspaceId: string;
+      /** 在飞 run 级联停止与否（无在飞 false） */
+      runsStopped: boolean;
+      /** 容器面 */
+      container: ReclaimFaceStatus;
+      /** 卷面 */
+      volume: ReclaimFaceStatus;
+      /** 注册表行面 */
+      registryRow: ReclaimFaceStatus;
+      /** 项目行面（项目级 CLEAN/RESIDUE/UNKNOWN；工作区级恒 UNTOUCHED） */
+      projectRow: ReclaimFaceStatus;
+      /** 零残留判据（scope 内受检面全 CLEAN；任一面 RESIDUE/UNKNOWN 即 false——UNKNOWN 不算清） */
+      residueFree: boolean;
+      operatorId: string | null;
+      operatorName: string | null;
+      /** 回收时刻 */
+      reclaimedAt: string;
+    }
 
     /* ---- 成本域（#61）---- */
 

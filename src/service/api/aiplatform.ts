@@ -222,6 +222,17 @@ export function fetchSetAiplatformProductionSupplement(projectId: string, data: 
   });
 }
 
+/**
+ * POST /aiplatform/projects/{id}/reclaim——项目级一键回收（#105，BFF #129 镜像 aiplatform
+ * #490/ADR-0045）：项目连同工作区全删（在飞 run 先级联停止→工作区销毁→prj_* 真删级联，
+ * 受理即删）。回执同形（ReclaimResponse，工作区级 projectRow 恒 UNTOUCHED、项目级如实三态）。
+ * 错误：项目不存在 404 PRJ_001（信封 code=4001）；销毁自身失败 500（未成不留痕，可重试）
+ * ——信封原样透传走 onError。
+ */
+export function fetchReclaimAiplatformProject(id: string) {
+  return request<Api.Aiplatform.ReclaimResponse>({ url: `/aiplatform/projects/${id}/reclaim`, method: 'post' });
+}
+
 /** GET /aiplatform/workspaces——沙箱清单（desired/actual 单选可组合；分页 1-based，size 上界 100——实态逐行探查，观测页不必贪大）。 */
 export function fetchGetAiplatformWorkspaceList(params: Api.Aiplatform.WorkspaceSearchParams) {
   return request<Api.Common.PageResponse<Api.Aiplatform.WorkspaceSummary>>({
@@ -256,6 +267,18 @@ export function fetchRebuildAiplatformWorkspace(id: string) {
 /** POST /aiplatform/workspaces/{id}/seal——封存（产物同自动封存：打包落存储＋删卷）。 */
 export function fetchSealAiplatformWorkspace(id: string) {
   return request<Api.Aiplatform.WorkspaceDetail>({ url: `/aiplatform/workspaces/${id}/seal`, method: 'post' });
+}
+
+/**
+ * POST /aiplatform/workspaces/{id}/reclaim——工作区级一键回收（#105，BFF #129 镜像 aiplatform
+ * #490/ADR-0045）：单台三清（容器/卷/注册表行），项目行与其余资产不动——#127 在册失联行
+ * （lostAt）的人工裁决出口。回执同形（ReclaimResponse）：逐面 CLEAN/RESIDUE/UNKNOWN＋
+ * residueFree 零残留判据——UNKNOWN 不算清、RESIDUE 如实红不报错重试（残留归扫描轮/手动清扫
+ * 收编）。错误：工作区不存在（含畸形 id）404 WSP_001；销毁自身失败 500（未成不留痕，可重试）
+ * ——信封原样透传走 onError。
+ */
+export function fetchReclaimAiplatformWorkspace(id: string) {
+  return request<Api.Aiplatform.ReclaimResponse>({ url: `/aiplatform/workspaces/${id}/reclaim`, method: 'post' });
 }
 
 /* ---- 成本域（T5，4 读端点；from/to 必填——BFF 不设默认窗口，缺参 400 框架信封）。 */

@@ -1111,6 +1111,12 @@ const local: App.I18n.Schema = {
         createdAt: '创建时间',
         updatedAt: '更新时间',
         detail: '详情',
+        /** 一键回收（#105）：详情抽屉回收钮——项目连同工作区全删，按 project:reclaim 码显隐 */
+        reclaim: '回收项目',
+        reclaimConfirm: {
+          title: '回收项目',
+          tip: '项目连同工作区全删：在飞 run 先级联停止 → 工作区销毁 → 项目真删；受理即删，不可恢复'
+        },
         form: {
           createdRange: '创建时间',
           externalId: '账号 External ID',
@@ -1203,6 +1209,9 @@ const local: App.I18n.Schema = {
         updatedAt: '更新时间',
         detail: '详情',
         more: '操作',
+        /** 一键回收（#105）：抽屉回收钮 + 清单失联行「确认回收」（lostAt 非 null 才渲染，按 workspace:reclaim 码显隐） */
+        reclaim: '回收沙箱',
+        reclaimLost: '确认回收',
         form: {
           desiredPlaceholder: '期望态（缺省全部）',
           actualPlaceholder: '容器实态（缺省全部）'
@@ -1254,6 +1263,8 @@ const local: App.I18n.Schema = {
           rebuildTip: '杀掉现有容器并幂等重建（卷保留、数据不动），收敛回就绪',
           seal: '封存沙箱',
           sealTip: '删容器 → 整卷打包落存储 → 删卷；恢复走「唤醒」',
+          reclaimTitle: '回收沙箱',
+          reclaimTip: '只删单台沙箱（容器/卷/注册表行三清），项目仍在；受理即删，残留归收编通道',
           target: '容器 {containerName}'
         },
         success: {
@@ -1683,6 +1694,37 @@ const local: App.I18n.Schema = {
           stateOff: '关闭',
           toggled: '{tool} 已{state}'
         }
+      },
+      /** 一键回收回执（#105——BFF #129 镜像 aiplatform #490/ADR-0045；项目/沙箱两端点同形回执共用呈现）。 */
+      reclaim: {
+        receiptTitle: '回收回执',
+        done: '知道了',
+        scope: '回收范围',
+        scopeProject: '项目级（项目连同工作区全删）',
+        scopeWorkspace: '工作区级（只删单台沙箱，项目仍在）',
+        projectId: '项目 ID',
+        workspaceId: '工作区 ID',
+        runsStopped: '级联停止在飞 run',
+        yes: '是',
+        no: '否',
+        faces: '逐面结果',
+        face: {
+          container: '容器',
+          volume: '卷',
+          registryRow: '注册表行',
+          projectRow: '项目行'
+        },
+        faceStatus: {
+          clean: '已清',
+          residue: '残留',
+          unknown: '未知',
+          untouched: '未触碰'
+        },
+        residueFree: '零残留判据',
+        allClean: '回收完成，零残留',
+        residueWarning: '回收未全成——残留归收编通道（扫描轮/手动清扫收编），不提供重试',
+        operator: '操作者',
+        reclaimedAt: '回收时刻'
       },
       /** 账号档案嵌件（#56 有码无页——订单/项目详情抽屉共用，externalId 筛选驱动）。 */
       account: {

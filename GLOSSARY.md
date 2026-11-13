@@ -149,6 +149,19 @@
 
 > 通过 `/grill-with-docs` 逐条结晶。已定稿的迁移至 `docs/adr/`。
 
+### 2026-11-13 后台一键回收：项目/沙箱回收钮＋失联行「确认回收」✅（#105——admin #129 已落地，镜像 aiplatform #490/ADR-0045）
+
+全新两端点（均无请求体、操作者走 `X-User-Id`/`X-User-Name` 自动注入，与四写同口径）**同形回执** `ReclaimResponse`：`POST projects/{id}/reclaim`（项目级——在飞 run 级联停止→工作区销毁→prj_* 真删级联，受理即删）与 `POST workspaces/{id}/reclaim`（工作区级——单台三清，项目仍在；#104 失联行的人工裁决出口）。票面语义红线（展示口径）：
+
+- **UNKNOWN 不算清**：任一面 UNKNOWN/RESIDUE → `residueFree=false`——回执 modal 如实呈现「回收未全成、残留归收编通道」（warning 警示条＋零残留判据「否」），**不得当成功静默**。
+- **RESIDUE 如实红不报错重试**：残留归扫描轮/手动清扫收编——modal 仅「知道了」单动作钮（无重试钮，E2E 按名断言），逐面 error/warning tag 分示。
+- **逐面四态**：container/volume/registryRow 三态（CLEAN/RESIDUE/UNKNOWN）＋ projectRow（项目级如实三态；**工作区级恒 UNTOUCHED**——不动项目面，「未触碰」灰 tag 如实分示非清非残留）。
+- **确认弹窗展示回收范围**：项目级＝项目连同工作区全删（不可恢复）；工作区级＝只删单台沙箱、项目仍在。
+- **按钮落点**：回收钮挂详情抽屉（项目抽屉顶部动作区＝项目域唯一页内动作；沙箱抽屉另立 `.reclaim-row` 危险区——**不进按态四写 `.action-row`**，回收不按态门控、清理出口恒可达）；失联行「确认回收」挂清单操作列（lostAt 非 null 才渲染）。两枚动刀写码 `admin:aiplatform:project:reclaim`／`admin:aiplatform:workspace:reclaim`（ADR-0045 各一独立写码）按 `hasAuth` 显隐。
+- **回收受理的 UI 收口**：回收请求成功（受理）即关抽屉（开着即关）＋刷列表，**不做抽屉直填**（区别于四写「响应即新事实」）；全清时目标已不存在（受理即删，行消失）；残留时（residueFree=false）注册行可能仍在清单（归收编通道待复扫）——**如实呈现不静默消失**，抽屉同样关闭（残留面不再归用户管理）。回执 modal 共用组件 `views/aiplatform/modules/reclaim-receipt-modal.vue`（i18n 共享块 `page.aiplatform.reclaim.*`）。
+- **错误透传**：404 PRJ_001/WSP_001（含畸形 id）、500 销毁自身失败（未成不留痕，可重试）——信封原样走 onError toast，前端不映射不重试。
+- **E2E**（workspace 83/83＋project 106/106 绿）：harness 新增两端点 mock（全清靶＝失联行——受理即删从 fixtures 移除行/详情；残留靶＝探查失败行——卷 RESIDUE＋注册表行 UNKNOWN、residueFree=false、**注册行保留**归收编）＋两枚权限码种子；新增探查失败详情档（6th）。断言覆盖：按钮显隐双门/确认弹窗范围文案/回执逐面 tag/零残留双档/无重试钮/受理即删行消失/残留行保留不静默消失。
+
 ### 2026-11-13 沙箱在册失联标记：lostAt 锚「失联多久」✅（#104——admin #127 已落地，镜像 aiplatform #488/ADR-0045）
 
 照 #103 镜像接线小票模式（BFF 已落地，前端只管展示口径）：清单/详情响应行新增 `lostAt`（date-time 可空）＝「注册行在而项目行已删、物理资源仍在」的静止现场判定时刻（销毁中途吞错），**首标即定、复扫不覆盖**（`lostAt` 稳定不翻新，「失联多久」以此为锚）。

@@ -1182,11 +1182,13 @@ export async function installAiplatformMocks(page, fixtures) {
             { code: 'admin:aiplatform:order:cancel', name: 'AI 平台 / 订单取消' },
             { code: 'admin:aiplatform:order:retry-archive', name: 'AI 平台 / 订单重试归档' },
             { code: 'admin:aiplatform:project:read', name: 'AI 平台 / 项目查看' },
+            { code: 'admin:aiplatform:project:reclaim', name: 'AI 平台 / 项目回收' },
             { code: 'admin:aiplatform:workspace:read', name: 'AI 平台 / 沙箱查看' },
             { code: 'admin:aiplatform:workspace:wake', name: 'AI 平台 / 沙箱唤醒' },
             { code: 'admin:aiplatform:workspace:hibernate', name: 'AI 平台 / 沙箱休眠' },
             { code: 'admin:aiplatform:workspace:rebuild', name: 'AI 平台 / 沙箱重建' },
             { code: 'admin:aiplatform:workspace:seal', name: 'AI 平台 / 沙箱封存' },
+            { code: 'admin:aiplatform:workspace:reclaim', name: 'AI 平台 / 沙箱回收' },
             { code: 'admin:aiplatform:cost:read', name: 'AI 平台 / 成本查看' },
             { code: 'admin:aiplatform:price-entry:read', name: 'AI 平台 / 单价表查看' },
             { code: 'admin:aiplatform:price-entry:reprice', name: 'AI 平台 / 单价表改价' },
@@ -1625,6 +1627,40 @@ export async function installAiplatformMocks(page, fixtures) {
       return json(route, 200, projectListResponse(url.searchParams));
     }
     if (fixtures.project) {
+      const projectReclaimMatch = path.match(/^\/aiplatform\/projects\/([^/]+)\/reclaim$/);
+      if (projectReclaimMatch && method === 'POST') {
+        // 项目级一键回收（#105，BFF #129＝aiplatform #490/ADR-0045）：在飞 run 级联停止→工作区
+        // 销毁→prj_* 真删级联（受理即删）——同形回执四面全 CLEAN、residueFree=true。
+        const id = projectReclaimMatch[1];
+        const rowIndex = fixtures.project.PROJECT_ROWS.findIndex(p => p.id === id);
+        const detail = fixtures.project.PROJECT_DETAILS[id];
+        if (rowIndex === -1 || !detail) {
+          return json(route, 404, { code: 4001, message: '项目不存在（PRJ_001）', data: null, requestId: 'e2e-mock', errors: null });
+        }
+        const receipt = {
+          scope: 'PROJECT',
+          projectId: id,
+          workspaceId: detail.workspaceId,
+          runsStopped: true,
+          container: 'CLEAN',
+          volume: 'CLEAN',
+          registryRow: 'CLEAN',
+          projectRow: 'CLEAN',
+          residueFree: true,
+          operatorId: '1',
+          operatorName: 'E2E Mock',
+          reclaimedAt: '2026-11-13T10:00:00'
+        };
+        fixtures.project.PROJECT_ROWS.splice(rowIndex, 1);
+        delete fixtures.project.PROJECT_DETAILS[id];
+        // 项目连同工作区全删——工作域 fixtures 挂载时连同其工作区行一并移除
+        if (fixtures.workspace) {
+          const wsIndex = fixtures.workspace.WORKSPACE_ROWS.findIndex(w => w.workspaceId === detail.workspaceId);
+          if (wsIndex !== -1) fixtures.workspace.WORKSPACE_ROWS.splice(wsIndex, 1);
+          delete fixtures.workspace.WORKSPACE_DETAILS[detail.workspaceId];
+        }
+        return json(route, 200, { code: 200, message: 'ok', data: receipt, requestId: 'e2e-mock', errors: null });
+      }
       const versionMatch = path.match(/^\/aiplatform\/projects\/([^/]+)\/versions\/([^/]+)$/);
       if (versionMatch && method === 'GET') {
         const [, id, ref] = versionMatch;
@@ -1711,6 +1747,40 @@ export async function installAiplatformMocks(page, fixtures) {
           return json(route, 409, { code: 1015, message: '沙箱有正在进行的生成任务，暂不能执行该操作（WSP_015）', data: null, requestId: 'e2e-mock', errors: null });
         }
         return json(route, 200, { code: 200, message: 'ok', data: applyWorkspaceAction(base, action), requestId: 'e2e-mock', errors: null });
+      }
+      const reclaimMatch = path.match(/^\/aiplatform\/workspaces\/([^/]+)\/reclaim$/);
+      if (reclaimMatch && method === 'POST') {
+        // 工作区级一键回收（#105，BFF #129＝aiplatform #490/ADR-0045）：单台三清，项目仍在——
+        // 同形回执（逐面 CLEAN/RESIDUE/UNKNOWN＋residueFree；项目面恒 UNTOUCHED）。
+        const id = reclaimMatch[1];
+        const rowIndex = fixtures.workspace.WORKSPACE_ROWS.findIndex(w => w.workspaceId === id);
+        if (rowIndex === -1) {
+          return json(route, 404, { code: 1001, message: '工作区不存在（WSP_001）', data: null, requestId: 'e2e-mock', errors: null });
+        }
+        const row = fixtures.workspace.WORKSPACE_ROWS[rowIndex];
+        // 残留靶（探查失败未知行）：卷 RESIDUE＋注册表行 UNKNOWN——residueFree=false 如实红
+        // （UNKNOWN 不算清），残留归收编通道：注册行保留待扫描轮复扫，不提供重试。
+        const residue = id === '7394120209092800001';
+        const receipt = {
+          scope: 'WORKSPACE',
+          projectId: row.project?.projectId ?? null,
+          workspaceId: id,
+          runsStopped: false,
+          container: 'CLEAN',
+          volume: residue ? 'RESIDUE' : 'CLEAN',
+          registryRow: residue ? 'UNKNOWN' : 'CLEAN',
+          projectRow: 'UNTOUCHED',
+          residueFree: !residue,
+          operatorId: '1',
+          operatorName: 'E2E Mock',
+          reclaimedAt: '2026-11-13T10:00:00'
+        };
+        if (!residue) {
+          // 受理即删：注册行级联消亡——清单/详情同步移除
+          fixtures.workspace.WORKSPACE_ROWS.splice(rowIndex, 1);
+          delete fixtures.workspace.WORKSPACE_DETAILS[id];
+        }
+        return json(route, 200, { code: 200, message: 'ok', data: receipt, requestId: 'e2e-mock', errors: null });
       }
       const detailMatch = path.match(/^\/aiplatform\/workspaces\/([^/]+)$/);
       if (detailMatch && method === 'GET') {

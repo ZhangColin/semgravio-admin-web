@@ -5,13 +5,15 @@
  * 项目域纯读、各 tab 数据各自独立端点——除基本信息外均「v-if 按 tab 挂载即加载」
  * （切 tab 卸载重挂，天然重置；抽屉每次打开 activeTab 回 basic）。对话史/PRD/版本/交付文件
  * 归档项目照读（工作区保留）。
+ * 一键回收（#105）是项目域唯一页内动作：回收钮按 project:reclaim 码显隐（不按状态——清理出口
+ * 恒可达），$dialog 确认（展示回收范围：项目连同工作区全删）与请求收口在父页列表页。
  */
 import { ref, watch } from 'vue';
-import { NTag } from 'naive-ui';
+import { NButton, NTag } from 'naive-ui';
 import { fetchGetAiplatformProject } from '@/service/api';
 import { useAuth } from '@/hooks/business/auth';
 import { $t } from '@/locales';
-import { PRODUCTION_READ_AUTH, projectStatusTagColor, orderStatusTagColor } from '@/constants/aiplatform';
+import { PRODUCTION_READ_AUTH, PROJECT_RECLAIM_AUTH, projectStatusTagColor, orderStatusTagColor } from '@/constants/aiplatform';
 import { formatDateTime } from '@/utils/common';
 import ConversationPane from './conversation-pane.vue';
 import FilesPane from './files-pane.vue';
@@ -30,6 +32,11 @@ const props = defineProps<{
 }>();
 
 const visible = defineModel<boolean>('visible', { default: false });
+
+const emit = defineEmits<{
+  /** 请求一键回收（#105：$dialog 确认 + 请求 + 回执 modal 在父页列表页单点收口）。 */
+  reclaim: [projectId: string, projectName: string];
+}>();
 
 const detail = ref<Api.Aiplatform.ProjectDetail | null>(null);
 const loading = ref(false);
@@ -50,6 +57,8 @@ async function loadDetail() {
 
 const activeTab = ref<'basic' | 'conversation' | 'prd' | 'versions' | 'files' | 'production'>('basic');
 const canReadProduction = useAuth().hasAuth(PRODUCTION_READ_AUTH);
+/** 回收钮按码显隐（#105——动刀类独立写码 ADR-0045；不按项目状态门控，清理出口恒可达）。 */
+const canReclaim = useAuth().hasAuth(PROJECT_RECLAIM_AUTH);
 
 watch(visible, val => {
   if (val) {
@@ -64,6 +73,12 @@ watch(visible, val => {
 <template>
   <NDrawer v-model:show="visible" :width="720">
     <NDrawerContent :title="$t('page.aiplatform.project.detailTitle')" closable>
+      <!-- 一键回收（#105）：项目连同工作区全删——详情加载成功后按码显隐；确认与请求收口在父页 -->
+      <div v-if="detail && canReclaim" class="mb-12px flex justify-end">
+        <NButton type="error" size="small" @click="emit('reclaim', detail.id, detail.name)">
+          {{ $t('page.aiplatform.project.reclaim') }}
+        </NButton>
+      </div>
       <NTabs v-model:value="activeTab" type="line" animated>
         <!-- 基本信息：清单字段全量 + 订单引用双档 + 成本指针 + 工作区引用 -->
         <NTabPane name="basic" :tab="$t('page.aiplatform.project.drawer.tabs.basic')">

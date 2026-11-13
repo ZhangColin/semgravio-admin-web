@@ -143,6 +143,40 @@ export const workspaceWriteAuth: Record<Api.Aiplatform.WorkspaceAction, string> 
   seal: 'admin:aiplatform:workspace:seal'
 };
 
+/* ---- 一键回收域（#105——BFF #129 镜像 aiplatform #490/ADR-0045；项目/沙箱两端点同形回执）---- */
+
+/**
+ * 回收逐面结果标签色（语义：已清 success / 残留 error〔归收编通道，如实红不报错重试〕/
+ * 未知 warning〔不算清——residueFree=false〕/ 未触碰 default〔工作区级项目面恒此值〕）。
+ */
+export const reclaimFaceTagColor: Record<Api.Aiplatform.ReclaimFaceStatus, NaiveUI.ThemeColor> = {
+  CLEAN: 'success',
+  RESIDUE: 'error',
+  UNKNOWN: 'warning',
+  UNTOUCHED: 'default'
+};
+
+/** 回收逐面结果 label（端侧四值映射——响应无 *Name；skillDraftScanVerdictLabel 先例）。 */
+export const reclaimFaceStatusLabel: Record<Api.Aiplatform.ReclaimFaceStatus, App.I18n.I18nKey> = {
+  CLEAN: 'page.aiplatform.reclaim.faceStatus.clean',
+  RESIDUE: 'page.aiplatform.reclaim.faceStatus.residue',
+  UNKNOWN: 'page.aiplatform.reclaim.faceStatus.unknown',
+  UNTOUCHED: 'page.aiplatform.reclaim.faceStatus.untouched'
+};
+
+/** 回收范围 label（端侧两值映射——响应无 *Name）。 */
+export const reclaimScopeLabel: Record<Api.Aiplatform.ReclaimScope, App.I18n.I18nKey> = {
+  PROJECT: 'page.aiplatform.reclaim.scopeProject',
+  WORKSPACE: 'page.aiplatform.reclaim.scopeWorkspace'
+};
+
+/**
+ * 回收两写权限码（动刀类各一独立写码，ADR-0045——与读码/其余写码互不串）：
+ * 项目详情抽屉回收钮 / 沙箱详情抽屉回收钮＋清单失联行「确认回收」按码显隐。
+ */
+export const PROJECT_RECLAIM_AUTH = 'admin:aiplatform:project:reclaim';
+export const WORKSPACE_RECLAIM_AUTH = 'admin:aiplatform:workspace:reclaim';
+
 /* ---- 成本域（#61）---- */
 
 /** token 用量五档键序（stat tile / 柱状图系列 / 表格列统一顺序）。 */

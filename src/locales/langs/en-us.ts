@@ -1115,6 +1115,12 @@ const local: App.I18n.Schema = {
         createdAt: 'Created At',
         updatedAt: 'Updated At',
         detail: 'Detail',
+        /** One-click reclaim (#105): detail-drawer reclaim button — deletes the project together with its workspace, gated by project:reclaim code */
+        reclaim: 'Reclaim Project',
+        reclaimConfirm: {
+          title: 'Reclaim Project',
+          tip: 'Deletes the project together with its workspace: in-flight runs are stopped first, then the workspace is destroyed, then the project row is hard-deleted. Immediate on acceptance; irreversible'
+        },
         form: {
           createdRange: 'Created At',
           externalId: 'Account External ID',
@@ -1207,6 +1213,9 @@ const local: App.I18n.Schema = {
         updatedAt: 'Updated At',
         detail: 'Detail',
         more: 'Actions',
+        /** One-click reclaim (#105): drawer reclaim button + list lost-row "Confirm Reclaim" (rendered only when lostAt is non-null, gated by workspace:reclaim code) */
+        reclaim: 'Reclaim Sandbox',
+        reclaimLost: 'Confirm Reclaim',
         form: {
           desiredPlaceholder: 'Desired state (all by default)',
           actualPlaceholder: 'Container state (all by default)'
@@ -1258,6 +1267,8 @@ const local: App.I18n.Schema = {
           rebuildTip: 'Kills the container and rebuilds idempotently (volume kept, data intact)',
           seal: 'Seal Sandbox',
           sealTip: 'Deletes container, archives the volume, then deletes it; wake to restore',
+          reclaimTitle: 'Reclaim Sandbox',
+          reclaimTip: 'Deletes only this sandbox (container/volume/registry row); the project remains. Immediate on acceptance; residue goes to the sweep channel',
           target: 'Container {containerName}'
         },
         success: {
@@ -1686,6 +1697,37 @@ const local: App.I18n.Schema = {
           stateOff: 'disabled',
           toggled: '{tool} {state}'
         }
+      },
+      /** Reclaim receipt (#105 — BFF #129 mirroring aiplatform #490/ADR-0045; shared by the project/workspace reclaim endpoints' same-shape receipt). */
+      reclaim: {
+        receiptTitle: 'Reclaim Receipt',
+        done: 'Got it',
+        scope: 'Scope',
+        scopeProject: 'Project (the project and its workspace are both deleted)',
+        scopeWorkspace: 'Workspace (only this sandbox is deleted; the project remains)',
+        projectId: 'Project ID',
+        workspaceId: 'Workspace ID',
+        runsStopped: 'In-flight runs stopped',
+        yes: 'Yes',
+        no: 'No',
+        faces: 'Per-face results',
+        face: {
+          container: 'Container',
+          volume: 'Volume',
+          registryRow: 'Registry row',
+          projectRow: 'Project row'
+        },
+        faceStatus: {
+          clean: 'Clean',
+          residue: 'Residue',
+          unknown: 'Unknown',
+          untouched: 'Untouched'
+        },
+        residueFree: 'Residue-free',
+        allClean: 'Reclaim complete — no residue',
+        residueWarning: 'Reclaim incomplete — residue is left to the sweep channel (scheduled scan / manual cleanup); no retry offered',
+        operator: 'Operator',
+        reclaimedAt: 'Reclaimed At'
       },
       /** Account profile widget (#56 code-without-page — shared by order/project detail drawers, driven by externalId filter). */
       account: {

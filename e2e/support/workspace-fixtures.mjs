@@ -21,8 +21,8 @@
  * 在册失联口径（#104，BFF #127＝aiplatform #488/ADR-0045）：lostAt＝「注册行在而项目行已删、物理资源
  * 仍在」的静止现场判定时刻（销毁中途吞错），首标即定复扫不覆盖；未失联为 null。失联行 project 恒 null
  * （软引用目标已删）而 containerState/volumeSizeBytes 如实保留（物理资源仍在跑）——与置备中行的
- * 「全 null 档」区分。处置出口＝后续 BFF 一键回收票；机器不当无主资源自动清，前端不得渲染自清理动作。
- * lostAt 亦相对 now 动态生成（失联时长断言靶）。
+ * 「全 null 档」区分。处置出口＝一键回收（#105，工作区级 reclaim 人工裁决）；机器不当无主资源
+ * 自动清，前端不得渲染自清理动作。lostAt 亦相对 now 动态生成（失联时长断言靶）。
  *
  * 与订单/项目域 fixtures 交叉一致：教研备课知识库/校园社团招新小程序/口算天天练的
  * workspaceId 即 project-fixtures 详情里的 workspaceId 字段（同批 TSID，跨域排查叙事连贯）。
@@ -278,7 +278,8 @@ export const WORKSPACE_ROWS = [
 ];
 
 /**
- * 详情（按 id 索引；E2E 打开四个：漂移主档 / 封存档 / 置备中无项目档 / 失败排障档）。
+ * 详情（按 id 索引；六档：漂移主档 / 封存档 / 置备中无项目档 / 失败排障档 / 在册失联档〔#104〕/
+ * 探查失败档〔#105 回收残留靶——卷 RESIDUE＋注册表行 UNKNOWN 回执如实红〕）。
  * detail 派生函数见 harness（四写响应＝动作后的观测详情——mock 按 action 变异基档回填）。
  */
 export const WORKSPACE_DETAILS = {
@@ -414,5 +415,31 @@ export const WORKSPACE_DETAILS = {
     updatedAt: '2026-09-10T16:22:00',
     resources: [{ kind: 1, containerName: 'ws-7394120209092000096-pg', internalUrl: 'postgresql://dev:***@postgres:5432/app' }],
     project: null
+  },
+  /** 探查失败档（#105 回收残留靶）：实态未知（采样到探查失败）——抽屉回收走 RESIDUE/UNKNOWN 回执如实红。 */
+  '7394120209092800001': {
+    workspaceId: '7394120209092800001',
+    containerName: 'ws-7394120209092800001-app',
+    networkName: 'ws-7394120209092800001-preview',
+    kind: 1,
+    kindName: '开发',
+    status: 2,
+    statusName: '就绪',
+    provisionError: null,
+    desiredState: 1,
+    desiredStateName: '运行',
+    containerState: 4,
+    containerStateName: '未知',
+    lastTouchAt: '2026-09-11T14:30:00',
+    volumeSizeBytes: null,
+    sampledAt: sampledHoursAgo(2),
+    sealedAt: null,
+    archivePath: null,
+    archiveSizeBytes: null,
+    lostAt: null,
+    createdAt: '2026-09-05T10:00:00',
+    updatedAt: '2026-09-11T14:30:00',
+    resources: [],
+    project: { projectId: '7392120209091000004', name: '班会课素材生成器', archived: false }
   }
 };
