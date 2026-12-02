@@ -7,7 +7,8 @@
  *   终态留痕四件 operatorId/operatorName/reviewedAt/rejectReason——在途恒 null）
  *
  * 契约要点（@Operation + DTO 源码）：kind 三值 CASE/MODULE/RULE（无 *Name，label 端侧映射）；
- * slot 复用三槽位稳定键；scanVerdict SAFE/CAUTION（DANGEROUS 写入口拒收不可达）；inflightSlot
+ * slot 复用指派域槽位稳定键（#112 起两座 main/executor——refinement 值随 #142 追平）；scanVerdict
+ * SAFE/CAUTION（DANGEROUS 写入口拒收不可达）；inflightSlot
  * 1-3＝每项目每 kind 在途上限 3 的结构性承载（跨类别占目标类别最低空位、终态翻行释放名额）；
  * status 1=在途 2=已激活 3=已拒绝＋statusName 随行；队列**分页 1-based 缺省含终态行**（自荐
  * 倒序 provider 定死，fixtures 预排）；createdAt LocalDateTime 墙上时钟（页侧 formatDateTime
@@ -73,7 +74,7 @@ export const SEDIMENT_DRAFT_ROWS = [
     kind: 'MODULE',
     title: '电商购物车功能模块',
     summary: '购物车增删改查与优惠券叠加规则',
-    slot: 'subagent',
+    slot: 'main',
     projectId: '7395120209080100501',
     runId: 'run-20261109-0918',
     scanVerdict: 'CAUTION',
@@ -157,7 +158,7 @@ export const SEDIMENT_DRAFT_ROWS = [
     kind: 'CASE',
     title: '库存预警需求案例',
     summary: '库存阈值预警的需求场景归纳',
-    slot: 'subagent',
+    slot: 'main',
     projectId: PROJECT_B,
     runId: 'run-20261101-0566',
     scanVerdict: 'CAUTION',
@@ -213,7 +214,7 @@ export const SEDIMENT_DRAFT_ROWS = [
     kind: 'CASE',
     title: '多门店管理需求案例',
     summary: '连锁多门店权限隔离的需求归纳',
-    slot: 'subagent',
+    slot: 'main',
     projectId: '7395120209080100501',
     runId: 'run-20261028-0151',
     scanVerdict: 'SAFE',
@@ -241,7 +242,7 @@ export const SEDIMENT_DRAFT_ROWS = [
     kind: 'MODULE',
     title: '物流跟踪功能模块',
     summary: '运单轨迹查询的模块边界',
-    slot: 'subagent',
+    slot: 'main',
     projectId: PROJECT_B,
     runId: 'run-20261026-0025',
     scanVerdict: 'SAFE',

@@ -1,8 +1,7 @@
 <script setup lang="ts">
 /**
  * AI 平台一键回收回执 modal（#105，BFF #129 镜像 aiplatform #490/ADR-0045）——项目级/工作区级
- * 两端点同形回执共用呈现（skill-draft-promote-receipt-modal 先例：$dialog 确认与请求收口在父页，
- * 本弹窗纯回执态）。
+ * 两端点同形回执共用呈现（$dialog 确认与请求收口在父页，本弹窗纯回执态）。
  *
  * 票面语义红线：
  * - UNKNOWN 不算清——任一面 RESIDUE/UNKNOWN → residueFree=false，如实呈现「回收未全成、

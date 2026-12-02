@@ -109,7 +109,7 @@ async function main() {
   );
   h.check('槽位端侧映射（executor＝run 执行体）', (await firstRow.getByText('run 执行体').count()) > 0);
   const rejectRow = page.locator(ROW).filter({ hasText: '电商购物车功能模块' });
-  h.check('槽位端侧映射（subagent＝子智能体）', (await rejectRow.getByText('子智能体').count()) > 0);
+  h.check('槽位端侧映射（main＝主智能体）', (await rejectRow.getByText('主智能体').count()) > 0);
   // 扫描判定 NTag：SAFE 安全 / CAUTION 注意
   h.check('扫描判定：SAFE →「安全」tag', (await firstRow.locator('.n-tag', { hasText: '安全' }).count()) > 0);
   h.check('扫描判定：CAUTION →「注意」tag', (await rejectRow.locator('.n-tag', { hasText: '注意' }).count()) > 0);

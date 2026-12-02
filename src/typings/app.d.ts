@@ -1708,70 +1708,12 @@ declare namespace App {
               uninstall: string;
             };
           };
-          /** Draft review page (#71 — skill-line drafts 4 endpoints). */
-          skillDraft: {
-            title: string;
-            detailTitle: string;
-            basic: string;
-            id: string;
-            name: string;
-            description: string;
-            slot: string;
-            projectId: string;
-            runId: string;
-            scanVerdict: string;
-            status: string;
-            createdAt: string;
-            detail: string;
-            more: string;
-            content: string;
-            verdict: {
-              safe: string;
-              caution: string;
-            };
-            finding: {
-              title: string;
-              empty: string;
-              patternId: string;
-              severity: string;
-              category: string;
-              location: string;
-              description: string;
-            };
-            action: {
-              promote: string;
-              reject: string;
-            };
-            confirm: {
-              target: string;
-              promote: string;
-              promoteTip: string;
-            };
-            promoteReceipt: {
-              title: string;
-              note: string;
-              done: string;
-            };
-            rejectModal: {
-              title: string;
-              receiptTitle: string;
-              receiptNote: string;
-              reason: string;
-              reasonPlaceholder: string;
-              confirm: string;
-              done: string;
-              operator: string;
-              reviewedAt: string;
-              rejectReason: string;
-            };
-          };
           /** 指派配置页（#68——技能线 assignments 2 端点；行上下文列文案复用 skill.* 同字段键）。 */
           skillAssignment: {
             title: string;
             slot: {
               main: string;
               executor: string;
-              subagent: string;
             };
             empty: {
               description: string;
@@ -1779,17 +1721,6 @@ declare namespace App {
             };
             save: string;
             saved: string;
-            precheck: string;
-            precheckResult: {
-              overlapFound: string;
-              noOverlap: string;
-              notExecuted: string;
-              stale: string;
-              skills: string;
-              counterpart: string;
-              overlap: string;
-              resolution: string;
-            };
           };
           /** 智能体配置页（#69 初建；#91 三座双档＋边缘四点＋工具面）。 */
           agentConfig: {

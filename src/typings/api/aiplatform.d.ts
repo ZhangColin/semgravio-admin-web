@@ -1090,7 +1090,7 @@ declare namespace Api {
       title: string;
       /** 一句话摘要 */
       summary: string;
-      /** 来源槽位稳定键（main/executor/subagent——复用指派域 SkillSlot；响应无 slotName） */
+      /** 来源槽位稳定键（复用指派域 SkillSlot；响应无 slotName。平台值集另含 refinement——#142 追平前真链遇之 label 映射缺席） */
       slot: SkillSlot;
       /** 来源项目 id（血统三件之一） */
       projectId: string;
@@ -1255,79 +1255,10 @@ declare namespace Api {
       operatedAt: string;
     }
 
-    /* ---- 草稿域（#71 草稿审核——技能线 drafts 4 端点；admin #92 镜像 aiplatform #259 自产线）---- */
+    /* ---- 指派域（#68 指派配置——技能线 assignments 2 端点，每槽位一个 GET/PUT；#112 subagent 槽已拆）。 ---- */
 
-    /**
-     * 草稿状态：1=在途 2=已晋升 3=已拒绝——**清单＝活跃面恒 1**（终态不列活跃面）；
-     * 详情任意状态可查（终态留档——拒绝回执即终态详情直读）。
-     */
-    type SkillDraftStatus = 1 | 2 | 3;
-
-    /**
-     * 写入前静态扫描判定（两值封闭）：SAFE=安全 / CAUTION=注意——DANGEROUS 已在写入口
-     * 拒收不落库（值域不可达）；label/tag 端侧映射。
-     */
-    type SkillScanVerdict = 'SAFE' | 'CAUTION';
-
-    /** 草稿两审核写动作（晋升/拒绝；权限码 Record 的键约束）。 */
-    type SkillDraftAction = 'promote' | 'reject';
-
-    /**
-     * 草稿清单行（GET /skills/drafts 全量元素＝在途活跃面，**不分页**、自荐时间倒序——
-     * 有界人审队列不造分页）。id 为 TSID 十进制串透传；血统三件（projectId/runId/slot）为
-     * 审核溯源锚（来源 run 的外部资料接触史必查——人审职责，前端仅呈现材料）。
-     */
-    interface SkillDraftSummary {
-      /** 草稿柄（详情/审核操作寻址，TSID 十进制串勿做数值假设；未寻址 404 SKL_015） */
-      id: string;
-      /** 技能名（撞名判断键——晋升时撞名复查 SKL_016） */
-      name: string;
-      description: string;
-      /** 来源槽位稳定键（main/executor/subagent——复用指派域 SkillSlot；响应无 slotName，label 端侧映射） */
-      slot: SkillSlot;
-      /** 来源项目 id（血统三件之一） */
-      projectId: string;
-      /** 来源 run 标识（血统三件之一） */
-      runId: string;
-      /** 写入前静态扫描判定（SAFE/CAUTION） */
-      scanVerdict: SkillScanVerdict;
-      /** 状态 code（清单＝活跃面恒 1） */
-      status: SkillDraftStatus;
-      statusName: string;
-      /** 自荐时刻（清单按此刻倒序） */
-      createdAt: string;
-    }
-
-    /**
-     * 草稿详情（GET /skills/drafts/{id}；清单行超集＝人审判读承载面，**任意状态可查**——
-     * 终态留档）。scanFindings 为 untyped map 清单逐字透传（七键 patternId/severity/category/
-     * file/line/matchText/description 仅 swagger 描述层——投影缺键跳过、值直显）；空列表＝无发现。
-     * 终态留痕四字段在途恒 null（拒绝回执即本形状直读——唯一终态留痕呈现面）。
-     */
-    interface SkillDraftDetail extends SkillDraftSummary {
-      /** 技能正文全文（自产 a-only 无 scripts；判读主体，不经截断/改写） */
-      content: string;
-      /** 扫描 findings 留档（untyped map；空列表＝无发现） */
-      scanFindings: Record<string, unknown>[];
-      /** 终态审核操作者 id（在途为 null） */
-      operatorId: string | null;
-      /** 终态审核操作者名（在途为 null） */
-      operatorName: string | null;
-      /** 终态时刻（晋升/拒绝落定时刻；在途为 null） */
-      reviewedAt: string | null;
-      /** 拒绝理由（已拒绝态携带；其余 null） */
-      rejectReason: string | null;
-    }
-
-    /** POST /skills/drafts/{id}/reject body——理由合法性由 provider 裁决（空白 400 SKL_018 兜底；前端必填先行拦截）。 */
-    interface RejectSkillDraftCommand {
-      reason: string;
-    }
-
-    /* ---- 指派域（#68 指派配置＋#72 预检——技能线 assignments 2＋precheck 1 端点，每槽位一个 GET/PUT/POST）---- */
-
-    /** 职能槽位（三槽，路径段寻址）：main=主智能体 / executor=run 执行体 / subagent=子智能体——响应无 slotName，label 端侧映射。 */
-    type SkillSlot = 'main' | 'executor' | 'subagent';
+    /** 职能槽位（两槽，路径段寻址）：main=主智能体 / executor=run 执行体——响应无 slotName，label 端侧映射。 */
+    type SkillSlot = 'main' | 'executor';
 
     /**
      * 槽位指派读面（GET/PUT /skills/assignments/{slot} 回执同形）：slot 回显 + 已指派技能清单行
@@ -1345,31 +1276,6 @@ declare namespace Api {
      */
     interface SkillAssignCommand {
       skillIds: string[];
-    }
-
-    /* ---- 指派预检（#72 指派配置——技能线 precheck 1 端点，非阻断重叠判定）---- */
-
-    /**
-     * 预检重叠提示（回执 hints 成员）：skills＝涉及的**候选技能名**清单（非柄，直渲免映射）；
-     * counterpart（「工作协议」或对侧技能名）/ overlap / resolution 三 String 可 null——模型
-     * 输出解析态，出 JSON null 如实在场、按「—」占位呈现不臆造兜底文案。
-     */
-    interface PrecheckHint {
-      skills: string[];
-      counterpart: string | null;
-      overlap: string | null;
-      resolution: string | null;
-    }
-
-    /**
-     * POST /skills/assignments/{slot}/precheck 回执——指派双头预检（对照＝该槽生效工作协议 ∪
-     * 该槽已指派启用技能 ∪ 候选集内其他技能；模型判定 15s 档、可降级不重试）。两态纪律：
-     * executed=true 且 hints 空＝确认无重叠；executed=false＝**未执行**（判定失败/超时/输出
-     * 不可解析，hints 恒空）——不得当「无重叠」呈现。非阻断：预检结果不拦 PUT 指派。
-     */
-    interface SkillAssignmentPrecheck {
-      executed: boolean;
-      hints: PrecheckHint[];
     }
 
     /* ---- 智能体配置域（#69 智能体配置，技能线 agent-configs 3 + agent-tools 2 端点）---- */

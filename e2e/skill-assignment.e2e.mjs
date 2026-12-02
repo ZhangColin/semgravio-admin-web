@@ -1,17 +1,15 @@
 /**
- * AI 平台指派配置 E2E（#68 验收）——headless Chrome（playwright-core 系统 channel，免下载浏览器）
- * + page.route 全量 mock（fixtures 见 support/skill-fixtures.mjs；选项源=技能清单、指派态=SKILL_ASSIGNMENTS）。
+ * AI 平台指派配置 E2E（#68 验收；#112 撤预检＋拆 subagent 槽）——headless Chrome
+ * （playwright-core 系统 channel，免下载浏览器）+ page.route 全量 mock（fixtures 见
+ * support/skill-fixtures.mjs；选项源=技能清单、指派态=SKILL_ASSIGNMENTS）。
  *
- * 覆盖验收（#68 七条）：三签 label 端侧映射（main=主智能体/executor=run 执行体/subagent=子智能体——
- * 响应无 slotName）＋切签/进入加载对应 GET 预填 / 选项表不列 builtin＋行上下文列取自技能清单＋
- * 停用行可勾与状态 warning tag（终态语义：停用不解除指派）/ 保存＝直接 PUT {skillIds[]}＋toast 无
- * 确认弹窗、空勾选＝清空、成功后回读刷新 / assign 权限码门控保存钮（全量权限下按钮在）/
- * 失败透传 message toast（400 SKL_011 注入代表样）/ 空选项集引导（零安装行 → NEmpty＋跳技能管理，
- * 无裸空表无保存钮——#68 空态实录：选项集空时「怎么指派」无从下手）。
- * #72 预检三态（spec #73 grill Q1–Q7）：手动预检钮（空清单禁用/loading 态/POST body＝点击时快照）/
- * overlap 逐条四字段＋null「—」占位 / 非阻断（hints 非空保存照常 PUT、预检失败不阻塞指派）/
- * stale 保留＋标注＋复原消解 / 再预检清旧＋notExecuted 降级态不伪装成无重叠（红线）/
- * clean 确认无重叠 / 切签结果随面板丢弃。
+ * 覆盖验收（#68 七条＋#112 两条）：两签 label 端侧映射（main=主智能体/executor=run 执行体——
+ * 响应无 slotName；subagent 槽已拆、签不再出现）＋切签/进入加载对应 GET 预填 / 选项表不列
+ * builtin＋行上下文列取自技能清单＋停用行可勾与状态 warning tag（终态语义：停用不解除指派）/
+ * 保存＝直接 PUT {skillIds[]}＋toast 无确认弹窗、空勾选＝清空、成功后回读刷新 /
+ * assign 权限码门控保存钮（全量权限下按钮在）/ 失败透传 message toast（400 SKL_011 注入代表样）/
+ * 空选项集引导（零安装行 → NEmpty＋跳技能管理，无裸空表无保存钮——#68 空态实录）。
+ * #112：预检端点平台已拆（404 PRJ_064）——面板无「预检」按钮、全程零 precheck 请求。
  *
  * 前置：dev server 跑在 :3001（`pnpm dev`）。运行：`node e2e/skill-assignment.e2e.mjs`。
  */
@@ -22,7 +20,7 @@ import * as skillFixtures from './support/skill-fixtures.mjs';
 
 const BASE = 'http://localhost:3001';
 const ROW = '.n-data-table-tbody .n-data-table-tr';
-/** PUT body 断言靶（fixtures 单一事实源）：预填勾 = pdf-export(停用呈现靶 csv-analyzer 同签) / 清空靶 seo-audit / 空签靶 doc-writer。 */
+/** PUT body 断言靶（fixtures 单一事实源）：预填勾 = pdf-export(停用呈现靶 csv-analyzer 同签) / 清空靶 seo-audit / 空→非空靶 doc-writer。 */
 const ENABLE_ID = skillFixtures.ENABLE_ID;
 const REMOVED_ID = skillFixtures.REMOVED_ID;
 const EMPTY_SLOT_ROW_ID = skillFixtures.EMPTY_SLOT_ROW_ID;
@@ -54,12 +52,6 @@ async function toggleRow(row) {
   await sleep(300);
 }
 
-/** NAlert 三态视觉差异化（Naive type 不落 DOM class、走 cssVars 着色——NTag 同款坑：以 computed
- *  背景色差异化断言，不锚定主题具体色值，仅证 warning/success/info 三态视觉互异）。 */
-async function alertBg(page) {
-  return page.locator('.n-alert').first().evaluate(el => getComputedStyle(el).backgroundColor);
-}
-
 async function main() {
   // ---- 前置：dev server 须在 :3001（CORS 只放行 3001，残留旧 server 会顺延 3002） ----
   try {
@@ -86,18 +78,20 @@ async function main() {
   await page.locator('[role=menuitem], [role=treeitem]').first().waitFor({ timeout: 10000 });
   const menuItemTexts = await page.locator('[role=menuitem], [role=treeitem]').allTextContents();
   h.check('侧栏渲染「指派配置」叶子（动态菜单 230）', menuItemTexts.some(t => t.includes('指派配置')));
+  h.check('侧栏不再有「草稿审核」叶子（菜单叶 250 已删）', menuItemTexts.every(t => !t.includes('草稿审核')));
   // 菜单→路由跳转与 addRoute 时序竞态（#58 坑与定案）——直达 URL 规避
   await page.goto(`${BASE}/aiplatform/skill-assignment`);
   await page.locator(ROW).first().waitFor({ timeout: 15000 });
   h.check('落 /aiplatform/skill-assignment 且选项表渲染', page.url().includes('/aiplatform/skill-assignment'));
 
-  /* ================= 2. 三签 label 端侧映射（响应无 slotName） ================= */
+  /* ================= 2. 两签 label 端侧映射（响应无 slotName）；subagent 签不再出现（#112） ================= */
   const tabTexts = await page.locator('.n-tabs-tab').allTextContents();
   h.check(
-    '三签 label 端侧映射：主智能体 / run 执行体 / 子智能体',
-    ['主智能体', 'run 执行体', '子智能体'].every(label => tabTexts.some(t => t.includes(label))),
+    '两签 label 端侧映射：主智能体 / run 执行体',
+    ['主智能体', 'run 执行体'].every(label => tabTexts.some(t => t.includes(label))),
     JSON.stringify(tabTexts)
   );
+  h.check('subagent 槽已拆：无「子智能体」签', tabTexts.every(t => !t.includes('子智能体')), JSON.stringify(tabTexts));
 
   /* ================= 3. 选项表不列 builtin（门控可达即排除）＋行上下文列 ================= */
   const rowCount = await page.locator(ROW).count();
@@ -126,11 +120,14 @@ async function main() {
     `csv=${csvTagColor} pdf=${pdfTagColor}`
   );
 
-  /* ================= 5. 增减保存：直接 PUT 整包（无确认弹窗）＋toast＋回读刷新 ================= */
+  /* ================= 5. 动作行只余保存钮（#112：预检端点已拆，预检钮不再出现） ================= */
+  h.check('保存钮在（assign 权限码门控下渲染）', (await page.getByRole('button', { name: /保\s*存/ }).count()) === 1);
+  h.check('无「预检」按钮（预检端点已拆 404 PRJ_064）', (await page.getByRole('button', { name: /预\s*检/ }).count()) === 0);
+
+  /* ================= 6. 增减保存：直接 PUT 整包（无确认弹窗）＋toast＋回读刷新 ================= */
   const mainGetsBefore = assignmentGetCount(calls, 'main');
   await toggleRow(pdfRow); // 取消 pdf-export
   await toggleRow(sqlRow); // 新勾 sql-helper
-  h.check('保存钮在（assign 权限码门控下渲染）', (await page.getByRole('button', { name: /保\s*存/ }).count()) === 1);
   await page.getByRole('button', { name: /保\s*存/ }).click();
   const savedToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('已保存')));
   h.check('保存成功 toast（槽位名插值）', Boolean(savedToast) && savedToast.some(m => m.includes('主智能体')), JSON.stringify(savedToast));
@@ -145,7 +142,7 @@ async function main() {
   h.check('成功后回读刷新（GET assignments/main 再入）', assignmentGetCount(calls, 'main') === mainGetsBefore + 1);
   h.check('回读后勾选态＝新终态（csv-analyzer+sql-helper 勾、pdf-export 不勾）', (await rowChecked(csvRow)) && (await rowChecked(sqlRow)) && !(await rowChecked(pdfRow)));
 
-  /* ================= 6. 切签 executor：加载对应 GET 预填 → 清空保存（空勾选＝清空指派） ================= */
+  /* ================= 7. 切签 executor：加载对应 GET 预填 → 清空保存（空勾选＝清空指派） ================= */
   await page.locator('.n-tabs-tab').filter({ hasText: 'run 执行体' }).click();
   await page.locator(ROW).filter({ hasText: 'seo-audit' }).waitFor({ timeout: 10000 });
   await sleep(600);
@@ -162,120 +159,34 @@ async function main() {
   await sleep(600);
   h.check('清空后回读刷新且勾选归零', assignmentGetCount(calls, 'executor') === execGetsBefore + 1 && !(await rowChecked(seoRow)));
 
-  /* ================= 7. 切签 subagent：空预填 → 勾一项保存（空→非空） ================= */
-  await page.locator('.n-tabs-tab').filter({ hasText: '子智能体' }).click();
-  await page.locator(ROW).filter({ hasText: 'doc-writer' }).waitFor({ timeout: 10000 });
-  await sleep(600);
-  h.check('切签加载 GET /skills/assignments/subagent', assignmentGetCount(calls, 'subagent') >= 1);
+  /* ================= 8. executor 空→非空：勾一项保存 ================= */
   const docRow = page.locator(ROW).filter({ hasText: 'doc-writer' });
-  h.check('subagent 空预填（初始无指派，全不勾）', !(await rowChecked(docRow)));
+  h.check('executor 空预填（上节已清空，全不勾）', !(await rowChecked(docRow)));
   await toggleRow(docRow);
   await page.getByRole('button', { name: /保\s*存/ }).click();
   await waitForMessage(page, msgs => msgs.some(m => m.includes('已保存')));
-  const subBody = lastAssignPut(calls, 'subagent');
-  h.check('空→非空保存：PUT skillIds=[doc-writer id]', Boolean(subBody) && JSON.stringify(subBody.skillIds) === JSON.stringify([EMPTY_SLOT_ROW_ID]), JSON.stringify(subBody));
+  const execBody = lastAssignPut(calls, 'executor');
+  h.check('空→非空保存：PUT skillIds=[doc-writer id]', Boolean(execBody) && JSON.stringify(execBody.skillIds) === JSON.stringify([EMPTY_SLOT_ROW_ID]), JSON.stringify(execBody));
   await sleep(600);
   h.check('回读后 doc-writer 保持勾选（终态确认）', await rowChecked(docRow));
 
-  /* ================= 8. 失败注入：400 SKL_011 透传 toast（无确认、勾选态保留） ================= */
+  /* ================= 9. 失败注入：400 SKL_011 透传 toast（无确认、勾选态保留） ================= */
   state.failNextSkillAssign = true;
-  await toggleRow(docRow); // subagent 取消 doc-writer 勾触发下一次 PUT
+  await toggleRow(docRow); // executor 取消 doc-writer 勾触发下一次 PUT
   await page.getByRole('button', { name: /保\s*存/ }).click();
   const failToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('SKL_011')));
   h.check('失败 toast 透传 provider message（SKL_011）', Boolean(failToast), JSON.stringify(failToast));
   await sleep(600);
   h.check('失败后勾选态保留（未回读、可修正重试）', (await rowChecked(docRow)) === false);
 
-  /* ================= 9. 预检（#72）：空清单禁用 → loading 态 → overlap 逐条四字段＋null「—」 ================= */
-  // 此刻 subagent 勾选＝[]（上节失败保存保留空勾选）——空清单禁用靶（Q5：判定对象为空不发 15s 调用）
-  const precheckBtn = page.getByRole('button', { name: /预\s*检/ });
-  h.check('空勾选：预检钮禁用（判定对象为空）', await precheckBtn.isDisabled());
-  await toggleRow(docRow); // 勾回 doc-writer → 非空
-  h.check('非空勾选：预检钮可点', await precheckBtn.isEnabled());
-  // loading 态靶（AC：15s 量级延迟有 loading）——延迟回执下预检钮自身 loading、发起即清旧（此刻本无结果区）
-  skillFixtures.SKILL_PRECHECK.delayMs = 1200;
-  await precheckBtn.click();
-  h.check('预检在途：预检钮 loading 态', (await page.locator('.n-button--loading').count()) === 1);
-  await page.locator('.n-alert').first().waitFor({ timeout: 10000 });
-  skillFixtures.SKILL_PRECHECK.delayMs = 0;
-  const overlapText = await page.locator('.n-alert').first().innerText();
-  const overlapBg = await alertBg(page);
-  h.check('overlap 态：「发现 2 处方法论重叠」文案', overlapText.includes('发现 2 处方法论重叠'), overlapText);
+  /* ================= 10. 全程零 precheck 请求（#112：前端已无调用） ================= */
   h.check(
-    'overlap 态：逐条四字段（涉及技能/对照/重叠/消解方向）＋值原文直读',
-    ['涉及技能', '对照', '重叠', '消解方向', 'doc-writer、prd-writing', '工作协议', '二选一或收窄 description'].every(t => overlapText.includes(t)),
-    overlapText
-  );
-  h.check('null 容差：三 null 字段「—」占位不臆造兜底（第二条样本）', (overlapText.match(/—/g) ?? []).length === 3, overlapText);
-  const precheckPost = calls.filter(c => c.method === 'POST' && c.path === '/aiplatform/skills/assignments/subagent/precheck').at(-1);
-  h.check(
-    '预检 POST body＝点击时勾选快照 {skillIds[]}',
-    Boolean(precheckPost) && JSON.stringify(JSON.parse(precheckPost.body ?? '{}').skillIds) === JSON.stringify([EMPTY_SLOT_ROW_ID]),
-    precheckPost?.body ?? 'no POST call'
+    '全程零 precheck 请求（端点已拆，前端无调用）',
+    calls.every(c => !c.path.includes('/precheck')),
+    JSON.stringify(calls.filter(c => c.path.includes('/precheck')).map(c => `${c.method} ${c.path}`))
   );
 
-  /* ================= 10. 预检非阻断：hints 非空下保存照常 PUT（提示是输入不是门） ================= */
-  h.check('预检结果在、保存钮照常可点', await page.getByRole('button', { name: /保\s*存/ }).isEnabled());
-  await page.getByRole('button', { name: /保\s*存/ }).click();
-  await waitForMessage(page, msgs => msgs.some(m => m.includes('已保存')));
-  const subPutWithHints = lastAssignPut(calls, 'subagent');
-  h.check(
-    'hints 非空不拦保存（PUT 照常发出）',
-    Boolean(subPutWithHints) && JSON.stringify(subPutWithHints.skillIds) === JSON.stringify([EMPTY_SLOT_ROW_ID])
-  );
-
-  /* ================= 11. stale：清单变更旧结果保留＋标注；复原快照标注消解（Q4） ================= */
-  await toggleRow(docRow); // 取消勾选 → 清单 ≠ 快照（参照 hints 消解时不抽走参照物）
-  await sleep(300);
-  const staleText = await page.locator('.n-alert').first().innerText();
-  h.check('清单变更：旧结果保留＋「清单已变更」标注', staleText.includes('发现 2 处方法论重叠') && staleText.includes('清单已变更'), staleText);
-  await toggleRow(docRow); // 勾回 → 复原快照 → 派生比较自然消解
-  await sleep(300);
-  h.check('清单复原快照：stale 标注消解', !(await page.locator('.n-alert').first().innerText()).includes('清单已变更'));
-
-  /* ================= 12. 再预检清旧＋notExecuted 降级态（不得伪装成无重叠——红线） ================= */
-  skillFixtures.SKILL_PRECHECK.mode = 'notExecuted';
-  await precheckBtn.click();
-  await sleep(800);
-  const notExecutedText = await page.locator('.n-alert').first().innerText();
-  const notExecutedBg = await alertBg(page);
-  h.check('再预检清旧（overlap 文案不再呈现）', !notExecutedText.includes('发现 2 处'));
-  h.check(
-    'notExecuted：info 中性「预检未执行」且无「无重叠」文案',
-    notExecutedText.includes('预检未执行') && !notExecutedText.includes('未发现方法论重叠'),
-    notExecutedText
-  );
-  h.check('三态视觉互异：notExecuted ≠ overlap（cssVars 背景色）', notExecutedBg !== overlapBg, `${notExecutedBg} vs ${overlapBg}`);
-
-  /* ================= 13. clean 态：确认无重叠（success） ================= */
-  skillFixtures.SKILL_PRECHECK.mode = 'clean';
-  await precheckBtn.click();
-  await sleep(800);
-  const cleanText = await page.locator('.n-alert').first().innerText();
-  const cleanBg = await alertBg(page);
-  h.check('clean 态：success「未发现方法论重叠」', cleanText.includes('未发现方法论重叠'), cleanText);
-  h.check('三态视觉互异：clean ≠ overlap ≠ notExecuted（cssVars 背景色）', cleanBg !== overlapBg && cleanBg !== notExecutedBg, `${cleanBg} vs ${overlapBg} / ${notExecutedBg}`);
-
-  /* ================= 14. 预检失败注入：透传 toast＋无结果区＋不阻塞指派（AC） ================= */
-  state.failNextSkillPrecheck = true;
-  await precheckBtn.click();
-  const precheckFailToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('SKL_011')));
-  h.check('预检失败：错误族透传 toast（SKL_011——与 PUT 指派同源同码）', Boolean(precheckFailToast));
-  await sleep(400);
-  h.check('预检失败：无结果区（发起已清旧、不伪装）', (await page.locator('.n-alert').count()) === 0);
-  h.check('预检失败不阻塞指派：保存钮照常可点', await page.getByRole('button', { name: /保\s*存/ }).isEnabled());
-
-  /* ================= 15. 切签丢弃：结果随面板卸载（与未保存勾选同命，Q7） ================= */
-  await precheckBtn.click(); // clean 态再落一份结果
-  await sleep(800);
-  await page.locator('.n-tabs-tab').filter({ hasText: 'run 执行体' }).click();
-  await page.locator(ROW).filter({ hasText: 'seo-audit' }).waitFor({ timeout: 10000 });
-  await page.locator('.n-tabs-tab').filter({ hasText: '子智能体' }).click();
-  await page.locator(ROW).filter({ hasText: 'doc-writer' }).waitFor({ timeout: 10000 });
-  await sleep(600);
-  h.check('切签再回：预检结果随面板丢弃（无 alert）', (await page.locator('.n-alert').count()) === 0);
-
-  /* ================= 16. 空选项集引导：零安装行 → NEmpty＋跳技能管理（无裸空表、无保存钮） ================= */
+  /* ================= 11. 空选项集引导：零安装行 → NEmpty＋跳技能管理（无裸空表、无保存钮） ================= */
   // 构造「从未安装过技能」实态：清单只余内置行（builtin 不列选项集，source 过滤后为空——真链
   // #68 空态实录）。破坏性变异放最后（后续节不再依赖安装行）。
   for (let i = skillFixtures.SKILL_ROWS.length - 1; i >= 0; i -= 1) {

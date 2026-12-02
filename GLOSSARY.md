@@ -59,7 +59,7 @@
 | **封号 / 解封 (disable / activate)** | 管理员对 Account 的手动停用与恢复（status: ACTIVE↔DISABLED），带 reason（封号必填 ≤500）。封号时 identity 自动踢全部会话；解封**不**恢复会话（用户须重新登录） |
 | **系统锁定 (locked)** | 登录失败累计等触发的**自动**锁，布尔字段、独立于封号轴（临时锁 vs 永久停用语义不同）。解除走 unlock：只把 locked 置 false，不改 status、不动会话 |
 | **强制下线 (revoke sessions)** | 一键撤销某 Account 全部会话——只踢人，不改状态、不动锁。无会话列表视图，仅此一个按钮 |
-| **AI 平台（aiplatform）** | 平台自带的应用域；运营在统一后台监管其交易与交付。admin 作 BFF **忠实透传** provider `/api/backoffice/**` 契约（零加戏），前端只调 admin `/api/admin/aiplatform/**`（六域页面 + 账号档案嵌件 34 端点 + 技能线 20 端点 + 设计线 1 端点（design-package，#74）已消费——技能/指派/配置 15＋草稿 4（#71）＋预检 1（#72）；swagger 共 55 全触达） |
+| **AI 平台（aiplatform）** | 平台自带的应用域；运营在统一后台监管其交易与交付。admin 作 BFF **忠实透传** provider `/api/backoffice/**` 契约（零加戏），前端只调 admin `/api/admin/aiplatform/**`（六域页面 + 账号档案嵌件 34 端点 + 技能线 15 端点 + 设计线 1 端点（design-package，#74）已消费——技能/指派/配置 15（草稿 4＋预检 1 已随 #112 下线）） |
 | **AI 订单 (Order)** | aiplatform 的一笔交易，以 `id` 标识；含 append-only 报价史 `priceEntries` 与生命周期（quote→pay→archive / cancel）。_Avoid_: 支付管理域的「支付订单 PaymentOrder」——不同域、不同单号体系 |
 | **交付物类型 (deliverable type)** | AI 订单下单时冻结的交付物分型（1=设计 2=系统 3=系统＋设计）；冻结自项目终点类型，此后不随项目变更。待报价单类型已定（区别于金额的待报价 NULL）。_Avoid_: 与项目当前类型混同——订单只看冻结值 |
 | **设计资产包 (design package)** | 设计／系统＋设计单的下单冻结交付件（tar.gz）：选定稿自包含形态＋DESIGN.md＋帧衍生资产，落选稿不入；系统＋设计单＝统一部件容器（含系统部件）。按单定格，此后改稿/再定稿不漂移。_Avoid_: 与「源码包」混称——源码包是项目工作区实时打包，冻结/实时两轴 |
@@ -72,12 +72,12 @@
 | **知识素材 (Material)** | aiplatform 沉淀的知识资产；停用⇄启用可逆、删除为治理移除（不动来源项目） |
 | **账号档案 (Account profile)** | aiplatform 侧极简账号档案（`id/externalId/displayName/createdAt`），嵌订单/项目详情抽屉按 `externalId` 查。_Avoid_: identity 域的「Account（终端用户账号）」——不同域 |
 | **技能 (Skill)** | aiplatform 智能体可装配的能力单元，来源三分同权（内置 1 / 安装 2 / 自产 3——经草稿晋升入库，package/version 为虚拟值 self）；寻址柄为 opaque 双形制字符串（`builtin:技能名` 前缀 / TSID 十进制串）。停用⇄启用可逆；卸载为移除（内置不可卸、有指派在身先解绑） |
-| **职能槽位 (slot)** | 技能**指派**的维度，三槽：main=主智能体 / executor=run 执行体 / subagent=子智能体。_Avoid_: 与「智能体配置座」混称——指派三槽、配置三座（main/executor/designer） |
-| **预检 (precheck)** | 指派提交前的**非阻断**方法论重叠判定（对照双头＝该槽生效工作协议 ∪ 该槽已指派启用技能 ∪ 候选集内其他技能；模型判定 15s 档、可降级不重试）。回执三态：重叠提示／确认无重叠／**未执行**——红线：未执行不得伪装成「无重叠」。_Avoid_: 当作提交门——提示是输入不是门 |
+| **职能槽位 (slot)** | 技能**指派**的维度，两槽：main=主智能体 / executor=run 执行体（subagent 槽已随平台重设拆除，#112——其余槽位平台 404）。_Avoid_: 与「智能体配置座」混称——指派两槽、配置三座（main/executor/designer） |
+| **预检 (precheck)** | **已下线**（#112：平台端点已拆 404 PRJ_064，指派面板撤钮、前端零调用）。原义：指派提交前的非阻断方法论重叠判定（回执三态：重叠提示／确认无重叠／未执行——未执行不得伪装成「无重叠」） |
 | **来源包 (sourcePackage)** | 安装技能的 git 仓库标识；显式更新与更新留痕按**来源包**聚合（非按单个技能） |
 | **快照安装 (install)** | 从 git 仓库 HEAD 快照固化入库（版本=装时 commit；排除目录段不入库）。_Avoid_: 联想 ref/tag 选择——契约无此面 |
-| **技能草稿 (skill draft)** | 自产线会话自荐产生的待审候选；在途/终态两态，终态（已晋升/已拒绝）不列活跃审核面、按 id 留档可查。_Avoid_: 与「技能」混称——草稿未入库、不可指派 |
-| **晋升 (promote)** | 人审通过草稿入库成正式技能（撞名复查＋入池＋两处留痕，不可逆、不自动指派）。_Avoid_: 「安装」——安装是 git 快照通道，来源不同 |
+| **技能草稿 (skill draft)** | **已下线**（#112：菜单叶 250 删、drafts 4 端点 BFF 已拆、页面移除）。原义：自产线会话自荐产生的待审候选（在途/终态两态，终态不列活跃审核面） |
+| **晋升 (promote)** | **已下线**（#112：随技能草稿页一并移除）。原义：人审通过草稿入库成正式技能（撞名复查＋入池＋两处留痕，不可逆、不自动指派） |
 | **扫描判定 (scan verdict)** | 草稿自动扫描的风险初筛（SAFE 安全 / CAUTION 注意；DANGEROUS 写入口拒收不落库）——廉价哨兵非安全边界，SAFE 不豁免人审通读 |
 | **血统 (lineage)** | 草稿来源追溯三件：来源项目 / run / 职能槽位——审核「真伪/血统可溯」判读的回溯锚点 |
 | **智能体配置座 (agent config)** | 可编辑配置的智能体，三座（main/executor/designer）：systemPrompt / 主模型档位 / 路由强档 / 两增强工具开关＋**提速十件**（#100：#432 提速批次，仅 executor 行消费——三闸缺省关且 null＝关、单会话/决策注入/自决策缺省开、并行切片缺省关、决策三键 null 回落缺省 3 并带覆盖标记＋默认预览）＋**路由信号两枚**（#101：#454，同仅 executor 行消费——原生 boolean 缺省关且 null 同向；开＝恢复对应结构性判据参与升档判定（旋钮照旧生效）、关≠不观测；失败重试升档信号常开不受两开关影响）；覆盖态与默认分治（覆盖标记+默认预览），清空覆盖即回落默认。**PUT 全量替换**——保存须带全字段，不带提速十件/路由信号会静默刷回关；留痕 decisionHintDisabled 是存储形逗号串（读面 string[] 异形，回滚写回须 split）。回滚＝旧值快照写回（一次新变更、留新痕） |
@@ -149,6 +149,17 @@
 ## 本仓库决策（Decisions）
 
 > 通过 `/grill-with-docs` 逐条结晶。已定稿的迁移至 `docs/adr/`。
+
+### 2026-12-02 技能域清场：草稿页下线＋指派撤预检/拆 subagent 槽 ✅（#112——#110 阶段一下线包技能域切片，BFF V28 已删菜单叶 250）
+
+平台「从零重设」追平（admin #137 spec）的技能域下线切片，纯删除无新增：
+
+- **技能草稿页整页下线**：`views/aiplatform/skill_draft/`（index＋3 modules）、路由键 `aiplatform_skill_draft`（gen-route 正典移除）、`skill-draft:{read,promote,reject}` 三码（constants `skillDraftWriteAuth`＋harness 权限码/菜单叶 250 mock）、drafts 4 端点 service 函数与类型六件（SkillDraftSummary/Detail/Status/Action/RejectCommand＋SkillScanVerdict）、skill-draft.e2e 整删。BFF 侧端点已拆（404），前端零残留调用。
+- **指派撤预检**：预检端点平台已拆（404 PRJ_064）——面板「预检」钮＋三态 NAlert 结果区＋stale 派生比较整撤，`fetchPrecheckAiplatformSkillAssignment`（含 30s 超时覆写）与 SkillAssignmentPrecheck/PrecheckHint 类型删除；动作行只余保存钮，`skill:assign` 码留指派 PUT 专用。
+- **subagent 槽已拆**：`SkillSlot` 收窄 `'main' | 'executor'`（平台对其余槽位 404），`SKILL_SLOTS`/`skillSlotLabel` 两值；e2e fixtures `ASSIGN_SLOTS`/`SKILL_ASSIGNMENTS` 同步两槽。**连带**：数据标注页复用 `SkillSlot` 与 `skillSlotLabel`，其 e2e fixtures 四行 `slot:'subagent'` 改 main/executor；平台沉淀草稿 slot 现为 main/executor/refinement 三把，`refinement` 的 label 映射随 #142 补（届时宜拆独立的 `SedimentSlot`，不再与指派域共用一个类型）。
+- **不在本票**：智能体配置域的边缘调用点 `precheck` 键（EDGE_KEYS／i18n／fixtures）与工具面 fixtures 的 subagent 槽随 #141 退役。
+- **E2E**：skill-assignment 改写后 35/35（两签 label 映射＋无「子智能体」签＋无「预检」钮＋全程零 precheck 请求＋侧栏无「草稿审核」叶子；原 subagent 空→非空／失败注入两链移植 executor 签）；十七域全量回归 1074/1074；typecheck/lint/build 干净。
+- **真链**（本地 BFF :8081，develop 构建）：指派 GET main／executor 200、PUT main 200；`assignments/subagent` 404（7010）、precheck 404、drafts 404；真实菜单 AI 平台 17 叶无 250；指派页两签无预检钮（本机技能库无安装行→空态引导、保存钮不可达，PUT 触达由 curl 完成）；旧深链 `/aiplatform/skill/draft` 落 404，全程零 precheck／drafts／subagent 请求。
 
 ### 2026-12-02 成本读面峰谷维度：分模型成本卡＋缺价面带列分组＋下钻 tag 带名 ✅（#109——admin #132 镜像 aiplatform #499／ADR-0044 读时归段 3/4，BFF 已落地 27ffca2）
 

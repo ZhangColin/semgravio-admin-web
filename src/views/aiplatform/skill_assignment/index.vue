@@ -1,11 +1,11 @@
 <script setup lang="ts">
 /**
- * AI 平台指派配置页（#68，#65 技能域 T2）。
+ * AI 平台指派配置页（#68，#65 技能域 T2；#112 拆 subagent 槽）。
  *
- * 三职能槽位（main=主智能体 / executor=run 执行体 / subagent=子智能体——响应无 slotName，
- * label 端侧映射）NTabs 三签；每签一张可勾选技能表（面板自管：进入/切签即加载对应
+ * 两职能槽位（main=主智能体 / executor=run 执行体——响应无 slotName，label 端侧映射）
+ * NTabs 两签；每签一张可勾选技能表（面板自管：进入/切签即加载对应
  * GET /skills/assignments/{slot} 预填、每签直接 PUT 整包保存）。选项集＝技能清单**安装行**
- * （builtin 不列——builtin 指派 400 SKL_011，门控可达即排除）；清单页面级拉一次共享三签
+ * （builtin 不列——builtin 指派 400 SKL_011，门控可达即排除）；清单页面级拉一次共享两签
  * （指派不改技能行，保存后无需重拉清单）。装配生效语义＝动态查库：变更后智能体下一轮自然生效。
  */
 import { onMounted, ref } from 'vue';

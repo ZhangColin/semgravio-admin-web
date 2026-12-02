@@ -457,34 +457,6 @@ export function fetchGetAiplatformSkillUpdateTraces(sourcePackage: string) {
   });
 }
 
-/* ---- 草稿域（#71 草稿审核，技能线 drafts 4 端点；清单＝在途活跃面不分页、id＝TSID 串透传）。 ---- */
-
-/** GET /aiplatform/skills/drafts——在途草稿清单（跨项目全部在途、自荐时间倒序、不分页；终态不列活跃面）。 */
-export function fetchGetAiplatformSkillDraftList() {
-  return request<Api.Aiplatform.SkillDraftSummary[]>({ url: '/aiplatform/skills/drafts', method: 'get' });
-}
-
-/** GET /aiplatform/skills/drafts/{id}——草稿详情（正文全文＋scanFindings＋终态留痕＝人审判读面；任意状态可查，查无 404 SKL_015）。 */
-export function fetchGetAiplatformSkillDraft(id: string) {
-  return request<Api.Aiplatform.SkillDraftDetail>({ url: `/aiplatform/skills/drafts/${id}`, method: 'get' });
-}
-
-/**
- * POST /aiplatform/skills/drafts/{id}/promote——晋升入池（无 body、操作者 X-User 头）。回执＝技能库
- * 清单行（含新技能 id）；撞名 409 SKL_016 / 已审结 409 SKL_017（错误不判码：透传 toast＋无条件刷新）。
- */
-export function fetchPromoteAiplatformSkillDraft(id: string) {
-  return request<Api.Aiplatform.SkillSummary>({ url: `/aiplatform/skills/drafts/${id}/promote`, method: 'post' });
-}
-
-/**
- * POST /aiplatform/skills/drafts/{id}/reject——拒绝草稿（终态留档不复活；空白理由 400 SKL_018 兜底）。
- * 回执＝终态草稿详情（留痕直读——唯一终态留痕呈现面）。
- */
-export function fetchRejectAiplatformSkillDraft(id: string, data: Api.Aiplatform.RejectSkillDraftCommand) {
-  return request<Api.Aiplatform.SkillDraftDetail>({ url: `/aiplatform/skills/drafts/${id}/reject`, method: 'post', data });
-}
-
 /* ---- 沉淀草稿域（#102 数据标注，知识线 sediment-drafts 5 端点；队列分页 1-based 缺省含终态、id＝TSID 串透传）。 ---- */
 
 /**
@@ -530,7 +502,7 @@ export function fetchRelabelAiplatformSedimentDraft(id: string, data: Api.Aiplat
   return request<Api.Aiplatform.SedimentDraftDetail>({ url: `/aiplatform/sediment-drafts/${id}/relabel`, method: 'post', data });
 }
 
-/* ---- 指派域（#68 指派配置＋#72 预检，技能线 assignments 2＋precheck 1 端点；slot 路径段三值寻址）。 ---- */
+/* ---- 指派域（#68 指派配置，技能线 assignments 2 端点；slot 路径段两值寻址——#112 subagent 槽已拆）。 ---- */
 
 /** GET /aiplatform/skills/assignments/{slot}——槽位指派读面（含停用行——「指派了但已停用」实态；未知槽位 404 SKL_010）。 */
 export function fetchGetAiplatformSkillAssignments(slot: Api.Aiplatform.SkillSlot) {
@@ -540,21 +512,6 @@ export function fetchGetAiplatformSkillAssignments(slot: Api.Aiplatform.SkillSlo
 /** PUT /aiplatform/skills/assignments/{slot}——槽位指派整包替换（清单即终态、空＝清空；builtin 柄 400 SKL_011）。回执＝替换后读面（前端 toast＋回读刷新，不消费此体）。 */
 export function fetchAssignAiplatformSkills(slot: Api.Aiplatform.SkillSlot, data: Api.Aiplatform.SkillAssignCommand) {
   return request<Api.Aiplatform.SlotAssignment>({ url: `/aiplatform/skills/assignments/${slot}`, method: 'put', data });
-}
-
-/**
- * POST /aiplatform/skills/assignments/{slot}/precheck——指派双头预检（#72；body 与 PUT 指派
- * 同形＝发起时勾选快照）。模型判定 15s 档、executed=false＝未执行降级态（不自动重试）——
- * 客户端超时覆写 30s（默认 10s 会先于后端自身超时掐断，抢走降级态回执）；非阻断：结果不拦
- * 指派提交，调用失败走 onError 信封透传。
- */
-export function fetchPrecheckAiplatformSkillAssignment(slot: Api.Aiplatform.SkillSlot, data: Api.Aiplatform.SkillAssignCommand) {
-  return request<Api.Aiplatform.SkillAssignmentPrecheck>({
-    url: `/aiplatform/skills/assignments/${slot}/precheck`,
-    method: 'post',
-    data,
-    timeout: 30 * 1000
-  });
 }
 
 /* ---- 智能体配置域（#69 初建；#91 扩 designer/强档/edge 3 端点）：三座保存五字段全量回传，

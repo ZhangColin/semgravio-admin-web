@@ -54,10 +54,8 @@ e2e/
                            id opaque 串两形制（builtin: 前缀 / TSID 十进制串）、内置 3 + 安装三包
                            （可更新 true/false/null 包级统一）、frontmatter 四型值（string/number/
                            array/object）；安装/更新/启停/卸载变异由 harness 就地改；#68 指派态
-                           SKILL_ASSIGNMENTS 三槽初始指派——PUT 整包替换就地变异；#72 预检态
-                           SKILL_PRECHECK（mode overlap/clean/notExecuted 三态切换＋delayMs 判定
-                           延迟；PRECHECK_HINTS 两样本＝四字段全＋三 null「—」占位靶）只读不变异；
-                           #69/#91 智能体配置
+                           SKILL_ASSIGNMENTS 两槽初始指派（#112 subagent 槽已拆）——PUT 整包替换
+                           就地变异；#69/#91 智能体配置
                            AGENT_CONFIGS 三座（main 三覆盖且主档停用/executor、designer 全默认）
                            ＋AGENT_TRACES（强档变化项过滤＋「（默认）」靶）＋EDGE_CONFIGS/
                            EDGE_TRACES 四点（naming 覆盖、其余默认）＋AGENT_TOOL_SLOTS 三槽——
@@ -73,13 +71,10 @@ e2e/
                            安装行专属）/停用⇄启用/卸载（409 SKL_008 透传）/显式更新（回执 from→to +
                            移除名单 + 终态行集 + from==to 幂等呈现 + 409 SKL_013 透传）/更新留痕
                            （按来源包 query 时间线倒序 + 空态））
-  skill-assignment.e2e.mjs 指派配置验收流（#68：三签 label 端侧映射＋切签/进入加载 GET 预填/
-                           选项表不列 builtin＋停用行可勾与警示色实态/增减保存 PUT 整包＋toast 无
-                           确认＋回读刷新/空勾选＝清空/空→非空/失败注入 400 SKL_011 透传；
-                           #72 预检三态：手动钮空清单禁用＋loading＋POST body＝点击时快照/
-                           overlap 逐条四字段＋null「—」占位/非阻断（hints 非空保存照常 PUT＋
-                           预检失败不阻塞）/stale 保留＋标注＋复原消解/notExecuted 降级态不伪装
-                           成无重叠（cssVars 背景色三态互异）/clean/切签结果随面板丢弃）
+  skill-assignment.e2e.mjs 指派配置验收流（#68：两签 label 端侧映射（#112 subagent 槽已拆）＋
+                           切签/进入加载 GET 预填/选项表不列 builtin＋停用行可勾与警示色实态/
+                           增减保存 PUT 整包＋toast 无确认＋回读刷新/空勾选＝清空/空→非空/
+                           失败注入 400 SKL_011 透传；#112 撤预检：无预检钮＋全程零 precheck 请求）
   agent-config.e2e.mjs    智能体配置验收流（#69/#91：三座主/强档双档位下拉＋页面级一次
                            档位清单/停用档不可选＋已绑定停用警示/保存与回滚恰好五字段（两 flag
                            原值透传）＋清空回落＋强档留痕/边缘四点合一签（read 码门控＋窄面板
@@ -167,10 +162,8 @@ e2e/
                            update/advance 由 harness 就地追加留痕并回完整 detail，supplement 回 data=null）
 ```
 
-技能域 fixtures 一并承载指派态（`SKILL_ASSIGNMENTS` 三槽初始指派——PUT 由 harness 就地整包替换，
-回读如实）；指派 mock 分支先于 `/skills/{id}` 匹配（`/skills/assignments/{slot}` 路径同前缀），
-precheck 分支再先于指派 GET/PUT 匹配（`/{slot}/precheck` 同前缀更长者，失败注入
-`failNextSkillPrecheck`＝400 SKL_011 与 PUT 指派同族）。
+技能域 fixtures 一并承载指派态（`SKILL_ASSIGNMENTS` 两槽初始指派——PUT 由 harness 就地整包替换，
+回读如实）；指派 mock 分支先于 `/skills/{id}` 匹配（`/skills/assignments/{slot}` 路径同前缀）。
 
 账号档案嵌件（#56 收口，account:read 有码无页）无独立 e2e 文件——用例挂在订单/项目域尾部：
 externalId 筛选在 ⇒ 抽屉嵌件点亮（GET `/aiplatform/accounts/{externalId}`），筛选缺省 ⇒ 不出档案区。

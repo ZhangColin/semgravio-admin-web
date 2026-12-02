@@ -186,7 +186,6 @@ const routeMap: RouteMap = {
   "aiplatform_sediment_draft": "/aiplatform/sediment/draft",
   "aiplatform_skill": "/aiplatform/skill",
   "aiplatform_skill_assignment": "/aiplatform/skill/assignment",
-  "aiplatform_skill_draft": "/aiplatform/skill/draft",
   "aiplatform_time": "/aiplatform/time",
   "aiplatform_time_band": "/aiplatform/time/band",
   "aiplatform_time_band_rule": "/aiplatform/time/band/rule",

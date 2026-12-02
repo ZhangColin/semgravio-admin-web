@@ -156,7 +156,7 @@ export const reclaimFaceTagColor: Record<Api.Aiplatform.ReclaimFaceStatus, Naive
   UNTOUCHED: 'default'
 };
 
-/** 回收逐面结果 label（端侧四值映射——响应无 *Name；skillDraftScanVerdictLabel 先例）。 */
+/** 回收逐面结果 label（端侧四值映射——响应无 *Name；sedimentDraftScanVerdictLabel 先例）。 */
 export const reclaimFaceStatusLabel: Record<Api.Aiplatform.ReclaimFaceStatus, App.I18n.I18nKey> = {
   CLEAN: 'page.aiplatform.reclaim.faceStatus.clean',
   RESIDUE: 'page.aiplatform.reclaim.faceStatus.residue',
@@ -296,29 +296,6 @@ export const skillWriteAuth: Record<Api.Aiplatform.SkillAction, string> = {
   update: 'admin:aiplatform:skill:update'
 };
 
-/* ---- 草稿域（#71）---- */
-
-/** 扫描判定标签色（语义：SAFE 安全 success / CAUTION 注意 warning——DANGEROUS 写入口拒收不可达）。 */
-export const skillDraftScanVerdictTagColor: Record<Api.Aiplatform.SkillScanVerdict, NaiveUI.ThemeColor> = {
-  SAFE: 'success',
-  CAUTION: 'warning'
-};
-
-/** 扫描判定 label（端侧两值映射——响应无 *Name）。 */
-export const skillDraftScanVerdictLabel: Record<Api.Aiplatform.SkillScanVerdict, App.I18n.I18nKey> = {
-  SAFE: 'page.aiplatform.skillDraft.verdict.safe',
-  CAUTION: 'page.aiplatform.skillDraft.verdict.caution'
-};
-
-/**
- * 草稿两审核写权限码（hasAuth 门控用）——行下拉与抽屉动作条双入口共用单点（workspaceWriteAuth
- * 先例：promote/reject 分别 `v-if`，审阅只读（read 码）无页内落点——菜单可见性归 RBAC/种子）。
- */
-export const skillDraftWriteAuth: Record<Api.Aiplatform.SkillDraftAction, string> = {
-  promote: 'admin:aiplatform:skill-draft:promote',
-  reject: 'admin:aiplatform:skill-draft:reject'
-};
-
 /* ---- 沉淀草稿域（#102 数据标注）---- */
 
 /** 沉淀类别 label（端侧三值映射——响应无 *Name；队列列/改标签下拉/成功 toast 插值共用单点）。 */
@@ -362,7 +339,7 @@ export const sedimentDraftScanVerdictLabel: Record<Api.Aiplatform.SedimentScanVe
 };
 
 /**
- * 标注三写权限码（hasAuth 门控用）——行内三键与抽屉动作条双入口共用单点（skillDraftWriteAuth
+ * 标注三写权限码（hasAuth 门控用）——行内三键与抽屉动作条双入口共用单点（workspaceWriteAuth
  * 先例：逐码 `v-if`，read 码无页内落点——菜单可见性归 RBAC/种子）。
  */
 export const sedimentDraftWriteAuth: Record<Api.Aiplatform.SedimentDraftAction, string> = {
@@ -389,14 +366,13 @@ export const skillAssignmentStatusTagColor: Record<Api.Aiplatform.SkillStatus, N
   2: 'warning'
 };
 
-/** 指派槽位三签（NTabs 顺序；路径段寻址，未知槽位 404 SKL_010——前端三槽固定不可达）。 */
-export const SKILL_SLOTS: readonly Api.Aiplatform.SkillSlot[] = ['main', 'executor', 'subagent'];
+/** 指派槽位两签（NTabs 顺序；路径段寻址，未知槽位 404 SKL_010——前端两槽固定不可达）。 */
+export const SKILL_SLOTS: readonly Api.Aiplatform.SkillSlot[] = ['main', 'executor'];
 
-/** 槽位签 label（端侧三值映射——响应无 slotName；签名与 toast 插值共用单点）。 */
+/** 槽位签 label（端侧两值映射——响应无 slotName；签名与 toast 插值共用单点）。 */
 export const skillSlotLabel: Record<Api.Aiplatform.SkillSlot, App.I18n.I18nKey> = {
   main: 'page.aiplatform.skillAssignment.slot.main',
-  executor: 'page.aiplatform.skillAssignment.slot.executor',
-  subagent: 'page.aiplatform.skillAssignment.slot.subagent'
+  executor: 'page.aiplatform.skillAssignment.slot.executor'
 };
 
 /** 指派保存权限码（hasAuth 门控每签保存钮）。 */

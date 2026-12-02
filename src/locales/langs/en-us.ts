@@ -256,7 +256,6 @@ const local: App.I18n.Schema = {
     aiplatform_material: 'Knowledge Materials',
     aiplatform_skill: 'Skill Management',
     aiplatform_skill_assignment: 'Skill Assignment',
-    aiplatform_skill_draft: 'Draft Review',
     aiplatform_agent: 'Agent',
     aiplatform_agent_config: 'Agent Config',
     aiplatform_contract: 'Contracts',
@@ -1501,88 +1500,19 @@ const local: App.I18n.Schema = {
           uninstall: 'Skill uninstalled'
         }
       },
-      /** Draft review page (#71 — skill-line drafts 4 endpoints). */
-      skillDraft: {
-        title: 'Draft Review',
-        detailTitle: 'Draft Detail',
-        basic: 'Basic Info',
-        id: 'Draft Handle',
-        name: 'Skill Name',
-        description: 'Description',
-        slot: 'Source Slot',
-        projectId: 'Source Project',
-        runId: 'Source Run',
-        scanVerdict: 'Scan Verdict',
-        status: 'Status',
-        createdAt: 'Submitted At',
-        detail: 'Detail',
-        more: 'Actions',
-        content: 'Full Body',
-        verdict: {
-          safe: 'Safe',
-          caution: 'Caution'
-        },
-        finding: {
-          title: 'Scan Findings',
-          empty: 'No findings',
-          patternId: 'Pattern',
-          severity: 'Severity',
-          category: 'Category',
-          location: 'Location',
-          description: 'Note'
-        },
-        action: {
-          promote: 'Promote',
-          reject: 'Reject'
-        },
-        confirm: {
-          target: 'Target: {name}',
-          promote: 'Promote Draft',
-          promoteTip: 'Promote = the draft enters the skill library as-is (irreversible; a same-name skill added during review rejects the promotion)'
-        },
-        promoteReceipt: {
-          title: 'Promotion Completed',
-          note: 'Promoted into the library, new skill row:',
-          done: 'Done'
-        },
-        rejectModal: {
-          title: 'Reject Draft',
-          receiptTitle: 'Rejected',
-          receiptNote: 'Draft rejected (terminal and archived, no revival — resubmission requires a new draft from a future session).',
-          reason: 'Reject Reason',
-          reasonPlaceholder: 'Archived terminally for future audit — a rejection must be justified (required)',
-          confirm: 'Reject',
-          done: 'Done',
-          operator: 'Reviewer',
-          reviewedAt: 'Settled At',
-          rejectReason: 'Reject Reason'
-        }
-      },
       /** Skill assignment page (#68 — skill-line assignments 2 endpoints; row context columns reuse skill.* same-field keys). */
       skillAssignment: {
         title: 'Skill Assignment',
         slot: {
           main: 'Main Agent',
-          executor: 'Run Executor',
-          subagent: 'Sub-agent'
+          executor: 'Run Executor'
         },
         empty: {
           description: 'No skills to assign — options are skills installed in Skill Management (built-in skills are not assignable)',
           action: 'Go to Skill Management'
         },
         save: 'Save Assignments',
-        saved: 'Assignments saved for {slot}',
-        precheck: 'Precheck',
-        precheckResult: {
-          overlapFound: 'Found {count} methodology overlap(s)',
-          noOverlap: 'No methodology overlap found',
-          notExecuted: 'Precheck not executed — judgment failed or timed out, result unknown (not the same as no overlap)',
-          stale: 'Selection changed — the result below reflects the list at last precheck',
-          skills: 'Skills',
-          counterpart: 'Counterpart',
-          overlap: 'Overlap',
-          resolution: 'Resolution'
-        }
+        saved: 'Assignments saved for {slot}'
       },
       /** Agent config page (#69; #91 adds three agents, dual tiers, four edge points and tools). */
       agentConfig: {

@@ -9,10 +9,8 @@
  * - #69 智能体配置：`AiplatformAgentConfigResponse` / `AiplatformAgentConfigUpdateCommand` /
  *   `AiplatformAgentConfigTraceResponse` / `AiplatformAgentToolResponse` /
  *   `AiplatformAgentToolSlotResponse` / `AiplatformAgentToolToggleCommand`
- * - #71 草稿域：`AiplatformSkillDraftSummaryResponse` / `AiplatformSkillDraftDetailResponse` /
- *   `AiplatformSkillDraftRejectCommand`（drafts 4 端点——admin #92 源码核实）
  *
- * 契约要点（api-docs 实读，2026-09-24；#71 扩展 2026-09-29）：id 为 **opaque 串两形制**
+ * 契约要点（api-docs 实读，2026-09-24；#71 观测扩展 2026-09-29）：id 为 **opaque 串两形制**
  * （内置＝`builtin:<技能名>` / 安装＝TSID 十进制串——一律 string，勿做数值假设）；source
  * 1=内置 2=安装 3=自产、status 1=启用 2=停用（内置恒 1）＋`*Name` 中文名随行直读；
  * sourcePackage/version 内置为 null、**自产＝固定虚拟值 `self`**；updateAvailable 为来源包级
@@ -30,11 +28,6 @@
  * from==to；loadCount "0"＝从未加载靶）；自产 ×1（source=3、sourcePackage/version=self、
  * 下拉仅停用——更新/卸载/留痕不可达、resources {} 无 scripts、详情 self 如实直读靶）。
  * frontmatter 四型值（string/number/array/object）钉泛型键值格式化分派。
- *
- * 草稿覆盖矩阵：在途 ×3（自荐倒序预排）——d1 SAFE/findings 空/executor＝晋升靶（回执＝
- * 技能库自产新行）/ d2 CAUTION/findings 两条（七键全 + 缺键样本＝投影缺键跳过靶）/subagent＝
- * 拒绝靶（从抽屉动作条发起——双入口＋同目标抽屉随行关闭断言）/ d3 SAFE/main＝抽屉只读靶。
- * 拒绝留痕回填（status 3 + operator/reviewedAt/rejectReason）＝终态回执呈现靶。
  */
 
 /** 停用靶：PACK_A 行 a1（启用态、可更新 true——抽屉停用链 + 更新入口同包）。 */
@@ -64,20 +57,6 @@ export const PACK_A_TO = '0b9a8f7e6d5c4b3a29180f7e6d5c4b3a2918076e';
 
 /** 自产行 id（#71 观测扩展靶：source=3、self 虚拟值、无 scripts、loadCount "5"）。 */
 export const SELF_SKILL_ID = '740223456789000601';
-
-/** 草稿三靶 id（#71）：d1 晋升 / d2 拒绝（抽屉动作条发起）/ d3 抽屉只读。 */
-export const PROMOTE_DRAFT_ID = '3852400001111111';
-export const REJECT_DRAFT_ID = '3852400001111112';
-export const DRAWER_DRAFT_ID = '3852400001111113';
-
-/** 晋升回执新技能 id（回执态 modal「新技能行 id mono」断言锚）。 */
-export const PROMOTED_SKILL_ID = '740223456789000701';
-
-/** 草稿正文断言锚点（详情三节·判读主体）。 */
-export const DRAFT_CONTENT_MARK = 'E2E-DRAFT-CONTENT-ANCHOR';
-
-/** 拒绝理由提交值（回执留痕原文直读断言锚）。 */
-export const REJECT_REASON = '正文与现有技能 prd-writing 方法论重叠，解消方向不明';
 
 /** 正文全文锚点（frontmatter 剥离后的 SKILL.md 原文断言用）。 */
 export const CONTENT_MARK = 'E2E-SKILL-CONTENT-ANCHOR';
@@ -385,21 +364,21 @@ export const UPDATE_ADDED_ROW = {
 };
 
 /* ---- 指派域（#68；`AiplatformSlotAssignmentResponse`={slot, skills[]} 与 PUT 回执同形、
- * `AiplatformSkillAssignCommand`={skillIds[]}——api-docs 实读）。初始态覆盖三签用例靶：
- * main 两项含停用行 csv-analyzer（「指派了但已停用」warning 呈现靶）/ executor 一项（清空靶）/
- * subagent 空（空→非空靶）。PUT 由 harness 就地整包替换（回读如实）。 ---- */
+ * `AiplatformSkillAssignCommand`={skillIds[]}——api-docs 实读）。#112：subagent 槽已拆
+ * （平台 404），槽位只余 main/executor 两座。初始态覆盖两签用例靶：
+ * main 两项含停用行 csv-analyzer（「指派了但已停用」warning 呈现靶）/ executor 一项（清空靶）。
+ * PUT 由 harness 就地整包替换（回读如实）。 ---- */
 
-/** 指派槽位三键（路径段寻址；mock 对未知槽位回 404 SKL_010=7010）。 */
-export const ASSIGN_SLOTS = ['main', 'executor', 'subagent'];
+/** 指派槽位两键（路径段寻址；mock 对未知槽位回 404 SKL_010=7010）。 */
+export const ASSIGN_SLOTS = ['main', 'executor'];
 
 /** 初始指派态（安装行 TSID id 数组——GET 时映射 SKILL_ROWS 行）。 */
 export const SKILL_ASSIGNMENTS = {
   main: [DISABLE_ID, ENABLE_ID],
-  executor: [UNINSTALL_ID],
-  subagent: []
+  executor: [UNINSTALL_ID]
 };
 
-/** subagent 空→非空靶（doc-writer 行 id——PUT body 断言锚）。 */
+/** executor 空→非空靶（doc-writer 行 id——PUT body 断言锚）。 */
 export const EMPTY_SLOT_ROW_ID = '740223456789000301';
 
 /* ---- 智能体配置域（#69 初建；#91 档位化＋designer＋边缘四点）。契约要点：
@@ -780,157 +759,3 @@ export const AGENT_TOOL_SLOTS = [
     ]
   }
 ];
-
-/* ---- 草稿域（#71；`AiplatformSkillDraftSummaryResponse`＝10 字段清单行 /
- * `AiplatformSkillDraftDetailResponse`＝16 字段（+content/scanFindings untyped map/留痕 4 件）/
- * `AiplatformSkillDraftRejectCommand`={reason}——admin #92 源码核实）。契约要点：清单＝在途
- * 活跃面恒 status 1、**不分页**自荐倒序；id TSID 十进制串透传；slot 三值稳定键（无 slotName
- * ——端侧映射）；scanVerdict SAFE/CAUTION 两值（DANGEROUS 写入口拒收不落库）；留痕 4 件
- * 在途恒 null（终态留档——harness 写后回填）；promote 回执＝技能库清单行（自产形状）、
- * reject 回执＝终态草稿详情。覆盖矩阵：d1 SAFE/findings 空/executor＝晋升靶、d2 CAUTION/
- * findings 两条（七键全 + 缺键样本＝投影缺键跳过靶）/subagent＝拒绝靶（抽屉动作条发起）、
- * d3 SAFE/main＝抽屉只读靶。血统三件覆盖三槽位。 ---- */
-
-/** 在途草稿清单（自荐倒序预排——d1 最近在前；harness 写后移除＝终态不列活跃面）。 */
-export const SKILL_DRAFT_ROWS = [
-  {
-    id: PROMOTE_DRAFT_ID,
-    name: 'prd-review-checklist',
-    description: '按 PRD 评审清单逐项核对需求完整性',
-    slot: 'executor',
-    projectId: '7395120209080100101',
-    runId: 'run-20260928-0342',
-    scanVerdict: 'SAFE',
-    status: 1,
-    statusName: '在途',
-    createdAt: '2026-09-28T15:42:10'
-  },
-  {
-    id: REJECT_DRAFT_ID,
-    name: 'competitor-sniff',
-    description: '抓取竞品定价页并生成对比摘要',
-    slot: 'subagent',
-    projectId: '7395120209080100102',
-    runId: 'run-20260927-0918',
-    scanVerdict: 'CAUTION',
-    status: 1,
-    statusName: '在途',
-    createdAt: '2026-09-27T11:18:33'
-  },
-  {
-    id: DRAWER_DRAFT_ID,
-    name: 'meeting-notes-distill',
-    description: '把会议记录蒸馏为决议与待办清单',
-    slot: 'main',
-    projectId: '7395120209080100101',
-    runId: 'run-20260926-0077',
-    scanVerdict: 'SAFE',
-    status: 1,
-    statusName: '在途',
-    createdAt: '2026-09-26T09:03:45'
-  }
-];
-
-/** 造草稿正文（自产 a-only 无 scripts；判读主体，多段 + 断言锚点）。 */
-function draftContent(name) {
-  return [
-    `# ${name}`,
-    '',
-    `## 职能`,
-    `${DRAFT_CONTENT_MARK} 本技能按自荐时的会话上下文履行其专职动作，输入输出约定如下。`,
-    '',
-    '## 使用约束',
-    '仅在明确指令下调用；失败时如实回报，不静默重试。',
-    '',
-    '## 参考',
-    '无外部资料接触（血统可溯——来源 run 全程站内）。'
-  ].join('\n');
-}
-
-/**
- * 在途终态留痕四件恒 null（契约形）。d2 findings 两条：第一条七键全（file:line/代码块靶）、
- * 第二条缺 category/line/description（投影缺键跳过靶）。
- */
-export const SKILL_DRAFT_DETAILS = {
-  [PROMOTE_DRAFT_ID]: {
-    ...SKILL_DRAFT_ROWS[0],
-    content: draftContent('prd-review-checklist'),
-    scanFindings: [],
-    operatorId: null,
-    operatorName: null,
-    reviewedAt: null,
-    rejectReason: null
-  },
-  [REJECT_DRAFT_ID]: {
-    ...SKILL_DRAFT_ROWS[1],
-    content: draftContent('competitor-sniff'),
-    scanFindings: [
-      {
-        patternId: 'external-fetch',
-        severity: 'HIGH',
-        category: 'network',
-        file: 'SKILL.md',
-        line: 12,
-        matchText: '抓取 https://competitor.example.com/pricing',
-        description: '正文含外部抓取指令——外部资料接触史必查'
-      },
-      {
-        patternId: 'shell-exec',
-        severity: 'MEDIUM',
-        file: 'SKILL.md',
-        line: 18,
-        matchText: 'curl -sL "$url" | head -200'
-      }
-    ],
-    operatorId: null,
-    operatorName: null,
-    reviewedAt: null,
-    rejectReason: null
-  },
-  [DRAWER_DRAFT_ID]: {
-    ...SKILL_DRAFT_ROWS[2],
-    content: draftContent('meeting-notes-distill'),
-    scanFindings: [
-      {
-        patternId: 'pii-mention',
-        severity: 'LOW',
-        category: 'privacy',
-        file: 'SKILL.md',
-        line: 7,
-        matchText: '记录参会人手机号',
-        description: '正文提及个人信息字段——确认不落盘'
-      }
-    ],
-    operatorId: null,
-    operatorName: null,
-    reviewedAt: null,
-    rejectReason: null
-  }
-};
-
-/* ---- 指派预检（#72；`AiplatformSkillAssignPrecheckResponse`={executed, hints[]} /
- * `PrecheckHint`={skills[], counterpart?, overlap?, resolution?}——三 String 可 null＝模型输出
- * 解析态——api-docs 实读（admin #90）。契约要点：`skills` 是**技能名清单**（非柄）；
- * executed=false 时 hints 恒空（未执行降级态——不得伪装成无重叠）。SKILL_PRECHECK 由 e2e
- * 就地切态：mode 'overlap'（两 hints——第一条四字段全·counterpart＝「工作协议」形、第二条
- * 三字段全 null＝「—」占位靶）/ 'clean'（executed=true hints 空）/ 'notExecuted'（降级态靶）；
- * delayMs 模拟模型判定延迟（预检钮 loading 态靶）。 ---- */
-
-/** overlap 态 hints 样本（断言锚＝四字段标签 + 值原文直读）。 */
-export const PRECHECK_HINTS = [
-  {
-    skills: ['doc-writer', 'prd-writing'],
-    counterpart: '工作协议',
-    overlap: '都在 PRD 产出环节做结构化写作，方法论高度重叠',
-    resolution: '二选一或收窄 description'
-  },
-  {
-    skills: ['doc-writer'],
-    counterpart: null,
-    overlap: null,
-    resolution: null
-  }
-];
-
-/** 预检 mock 态（e2e 就地切：mode 三态 + delayMs 判定延迟 ms）。 */
-export const SKILL_PRECHECK = { mode: 'overlap', delayMs: 0 };

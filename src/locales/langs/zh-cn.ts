@@ -252,7 +252,6 @@ const local: App.I18n.Schema = {
     aiplatform_material: '知识素材',
     aiplatform_skill: '技能管理',
     aiplatform_skill_assignment: '指派配置',
-    aiplatform_skill_draft: '草稿审核',
     aiplatform_agent: '智能体',
     aiplatform_agent_config: '智能体配置',
     aiplatform_contract: '合同管理',
@@ -1499,88 +1498,19 @@ const local: App.I18n.Schema = {
           uninstall: '技能已卸载'
         }
       },
-      /** 草稿审核页（#71——技能线 drafts 4 端点；行字段/抽屉文案与 skill.* 同字段键独立成段）。 */
-      skillDraft: {
-        title: '草稿审核',
-        detailTitle: '草稿详情',
-        basic: '基本信息',
-        id: '草稿柄',
-        name: '技能名',
-        description: '简介',
-        slot: '来源槽位',
-        projectId: '来源项目',
-        runId: '来源 Run',
-        scanVerdict: '扫描判定',
-        status: '状态',
-        createdAt: '自荐时刻',
-        detail: '详情',
-        more: '操作',
-        content: '正文全文',
-        verdict: {
-          safe: '安全',
-          caution: '注意'
-        },
-        finding: {
-          title: '扫描发现',
-          empty: '无发现',
-          patternId: '模式',
-          severity: '严重度',
-          category: '类别',
-          location: '位置',
-          description: '说明'
-        },
-        action: {
-          promote: '晋升',
-          reject: '拒绝'
-        },
-        confirm: {
-          target: '目标：{name}',
-          promote: '晋升草稿',
-          promoteTip: '晋升＝技能草稿原样入池（不可逆；审核期间同名入库将被拒绝）'
-        },
-        promoteReceipt: {
-          title: '晋升完成',
-          note: '已晋升入池，新技能行：',
-          done: '完成'
-        },
-        rejectModal: {
-          title: '拒绝草稿',
-          receiptTitle: '已拒绝',
-          receiptNote: '草稿已拒绝（终态留档、不复活——重提靠未来会话新草稿）。',
-          reason: '拒绝理由',
-          reasonPlaceholder: '终态留档可查——拒绝须有据（必填）',
-          confirm: '拒绝',
-          done: '完成',
-          operator: '审核操作者',
-          reviewedAt: '落定时刻',
-          rejectReason: '拒绝理由'
-        }
-      },
       /** 指派配置页（#68——技能线 assignments 2 端点；行上下文列文案复用 skill.* 同字段键）。 */
       skillAssignment: {
         title: '指派配置',
         slot: {
           main: '主智能体',
-          executor: 'run 执行体',
-          subagent: '子智能体'
+          executor: 'run 执行体'
         },
         empty: {
           description: '暂无可指派技能——指派选项为技能管理中已安装的技能（内置技能不参与指派）',
           action: '去技能管理安装'
         },
         save: '保存指派',
-        saved: '已保存 {slot} 指派',
-        precheck: '预检',
-        precheckResult: {
-          overlapFound: '发现 {count} 处方法论重叠',
-          noOverlap: '未发现方法论重叠',
-          notExecuted: '预检未执行——判定失败或超时，结果未知（不等于无重叠）',
-          stale: '清单已变更——以下结果对应上次预检时的候选清单',
-          skills: '涉及技能',
-          counterpart: '对照',
-          overlap: '重叠',
-          resolution: '消解方向'
-        }
+        saved: '已保存 {slot} 指派'
       },
       /** 智能体配置页（#69 初建；#91 三座双档＋边缘四点＋工具面）。 */
       agentConfig: {
