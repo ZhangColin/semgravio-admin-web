@@ -258,7 +258,7 @@ const local: App.I18n.Schema = {
     aiplatform_contract: '合同管理',
     aiplatform_model: '模型',
     aiplatform_model_provider: '模型供应商',
-    aiplatform_model_tier: '模型档位',
+    aiplatform_model_config: '模型配置',
     aiplatform_sediment: '沉淀',
     aiplatform_sediment_draft: '数据标注',
     aiplatform_time: '时段',
@@ -1603,10 +1603,10 @@ const local: App.I18n.Schema = {
         edit: {
           systemPrompt: '系统提示词',
           systemPromptPlaceholder: '留空＝回落默认（覆盖态清空）',
-          modelId: '模型档位',
+          modelId: '模型配置',
           routingStrongModelId: '路由强档',
-          modelIdPlaceholder: '请选择模型档位；清空保存后回落默认',
-          tierDisabled: '已停用',
+          modelIdPlaceholder: '请选择模型配置；清空保存后回落默认',
+          configDisabled: '已停用',
           overridden: '已覆盖',
           defaultTag: '默认',
           fallbackPrompt: '清空保存后回落默认提示词',
@@ -1626,7 +1626,7 @@ const local: App.I18n.Schema = {
         },
         field: {
           systemPrompt: '系统提示词',
-          modelId: '模型档位',
+          modelId: '模型配置',
           routingStrongModelId: '路由强档',
           webSearch: '联网搜索',
           fetchUrl: '网页抓取',
@@ -1952,21 +1952,21 @@ const local: App.I18n.Schema = {
           status: '上游状态',
           statusActive: '活跃',
           domain: '领域',
-          tracked: '库内档位',
+          tracked: '库内配置',
           suggestTag: '建议入库',
           ingestColumn: '入库（勾选＋语义键）',
-          tierKeyPlaceholder: '语义键，如 doubao-flagship',
+          configKeyPlaceholder: '语义键，如 doubao-flagship',
           ingest: '入库所选（{count}）',
-          ingestSuccess: '已入库 {count} 个档位',
-          staleTitle: '已过时档位（库内指向远端已无）',
-          staleHint: '升模型版本或改档位指向后自然消除',
+          ingestSuccess: '已入库 {count} 个配置',
+          staleTitle: '已过时配置（库内指向远端已无）',
+          staleHint: '升模型版本或改配置指向后自然消除',
           errorState: '拉取失败——上游错误已透传提示，可重试',
           retry: '重新拉取',
           empty: '远端无模型条目'
         },
         confirm: {
           delete: '删除通道',
-          deleteTip: '通道 {providerKey} 将被删除（留痕跨行存活）；仍被档位引用时将被拒绝，先删除或改挂其下档位。'
+          deleteTip: '通道 {providerKey} 将被删除（留痕跨行存活）；仍被模型配置或候选行引用时将被拒绝，先删除或改挂其下配置。'
         },
         form: {
           createTitle: '创建通道',
@@ -1989,9 +1989,9 @@ const local: App.I18n.Schema = {
           delete: '通道已删除'
         }
       },
-      modelTier: {
-        title: '模型档位',
-        tierKey: '语义键',
+      modelConfig: {
+        title: '模型配置',
+        configKey: '语义键',
         providerKey: '所属通道',
         modelName: '实际模型名',
         displayName: '显示名',
@@ -1999,13 +1999,17 @@ const local: App.I18n.Schema = {
         enabled: '状态',
         enabledOn: '启用',
         enabledOff: '停用',
+        thinkingEnabled: '深度思考',
+        thinkingOn: '开',
+        thinkingOff: '关',
         lastWrite: '最近写者',
         more: '操作',
         edit: '编辑',
         remove: '删除',
+        candidates: '候选',
         traces: '留痕',
         tracesDrawer: {
-          title: '档位变更留痕',
+          title: '配置变更留痕',
           empty: '暂无变更留痕',
           nullValue: '（无）',
           createTag: '创建',
@@ -2016,36 +2020,95 @@ const local: App.I18n.Schema = {
             providerKey: '所属通道',
             modelName: '实际模型名',
             displayName: '显示名',
-            enabled: '启用态'
+            enabled: '启用态',
+            thinkingEnabled: '深度思考'
           }
         },
-        create: '创建档位',
+        candidatesDrawer: {
+          title: '候选队列',
+          configLine: '模型配置 {configKey}',
+          queueTab: '队列',
+          tracesTab: '留痕',
+          queueHint: '队列序小者先、主备＝前两名；空队列时配置行现列即隐式首选候选。',
+          priority: '队列序',
+          primaryTag: '主',
+          backupTag: '备',
+          providerKey: '通道',
+          modelName: '实际模型名',
+          enabled: '状态',
+          enabledOn: '启用',
+          enabledOff: '停用',
+          lastWrite: '最近写者',
+          create: '新增候选',
+          edit: '编辑',
+          remove: '删除',
+          confirm: {
+            delete: '删除候选',
+            deleteTip: '候选 {providerKey} × {modelName} 将出队列（后续候选顺移补位）；最后一个候选不可删——整队下线请改用配置停用。'
+          },
+          form: {
+            createTitle: '新增候选',
+            updateTitle: '编辑候选',
+            createConfirm: '确认新增',
+            updateConfirm: '确认保存',
+            providerKey: '通道',
+            providerKeyPlaceholder: '必填，通道键，如 deepseek-2（先建通道行）',
+            modelName: '实际模型名',
+            modelNamePlaceholder: '必填，通道侧 Model ID；通道×模型名在队列内唯一',
+            priority: '队列序',
+            priorityPlaceholder: '选填，正整数',
+            priorityCreateTip: '留空＝追加队尾；填 1..队尾+1＝插位（既有候选顺移）。',
+            priorityUpdateTip: '留空＝原地不动；填目标队列序＝移动（区间候选顺移补位）。',
+            enabled: '启用候选',
+            enabledTip: '停用＝读面剔除不参队；与配置行启停正交。'
+          },
+          tracesDrawer: {
+            empty: '暂无编排留痕',
+            nullValue: '（无）',
+            createTag: '新增',
+            deleteTag: '删除',
+            field: {
+              priority: '队列序',
+              providerKey: '通道',
+              modelName: '实际模型名',
+              enabled: '启用态'
+            }
+          },
+          success: {
+            create: '候选已入队',
+            update: '候选已保存',
+            delete: '候选已删除'
+          }
+        },
+        create: '创建配置',
         confirm: {
-          delete: '删除档位',
-          deleteTip: '档位 {tierKey} 将被删除（留痕跨行存活）；仍被智能体配置绑定时将被拒绝，先改绑或清空绑定。临时下线请改用停用。'
+          delete: '删除配置',
+          deleteTip: '配置 {configKey} 将被删除（留痕跨行存活）；仍被智能体配置绑定时将被拒绝，先改绑或清空绑定。临时下线请改用停用。'
         },
         form: {
-          createTitle: '创建档位',
-          updateTitle: '编辑档位',
+          createTitle: '创建配置',
+          updateTitle: '编辑配置',
           createConfirm: '确认创建',
           updateConfirm: '确认保存',
-          tierKey: '语义键',
-          tierKeyPlaceholder: '必填，运营短名，如 flash / pro',
+          configKey: '语义键',
+          configKeyPlaceholder: '必填，运营短名，如 flash / pro',
           providerKey: '所属通道',
-          providerKeyPlaceholder: '必填，如 volcengine（先建通道再挂档位）',
-          providerKeyTip: '先建通道再挂档位；换供应商只改此处指向，全部绑定自动跟上。',
+          providerKeyPlaceholder: '必填，如 volcengine（先建通道再挂配置）',
+          providerKeyTip: '先建通道再挂配置；换供应商只改此处指向，全部绑定自动跟上。',
           modelName: '实际模型名',
           modelNamePlaceholder: '必填，通道侧 Model ID，如 doubao-seed-1-6-250615',
           displayName: '显示名',
           displayNamePlaceholder: '选填；留空＝清空显示名，回落语义键展示',
           displayNameTip: '留空即清空（非保持现值）；升模型版本只改实际模型名，语义键与绑定不动。',
-          enabled: '启用档位',
-          disableTip: '停用档不可作新绑定，既有引用保留；临时下线用停用不删行。'
+          enabled: '启用配置',
+          disableTip: '停用配置不可作新绑定，既有引用保留；临时下线用停用不删行。',
+          thinkingEnabled: '深度思考',
+          thinkingTip: '缺省关＝不拖慢首 token；开态影响首轮延迟/质量/token，细测后按配置开启，改完下一轮生效。'
         },
         success: {
-          create: '档位已创建',
-          update: '档位已保存',
-          delete: '档位已删除'
+          create: '配置已创建',
+          update: '配置已保存',
+          delete: '配置已删除'
         }
       },
       /** 数据标注页（#102——知识线 sediment-drafts 5 端点；行字段/抽屉文案独立成段）。 */

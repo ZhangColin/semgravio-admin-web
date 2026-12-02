@@ -583,20 +583,34 @@ export const modelProviderWriteAuth: Record<ModelProviderAction, string> = {
   delete: 'admin:aiplatform:model-provider:delete'
 };
 
-/* ---- 模型档位域（#90 B 批 T2——档位 CRUD/停用态/留痕回滚；读写分权、每写一码）---- */
+/* ---- 模型配置域（#111——#554 档位域整体改名、旧码族不留双写；CRUD/停用态/留痕回滚；
+ * 读写分权、每写一码）---- */
 
-/** 档位三写动作（权限码 Record 的键约束；读面三端点共用 read 一码不逐项门控）。 */
-export type ModelTierAction = 'create' | 'update' | 'delete';
+/** 配置三写动作（权限码 Record 的键约束；读面三端点共用 read 一码不逐项门控）。 */
+export type ModelConfigAction = 'create' | 'update' | 'delete';
 
 /**
- * 档位三写权限码（hasAuth 门控——创建钮/编辑·删除下拉项/留痕回滚钮（回滚＝打开预填表单，
+ * 配置三写权限码（hasAuth 门控——创建钮/编辑·删除下拉项/留痕回滚钮（回滚＝打开预填表单，
  * 行在走 PUT/行已删走创建重建，两路均 update 或 create 码——按目标形态分别门控））。
  * 供应商页对照 drawer 内嵌「入库」复用 create 键（跨域写口自然拦截）。
  */
-export const modelTierWriteAuth: Record<ModelTierAction, string> = {
-  create: 'admin:aiplatform:model-tier:create',
-  update: 'admin:aiplatform:model-tier:update',
-  delete: 'admin:aiplatform:model-tier:delete'
+export const modelConfigWriteAuth: Record<ModelConfigAction, string> = {
+  create: 'admin:aiplatform:model-config:create',
+  update: 'admin:aiplatform:model-config:update',
+  delete: 'admin:aiplatform:model-config:delete'
+};
+
+/* ---- 候选队列域（#111／BFF #139——模型配置子资源；写三码与配置本体分权，读复用
+ * model-config:read 不立读码）---- */
+
+/** 候选三写动作（权限码 Record 的键约束）。 */
+export type CandidateAction = 'create' | 'update' | 'delete';
+
+/** 候选三写权限码（hasAuth 门控——候选抽屉增/改/删钮；误操作面与配置本体不同，分权有意义）。 */
+export const candidateWriteAuth: Record<CandidateAction, string> = {
+  create: 'admin:aiplatform:candidate:create',
+  update: 'admin:aiplatform:candidate:update',
+  delete: 'admin:aiplatform:candidate:delete'
 };
 
 /* ---- 资源面域（#108——BFF #128 镜像 aiplatform #489/ADR-0045；观测读码/动刀写码分权）---- */

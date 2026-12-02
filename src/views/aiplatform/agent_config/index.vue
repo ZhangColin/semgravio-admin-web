@@ -8,7 +8,7 @@
  */
 import { onMounted, ref } from 'vue';
 import { AGENT_CONFIG_READ_AUTH, AGENT_KEYS, EDGE_KEYS, agentKeyLabel } from '@/constants/aiplatform';
-import { fetchGetAiplatformModelTierList } from '@/service/api';
+import { fetchGetAiplatformModelConfigList } from '@/service/api';
 import { useAuth } from '@/hooks/business/auth';
 import { $t } from '@/locales';
 import AgentConfigPanel from './modules/agent-config-panel.vue';
@@ -20,18 +20,18 @@ defineOptions({ name: 'AiplatformAgentConfig' });
 const { hasAuth } = useAuth();
 const canReadEdge = hasAuth(AGENT_CONFIG_READ_AUTH);
 
-/** 档位清单页面级拉一次，共享三座与边缘四点；绑定写不反向改档位行，无需重拉。 */
-const modelTiers = ref<Api.Aiplatform.ModelTier[]>([]);
-const tierLoading = ref(false);
+/** 配置清单页面级拉一次，共享三座与边缘四点；绑定写不反向改配置行，无需重拉。 */
+const modelConfigs = ref<Api.Aiplatform.ModelConfig[]>([]);
+const configLoading = ref(false);
 
-async function loadModelTiers() {
-  tierLoading.value = true;
-  const { data, error } = await fetchGetAiplatformModelTierList();
-  if (!error) modelTiers.value = data ?? [];
-  tierLoading.value = false;
+async function loadModelConfigs() {
+  configLoading.value = true;
+  const { data, error } = await fetchGetAiplatformModelConfigList();
+  if (!error) modelConfigs.value = data ?? [];
+  configLoading.value = false;
 }
 
-onMounted(loadModelTiers);
+onMounted(loadModelConfigs);
 </script>
 
 <template>
@@ -40,7 +40,7 @@ onMounted(loadModelTiers);
       <!-- display-directive 缺省 if：切签卸载重挂＝进入/切签即加载对应座读面（T2 指派页同款） -->
       <NTabs type="line">
         <NTabPane v-for="key in AGENT_KEYS" :key="key" :name="key" :tab="$t(agentKeyLabel[key])">
-          <AgentConfigPanel :agent-key="key" :model-tiers="modelTiers" :tier-loading="tierLoading" />
+          <AgentConfigPanel :agent-key="key" :model-configs="modelConfigs" :config-loading="configLoading" />
         </NTabPane>
         <NTabPane v-if="canReadEdge" name="edge" :tab="$t('page.aiplatform.agentConfig.tab.edge')">
           <div class="flex-col-stretch gap-12px">
@@ -48,8 +48,8 @@ onMounted(loadModelTiers);
               v-for="key in EDGE_KEYS"
               :key="key"
               :edge-key="key"
-              :model-tiers="modelTiers"
-              :tier-loading="tierLoading"
+              :model-configs="modelConfigs"
+              :config-loading="configLoading"
             />
           </div>
         </NTabPane>

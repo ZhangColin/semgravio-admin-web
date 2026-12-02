@@ -14,7 +14,7 @@
  */
 import { chromium } from 'playwright-core';
 import { createHarness, installAiplatformMocks, sleep, waitForMessage } from './support/harness.mjs';
-import * as modelTierFixtures from './support/model-tier-fixtures.mjs';
+import * as modelConfigFixtures from './support/model-config-fixtures.mjs';
 import * as orderFixtures from './support/order-fixtures.mjs';
 import * as skillFixtures from './support/skill-fixtures.mjs';
 
@@ -94,7 +94,7 @@ async function main() {
   page.on('pageerror', err => console.log('  [pageerror]', err.message.split('\n')[0]));
 
   // order fixtures 一并挂载：menus mock 的 home=aiplatform_order（不挂撞 benign 空成功，六域先例）
-  const { calls, state } = await installAiplatformMocks(page, { order: orderFixtures, skill: skillFixtures, modelTier: modelTierFixtures });
+  const { calls, state } = await installAiplatformMocks(page, { order: orderFixtures, skill: skillFixtures, modelConfig: modelConfigFixtures });
 
   /* ================= 1. 登录 → 菜单「智能体配置」叶子（240）→ 直达配置页（main 座进入即加载） ================= */
   await page.goto(`${BASE}/auth/login`);
@@ -110,7 +110,7 @@ async function main() {
   await page.locator('.n-timeline-item').first().waitFor({ timeout: 15000 });
   h.check('落 /aiplatform/agent/config（V19 真库种子路径）且 main 座读面渲染', page.url().includes('/aiplatform/agent/config'));
   h.check('进入即加载 GET /agent-configs/main ＋ /traces', configGetCount(calls, 'main') >= 1);
-  h.check('档位清单页面级拉一次', calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/model-tiers').length === 1);
+  h.check('档位清单页面级拉一次', calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/model-configs').length === 1);
 
   /* ================= 2. main 编辑卡：覆盖标记＋默认预览＋生效值预填 ================= */
   const tabTexts = await page.locator('.n-tabs-tab').allTextContents();
@@ -164,9 +164,9 @@ async function main() {
   h.check('main 留痕 2 条（倒序＝最近先）', (await traceCount(page)) === 2, `实际 ${await traceCount(page)} 条`);
   const newestText = await newestTraceText(page);
   h.check(
-    '最新痕只渲染变化项（仅 网页抓取：开→关；系统提示词/模型档位/联网搜索不显）',
+    '最新痕只渲染变化项（仅 网页抓取：开→关；系统提示词/模型配置/联网搜索不显）',
     newestText.includes('网页抓取') && newestText.includes('开') && newestText.includes('关') &&
-      !newestText.includes('系统提示词') && !newestText.includes('模型档位') && !newestText.includes('路由强档') && !newestText.includes('联网搜索'),
+      !newestText.includes('系统提示词') && !newestText.includes('模型配置') && !newestText.includes('路由强档') && !newestText.includes('联网搜索'),
     newestText ?? ''
   );
   const oldestText = await page.locator('.n-timeline-item').last().textContent();
@@ -190,13 +190,13 @@ async function main() {
   await sleep(600);
   h.check('失败后不回读（表单保留可修正重试）', configGetCount(calls, 'main') === mainGetsBeforeSave && (await modelSelect.textContent()).includes('豆包旗舰'));
 
-  state.failNextAgentConfigMissingTier = true;
+  state.failNextAgentConfigMissingConfig = true;
   await page.getByRole('button', { name: /保存配置/ }).click();
   const missingTierToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('PRJ_074')));
   h.check('缺档 400 PRJ_074 message 原样透传', Boolean(missingTierToast), JSON.stringify(missingTierToast));
   h.check('PRJ_074 后表单保留', (await modelSelect.textContent()).includes('豆包旗舰') && (await strongSelect.textContent()).includes('强模型档'));
 
-  state.failNextAgentConfigDisabledTier = true;
+  state.failNextAgentConfigDisabledConfig = true;
   await page.getByRole('button', { name: /保存配置/ }).click();
   const disabledTierToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('PRJ_075')));
   h.check('停用档竞态 400 PRJ_075 message 原样透传', Boolean(disabledTierToast), JSON.stringify(disabledTierToast));
@@ -441,7 +441,7 @@ async function main() {
   await sleep(600);
   h.check('回滚后编辑卡刷新（prompt 复覆盖态＋「已覆盖」×3）', (await page.locator('textarea').first().inputValue()) === OVERRIDE_PROMPT && ((await page.locator('.n-card').first().textContent()).match(/已覆盖/g) ?? []).length === 3);
   h.check('回滚＝一次新变更留新痕（4 条）', (await traceCount(page)) === 4, `实际 ${await traceCount(page)} 条`);
-  h.check('三座多次切签仍共享同一次档位清单', calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/model-tiers').length === 1);
+  h.check('三座多次切签仍共享同一次档位清单', calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/model-configs').length === 1);
 
   /* ================= 8. 边缘调用点：四点合一签＋窄写＋收起留痕＋清空回落 ================= */
   await page.locator('.n-tabs-tab').filter({ hasText: '边缘调用点' }).click();
@@ -466,7 +466,7 @@ async function main() {
   await namingCard.getByText('变更留痕', { exact: true }).click();
   await namingCard.locator('.n-timeline-item').first().waitFor({ timeout: 5000 });
   const edgeTraceText = await namingCard.locator('.n-timeline-item').first().textContent();
-  h.check('展开留痕仅渲染档位 old/new＋操作者', edgeTraceText.includes('模型档位') && edgeTraceText.includes('（默认）') && edgeTraceText.includes('pro') && edgeTraceText.includes('运营·智能体管理员'), edgeTraceText ?? '');
+  h.check('展开留痕仅渲染档位 old/new＋操作者', edgeTraceText.includes('模型配置') && edgeTraceText.includes('（默认）') && edgeTraceText.includes('pro') && edgeTraceText.includes('运营·智能体管理员'), edgeTraceText ?? '');
 
   const namingSelect = namingCard.locator('.n-select');
   await namingSelect.click();
@@ -487,7 +487,7 @@ async function main() {
   const edgeClearBody = lastEdgePut(calls, 'naming');
   h.check('清空覆盖写 {modelId:null}', Boolean(edgeClearBody) && Object.keys(edgeClearBody).join(',') === 'modelId' && edgeClearBody.modelId === null, edgeClearBody ? JSON.stringify(edgeClearBody) : 'no edge clear PUT');
   h.check('清空后回读 flash＋默认标记', (await namingSelect.textContent()).includes('flash') && (await namingCard.locator('.n-tag', { hasText: '默认' }).count()) === 1);
-  h.check('边缘四点仍共享页面级一次档位清单', calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/model-tiers').length === 1);
+  h.check('边缘四点仍共享页面级一次档位清单', calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/model-configs').length === 1);
 
   /* ================= 9. 工具面签：三槽位块＋kind 三值映射＋骨架/内建 disabled 恒开 ================= */
   await page.locator('.n-tabs-tab').filter({ hasText: '工具面' }).click();

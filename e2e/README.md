@@ -106,29 +106,37 @@ e2e/
                            换 key 掩码变更回读/删除 $dialog（被引用 409 PRJ_072 自然＋竞态注入
                            双路透传）/远端清单拉取（行动作 POST 真拉重开再拉＋502 PRJ_077 错误
                            态不静默＋key 空 400 PRJ_076）/对照 drawer（建议入库 tag＋status
-                           如实转述 Shutdown/活跃＋已入库键直读＋staleTiers 过时区块）/入库＝
-                           drawer 内嵌轻量表单（勾选＋行内语义键→POST /model-tiers providerKey
+                           如实转述 Shutdown/活跃＋已入库键直读＋staleConfigs 过时区块）/入库＝
+                           drawer 内嵌轻量表单（勾选＋行内语义键→POST /model-configs providerKey
                            ＝本通道 modelName 预填＋409 PRJ_068 留建议态）/留痕 drawer（时间
                            倒序＋掩码对＋创建痕标注＋回滚预填旧值 apiKey 恒空）＋全链明文
                            负向钉子（读面/留痕））
   model-provider-fixtures.mjs 模型供应商 fixtures（AiplatformModelProvider/Trace/RemoteCatalog/
-                           ModelTierResponse 形状——通道三行掩码/未配置·启停·种子 operator 态
+                           ModelConfigResponse 形状——通道三行掩码/未配置·启停·种子 operator 态
                            矩阵＋留痕按 providerKey 索引（创建痕 old 全 null）＋对照目录样本
-                           （建议入库两态/已入库两档/staleTiers 两行）＋最小档位集 TIER_ROWS；
-                           CRUD/入库变异由 harness applyProvider*/applyTierCreate 就地改——
+                           （建议入库两态/已入库两档/staleConfigs 两行）＋最小配置集 CONFIG_ROWS；
+                           CRUD/入库变异由 harness applyProvider*/applyConfigCreate 就地改——
                            **apiKey 即入即掩（maskApiKey 单点），fixture 永不存明文**（铁律））
-  model-tier.e2e.mjs      模型档位域验收流（#90 B 批 T2：清单无分页全量直灌（tierKey/modelName
-                           mono＋displayName null 回落灰显＋停用档＋种子行 operator）/创建 modal
-                           （先建通道再挂档位 400 PRJ_071 透传留窗＋成功 POST 四肢全量）/更新
-                           三肢终态替换＋displayName 空＝清空＋enabled 显式传/删除 $dialog（被
-                           绑定 409 PRJ_073 自然＋竞态注入）/留痕 drawer 时间倒序＋创建/删除痕/
-                           per-trace 回滚两路（行在＝编辑预填旧值、PUT body＝old 四件；行已删＝
-                           创建预填重建、POST body＝删除痕 old 四件＋tierKey；跨行存活零特判＋
-                           清单延迟竞态注入，删除成功同步移除本地行确保回滚必走创建））
-  model-tier-fixtures.mjs 模型档位 fixtures（AiplatformModelTier/TraceResponse 形状——四行含
-                           停用档/null displayName/种子 operator/被绑定档，留痕按 tierKey 索引
-                           时间倒序；harness applyTier* 就地变异行·留痕，BOUND_TIER_KEYS 提供
-                           删除引用守卫自然裁决，failNextTierDelete 注入竞态）
+  model-config.e2e.mjs    模型配置域验收流（#111——#554 改名整体替换模型档位域，无兼容期：
+                           菜单「模型配置」＋路由 /aiplatform/model/config＋端点 /model-configs
+                           ＋载荷 configKey/清单无分页全量直灌（configKey/modelName mono＋
+                           displayName null 回落灰显＋停用配置＋深度思考开关列＋种子行
+                           operator）/创建 modal（先建通道再挂配置 400 PRJ_071 透传留窗＋
+                           成功 POST 五肢全量 thinkingEnabled 缺省 false）/更新三肢终态替换
+                           ＋displayName 空＝清空＋enabled/thinkingEnabled 显式传/删除 $dialog
+                           （被绑定 409 PRJ_073 自然＋竞态注入）/留痕 drawer 时间倒序（五件对
+                           含深度思考开关）＋创建/删除痕/per-trace 回滚两路（行在＝编辑预填
+                           旧值、PUT body＝old 五件；行已删＝创建预填重建、POST body＝删除痕
+                           old 五件＋configKey；跨行存活零特判＋清单延迟竞态注入）/候选队列
+                           抽屉（#139：priority 升序＋主备前两名 tag/增 priority 留空＝追加
+                           队尾/改留空＝原地不动＋行级启停/删压实＋回执＝整队列直接替换/最后
+                           一个候选 409 PRJ_092 透传/编排留痕签时间线））
+  model-config-fixtures.mjs 模型配置 fixtures（AiplatformModelConfig/Trace＋Candidate/TraceResponse
+                           形状——四行含停用配置/null displayName/深度思考开态/种子 operator/
+                           被绑定配置，留痕按 configKey 索引时间倒序五件对；候选队列 flash 两
+                           候选（主备）＋pro 单候选（PRJ_092 靶）；harness applyConfig*/
+                           applyCandidate* 就地变异行·留痕·队列，BOUND_CONFIG_KEYS 提供删除
+                           引用守卫自然裁决，failNextConfigDelete 注入竞态）
   payment.e2e.mjs         付款核验域验收流（#89 A 批 T2：订单抽屉两签——「付款核验」签切签挂载
                            即加载/无计划 404 ORD_036 面板缺席＋toast 透传/计划详情三段全量（概览
                            contractNo mono·总额·累计/节点表五态 statusName 直读＋附言码 mono＋

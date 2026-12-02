@@ -123,21 +123,21 @@ export const generatedRoutes: GeneratedRoute[] = [
         },
         children: [
           {
+            name: 'aiplatform_model_config',
+            path: '/aiplatform/model/config',
+            component: 'view.aiplatform_model_config',
+            meta: {
+              title: 'aiplatform_model_config',
+              i18nKey: 'route.aiplatform_model_config'
+            }
+          },
+          {
             name: 'aiplatform_model_provider',
             path: '/aiplatform/model/provider',
             component: 'view.aiplatform_model_provider',
             meta: {
               title: 'aiplatform_model_provider',
               i18nKey: 'route.aiplatform_model_provider'
-            }
-          },
-          {
-            name: 'aiplatform_model_tier',
-            path: '/aiplatform/model/tier',
-            component: 'view.aiplatform_model_tier',
-            meta: {
-              title: 'aiplatform_model_tier',
-              i18nKey: 'route.aiplatform_model_tier'
             }
           }
         ]

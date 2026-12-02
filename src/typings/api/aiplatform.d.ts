@@ -1400,13 +1400,13 @@ declare namespace Api {
       agentName: string;
       /** 生效 systemPrompt（装配实取值；覆盖时非 default 原文） */
       systemPrompt: string;
-      /** 生效模型档位键（tierKey，如 flash/pro） */
+      /** 生效模型配置键（configKey，如 flash/pro） */
       modelId: string;
       systemPromptOverridden: boolean;
       modelIdOverridden: boolean;
       /** 枚举默认 systemPrompt（预览：清空覆盖即落此值） */
       defaultSystemPrompt: string;
-      /** 枚举默认模型档位（清空覆盖即落此值） */
+      /** 枚举默认模型配置（清空覆盖即落此值） */
       defaultModelId: string;
       /** 联网搜索开关生效态（关即退出槽位装配面） */
       webSearchEnabled: boolean;
@@ -1897,9 +1897,10 @@ declare namespace Api {
     /* ---- 模型供应商域（#88 B 批 T1——model-providers 7 端点：清单/单行读＋CRUD 三写＋远端
      * 清单拉取＋留痕；providerKey＝协议路由前缀路径段寻址（无 id），清单按键序无分页。
      * apiKey 全链只写不读明文（铁律）：读面/留痕一律 apiKeyMasked 尾 4 位（null＝未配置）。
-     * 模型档位域（#90 B 批 T2——model-tiers 6 端点）：tierKey＝语义键路径段寻址（绑定引用腿），
-     * 清单按语义键序无分页；删除被绑定引用拒 409 PRJ_073；单行 GET 与清单行同形且清单即
-     * 全量故前端不另设调用面（供应商页同口径）。---- */
+     * 模型配置域（#111——model-configs 6 端点，#554 改名替换 model-tiers）：configKey＝语义键
+     * 路径段寻址（绑定引用腿），清单按语义键序无分页；删除被绑定引用拒 409 PRJ_073；单行 GET
+     * 与清单行同形且清单即全量故前端不另设调用面（供应商页同口径）。候选队列（#139）＝模型
+     * 配置子资源挂 /model-configs/{configKey}/candidates 5 端点，增/改/删回执同形＝整队列。---- */
 
     /**
      * 通道行（GET 清单/单行、POST 创建、PUT 更新回执同形）——apiKeyMasked 尾 4 位掩码
@@ -1960,22 +1961,22 @@ declare namespace Api {
       operatedAt: string;
     }
 
-    /** 远端模型条目（对照目录成员）——trackedTierKeys 空＝远端有库里无（建议入库）；status 如实转述上游（null/空＝活跃口径）。 */
+    /** 远端模型条目（对照目录成员）——trackedConfigKeys 空＝远端有库里无（建议入库）；status 如实转述上游（null/空＝活跃口径）。 */
     interface RemoteModelEntry {
-      /** 模型 ID（入库即此值——档位创建 modelName 填此） */
+      /** 模型 ID（入库即此值——配置创建 modelName 填此） */
       modelId: string;
       name: string | null;
       /** 上游状态如实转述（方舟：无 status＝活跃、Shutdown/Retiring＝下架/退场中——接口不代拍） */
       status: string | null;
       /** 领域辨识字段（上游有则出） */
       domain: string | null;
-      /** 已入库档位键清单（空＝建议入库） */
-      trackedTierKeys: string[];
+      /** 已入库配置键清单（空＝建议入库） */
+      trackedConfigKeys: string[];
     }
 
-    /** 库内过时档位行（staleTiers 成员）——实际模型名不在远端清单（过时判据，升版/改指向前处置）。 */
-    interface StaleTier {
-      tierKey: string;
+    /** 库内过时配置行（staleConfigs 成员）——实际模型名不在远端清单（过时判据，升版/改指向前处置）。 */
+    interface StaleConfig {
+      configKey: string;
       modelName: string;
       displayName: string | null;
       enabled: boolean;
@@ -1983,28 +1984,114 @@ declare namespace Api {
 
     /**
      * 远端清单拉取回执（POST /{providerKey}/remote-models）——每次全量真拉无缓存（手动同步）；
-     * 纯读探测不动库：勾选入库复用档位创建写口（POST /model-tiers），不经此响应回写。
+     * 纯读探测不动库：勾选入库复用配置创建写口（POST /model-configs），不经此响应回写。
      * 上游不可用 502 PRJ_077 明确报错不静默；通道 key 空 400 PRJ_076 不打上游。
      */
     interface RemoteModelCatalog {
       providerKey: string;
       pulledAt: string;
       remoteModels: RemoteModelEntry[];
-      staleTiers: StaleTier[];
+      staleConfigs: StaleConfig[];
     }
 
     /**
-     * 档位行（GET 清单、POST 创建、PUT 更新回执同形；对照 drawer 入库复用创建写口）。
-     * displayName null＝回落 tierKey 展示；enabled 原生 boolean（行恒在场）。
+     * 配置行（GET 清单、POST 创建、PUT 更新回执同形；对照 drawer 入库复用创建写口）。
+     * displayName null＝回落 configKey 展示；enabled/thinkingEnabled 原生 boolean（行恒在场）。
      */
-    interface ModelTier {
-      /** 档位语义键（引用腿——绑定面绑定的值；寻址键路径段直传） */
-      tierKey: string;
+    interface ModelConfig {
+      /** 配置语义键（引用腿——绑定面绑定的值；寻址键路径段直传） */
+      configKey: string;
       providerKey: string;
       modelName: string;
-      /** 运营显示名（null＝回落 tierKey 展示） */
+      /** 运营显示名（null＝回落 configKey 展示） */
       displayName: string | null;
       /** 启用态（停用＝不可作新绑定 PRJ_075、既有绑定装配报错 PRJ_061——临时下线用停用不删行） */
+      enabled: boolean;
+      /** 深度思考开关（跟配置/模型走；改完下一轮命令构建即生效——开态影响首轮延迟/质量/token） */
+      thinkingEnabled: boolean;
+      /** 最近写者（null＝种子/迁移写入） */
+      operatorId: string | null;
+      operatorName: string | null;
+      updatedAt: string;
+    }
+
+    /**
+     * POST /model-configs body——创建即可被绑定（先建通道再挂配置）；displayName 可空＝回落
+     * 语义键；enabled 装箱缺省＝provider true、thinkingEnabled 装箱缺省＝false 显式关。
+     * 守卫 provider 裁决：撞名 409 PRJ_068 / 通道不存在 400 PRJ_071 / 模型名缺失 400 PRJ_070。
+     */
+    interface ModelConfigCreateCommand {
+      configKey: string;
+      providerKey: string;
+      modelName: string;
+      displayName: string | null;
+      enabled: boolean | null;
+      /** 深度思考开关（null＝provider 缺省 false 显式关） */
+      thinkingEnabled: boolean | null;
+    }
+
+    /**
+     * PUT /model-configs/{configKey} body——PUT 全量语义＋开关缺省保持特例：providerKey/
+     * modelName/displayName **终态替换**（displayName null/空白＝清显示名回落语义键——与通道
+     * apiKey「null＝保持」有意不同，清空无副作用）；enabled/thinkingEnabled null＝保持现值
+     * （停用档换指向不被意外复启、开思考档换模型名不被意外关，显式 true/false 才翻转）。
+     * 升模型版本/换供应商＝改 providerKey/modelName 指向而全部绑定引用自动跟上（语义键与
+     * 模型版本解耦）。配置不存在 404 PRJ_066。
+     */
+    interface ModelConfigUpdateCommand {
+      providerKey: string;
+      modelName: string;
+      displayName: string | null;
+      enabled: boolean | null;
+      /** 深度思考开关（null＝保持现值） */
+      thinkingEnabled: boolean | null;
+    }
+
+    /**
+     * 配置变更留痕行（GET /{configKey}/traces，服务端 operatedAt 倒序＝最近先）：一次实际变更
+     * 的前后全量值快照（五件对：通道/实际模型名/显示名/启用态/深度思考开关）；创建痕 old 五件
+     * 全 null、删除痕 new 五件全 null、newDisplayName null＝本次清空回落语义键；append-only
+     * 跨行存活——留痕读面不要求行存在（未知键空清单 200 非 404）。回滚＝把某痕旧值快照写回
+     * （行在＝PUT、行已删＝按旧值重建——皆一次新变更留新痕，无专用回滚端点；前端形态＝打开
+     * 预填表单非直接 PUT）。
+     */
+    interface ModelConfigTrace {
+      /** TSID 十进制串 */
+      id: string;
+      oldProviderKey: string | null;
+      oldModelName: string | null;
+      oldDisplayName: string | null;
+      /** Boolean 装箱（创建痕 null） */
+      oldEnabled: boolean | null;
+      /** Boolean 装箱（创建痕 null） */
+      oldThinkingEnabled: boolean | null;
+      newProviderKey: string | null;
+      newModelName: string | null;
+      /** null＝本次清空回落语义键或删除痕 */
+      newDisplayName: string | null;
+      /** Boolean 装箱（删除痕 null） */
+      newEnabled: boolean | null;
+      /** Boolean 装箱（删除痕 null） */
+      newThinkingEnabled: boolean | null;
+      operatorId: string;
+      operatorName: string;
+      operatedAt: string;
+    }
+
+    /**
+     * 候选行（GET /model-configs/{configKey}/candidates 清单元素＝增/改/删三写口回执成员——
+     * 回执同形＝整队列）。候选身份＝通道×实际模型名（队列内唯一）；priority 升序＝队列序
+     * （小者先，主备＝前两名；配置行现列恒＝队列头）；enabled 原生 boolean（行级启停，
+     * false＝读面剔除不参队——清单含停用行如实呈现）。
+     */
+    interface ModelConfigCandidate {
+      /** 队列序（小者先；主备＝队列前两名；配置行现列恒＝队列头） */
+      priority: number;
+      /** 通道键（切换单元＝故障物理单元：endpoint×账号 key） */
+      providerKey: string;
+      /** 实际模型名（计量/单价行匹配腿） */
+      modelName: string;
+      /** 行级启停（false＝读面剔除不参队；与配置行启停正交） */
       enabled: boolean;
       /** 最近写者（null＝种子/迁移写入） */
       operatorId: string | null;
@@ -2013,51 +2100,52 @@ declare namespace Api {
     }
 
     /**
-     * POST /model-tiers body——创建即可被绑定（先建通道再挂档位）；displayName 可空＝回落
-     * 语义键；enabled 装箱缺省＝provider true。守卫 provider 裁决：撞名 409 PRJ_068 /
-     * 通道不存在 400 PRJ_071 / 模型名缺失 400 PRJ_070。
+     * POST /model-configs/{configKey}/candidates body——新候选入队：priority 装箱缺省 null＝
+     * 追加队尾、显式 1..队尾+1＝插位（越界 400 PRJ_090）；enabled 装箱缺省 null＝provider true。
+     * 守卫 provider 裁决：providerKey/modelName 必填 400 PRJ_088、身份撞队 409 PRJ_091、
+     * 通道不存在 400 PRJ_071。回执＝整队列。
      */
-    interface ModelTierCreateCommand {
-      tierKey: string;
+    interface ModelConfigCandidateCreateCommand {
       providerKey: string;
       modelName: string;
-      displayName: string | null;
+      /** 队列序（null＝追加队尾；显式值＝插位） */
+      priority: number | null;
+      /** 行级启停（null＝provider 缺省 true 启用） */
       enabled: boolean | null;
     }
 
     /**
-     * PUT /model-tiers/{tierKey} body——PUT 全量语义＋enabled 缺省保持特例：providerKey/
-     * modelName/displayName **终态替换**（displayName null/空白＝清显示名回落语义键——与通道
-     * apiKey「null＝保持」有意不同，清空无副作用）；enabled null＝保持现值（停用档换指向
-     * 不被意外复启，显式 true/false 才翻转）。升模型版本/换供应商＝改 providerKey/modelName
-     * 指向而全部绑定引用自动跟上（语义键与模型版本解耦）。档位不存在 404 PRJ_066。
+     * PUT /model-configs/{configKey}/candidates/{priority} body——寻址＝队列序（无行 404
+     * PRJ_089）：四肢**缺省＝保持现值/原地不动**（与增的「缺省＝队尾」有意不同——改是寻址
+     * 动词缺省不动位）；priority 显式值＝移动目标队列序（越界 400 PRJ_090）；换指向即换候选
+     * 身份（撞既有身份 409 PRJ_091）。回执＝整队列。
      */
-    interface ModelTierUpdateCommand {
-      providerKey: string;
-      modelName: string;
-      displayName: string | null;
+    interface ModelConfigCandidateUpdateCommand {
+      providerKey: string | null;
+      modelName: string | null;
       enabled: boolean | null;
+      priority: number | null;
     }
 
     /**
-     * 档位变更留痕行（GET /{tierKey}/traces，服务端 operatedAt 倒序＝最近先）：一次实际变更
-     * 的前后全量值快照；创建痕 old 四件全 null、删除痕 new 四件全 null、newDisplayName null＝
-     * 本次清空回落语义键；append-only 跨行存活——留痕读面不要求行存在（未知键空清单 200 非
-     * 404）。回滚＝把某痕旧值快照写回（行在＝PUT、行已删＝按旧值重建——皆一次新变更留新痕，
-     * 无专用回滚端点；前端形态＝打开预填表单非直接 PUT）。
+     * 候选编排留痕行（GET /model-configs/{configKey}/candidates/traces，时间倒序＝最近先）：
+     * 身份轴前后快照（新增痕 old 四件全 null、删除痕 new 四件全 null；换指向＝旧身份删除痕＋
+     * 新身份新增痕两痕成对）；Integer/Boolean 装箱（缺位侧 null）；append-only 跨行存活——
+     * 留痕读面不要求配置存在（未知键空清单 200 非 404）。
      */
-    interface ModelTierTrace {
+    interface ModelConfigCandidateTrace {
       /** TSID 十进制串 */
       id: string;
+      /** Integer 装箱（新增痕 null） */
+      oldPriority: number | null;
       oldProviderKey: string | null;
       oldModelName: string | null;
-      oldDisplayName: string | null;
-      /** Boolean 装箱（创建痕 null） */
+      /** Boolean 装箱（新增痕 null） */
       oldEnabled: boolean | null;
+      /** Integer 装箱（删除痕 null） */
+      newPriority: number | null;
       newProviderKey: string | null;
       newModelName: string | null;
-      /** null＝本次清空回落语义键或删除痕 */
-      newDisplayName: string | null;
       /** Boolean 装箱（删除痕 null） */
       newEnabled: boolean | null;
       operatorId: string;

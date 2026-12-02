@@ -1815,7 +1815,7 @@ declare namespace App {
               modelId: string;
               routingStrongModelId: string;
               modelIdPlaceholder: string;
-              tierDisabled: string;
+              configDisabled: string;
               overridden: string;
               defaultTag: string;
               fallbackPrompt: string;
@@ -2155,7 +2155,7 @@ declare namespace App {
               tracked: string;
               suggestTag: string;
               ingestColumn: string;
-              tierKeyPlaceholder: string;
+              configKeyPlaceholder: string;
               ingest: string;
               ingestSuccess: string;
               staleTitle: string;
@@ -2189,10 +2189,10 @@ declare namespace App {
               delete: string;
             };
           };
-          /** 模型档位域（#90 B 批 T2——档位 CRUD/停用态/留痕＋per-trace 回滚）。 */
-          modelTier: {
+          /** 模型配置域（#111——#554 改名替换模型档位域：配置 CRUD/深度思考开关/留痕＋per-trace 回滚＋候选队列抽屉）。 */
+          modelConfig: {
             title: string;
-            tierKey: string;
+            configKey: string;
             providerKey: string;
             modelName: string;
             displayName: string;
@@ -2200,10 +2200,14 @@ declare namespace App {
             enabled: string;
             enabledOn: string;
             enabledOff: string;
+            thinkingEnabled: string;
+            thinkingOn: string;
+            thinkingOff: string;
             lastWrite: string;
             more: string;
             edit: string;
             remove: string;
+            candidates: string;
             traces: string;
             tracesDrawer: {
               title: string;
@@ -2218,6 +2222,63 @@ declare namespace App {
                 modelName: string;
                 displayName: string;
                 enabled: string;
+                thinkingEnabled: string;
+              };
+            };
+            candidatesDrawer: {
+              title: string;
+              configLine: string;
+              queueTab: string;
+              tracesTab: string;
+              queueHint: string;
+              priority: string;
+              primaryTag: string;
+              backupTag: string;
+              providerKey: string;
+              modelName: string;
+              enabled: string;
+              enabledOn: string;
+              enabledOff: string;
+              lastWrite: string;
+              create: string;
+              edit: string;
+              remove: string;
+              confirm: {
+                delete: string;
+                deleteTip: string;
+              };
+              form: {
+                createTitle: string;
+                updateTitle: string;
+                createConfirm: string;
+                updateConfirm: string;
+                providerKey: string;
+                providerKeyPlaceholder: string;
+                modelName: string;
+                modelNamePlaceholder: string;
+                priority: string;
+                priorityPlaceholder: string;
+                priorityCreateTip: string;
+                priorityUpdateTip: string;
+                enabled: string;
+                enabledTip: string;
+              };
+              tracesDrawer: {
+                empty: string;
+                nullValue: string;
+                createTag: string;
+                deleteTag: string;
+                field: {
+                  priority: string;
+                  providerKey: string;
+                  modelName: string;
+                  enabled: string;
+                };
+              };
+              success: {
+                create: string;
+                update: string;
+                delete: string;
               };
             };
             create: string;
@@ -2230,8 +2291,8 @@ declare namespace App {
               updateTitle: string;
               createConfirm: string;
               updateConfirm: string;
-              tierKey: string;
-              tierKeyPlaceholder: string;
+              configKey: string;
+              configKeyPlaceholder: string;
               providerKey: string;
               providerKeyPlaceholder: string;
               providerKeyTip: string;
@@ -2242,6 +2303,8 @@ declare namespace App {
               displayNameTip: string;
               enabled: string;
               disableTip: string;
+              thinkingEnabled: string;
+              thinkingTip: string;
             };
             success: {
               create: string;

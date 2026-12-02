@@ -5,20 +5,20 @@
  * **不静默兜底空清单**（502 PRJ_077 / key 空 400 PRJ_076 走 onError 透传 toast）。
  *
  * 对照目录两区块：条目表（modelId mono／展示名／status **如实转述**——null/空＝活跃、其余
- * 原文；trackedTierKeys 空＝「建议入库」可勾选，非空＝已入库档位键直读不可勾）；staleTiers
- * 「已过时档位」区块（库内指向远端已无——过时判据 modelName 直读，升版/改指向前处置）。
+ * 原文；trackedConfigKeys 空＝「建议入库」可勾选，非空＝已入库配置键直读不可勾）；staleConfigs
+ * 「已过时配置」区块（库内指向远端已无——过时判据 modelName 直读，升版/改指向前处置）。
  *
- * 入库＝**drawer 内嵌轻量表单**（勾选＋行内语义键输入 → 直接建档位，不跨页跳转）：复用档位
- * 创建写口 POST /model-tiers（providerKey＝本通道、modelName 预填所选 modelId、displayName/
- * enabled 留空走缺省——hasAuth model-tier:create 跨域码门控）。逐条顺序创建：成功条目本地
- * 转「已入库」态（trackedTierKeys 补键）、失败条目留勾选可修正重试；回执不消费——toast＋
- * 本地对照态更新（重拉目录即服务端事实）。
+ * 入库＝**drawer 内嵌轻量表单**（勾选＋行内语义键输入 → 直接建配置，不跨页跳转）：复用配置
+ * 创建写口 POST /model-configs（providerKey＝本通道、modelName 预填所选 modelId、displayName/
+ * enabled/thinkingEnabled 留空走缺省——hasAuth model-config:create 跨域码门控）。逐条顺序创建：
+ * 成功条目本地转「已入库」态（trackedConfigKeys 补键）、失败条目留勾选可修正重试；回执不消费——
+ * toast＋本地对照态更新（重拉目录即服务端事实）。
  */
 import { computed, ref, watch } from 'vue';
 import { NAlert, NButton, NCheckbox, NInput, NSpin, NTag } from 'naive-ui';
 import type { DataTableColumn } from 'naive-ui';
-import { modelTierWriteAuth } from '@/constants/aiplatform';
-import { fetchCreateAiplatformModelTier, fetchPullAiplatformRemoteModels } from '@/service/api';
+import { modelConfigWriteAuth } from '@/constants/aiplatform';
+import { fetchCreateAiplatformModelConfig, fetchPullAiplatformRemoteModels } from '@/service/api';
 import { useAuth } from '@/hooks/business/auth';
 import { $t } from '@/locales';
 import { formatDateTime } from '@/utils/common';
@@ -40,7 +40,7 @@ const catalog = ref<Api.Aiplatform.RemoteModelCatalog | null>(null);
 
 /* ---- 内嵌入库轻量表单态：勾选集＋行内语义键输入（modelId 键控） ---- */
 const checkedModelIds = ref<string[]>([]);
-const tierKeyInputs = ref<Record<string, string>>({});
+const configKeyInputs = ref<Record<string, string>>({});
 const ingesting = ref(false);
 
 /** 拉取（每次真拉无缓存）：失败置错误态——onError 已透传 toast，本面给重试入口不兜底空表。 */
@@ -58,24 +58,24 @@ async function pull() {
 watch(visible, val => {
   if (!val) return;
   checkedModelIds.value = [];
-  tierKeyInputs.value = {};
+  configKeyInputs.value = {};
   pull();
 });
 
-/** 条目是否建议入库（trackedTierKeys 空＝远端有库里无）。 */
+/** 条目是否建议入库（trackedConfigKeys 空＝远端有库里无）。 */
 function isSuggested(entry: Api.Aiplatform.RemoteModelEntry): boolean {
-  return entry.trackedTierKeys.length === 0;
+  return entry.trackedConfigKeys.length === 0;
 }
 
 /** 勾选目标须语义键已填（空键不入库——提交归一 trim；批量全填才放开确认）。 */
 const canIngest = computed(
   () =>
     checkedModelIds.value.length > 0 &&
-    checkedModelIds.value.every(id => (tierKeyInputs.value[id] ?? '').trim().length > 0)
+    checkedModelIds.value.every(id => (configKeyInputs.value[id] ?? '').trim().length > 0)
 );
 
 /**
- * 逐条顺序入库（回执不消费）：成功＝条目本地转已入库态（trackedTierKeys 补键、清输入、出勾选集）
+ * 逐条顺序入库（回执不消费）：成功＝条目本地转已入库态（trackedConfigKeys 补键、清输入、出勾选集）
  * ＋toast 计数；失败＝该条留勾选可修正重试（onError 已透传——409 PRJ_068 撞名/400 PRJ_071 等）。
  */
 async function handleIngest() {
@@ -85,19 +85,20 @@ async function handleIngest() {
   const targets = catalog.value.remoteModels.filter(entry => checkedModelIds.value.includes(entry.modelId));
   let done = 0;
   for (const entry of targets) {
-    const tierKey = (tierKeyInputs.value[entry.modelId] ?? '').trim();
-    const { error } = await fetchCreateAiplatformModelTier({
-      tierKey,
+    const configKey = (configKeyInputs.value[entry.modelId] ?? '').trim();
+    const { error } = await fetchCreateAiplatformModelConfig({
+      configKey,
       providerKey,
       modelName: entry.modelId,
       displayName: null,
-      enabled: null
+      enabled: null,
+      thinkingEnabled: null
     });
     if (error) continue;
     done += 1;
-    entry.trackedTierKeys.push(tierKey);
+    entry.trackedConfigKeys.push(configKey);
     // 已入库条目清输入态（置空等价删除——读路径 ?? '' 兜底，避动态 delete）
-    tierKeyInputs.value[entry.modelId] = '';
+    configKeyInputs.value[entry.modelId] = '';
     checkedModelIds.value = checkedModelIds.value.filter(id => id !== entry.modelId);
   }
   ingesting.value = false;
@@ -149,7 +150,7 @@ const entryColumns = computed<DataTableColumn<Api.Aiplatform.RemoteModelEntry>[]
   },
   {
     title: $t('page.aiplatform.modelProvider.catalogDrawer.tracked'),
-    key: 'trackedTierKeys',
+    key: 'trackedConfigKeys',
     align: 'center',
     minWidth: 150,
     render: (row: Api.Aiplatform.RemoteModelEntry) =>
@@ -158,7 +159,7 @@ const entryColumns = computed<DataTableColumn<Api.Aiplatform.RemoteModelEntry>[]
           {$t('page.aiplatform.modelProvider.catalogDrawer.suggestTag')}
         </NTag>
       ) : (
-        <span class="break-all font-mono">{row.trackedTierKeys.join('、')}</span>
+        <span class="break-all font-mono">{row.trackedConfigKeys.join('、')}</span>
       )
   },
   {
@@ -175,10 +176,10 @@ const entryColumns = computed<DataTableColumn<Api.Aiplatform.RemoteModelEntry>[]
             onUpdate:checked={(v: boolean) => toggleCheck(row.modelId, v)}
           />
           <NInput
-            value={tierKeyInputs.value[row.modelId] ?? ''}
-            onUpdate:value={(v: string) => (tierKeyInputs.value[row.modelId] = v)}
+            value={configKeyInputs.value[row.modelId] ?? ''}
+            onUpdate:value={(v: string) => (configKeyInputs.value[row.modelId] = v)}
             size="small"
-            placeholder={$t('page.aiplatform.modelProvider.catalogDrawer.tierKeyPlaceholder')}
+            placeholder={$t('page.aiplatform.modelProvider.catalogDrawer.configKeyPlaceholder')}
           />
         </div>
       ) : (
@@ -212,21 +213,21 @@ const entryColumns = computed<DataTableColumn<Api.Aiplatform.RemoteModelEntry>[]
           :scroll-x="980"
           :row-key="entryRowKey"
         />
-        <!-- staleTiers「已过时」区块：库内指向远端已无（升模型版本/改档位指向后自然消除） -->
-        <template v-if="catalog.staleTiers.length">
+        <!-- staleConfigs「已过时」区块：库内指向远端已无（升模型版本/改配置指向后自然消除） -->
+        <template v-if="catalog.staleConfigs.length">
           <div class="mt-16px mb-8px flex items-center gap-8px">
             <span class="font-500">{{ $t('page.aiplatform.modelProvider.catalogDrawer.staleTitle') }}</span>
             <span class="text-12px text-gray-400">{{ $t('page.aiplatform.modelProvider.catalogDrawer.staleHint') }}</span>
           </div>
           <div
-            v-for="tier in catalog.staleTiers"
-            :key="tier.tierKey"
+            v-for="stale in catalog.staleConfigs"
+            :key="stale.configKey"
             class="flex items-center gap-12px rounded-4px border border-gray-200 px-12px py-6px dark:border-gray-700"
           >
-            <span class="font-mono">{{ tier.tierKey }}</span>
-            <span class="break-all font-mono text-12px text-gray-400">{{ tier.modelName }}</span>
-            <NTag size="small" :type="tier.enabled ? 'success' : 'default'">
-              {{ tier.enabled ? $t('page.aiplatform.modelProvider.enabledOn') : $t('page.aiplatform.modelProvider.enabledOff') }}
+            <span class="font-mono">{{ stale.configKey }}</span>
+            <span class="break-all font-mono text-12px text-gray-400">{{ stale.modelName }}</span>
+            <NTag size="small" :type="stale.enabled ? 'success' : 'default'">
+              {{ stale.enabled ? $t('page.aiplatform.modelProvider.enabledOn') : $t('page.aiplatform.modelProvider.enabledOff') }}
             </NTag>
           </div>
         </template>
@@ -237,7 +238,7 @@ const entryColumns = computed<DataTableColumn<Api.Aiplatform.RemoteModelEntry>[]
       <template #footer>
         <!-- 入库＝drawer 内嵌轻量表单收口（跨域码门控；勾选全填语义键才放开）——不跨页跳转 -->
         <NButton
-          v-if="hasAuth(modelTierWriteAuth.create) && catalog && !pullFailed && !loading"
+          v-if="hasAuth(modelConfigWriteAuth.create) && catalog && !pullFailed && !loading"
           type="primary"
           size="small"
           :disabled="!canIngest"

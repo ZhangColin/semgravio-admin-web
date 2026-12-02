@@ -36,16 +36,16 @@ import {
 import { useAuth } from '@/hooks/business/auth';
 import { $t } from '@/locales';
 import { formatDateTime } from '@/utils/common';
-import ModelTierSelect from './model-tier-select.vue';
+import ModelConfigSelect from './model-config-select.vue';
 
 defineOptions({ name: 'AgentConfigPanel' });
 
 const props = defineProps<{
   /** 配置座稳定键（路径段寻址；签 label 由父页 tab 承载，toast 插值用 agentKeyLabel）。 */
   agentKey: Api.Aiplatform.AgentKey;
-  /** 页面级共享档位清单（本 panel 不重复拉取）。 */
-  modelTiers: Api.Aiplatform.ModelTier[];
-  tierLoading?: boolean;
+  /** 页面级共享配置清单（本 panel 不重复拉取）。 */
+  modelConfigs: Api.Aiplatform.ModelConfig[];
+  configLoading?: boolean;
 }>();
 
 const { hasAuth } = useAuth();
@@ -381,7 +381,7 @@ onMounted(load);
               </span>
             </template>
             <div class="w-full flex-col-stretch gap-4px">
-              <ModelTierSelect v-model:value="form.modelId" :tiers="modelTiers" :loading="tierLoading" />
+              <ModelConfigSelect v-model:value="form.modelId" :configs="modelConfigs" :loading="configLoading" />
               <div class="text-12px text-gray-400">
                 {{ $t('page.aiplatform.agentConfig.edit.fallbackModel', { model: config.defaultModelId }) }}
               </div>
@@ -397,7 +397,7 @@ onMounted(load);
               </span>
             </template>
             <div class="w-full flex-col-stretch gap-4px">
-              <ModelTierSelect v-model:value="form.routingStrongModelId" :tiers="modelTiers" :loading="tierLoading" />
+              <ModelConfigSelect v-model:value="form.routingStrongModelId" :configs="modelConfigs" :loading="configLoading" />
               <div class="text-12px text-gray-400">
                 {{ $t('page.aiplatform.agentConfig.edit.fallbackModel', { model: config.defaultRoutingStrongModelId }) }}
               </div>

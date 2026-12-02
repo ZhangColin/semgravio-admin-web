@@ -87,8 +87,9 @@
 | **付款核验 (payment verification)** | 嵌订单详情的线下转账到账核验面：节点五态（1=待支付 2=支付处理中 3=支付失败或关闭 4=线下转账待核验 5=已到账）；附言码＝`合同号-K序`；开工门节点；全额判定归 provider（累计核到账≥节点额自动转已到账、不足留痕回待支付）；节点录入整组替换且支付活动未开始是唯一重录窗口 |
 | **生产承接 (production handoff)** | 嵌项目详情的两态承接面（1=待安排生产→2=生产中，生产中是稳态、无终态概念）；开工判定系统建档（operatorId=system）非管理员创建；信息整组替换（未录入段传 null 即清空）；需用户补充＝前台交付六态盖帽置位/清零 |
 | **模型供应商 / 通道 (provider channel)** | **菜单词「模型供应商」**，**领域实体「通道」**（providerKey＝协议路由前缀如 volcengine/deepseek）；apiKey 掩码尾 4 位、只写不读明文（换 key 表单留空＝保持现值）；换 key/baseUrl 不重启、下轮命令构建即生效。_Avoid_: 「渠道」——与支付域 paymentChannel 混淆 |
-| **模型档位 (tier)** | 语义键层（tierKey 如 flash/pro/doubao-flagship）＝智能体配置绑定引用的寻址键；升模型版本/换供应商＝改档位行指向、全部绑定自动跟上；停用＝不可作新绑定（写口 400 拦）但既有引用保留（临时下线用停用不用删除）；enabled=true 键集即配置下拉放行值域 |
-| **边缘调用点 (edge point)** | 一次性轻调用的四个点位（naming=项目取名/compaction=上下文压缩/classification=入口分类/precheck=技能预检），值面仅模型档位一件（提示词是编排内建，不属运营配置）。_Avoid_: 与「智能体配置座」混称——座三把（main/executor/designer）全值面、边缘点四把仅档位 |
+| **模型配置 (model config)** | 语义键层（configKey 如 flash/pro/doubao-flagship）＝智能体配置绑定引用的寻址键（#111 由「模型档位 tier/tierKey」改名，菜单叶 280 id 不变、路由 `/aiplatform/model/config`，无兼容期）；升模型版本/换供应商＝改配置行指向、全部绑定自动跟上；停用＝不可作新绑定（写口 400 拦）但既有引用保留（临时下线用停用不用删除）；enabled=true 键集即配置下拉放行值域；**深度思考开关 thinkingEnabled**（Boolean 装箱：创建缺省 false＝显式关、更新缺省＝保持现值、null＝provider 缺省）。_Avoid_: 与单价表 tokenKind 六档「档位」（输入/输出/缓存命中等计费档位）混称——那是另一概念，不在改名范围 |
+| **候选队列 (candidate queue)** | 模型配置的子资源（挂 `/model-configs/{configKey}/candidates`，不立菜单叶、行操作「候选」开抽屉）：候选＝通道×实际模型名（队列内唯一 409 PRJ_091）；priority 升序＝队列序（小者先、主备＝前两名；配置行现列恒＝队列头）；行级 enabled（false＝装配剔除不参队）；增缺省＝追加队尾、改缺省＝原地不动；最后一个候选不可删（409 PRJ_092——整队下线走配置停用）；**增/改/删回执同形＝整队列**（抽屉内直接替换本地队列）。写码 `candidate:{create,update,delete}` 三码，读复用 `model-config:read` |
+| **边缘调用点 (edge point)** | 一次性轻调用的四个点位（naming=项目取名/compaction=上下文压缩/classification=入口分类/precheck=技能预检），值面仅模型配置一件（提示词是编排内建，不属运营配置）。_Avoid_: 与「智能体配置座」混称——座三把（main/executor/designer）全值面、边缘点四把仅配置 |
 
 ---
 

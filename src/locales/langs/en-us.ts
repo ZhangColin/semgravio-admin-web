@@ -262,7 +262,7 @@ const local: App.I18n.Schema = {
     aiplatform_contract: 'Contracts',
     aiplatform_model: 'Models',
     aiplatform_model_provider: 'Model Providers',
-    aiplatform_model_tier: 'Model Tiers',
+    aiplatform_model_config: 'Model Configs',
     aiplatform_sediment: 'Sediment',
     aiplatform_sediment_draft: 'Data Annotation',
     aiplatform_time: 'Time',
@@ -1605,10 +1605,10 @@ const local: App.I18n.Schema = {
         edit: {
           systemPrompt: 'System Prompt',
           systemPromptPlaceholder: 'Empty = fall back to default (override cleared)',
-          modelId: 'Model Tier',
+          modelId: 'Model Config',
           routingStrongModelId: 'Routing Strong Tier',
-          modelIdPlaceholder: 'Select a model tier; clear and save to use the default',
-          tierDisabled: 'Disabled',
+          modelIdPlaceholder: 'Select a model config; clear and save to use the default',
+          configDisabled: 'Disabled',
           overridden: 'Overridden',
           defaultTag: 'Default',
           fallbackPrompt: 'Clear & save to fall back to the default prompt',
@@ -1628,7 +1628,7 @@ const local: App.I18n.Schema = {
         },
         field: {
           systemPrompt: 'System Prompt',
-          modelId: 'Model Tier',
+          modelId: 'Model Config',
           routingStrongModelId: 'Routing Strong Tier',
           webSearch: 'Web Search',
           fetchUrl: 'Fetch URL',
@@ -1955,21 +1955,21 @@ const local: App.I18n.Schema = {
           status: 'Upstream Status',
           statusActive: 'Active',
           domain: 'Domain',
-          tracked: 'Tracked Tiers',
+          tracked: 'Tracked Configs',
           suggestTag: 'Suggested',
-          ingestColumn: 'Ingest (select + tier key)',
-          tierKeyPlaceholder: 'Tier key, e.g. doubao-flagship',
+          ingestColumn: 'Ingest (select + config key)',
+          configKeyPlaceholder: 'Config key, e.g. doubao-flagship',
           ingest: 'Ingest Selected ({count})',
-          ingestSuccess: 'Ingested {count} tier(s)',
-          staleTitle: 'Stale tiers (tracked but absent upstream)',
-          staleHint: 'Resolved by upgrading or re-pointing the tier',
+          ingestSuccess: 'Ingested {count} config(s)',
+          staleTitle: 'Stale configs (tracked but absent upstream)',
+          staleHint: 'Resolved by upgrading or re-pointing the config',
           errorState: 'Pull failed — upstream error surfaced, retry available',
           retry: 'Retry Pull',
           empty: 'No remote models'
         },
         confirm: {
           delete: 'Delete Provider',
-          deleteTip: 'Provider {providerKey} will be deleted (traces survive); rejection occurs if still referenced by tiers — delete or re-point them first.'
+          deleteTip: 'Provider {providerKey} will be deleted (traces survive); rejection occurs if still referenced by model configs or candidate rows — delete or re-point them first.'
         },
         form: {
           createTitle: 'Create Provider',
@@ -1992,23 +1992,27 @@ const local: App.I18n.Schema = {
           delete: 'Provider deleted'
         }
       },
-      modelTier: {
-        title: 'Model Tiers',
-        tierKey: 'Tier Key',
+      modelConfig: {
+        title: 'Model Configs',
+        configKey: 'Config Key',
         providerKey: 'Provider',
         modelName: 'Model Name',
         displayName: 'Display Name',
-        displayNameFallback: 'No display name; falls back to tier key',
+        displayNameFallback: 'No display name; falls back to config key',
         enabled: 'Status',
         enabledOn: 'Enabled',
         enabledOff: 'Disabled',
+        thinkingEnabled: 'Deep Thinking',
+        thinkingOn: 'On',
+        thinkingOff: 'Off',
         lastWrite: 'Last Write',
         more: 'Actions',
         edit: 'Edit',
         remove: 'Delete',
+        candidates: 'Candidates',
         traces: 'Traces',
         tracesDrawer: {
-          title: 'Model Tier Traces',
+          title: 'Model Config Traces',
           empty: 'No traces yet',
           nullValue: '(none)',
           createTag: 'Created',
@@ -2019,36 +2023,95 @@ const local: App.I18n.Schema = {
             providerKey: 'Provider',
             modelName: 'Model Name',
             displayName: 'Display Name',
-            enabled: 'Enabled'
+            enabled: 'Enabled',
+            thinkingEnabled: 'Deep Thinking'
           }
         },
-        create: 'Create Tier',
+        candidatesDrawer: {
+          title: 'Candidate Queue',
+          configLine: 'Model config {configKey}',
+          queueTab: 'Queue',
+          tracesTab: 'Traces',
+          queueHint: 'Lower priority first; primary/backup = top two. With an empty queue the config row itself is the implicit first candidate.',
+          priority: 'Priority',
+          primaryTag: 'Primary',
+          backupTag: 'Backup',
+          providerKey: 'Provider',
+          modelName: 'Model Name',
+          enabled: 'Status',
+          enabledOn: 'Enabled',
+          enabledOff: 'Disabled',
+          lastWrite: 'Last Write',
+          create: 'Add Candidate',
+          edit: 'Edit',
+          remove: 'Delete',
+          confirm: {
+            delete: 'Delete Candidate',
+            deleteTip: 'Candidate {providerKey} × {modelName} will leave the queue (later candidates shift up); the last candidate cannot be deleted — disable the config instead to take the whole queue offline.'
+          },
+          form: {
+            createTitle: 'Add Candidate',
+            updateTitle: 'Edit Candidate',
+            createConfirm: 'Add',
+            updateConfirm: 'Save',
+            providerKey: 'Provider',
+            providerKeyPlaceholder: 'Required, provider key, e.g. deepseek-2 (create the provider row first)',
+            modelName: 'Model Name',
+            modelNamePlaceholder: 'Required, provider Model ID; provider × model name is unique within the queue',
+            priority: 'Priority',
+            priorityPlaceholder: 'Optional, positive integer',
+            priorityCreateTip: 'Blank = append to queue tail; 1..tail+1 = insert (existing candidates shift).',
+            priorityUpdateTip: 'Blank = keep position; a target priority = move (candidates in between shift).',
+            enabled: 'Enabled',
+            enabledTip: 'Disabled = excluded from assembly; orthogonal to the config-level switch.'
+          },
+          tracesDrawer: {
+            empty: 'No orchestration traces yet',
+            nullValue: '(none)',
+            createTag: 'Added',
+            deleteTag: 'Removed',
+            field: {
+              priority: 'Priority',
+              providerKey: 'Provider',
+              modelName: 'Model Name',
+              enabled: 'Enabled'
+            }
+          },
+          success: {
+            create: 'Candidate added',
+            update: 'Candidate saved',
+            delete: 'Candidate deleted'
+          }
+        },
+        create: 'Create Config',
         confirm: {
-          delete: 'Delete Tier',
-          deleteTip: 'Tier {tierKey} will be deleted (traces survive); rejection occurs while referenced by agent configs — rebind or clear bindings first. Disable instead for temporary offline use.'
+          delete: 'Delete Config',
+          deleteTip: 'Config {configKey} will be deleted (traces survive); rejection occurs while referenced by agent configs — rebind or clear bindings first. Disable instead for temporary offline use.'
         },
         form: {
-          createTitle: 'Create Tier',
-          updateTitle: 'Edit Tier',
+          createTitle: 'Create Config',
+          updateTitle: 'Edit Config',
           createConfirm: 'Create',
           updateConfirm: 'Save',
-          tierKey: 'Tier Key',
-          tierKeyPlaceholder: 'Required, short operator name, e.g. flash / pro',
+          configKey: 'Config Key',
+          configKeyPlaceholder: 'Required, short operator name, e.g. flash / pro',
           providerKey: 'Provider Key',
           providerKeyPlaceholder: 'Required, e.g. volcengine (create provider first)',
-          providerKeyTip: 'Create the provider before its tiers; changing provider re-points every binding automatically.',
+          providerKeyTip: 'Create the provider before its configs; changing provider re-points every binding automatically.',
           modelName: 'Model Name',
           modelNamePlaceholder: 'Required, provider Model ID, e.g. doubao-seed-1-6-250615',
           displayName: 'Display Name',
-          displayNamePlaceholder: 'Optional; blank = clear and fall back to tier key',
-          displayNameTip: 'Blank clears the value (not keep current); upgrade model versions without changing tier key or bindings.',
+          displayNamePlaceholder: 'Optional; blank = clear and fall back to config key',
+          displayNameTip: 'Blank clears the value (not keep current); upgrade model versions without changing config key or bindings.',
           enabled: 'Enabled',
-          disableTip: 'Disabled tiers cannot be newly bound; existing references remain. Disable rather than delete for temporary offline use.'
+          disableTip: 'Disabled configs cannot be newly bound; existing references remain. Disable rather than delete for temporary offline use.',
+          thinkingEnabled: 'Deep Thinking',
+          thinkingTip: 'Off by default = no first-token slowdown; enabling affects first-round latency/quality/tokens — enable per config after testing; takes effect on the next round.'
         },
         success: {
-          create: 'Tier created',
-          update: 'Tier saved',
-          delete: 'Tier deleted'
+          create: 'Config created',
+          update: 'Config saved',
+          delete: 'Config deleted'
         }
       },
       /** Data annotation page (#102 — knowledge-line sediment-drafts, 5 endpoints). */

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** 边缘调用点窄面板（#91）：仅模型档位一件；留痕默认收起，写体严格窄化为 {modelId}。 */
+/** 边缘调用点窄面板（#91）：仅模型配置一件；留痕默认收起，写体严格窄化为 {modelId}。 */
 import { computed, onMounted, ref } from 'vue';
 import { AGENT_CONFIG_UPDATE_AUTH, edgeKeyLabel } from '@/constants/aiplatform';
 import {
@@ -10,15 +10,15 @@ import {
 import { useAuth } from '@/hooks/business/auth';
 import { $t } from '@/locales';
 import { formatDateTime } from '@/utils/common';
-import ModelTierSelect from './model-tier-select.vue';
+import ModelConfigSelect from './model-config-select.vue';
 
 const props = withDefaults(
   defineProps<{
     edgeKey: Api.Aiplatform.EdgeKey;
-    modelTiers: Api.Aiplatform.ModelTier[];
-    tierLoading?: boolean;
+    modelConfigs: Api.Aiplatform.ModelConfig[];
+    configLoading?: boolean;
   }>(),
-  { tierLoading: false }
+  { configLoading: false }
 );
 
 const { hasAuth } = useAuth();
@@ -79,7 +79,7 @@ onMounted(load);
             </span>
           </template>
           <div class="w-full flex-col-stretch gap-4px">
-            <ModelTierSelect v-model:value="modelId" :tiers="modelTiers" :loading="tierLoading" />
+            <ModelConfigSelect v-model:value="modelId" :configs="modelConfigs" :loading="configLoading" />
             <div class="text-12px text-gray-400">
               {{ $t('page.aiplatform.agentConfig.edit.fallbackModel', { model: config.defaultModelId }) }}
             </div>

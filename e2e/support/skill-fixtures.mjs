@@ -500,7 +500,7 @@ export const MAIN_OVERRIDE_PROMPT = '定制版主智能体提示词：聚焦电�
 /** executor 座枚举默认 prompt（全默认靶——生效值＝默认原文）。 */
 export const EXECUTOR_DEFAULT_PROMPT = '你是 run 执行体：负责生成/更新 run 的执行侧读写。（E2E 默认 prompt 锚）';
 
-/** main 座覆盖模型档位（已绑定后遭停用的警示靶；回滚 PUT body 断言锚）。 */
+/** main 座覆盖模型配置（已绑定后遭停用的警示靶；回滚 PUT body 断言锚）。 */
 export const MAIN_OVERRIDE_MODEL = 'legacy-pro';
 
 /** 配置读面（harness 写变异就地改；executor 无覆盖行＝写者 null 全回落）。 */

@@ -6,8 +6,8 @@
  * - `AiplatformModelProviderTraceResponse`（留痕行：old/new baseUrl·apiKeyMasked·enabled 三件对
  *   ＋操作者两肢＋operatedAt——创建痕 old 全 null、删除痕 new 全 null、append-only 跨行存活）
  * - `AiplatformRemoteModelCatalogResponse`（对照目录：remoteModels[] modelId/name/status/domain/
- *   trackedTierKeys＋staleTiers[] tierKey/modelName/displayName/enabled）
- * - `AiplatformModelTierResponse`（档位行——对照 drawer 内嵌入库复用档位创建写口的回执形）
+ *   trackedConfigKeys＋staleConfigs[] configKey/modelName/displayName/enabled——#111 改名）
+ * - `AiplatformModelConfigResponse`（配置行——对照 drawer 内嵌入库复用配置创建写口的回执形）
  *
  * 契约要点：providerKey＝协议路由前缀（路径段寻址，无 id）；apiKeyMasked 尾 4 位掩码
  * （**null＝未配置**——读面零明文 key，全链铁律：harness 变异只存掩码、明文即入即掩）；
@@ -119,7 +119,7 @@ export const PROVIDER_TRACES = {
 /**
  * 远端清单对照目录（按 providerKey 索引；每次拉取全量真拉无缓存——mock 回副本）。
  * volcengine 样本矩阵：已入库两档（含带 domain）/建议入库活跃/建议入库 Shutdown（status
- * 如实转述锚）/staleTiers 两行（displayName null 回落 tierKey＋停用档）。
+ * 如实转述锚）/staleConfigs 两行（displayName null 回落 configKey＋停用配置）。
  */
 export const REMOTE_CATALOGS = {
   volcengine: {
@@ -131,67 +131,69 @@ export const REMOTE_CATALOGS = {
         name: 'Doubao-Embedding',
         status: null,
         domain: 'embedding',
-        trackedTierKeys: ['volc-embed']
+        trackedConfigKeys: ['volc-embed']
       },
       {
         modelId: 'doubao-pro-32k-241215',
         name: 'Doubao-Pro-32k',
         status: 'Shutdown',
         domain: null,
-        trackedTierKeys: []
+        trackedConfigKeys: []
       },
       {
         modelId: 'doubao-seed-1-6-250615',
         name: 'Doubao-Seed-1.6',
         status: null,
         domain: null,
-        trackedTierKeys: ['volc-main-pro']
+        trackedConfigKeys: ['volc-main-pro']
       },
       {
         modelId: 'doubao-seed-2-1-flash-250615',
         name: 'Doubao-Seed-2.1-Flash',
         status: null,
         domain: null,
-        trackedTierKeys: []
+        trackedConfigKeys: []
       }
     ],
-    staleTiers: [
-      { tierKey: 'volc-legacy-pro', modelName: 'doubao-pro-1-250k-230615', displayName: null, enabled: false },
-      { tierKey: 'volc-old-lite', modelName: 'doubao-lite-4-16k-240315', displayName: '豆包旧轻量', enabled: true }
+    staleConfigs: [
+      { configKey: 'volc-legacy-pro', modelName: 'doubao-pro-1-250k-230615', displayName: null, enabled: false },
+      { configKey: 'volc-old-lite', modelName: 'doubao-lite-4-16k-240315', displayName: '豆包旧轻量', enabled: true }
     ]
   },
   deepseek: {
     providerKey: 'deepseek',
     pulledAt: '2026-11-03T10:00:00',
     remoteModels: [
-      { modelId: 'deepseek-chat', name: 'DeepSeek Chat', status: null, domain: null, trackedTierKeys: [] },
-      { modelId: 'deepseek-reasoner', name: 'DeepSeek Reasoner', status: null, domain: null, trackedTierKeys: [] }
+      { modelId: 'deepseek-chat', name: 'DeepSeek Chat', status: null, domain: null, trackedConfigKeys: [] },
+      { modelId: 'deepseek-reasoner', name: 'DeepSeek Reasoner', status: null, domain: null, trackedConfigKeys: [] }
     ],
-    staleTiers: []
+    staleConfigs: []
   }
 };
 
 /**
- * 档位行（最小集——对照 drawer 入库守卫与 trackedTierKeys 单一事实源；T2 档位页全量消费另扩）。
- * 与 REMOTE_CATALOGS.trackedTierKeys 同源对齐（已入库档位键集）。
+ * 配置行（最小集——对照 drawer 入库守卫与 trackedConfigKeys 单一事实源；模型配置页全量消费另扩）。
+ * 与 REMOTE_CATALOGS.trackedConfigKeys 同源对齐（已入库配置键集）。
  */
-export const TIER_ROWS = [
+export const CONFIG_ROWS = [
   {
-    tierKey: 'volc-embed',
+    configKey: 'volc-embed',
     providerKey: 'volcengine',
     modelName: 'doubao-embedding-240715',
     displayName: '豆包向量',
     enabled: true,
+    thinkingEnabled: false,
     operatorId: null,
     operatorName: null,
     updatedAt: '2026-09-10T08:00:00'
   },
   {
-    tierKey: 'volc-main-pro',
+    configKey: 'volc-main-pro',
     providerKey: 'volcengine',
     modelName: 'doubao-seed-1-6-250615',
     displayName: null,
     enabled: true,
+    thinkingEnabled: false,
     operatorId: null,
     operatorName: null,
     updatedAt: '2026-09-10T08:00:00'

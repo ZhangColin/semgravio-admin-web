@@ -5,9 +5,9 @@
  * 覆盖验收（#88 九条）：清单无分页全量直灌（掩码/未配置两态列渲染）/ 创建 modal（apiKey 明文
  * ＝写面唯一明文口；回执不消费 toast＋刷新）/ 更新 modal（baseUrl 预填终态替换、apiKey 留空＝
  * 保持 placeholder 明示、enabled 预填显式传）/ 删除 $dialog（409 PRJ_072 透传）/ 远端清单拉取
- * （行动作→POST 真拉、loading 诚实、502 PRJ_077 透传不静默→对照 drawer 条目表＋staleTiers
+ * （行动作→POST 真拉、loading 诚实、502 PRJ_077 透传不静默→对照 drawer 条目表＋staleConfigs
  * 「已过时」区块、key 空 400 PRJ_076）/ 入库＝drawer 内嵌轻量表单（勾选＋行内语义键→POST
- * /model-tiers、providerKey＝本通道、modelName 预填；无跨页跳转）/ 留痕 drawer 时间倒序 apiKey
+ * /model-configs、providerKey＝本通道、modelName 预填；无跨页跳转）/ 留痕 drawer 时间倒序 apiKey
  * 快照恒掩码＋per-trace 回滚预填 / apiKey 明文不出现在任何读面/留痕/断言（铁律钉子）。
  *
  * 前置：dev server 跑在 :3001（`pnpm dev`）。运行：`node e2e/model-provider.e2e.mjs`。
@@ -162,14 +162,14 @@ async function main() {
   h.check('换 key 后掩码变更回读（****ab12 → ****9f2k）', (await rowByKey(page, 'volcengine').getByText('****9f2k').count()) > 0);
   await assertNoPlaintextKeyAnywhere(page, '换 key 后读面');
 
-  /* ================= 6. 删除：$dialog 确认＋被档位引用 409 PRJ_072 透传＋删成刷新 ================= */
+  /* ================= 6. 删除：$dialog 确认＋被配置引用 409 PRJ_072 透传＋删成刷新 ================= */
   // 6a. 被引用通道（volcengine 挂 volc-main-pro/volc-embed 两档）→ 409 PRJ_072 透传、行留列
   await rowByKey(page, 'volcengine').getByRole('button', { name: /操\s*作/ }).click();
   await page.locator('.n-dropdown-option', { hasText: '删除' }).click();
   const dialog = page.locator('.n-dialog');
   await dialog.getByText('删除通道').waitFor({ timeout: 5000 });
   h.check('删除确认框：键名对账（volcengine）', (await dialog.getByText('volcengine').count()) > 0);
-  h.check('删除确认框：引用拦截指路提示', (await dialog.getByText('先删除或改挂其下档位').count()) > 0);
+  h.check('删除确认框：引用拦截指路提示', (await dialog.getByText('先删除或改挂其下配置').count()) > 0);
   await dialog.getByRole('button', { name: /确\s*认/ }).click();
   const refToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('PRJ_072')));
   h.check('被引用 409 PRJ_072 透传 toast（不静默）', Boolean(refToast));
@@ -210,7 +210,7 @@ async function main() {
   const entryRows = drawer.locator('.n-data-table-tbody .n-data-table-tr');
   h.check('条目表全量 4 行', (await entryRows.count()) === 4, `实际 ${await entryRows.count()} 行`);
   h.check('拉取时刻呈现', (await drawer.getByText('拉取时刻').count()) > 0);
-  // 建议入库（trackedTierKeys 空）＝tag＋可勾选＋行内语义键输入；Shutdown 状态如实转述
+  // 建议入库（trackedConfigKeys 空）＝tag＋可勾选＋行内语义键输入；Shutdown 状态如实转述
   const flashRow = entryRows.filter({ hasText: 'doubao-seed-2-1-flash-250615' });
   h.check('建议入库 tag（tracked 空）', (await flashRow.locator('.n-tag', { hasText: '建议入库' }).count()) > 0);
   h.check('建议行行内语义键输入', (await flashRow.getByPlaceholder('语义键，如 doubao-flagship').count()) > 0);
@@ -218,13 +218,13 @@ async function main() {
   h.check('status 如实转述（Shutdown 原文）', (await shutdownRow.getByText('Shutdown').count()) > 0);
   const activeRow = entryRows.filter({ hasText: 'doubao-seed-2-1-flash-250615' });
   h.check('无 status＝活跃呈现', (await activeRow.locator('.n-tag', { hasText: '活跃' }).count()) > 0);
-  // 已入库档位键直读（非 tag、不可勾选）
+  // 已入库配置键直读（非 tag、不可勾选）
   const trackedRow = entryRows.filter({ hasText: 'doubao-seed-1-6-250615' });
-  h.check('已入库档位键直读（volc-main-pro）', (await trackedRow.getByText('volc-main-pro').count()) > 0);
+  h.check('已入库配置键直读（volc-main-pro）', (await trackedRow.getByText('volc-main-pro').count()) > 0);
   h.check('已入库行无建议 tag', (await trackedRow.locator('.n-tag', { hasText: '建议入库' }).count()) === 0);
-  // staleTiers「已过时」区块
-  h.check('过时区块标题', (await drawer.getByText('已过时档位').count()) > 0);
-  h.check('过时档位呈现（volc-old-lite＋过时判据模型名）', (await drawer.getByText('volc-old-lite').count()) > 0 && (await drawer.getByText('doubao-lite-4-16k-240315').count()) > 0);
+  // staleConfigs「已过时」区块
+  h.check('过时区块标题', (await drawer.getByText('已过时配置').count()) > 0);
+  h.check('过时配置呈现（volc-old-lite＋过时判据模型名）', (await drawer.getByText('volc-old-lite').count()) > 0 && (await drawer.getByText('doubao-lite-4-16k-240315').count()) > 0);
   await drawer.locator('.n-base-close').first().click();
   await sleep(400);
 
@@ -256,7 +256,7 @@ async function main() {
   await drawer.locator('.n-base-close').first().click();
   await sleep(400);
 
-  /* ================= 9. 入库＝drawer 内嵌轻量表单：勾选＋行内语义键 → 直接建档位 ================= */
+  /* ================= 9. 入库＝drawer 内嵌轻量表单：勾选＋行内语义键 → 直接建配置 ================= */
   await rowByKey(page, 'volcengine').getByRole('button', { name: /拉取清单/ }).click();
   await drawer.getByText('远端模型清单对照').first().waitFor({ timeout: 10000 });
   await sleep(600);
@@ -269,15 +269,15 @@ async function main() {
   await proEntry.locator('.n-checkbox').click();
   await proEntry.getByPlaceholder('语义键，如 doubao-flagship').fill('volc-pro-32k');
   await drawer.getByRole('button', { name: /入库所选/ }).click();
-  const ingestToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('已入库 2 个档位')));
+  const ingestToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('已入库 2 个配置')));
   h.check('入库成功 toast（计数）', Boolean(ingestToast));
   // 命令体：providerKey＝本通道、modelName 预填所选 modelId、displayName/enabled 留空走缺省
-  const tierCalls = calls.filter(c => c.method === 'POST' && c.path === '/aiplatform/model-tiers');
+  const tierCalls = calls.filter(c => c.method === 'POST' && c.path === '/aiplatform/model-configs');
   const flashCall = tierCalls.find(c => c.body && c.body.includes('volc-flash-new'));
   const flashBody = flashCall?.body ? JSON.parse(flashCall.body) : null;
   h.check(
-    'POST /model-tiers 命令体（勾选入库复用档位创建写口）',
-    flashBody?.tierKey === 'volc-flash-new' && flashBody?.providerKey === 'volcengine' && flashBody?.modelName === 'doubao-seed-2-1-flash-250615' && flashBody?.displayName === null && flashBody?.enabled === null,
+    'POST /model-configs 命令体（勾选入库复用配置创建写口）',
+    flashBody?.configKey === 'volc-flash-new' && flashBody?.providerKey === 'volcengine' && flashBody?.modelName === 'doubao-seed-2-1-flash-250615' && flashBody?.displayName === null && flashBody?.enabled === null && flashBody?.thinkingEnabled === null,
     flashCall?.body
   );
   h.check('两条入库请求顺序发出', tierCalls.length >= 2 && Boolean(tierCalls.find(c => c.body?.includes('volc-pro-32k'))));
@@ -289,7 +289,7 @@ async function main() {
   await sleep(400);
 
   /* ================= 10. 入库失败：409 PRJ_068 透传、条目留建议态可修正重试 ================= */
-  state.failNextTierCreate = true;
+  state.failNextConfigCreate = true;
   await rowByKey(page, 'deepseek').getByRole('button', { name: /拉取清单/ }).click();
   await drawer.getByText('远端模型清单对照').first().waitFor({ timeout: 10000 });
   await sleep(600);

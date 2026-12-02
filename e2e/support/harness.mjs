@@ -1,5 +1,5 @@
 /**
- * E2E 公共 harness（#57 落地、#58 泛化，#60/#61/#62/#63 扩沙箱/成本/单价表/素材域，#67 扩技能域（#68 指派、#69 智能体配置、#71 草稿域），#87 扩合同域，#88 扩模型供应商域，#89 扩付款核验域，#90 扩模型档位域，#106 扩时段规则域，#108 扩资源面域，共用 seam）——page.route mock + 断言汇总。
+ * E2E 公共 harness（#57 落地、#58 泛化，#60/#61/#62/#63 扩沙箱/成本/单价表/素材域，#67 扩技能域（#68 指派、#69 智能体配置、#71 草稿域），#87 扩合同域，#88 扩模型供应商域，#89 扩付款核验域，#90 扩模型档位域（#111 改名模型配置域＋候选队列），#106 扩时段规则域，#108 扩资源面域，共用 seam）——page.route mock + 断言汇总。
  *
  * mock 派生自 admin :8081 `/v3/api-docs`（fixtures 见各域 support/*-fixtures.mjs）；
  * 错误信封按 AiplatformUpstreamErrorAdvice 形状：HTTP 状态照抄 provider、
@@ -55,8 +55,8 @@ export async function waitForMessage(page, predicate, timeoutMs = 10000) {
  * 安装 /proxy-default/** 全量 mock（auth / menus.my / aiplatform 各域）。
  *
  * @param page playwright page
- * @param fixtures { order?, project?, workspace?, cost?, priceEntry?, material?, skill?, contract?, modelProvider?, modelTier?, payment?, sedimentDraft?, timeBandRule?, resource? } 各域 fixtures（见 support/*-fixtures.mjs；域缺省＝不挂该域路由）
- * @returns {{calls: Array, state: {failNextQuote: boolean, failNextWorkspaceWrite: boolean, failNextReprice: boolean, failNextMaterialWrite: boolean, failNextSkillInstall: boolean, failNextSkillWrite: boolean, failNextSkillUninstall: boolean, failNextSkillUpdate: boolean, failNextSkillAssign: boolean, failNextSkillPrecheck: boolean, failNextSkillDraftPromote: boolean, failNextSkillDraftReject: boolean, failNextAgentConfigUpdate: boolean, failNextAgentConfigErrorStreak: boolean, failNextAgentConfigStackCap: boolean, failNextAgentConfigDisabledKey: boolean, failNextAgentToolToggle: boolean, failNextContractWrite: boolean, failNextProviderDelete: boolean, failNextRemotePull: boolean, failNextTierCreate: boolean, failNextTierDelete: boolean, delayNextTierList: boolean, failNextPaymentNodes: boolean, failNextPaymentVerify: boolean, failNextSweep: boolean, sweepRegistryUnreachable: boolean, dockerUnreachable: boolean, neverSampled: boolean, lastSweepNone: boolean }}}
+ * @param fixtures { order?, project?, workspace?, cost?, priceEntry?, material?, skill?, contract?, modelProvider?, modelConfig?, payment?, sedimentDraft?, timeBandRule?, resource? } 各域 fixtures（见 support/*-fixtures.mjs；域缺省＝不挂该域路由）
+ * @returns {{calls: Array, state: {failNextQuote: boolean, failNextWorkspaceWrite: boolean, failNextReprice: boolean, failNextMaterialWrite: boolean, failNextSkillInstall: boolean, failNextSkillWrite: boolean, failNextSkillUninstall: boolean, failNextSkillUpdate: boolean, failNextSkillAssign: boolean, failNextSkillPrecheck: boolean, failNextSkillDraftPromote: boolean, failNextSkillDraftReject: boolean, failNextAgentConfigUpdate: boolean, failNextAgentConfigErrorStreak: boolean, failNextAgentConfigStackCap: boolean, failNextAgentConfigDisabledKey: boolean, failNextAgentToolToggle: boolean, failNextContractWrite: boolean, failNextProviderDelete: boolean, failNextRemotePull: boolean, failNextConfigCreate: boolean, failNextConfigDelete: boolean, delayNextConfigList: boolean, failNextPaymentNodes: boolean, failNextPaymentVerify: boolean, failNextSweep: boolean, sweepRegistryUnreachable: boolean, dockerUnreachable: boolean, neverSampled: boolean, lastSweepNone: boolean }}}
  *          calls=拦截到的请求流水（断言查询参数用）；state.failNext*＝下一次对应写抛业务错误信封
  *          （quote/workspaceWrite/reprice 抛 409，material 抛 400/404，skill 按动作族抛 502/400/409/409/400，
  *          skillDraftPromote 抛 409 SKL_016、skillDraftReject 抛 400 SKL_018，
@@ -99,9 +99,9 @@ export async function installAiplatformMocks(page, fixtures) {
     failNextContractWrite: false,
     failNextProviderDelete: false,
     failNextRemotePull: false,
-    failNextTierCreate: false,
-    failNextTierDelete: false,
-    delayNextTierList: false,
+    failNextConfigCreate: false,
+    failNextConfigDelete: false,
+    delayNextConfigList: false,
     failNextPaymentNodes: false,
     failNextPaymentVerify: false,
     failNextProductionAdvance: false,
@@ -1056,8 +1056,8 @@ export async function installAiplatformMocks(page, fixtures) {
 
   /* ---- 模型供应商域变异（#88；provider 通道聚合镜像——行·留痕双端就地变异，apiKey 即入即掩
    * （铁律：明文只经写命令入、掩码出，fixture 永不存明文）；值面无动＝幂等回执零写入零落痕；
-   * 删除痕 new 全 null、留痕 append-only 跨行存活（行删留痕仍可读）。档位入库挂 TIER_ROWS＋
-   * 对照目录 trackedTierKeys 双端同步（再拉目录即见新档）---- */
+   * 删除痕 new 全 null、留痕 append-only 跨行存活（行删留痕仍可读）。配置入库挂 CONFIG_ROWS＋
+   * 对照目录 trackedConfigKeys 双端同步（再拉目录即见新配置）---- */
 
   const prj = (status, code, message) => [status, code, message];
 
@@ -1133,10 +1133,10 @@ export async function installAiplatformMocks(page, fixtures) {
     return { receipt: { ...row } };
   }
 
-  /** 删除：仍被档位引用即拒（PRJ_072——TIER_ROWS 自然裁决）；删成落删除痕（new 全 null、留痕跨行存活）。 */
+  /** 删除：仍被模型配置或候选行引用即拒（PRJ_072——CONFIG_ROWS 自然裁决）；删成落删除痕（new 全 null、留痕跨行存活）。 */
   function applyProviderDelete(row) {
-    if (fixtures.modelProvider.TIER_ROWS.some(t => t.providerKey === row.providerKey)) {
-      return { error: prj(409, 4072, '通道仍被档位引用，先删除或改挂其下档位（PRJ_072）') };
+    if (fixtures.modelProvider.CONFIG_ROWS.some(t => t.providerKey === row.providerKey)) {
+      return { error: prj(409, 4072, '该通道仍被模型配置或候选行引用，先删除或改挂其下配置（PRJ_072）') };
     }
     const receipt = { ...row };
     const idx = fixtures.modelProvider.PROVIDER_ROWS.indexOf(row);
@@ -1149,73 +1149,77 @@ export async function installAiplatformMocks(page, fixtures) {
     return { receipt };
   }
 
-  /* ---- 模型档位域变异（#90；与供应商页共用 POST 创建写口——目标行集按测试域选择：
-   * 供应商页＝modelProvider.TIER_ROWS（对照目录同步），档位页＝modelTier.TIER_ROWS（页面回读）；
-   * 档位留痕 unshift 时间倒序，append-only 跨行存活）---- */
+  /* ---- 模型配置域变异（#111——#554 改名替换档位域；与供应商页共用 POST 创建写口——目标行集
+   * 按测试域选择：供应商页＝modelProvider.CONFIG_ROWS（对照目录同步），配置页＝modelConfig.CONFIG_ROWS
+   * （页面回读）；配置留痕 unshift 时间倒序，append-only 跨行存活；五件对含深度思考开关）---- */
 
-  const tierStore = fixtures.modelTier ?? fixtures.modelProvider;
-  const tierWriteOperator = fixtures.modelTier?.TIER_WRITE_OPERATOR ?? fixtures.modelProvider?.PROVIDER_WRITE_OPERATOR;
-  const tierWriteAt = fixtures.modelTier?.TIER_WRITE_AT ?? fixtures.modelProvider?.PROVIDER_WRITE_AT;
+  const configStore = fixtures.modelConfig ?? fixtures.modelProvider;
+  const configWriteOperator = fixtures.modelConfig?.CONFIG_WRITE_OPERATOR ?? fixtures.modelProvider?.PROVIDER_WRITE_OPERATOR;
+  const configWriteAt = fixtures.modelConfig?.CONFIG_WRITE_AT ?? fixtures.modelProvider?.PROVIDER_WRITE_AT;
 
-  /** 档位留痕 unshift（操作者 E2E Mock 模拟 X-User 头；创建 old 全 null、删除 new 全 null）。 */
-  function pushTierTrace(tierKey, oldPart, newPart) {
-    if (!fixtures.modelTier) return;
-    const traces = (fixtures.modelTier.TIER_TRACES[tierKey] ??= []);
+  /** 配置留痕 unshift（操作者 E2E Mock 模拟 X-User 头；创建 old 五件全 null、删除 new 五件全 null）。 */
+  function pushConfigTrace(configKey, oldPart, newPart) {
+    if (!fixtures.modelConfig) return;
+    const traces = (fixtures.modelConfig.CONFIG_TRACES[configKey] ??= []);
     traces.unshift({
       id: `7402260000000002${String(traces.length).padStart(3, '0')}`,
       oldProviderKey: null,
       oldModelName: null,
       oldDisplayName: null,
       oldEnabled: null,
+      oldThinkingEnabled: null,
       newProviderKey: null,
       newModelName: null,
       newDisplayName: null,
       newEnabled: null,
+      newThinkingEnabled: null,
       ...oldPart,
       ...newPart,
-      ...tierWriteOperator,
-      operatedAt: tierWriteAt
+      ...configWriteOperator,
+      operatedAt: configWriteAt
     });
   }
 
   /** 创建：撞名 PRJ_068 / 通道不存在 PRJ_071 / 模型名缺失 PRJ_070；创建即落痕、清单按键序。 */
-  function applyTierCreate(command) {
-    if (tierStore.TIER_ROWS.some(t => t.tierKey === command.tierKey)) {
-      return { error: prj(409, 4068, '档位语义键已存在（PRJ_068）') };
+  function applyConfigCreate(command) {
+    if (configStore.CONFIG_ROWS.some(t => t.configKey === command.configKey)) {
+      return { error: prj(409, 4068, '配置语义键已存在（PRJ_068）') };
     }
     if (!fixtures.modelProvider.PROVIDER_ROWS.some(r => r.providerKey === command.providerKey)) {
-      return { error: prj(400, 4071, '所属通道不存在，先建通道再挂档位（PRJ_071）') };
+      return { error: prj(400, 4071, '所属通道不存在，先建通道再挂配置（PRJ_071）') };
     }
     if (!command.modelName || String(command.modelName).trim() === '') {
       return { error: prj(400, 4070, '实际模型名不能为空（PRJ_070）') };
     }
     const row = {
-      tierKey: command.tierKey,
+      configKey: command.configKey,
       providerKey: command.providerKey,
       modelName: String(command.modelName).trim(),
       displayName: command.displayName ?? null,
       enabled: command.enabled ?? true,
-      ...tierWriteOperator,
-      updatedAt: tierWriteAt
+      thinkingEnabled: command.thinkingEnabled ?? false,
+      ...configWriteOperator,
+      updatedAt: configWriteAt
     };
-    tierStore.TIER_ROWS.push(row);
-    tierStore.TIER_ROWS.sort((a, b) => a.tierKey.localeCompare(b.tierKey));
-    pushTierTrace(row.tierKey, {}, {
+    configStore.CONFIG_ROWS.push(row);
+    configStore.CONFIG_ROWS.sort((a, b) => a.configKey.localeCompare(b.configKey));
+    pushConfigTrace(row.configKey, {}, {
       newProviderKey: row.providerKey,
       newModelName: row.modelName,
       newDisplayName: row.displayName,
-      newEnabled: row.enabled
+      newEnabled: row.enabled,
+      newThinkingEnabled: row.thinkingEnabled
     });
-    // 对照目录同步（trackedTierKeys 单一事实源对齐——再拉目录即见新档）
+    // 对照目录同步（trackedConfigKeys 单一事实源对齐——再拉目录即见新配置）
     const entry = fixtures.modelProvider.REMOTE_CATALOGS[row.providerKey]?.remoteModels.find(m => m.modelId === row.modelName);
-    if (entry && !entry.trackedTierKeys.includes(row.tierKey)) entry.trackedTierKeys.push(row.tierKey);
+    if (entry && !entry.trackedConfigKeys.includes(row.configKey)) entry.trackedConfigKeys.push(row.configKey);
     return { receipt: { ...row } };
   }
 
-  /** 更新：providerKey/modelName/displayName 终态替换（displayName 空＝清空）；enabled 缺省保持；无动幂等零落痕。 */
-  function applyTierUpdate(row, command) {
+  /** 更新：providerKey/modelName/displayName 终态替换（displayName 空＝清空）；enabled/thinkingEnabled 缺省保持；无动幂等零落痕。 */
+  function applyConfigUpdate(row, command) {
     if (!fixtures.modelProvider.PROVIDER_ROWS.some(r => r.providerKey === command.providerKey)) {
-      return { error: prj(400, 4071, '所属通道不存在，先建通道再挂档位（PRJ_071）') };
+      return { error: prj(400, 4071, '所属通道不存在，先建通道再挂配置（PRJ_071）') };
     }
     if (!command.modelName || String(command.modelName).trim() === '') {
       return { error: prj(400, 4070, '实际模型名不能为空（PRJ_070）') };
@@ -1224,30 +1228,34 @@ export async function installAiplatformMocks(page, fixtures) {
       providerKey: row.providerKey,
       modelName: row.modelName,
       displayName: row.displayName,
-      enabled: row.enabled
+      enabled: row.enabled,
+      thinkingEnabled: row.thinkingEnabled
     };
     const displayName = String(command.displayName ?? '').trim();
     const next = {
       providerKey: command.providerKey,
       modelName: String(command.modelName).trim(),
       displayName: displayName === '' ? null : displayName,
-      enabled: command.enabled == null ? row.enabled : command.enabled
+      enabled: command.enabled == null ? row.enabled : command.enabled,
+      thinkingEnabled: command.thinkingEnabled == null ? row.thinkingEnabled : command.thinkingEnabled
     };
     if (JSON.stringify(oldFacets) !== JSON.stringify(next)) {
-      Object.assign(row, next, tierWriteOperator, { updatedAt: tierWriteAt });
-      pushTierTrace(
-        row.tierKey,
+      Object.assign(row, next, configWriteOperator, { updatedAt: configWriteAt });
+      pushConfigTrace(
+        row.configKey,
         {
           oldProviderKey: oldFacets.providerKey,
           oldModelName: oldFacets.modelName,
           oldDisplayName: oldFacets.displayName,
-          oldEnabled: oldFacets.enabled
+          oldEnabled: oldFacets.enabled,
+          oldThinkingEnabled: oldFacets.thinkingEnabled
         },
         {
           newProviderKey: next.providerKey,
           newModelName: next.modelName,
           newDisplayName: next.displayName,
-          newEnabled: next.enabled
+          newEnabled: next.enabled,
+          newThinkingEnabled: next.thinkingEnabled
         }
       );
     }
@@ -1255,19 +1263,144 @@ export async function installAiplatformMocks(page, fixtures) {
   }
 
   /** 删除：被绑定引用 409 PRJ_073；删成落删除痕（new 全 null）、留痕跨行存活。 */
-  function applyTierDelete(row) {
-    if (fixtures.modelTier.BOUND_TIER_KEYS.includes(row.tierKey)) {
-      return { error: prj(409, 4073, '档位仍被智能体配置绑定，先改绑或清空绑定（PRJ_073）') };
+  function applyConfigDelete(row) {
+    if (fixtures.modelConfig.BOUND_CONFIG_KEYS.includes(row.configKey)) {
+      return { error: prj(409, 4073, '配置仍被智能体配置绑定，先改绑或清空绑定（PRJ_073）') };
     }
-    const idx = tierStore.TIER_ROWS.indexOf(row);
-    if (idx >= 0) tierStore.TIER_ROWS.splice(idx, 1);
-    pushTierTrace(row.tierKey, {
+    const idx = configStore.CONFIG_ROWS.indexOf(row);
+    if (idx >= 0) configStore.CONFIG_ROWS.splice(idx, 1);
+    pushConfigTrace(row.configKey, {
       oldProviderKey: row.providerKey,
       oldModelName: row.modelName,
       oldDisplayName: row.displayName,
-      oldEnabled: row.enabled
+      oldEnabled: row.enabled,
+      oldThinkingEnabled: row.thinkingEnabled
     }, {});
     return { receipt: null };
+  }
+
+  /* ---- 候选队列变异（#111／BFF #139——模型配置子资源；身份＝通道×实际模型名队列内唯一；
+   * priority 升序＝队列序、增缺省队尾/改缺省原地；最后一个候选不可删 PRJ_092；
+   * 增/改/删回执同形＝整队列；编排留痕身份轴快照 unshift 时间倒序）---- */
+
+  /** 编排留痕 unshift（新增痕 old 四件全 null、删除痕 new 四件全 null）。 */
+  function pushCandidateTrace(configKey, oldPart, newPart) {
+    if (!fixtures.modelConfig) return;
+    const traces = (fixtures.modelConfig.CANDIDATE_TRACES[configKey] ??= []);
+    traces.unshift({
+      id: `7402270000000003${String(traces.length).padStart(3, '0')}`,
+      oldPriority: null,
+      oldProviderKey: null,
+      oldModelName: null,
+      oldEnabled: null,
+      newPriority: null,
+      newProviderKey: null,
+      newModelName: null,
+      newEnabled: null,
+      ...oldPart,
+      ...newPart,
+      ...configWriteOperator,
+      operatedAt: configWriteAt
+    });
+  }
+
+  const candidateQueue = configKey => (fixtures.modelConfig.CANDIDATE_QUEUES[configKey] ??= []);
+
+  /** 队列压实（priority 密集无空洞——删/移后顺移补位）。 */
+  function compactCandidateQueue(queue) {
+    queue.sort((a, b) => a.priority - b.priority);
+    queue.forEach((row, i) => {
+      row.priority = i + 1;
+    });
+  }
+
+  const candidateFacets = row => ({ priority: row.priority, providerKey: row.providerKey, modelName: row.modelName, enabled: row.enabled });
+  const candidateOldPart = f => ({ oldPriority: f.priority, oldProviderKey: f.providerKey, oldModelName: f.modelName, oldEnabled: f.enabled });
+  const candidateNewPart = f => ({ newPriority: f.priority, newProviderKey: f.providerKey, newModelName: f.modelName, newEnabled: f.enabled });
+
+  /** 增：必填 PRJ_088 / 通道不存在 PRJ_071 / 身份撞队 PRJ_091 / 插位越界 PRJ_090；缺省＝追加队尾；回执＝整队列。 */
+  function applyCandidateCreate(configKey, command) {
+    if (!command.providerKey || String(command.providerKey).trim() === '' || !command.modelName || String(command.modelName).trim() === '') {
+      return { error: prj(400, 4088, '候选通道与实际模型名必填（PRJ_088）') };
+    }
+    if (!fixtures.modelProvider.PROVIDER_ROWS.some(r => r.providerKey === command.providerKey)) {
+      return { error: prj(400, 4071, '候选通道不存在，先建通道行（PRJ_071）') };
+    }
+    const queue = candidateQueue(configKey);
+    const providerKey = String(command.providerKey).trim();
+    const modelName = String(command.modelName).trim();
+    if (queue.some(r => r.providerKey === providerKey && r.modelName === modelName)) {
+      return { error: prj(409, 4091, '候选身份（通道×实际模型名）队列内已存在（PRJ_091）') };
+    }
+    const priority = command.priority ?? queue.length + 1;
+    if (!Number.isInteger(priority) || priority < 1 || priority > queue.length + 1) {
+      return { error: prj(400, 4090, '队列序越界——须为 1..队尾+1（PRJ_090）') };
+    }
+    queue.forEach(r => {
+      if (r.priority >= priority) r.priority += 1;
+    });
+    const row = { priority, providerKey, modelName, enabled: command.enabled ?? true, ...configWriteOperator, updatedAt: configWriteAt };
+    queue.push(row);
+    compactCandidateQueue(queue);
+    pushCandidateTrace(configKey, {}, candidateNewPart(row));
+    return { receipt: queue.map(r => ({ ...r })).sort((a, b) => a.priority - b.priority) };
+  }
+
+  /** 改：寻址＝队列序（无行 PRJ_089）；四肢缺省＝保持/原地；换指向撞身份 PRJ_091；移动越界 PRJ_090；回执＝整队列。 */
+  function applyCandidateUpdate(configKey, priority, command) {
+    const queue = candidateQueue(configKey);
+    const row = queue.find(r => r.priority === priority);
+    if (!row) return { error: prj(404, 4089, '该队列序无候选行（PRJ_089）') };
+    const nextProviderKey = command.providerKey == null ? row.providerKey : String(command.providerKey).trim();
+    const nextModelName = command.modelName == null ? row.modelName : String(command.modelName).trim();
+    if (nextProviderKey !== row.providerKey && !fixtures.modelProvider.PROVIDER_ROWS.some(r => r.providerKey === nextProviderKey)) {
+      return { error: prj(400, 4071, '候选通道不存在，先建通道行（PRJ_071）') };
+    }
+    if (queue.some(r => r !== row && r.providerKey === nextProviderKey && r.modelName === nextModelName)) {
+      return { error: prj(409, 4091, '候选身份（通道×实际模型名）队列内已存在（PRJ_091）') };
+    }
+    const target = command.priority ?? priority;
+    if (!Number.isInteger(target) || target < 1 || target > queue.length) {
+      return { error: prj(400, 4090, '移动目标队列序越界（PRJ_090）') };
+    }
+    const oldFacets = candidateFacets(row);
+    const identityChanged = nextProviderKey !== row.providerKey || nextModelName !== row.modelName;
+    row.providerKey = nextProviderKey;
+    row.modelName = nextModelName;
+    row.enabled = command.enabled == null ? row.enabled : command.enabled;
+    Object.assign(row, configWriteOperator, { updatedAt: configWriteAt });
+    if (target !== priority) {
+      // 区间候选顺移补位（排序即此）
+      queue.forEach(r => {
+        if (r === row) return;
+        if (target < priority && r.priority >= target && r.priority < priority) r.priority += 1;
+        if (target > priority && r.priority <= target && r.priority > priority) r.priority -= 1;
+      });
+      row.priority = target;
+    }
+    compactCandidateQueue(queue);
+    if (identityChanged) {
+      // 换指向即换身份：旧身份删除痕＋新身份新增痕两痕成对
+      pushCandidateTrace(configKey, candidateOldPart(oldFacets), {});
+      pushCandidateTrace(configKey, {}, candidateNewPart(row));
+    } else if (JSON.stringify(oldFacets) !== JSON.stringify(candidateFacets(row))) {
+      pushCandidateTrace(configKey, candidateOldPart(oldFacets), candidateNewPart(row));
+    }
+    return { receipt: queue.map(r => ({ ...r })).sort((a, b) => a.priority - b.priority) };
+  }
+
+  /** 删：无行 PRJ_089；最后一个候选不可删 PRJ_092；后续候选顺移补位；回执＝整队列。 */
+  function applyCandidateDelete(configKey, priority) {
+    const queue = candidateQueue(configKey);
+    const row = queue.find(r => r.priority === priority);
+    if (!row) return { error: prj(404, 4089, '该队列序无候选行（PRJ_089）') };
+    if (queue.length === 1) {
+      return { error: prj(409, 4092, '最后一个候选不可删——整队下线走配置停用（PRJ_092）') };
+    }
+    queue.splice(queue.indexOf(row), 1);
+    compactCandidateQueue(queue);
+    pushCandidateTrace(configKey, candidateOldPart(candidateFacets(row)), {});
+    return { receipt: queue.map(r => ({ ...r })).sort((a, b) => a.priority - b.priority) };
   }
 
   await page.route('**/proxy-default/**', async route => {
@@ -1349,10 +1482,13 @@ export async function installAiplatformMocks(page, fixtures) {
             { code: 'admin:aiplatform:model-provider:create', name: 'AI 平台 / 模型供应商创建' },
             { code: 'admin:aiplatform:model-provider:update', name: 'AI 平台 / 模型供应商维护' },
             { code: 'admin:aiplatform:model-provider:delete', name: 'AI 平台 / 模型供应商删除' },
-            { code: 'admin:aiplatform:model-tier:read', name: 'AI 平台 / 模型档位查看' },
-            { code: 'admin:aiplatform:model-tier:create', name: 'AI 平台 / 模型档位创建' },
-            { code: 'admin:aiplatform:model-tier:update', name: 'AI 平台 / 模型档位维护' },
-            { code: 'admin:aiplatform:model-tier:delete', name: 'AI 平台 / 模型档位删除' },
+            { code: 'admin:aiplatform:model-config:read', name: 'AI 平台 / 模型配置查看' },
+            { code: 'admin:aiplatform:model-config:create', name: 'AI 平台 / 模型配置创建' },
+            { code: 'admin:aiplatform:model-config:update', name: 'AI 平台 / 模型配置维护' },
+            { code: 'admin:aiplatform:model-config:delete', name: 'AI 平台 / 模型配置删除' },
+            { code: 'admin:aiplatform:candidate:create', name: 'AI 平台 / 候选创建' },
+            { code: 'admin:aiplatform:candidate:update', name: 'AI 平台 / 候选维护' },
+            { code: 'admin:aiplatform:candidate:delete', name: 'AI 平台 / 候选删除' },
             { code: 'admin:aiplatform:payment:read', name: 'AI 平台 / 付款核验查看' },
             { code: 'admin:aiplatform:payment:update-plan', name: 'AI 平台 / 付款节点录入' },
             { code: 'admin:aiplatform:payment:verify', name: 'AI 平台 / 付款到账核验' },
@@ -1562,15 +1698,15 @@ export async function installAiplatformMocks(page, fixtures) {
                   status: 1
                 },
                 {
-                  // V23 种子 280：三段键 aiplatform_model_tier、path 正典 /aiplatform/model/tier
+                  // V27 改名 280（id 不变）：三段键 aiplatform_model_config、path 正典 /aiplatform/model/config
                   id: '280',
-                  menuName: '模型档位',
-                  routeName: 'aiplatform_model_tier',
-                  routePath: '/aiplatform/model/tier',
-                  component: 'view.aiplatform_model_tier',
+                  menuName: '模型配置',
+                  routeName: 'aiplatform_model_config',
+                  routePath: '/aiplatform/model/config',
+                  component: 'view.aiplatform_model_config',
                   icon: 'carbon:layers',
                   iconType: 1,
-                  i18nKey: 'route.aiplatform_model_tier',
+                  i18nKey: 'route.aiplatform_model_config',
                   parentId: '82',
                   sortOrder: 13,
                   menuType: 2,
@@ -2280,7 +2416,7 @@ export async function installAiplatformMocks(page, fixtures) {
     }
 
     // ---- 模型供应商域（#88；7 端点——清单无分页全量直出、providerKey 路径段寻址；守卫族
-    // PRJ_065/067/069/072/076/077 自然裁决＋failNext 注入；对照 drawer 入库复用 POST /model-tiers）----
+    // PRJ_065/067/069/072/076/077 自然裁决＋failNext 注入；对照 drawer 入库复用 POST /model-configs）----
     if (fixtures.modelProvider) {
       const prjErr = (status, code, message) =>
         json(route, status, { code, message, data: null, requestId: 'e2e-mock', errors: null });
@@ -2330,9 +2466,9 @@ export async function installAiplatformMocks(page, fixtures) {
         if (!row) return prj404();
         if (state.failNextProviderDelete) {
           state.failNextProviderDelete = false;
-          // 被档位引用（PRJ_072）：HTTP 409 + 数字业务码 4072 + 原文 message（注入竞态靶——
-          // TIER_ROWS 自然守卫之外，先删档位再删通道的时序窗）
-          return prjErr(409, 4072, '通道仍被档位引用，先删除或改挂其下档位（PRJ_072）');
+          // 被配置/候选行引用（PRJ_072）：HTTP 409 + 数字业务码 4072 + 原文 message（注入竞态靶——
+          // CONFIG_ROWS 自然守卫之外，先删配置再删通道的时序窗）
+          return prjErr(409, 4072, '该通道仍被模型配置或候选行引用，先删除或改挂其下配置（PRJ_072）');
         }
         const result = applyProviderDelete(row);
         if (result.error) return prjErr(...result.error);
@@ -2344,65 +2480,102 @@ export async function installAiplatformMocks(page, fixtures) {
         if (!row) return prj404();
         return json(route, 200, { code: 200, message: 'ok', data: { ...row }, requestId: 'e2e-mock', errors: null });
       }
-      // 档位入库（对照 drawer 内嵌写口——跨域端点挂本域 fixtures 门控）
-      if (path === '/aiplatform/model-tiers' && method === 'POST') {
-        if (state.failNextTierCreate) {
-          state.failNextTierCreate = false;
-          return prjErr(409, 4068, '档位语义键已存在（PRJ_068）');
+      // 配置入库（对照 drawer 内嵌写口——跨域端点挂本域 fixtures 门控）
+      if (path === '/aiplatform/model-configs' && method === 'POST') {
+        if (state.failNextConfigCreate) {
+          state.failNextConfigCreate = false;
+          return prjErr(409, 4068, '配置语义键已存在（PRJ_068）');
         }
-        const result = applyTierCreate(JSON.parse(route.request().postData() ?? '{}'));
+        const result = applyConfigCreate(JSON.parse(route.request().postData() ?? '{}'));
         if (result.error) return prjErr(...result.error);
         return json(route, 200, { code: 200, message: 'ok', data: result.receipt, requestId: 'e2e-mock', errors: null });
       }
     }
 
-    // ---- 模型档位域（#90；6 端点——tierKey 路径段寻址，清单无分页；守卫 PRJ_066/070/071/073
-    // 自然裁决＋failNextTierDelete 注入；留痕跨行存活：行删后仍可读，未知键空清单 200）----
-    if (fixtures.modelTier) {
+    // ---- 模型配置域（#111——#554 改名替换档位域；6 端点——configKey 路径段寻址，清单无分页；
+    // 守卫 PRJ_066/070/071/073 自然裁决＋failNextConfigDelete 注入；留痕跨行存活：行删后仍可读，
+    // 未知键空清单 200）＋候选队列子资源（#139，5 端点挂 /model-configs/{configKey}/candidates——
+    // 增/改/删回执同形＝整队列；守卫 PRJ_088/089/090/091/092 自然裁决）----
+    if (fixtures.modelConfig) {
       const prjErr = (status, code, message) =>
         json(route, status, { code, message, data: null, requestId: 'e2e-mock', errors: null });
-      const findTier = key => fixtures.modelTier.TIER_ROWS.find(r => r.tierKey === key);
-      if (path === '/aiplatform/model-tiers' && method === 'GET') {
+      const findConfig = key => fixtures.modelConfig.CONFIG_ROWS.find(r => r.configKey === key);
+      if (path === '/aiplatform/model-configs' && method === 'GET') {
         // 删除后清单/留痕并发回读的竞态靶：延迟下一次清单，让删除痕先可达（#90 review 回归）
-        if (state.delayNextTierList) {
-          state.delayNextTierList = false;
+        if (state.delayNextConfigList) {
+          state.delayNextConfigList = false;
           await sleep(1000);
         }
         return json(route, 200, {
           code: 200,
           message: 'ok',
-          data: fixtures.modelTier.TIER_ROWS.map(r => ({ ...r })),
+          data: fixtures.modelConfig.CONFIG_ROWS.map(r => ({ ...r })),
           requestId: 'e2e-mock',
           errors: null
         });
       }
-      const tierTracesMatch = path.match(/^\/aiplatform\/model-tiers\/([^/]+)\/traces$/);
-      if (tierTracesMatch && method === 'GET') {
-        const traces = fixtures.modelTier.TIER_TRACES[tierTracesMatch[1]] ?? [];
+      // ---- 候选队列子资源（先于 /traces 与单行匹配——路径更长优先）----
+      const candidateTracesMatch = path.match(/^\/aiplatform\/model-configs\/([^/]+)\/candidates\/traces$/);
+      if (candidateTracesMatch && method === 'GET') {
+        const traces = fixtures.modelConfig.CANDIDATE_TRACES[candidateTracesMatch[1]] ?? [];
         return json(route, 200, { code: 200, message: 'ok', data: traces.map(t => ({ ...t })), requestId: 'e2e-mock', errors: null });
       }
-      const tierMatch = path.match(/^\/aiplatform\/model-tiers\/([^/]+)$/);
-      if (tierMatch && method === 'PUT') {
-        const row = findTier(tierMatch[1]);
-        if (!row) return prjErr(404, 4066, '档位不存在（PRJ_066）');
-        const result = applyTierUpdate(row, JSON.parse(route.request().postData() ?? '{}'));
+      const candidateRowMatch = path.match(/^\/aiplatform\/model-configs\/([^/]+)\/candidates\/(\d+)$/);
+      if (candidateRowMatch && method === 'PUT') {
+        const configKey = candidateRowMatch[1];
+        if (!findConfig(configKey)) return prjErr(404, 4066, '配置不存在（PRJ_066）');
+        const result = applyCandidateUpdate(configKey, Number(candidateRowMatch[2]), JSON.parse(route.request().postData() ?? '{}'));
         if (result.error) return prjErr(...result.error);
         return json(route, 200, { code: 200, message: 'ok', data: result.receipt, requestId: 'e2e-mock', errors: null });
       }
-      if (tierMatch && method === 'DELETE') {
-        const row = findTier(tierMatch[1]);
-        if (!row) return prjErr(404, 4066, '档位不存在（PRJ_066）');
-        if (state.failNextTierDelete) {
-          state.failNextTierDelete = false;
-          return prjErr(409, 4073, '档位仍被智能体配置绑定，先改绑或清空绑定（PRJ_073）');
+      if (candidateRowMatch && method === 'DELETE') {
+        const configKey = candidateRowMatch[1];
+        if (!findConfig(configKey)) return prjErr(404, 4066, '配置不存在（PRJ_066）');
+        const result = applyCandidateDelete(configKey, Number(candidateRowMatch[2]));
+        if (result.error) return prjErr(...result.error);
+        return json(route, 200, { code: 200, message: 'ok', data: result.receipt, requestId: 'e2e-mock', errors: null });
+      }
+      const candidatesMatch = path.match(/^\/aiplatform\/model-configs\/([^/]+)\/candidates$/);
+      if (candidatesMatch && method === 'GET') {
+        const configKey = candidatesMatch[1];
+        if (!findConfig(configKey)) return prjErr(404, 4066, '配置不存在（PRJ_066）');
+        const queue = (fixtures.modelConfig.CANDIDATE_QUEUES[configKey] ?? []).map(r => ({ ...r })).sort((a, b) => a.priority - b.priority);
+        return json(route, 200, { code: 200, message: 'ok', data: queue, requestId: 'e2e-mock', errors: null });
+      }
+      if (candidatesMatch && method === 'POST') {
+        const configKey = candidatesMatch[1];
+        if (!findConfig(configKey)) return prjErr(404, 4066, '配置不存在（PRJ_066）');
+        const result = applyCandidateCreate(configKey, JSON.parse(route.request().postData() ?? '{}'));
+        if (result.error) return prjErr(...result.error);
+        return json(route, 200, { code: 200, message: 'ok', data: result.receipt, requestId: 'e2e-mock', errors: null });
+      }
+      const configTracesMatch = path.match(/^\/aiplatform\/model-configs\/([^/]+)\/traces$/);
+      if (configTracesMatch && method === 'GET') {
+        const traces = fixtures.modelConfig.CONFIG_TRACES[configTracesMatch[1]] ?? [];
+        return json(route, 200, { code: 200, message: 'ok', data: traces.map(t => ({ ...t })), requestId: 'e2e-mock', errors: null });
+      }
+      const configMatch = path.match(/^\/aiplatform\/model-configs\/([^/]+)$/);
+      if (configMatch && method === 'PUT') {
+        const row = findConfig(configMatch[1]);
+        if (!row) return prjErr(404, 4066, '配置不存在（PRJ_066）');
+        const result = applyConfigUpdate(row, JSON.parse(route.request().postData() ?? '{}'));
+        if (result.error) return prjErr(...result.error);
+        return json(route, 200, { code: 200, message: 'ok', data: result.receipt, requestId: 'e2e-mock', errors: null });
+      }
+      if (configMatch && method === 'DELETE') {
+        const row = findConfig(configMatch[1]);
+        if (!row) return prjErr(404, 4066, '配置不存在（PRJ_066）');
+        if (state.failNextConfigDelete) {
+          state.failNextConfigDelete = false;
+          return prjErr(409, 4073, '配置仍被智能体配置绑定，先改绑或清空绑定（PRJ_073）');
         }
-        const result = applyTierDelete(row);
+        const result = applyConfigDelete(row);
         if (result.error) return prjErr(...result.error);
         return json(route, 200, { code: 200, message: 'ok', data: null, requestId: 'e2e-mock', errors: null });
       }
-      if (tierMatch && method === 'GET') {
-        const row = findTier(tierMatch[1]);
-        if (!row) return prjErr(404, 4066, '档位不存在（PRJ_066）');
+      if (configMatch && method === 'GET') {
+        const row = findConfig(configMatch[1]);
+        if (!row) return prjErr(404, 4066, '配置不存在（PRJ_066）');
         return json(route, 200, { code: 200, message: 'ok', data: { ...row }, requestId: 'e2e-mock', errors: null });
       }
     }
@@ -2524,13 +2697,13 @@ export async function installAiplatformMocks(page, fixtures) {
           return json(route, 200, { code: 200, message: 'ok', data: traces.map(t => ({ ...t })), requestId: 'e2e-mock', errors: null });
         }
         if (method === 'PUT') {
-          if (state.failNextAgentConfigMissingTier) {
-            state.failNextAgentConfigMissingTier = false;
-            return json(route, 400, { code: 4074, message: '绑定的模型档位不存在——先在模型档位面建行（PRJ_074）', data: null, requestId: 'e2e-mock', errors: null });
+          if (state.failNextAgentConfigMissingConfig) {
+            state.failNextAgentConfigMissingConfig = false;
+            return json(route, 400, { code: 4074, message: '绑定的模型配置不存在：pro（先在模型配置面建行）（PRJ_074）', data: null, requestId: 'e2e-mock', errors: null });
           }
-          if (state.failNextAgentConfigDisabledTier) {
-            state.failNextAgentConfigDisabledTier = false;
-            return json(route, 400, { code: 4075, message: '绑定的模型档位已停用——启用该档位或改绑其他档位（PRJ_075）', data: null, requestId: 'e2e-mock', errors: null });
+          if (state.failNextAgentConfigDisabledConfig) {
+            state.failNextAgentConfigDisabledConfig = false;
+            return json(route, 400, { code: 4075, message: '绑定的模型配置已停用：legacy-pro（启用该配置或改绑其他配置）（PRJ_075）', data: null, requestId: 'e2e-mock', errors: null });
           }
           // #100 提速十件校验拒绝三样（PRJ_081/082/083——前端已锚定同域校验，注入靶验 onError 透传）
           if (state.failNextAgentConfigErrorStreak) {
