@@ -15,8 +15,9 @@ services:
     # 启动脚本判空/口径校验；空值/占位值/带路径值会让容器响亮失败。
     env_file:
       - ../.env.production
+    # 探测打 127.0.0.1 不打 localhost：musl 下 localhost 先解析到 ::1，而容器 nginx 只 listen 80（IPv4），打 localhost 恒 Connection refused。
     healthcheck:
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/"]
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1/"]
       interval: 30s
       timeout: 10s
       retries: 3

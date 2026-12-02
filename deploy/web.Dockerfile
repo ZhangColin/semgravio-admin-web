@@ -35,5 +35,6 @@ RUN chmod +x /docker-entrypoint.d/30-backend-url.sh
 
 EXPOSE 80
 
+# 探测打 127.0.0.1 不打 localhost：musl 下 localhost 先解析到 ::1，而站点只 listen 80（IPv4），打 localhost 恒 Connection refused。
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD wget --quiet --tries=1 --spider http://localhost/ || exit 1
+  CMD wget --quiet --tries=1 --spider http://127.0.0.1/ || exit 1

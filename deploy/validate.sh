@@ -49,6 +49,8 @@ check 'Dockerfile 拷入 nginx 配置模板' 'deploy/web.Dockerfile' 'default\.c
 check 'Dockerfile 模板不放官方 envsubst 扫描目录（/etc/nginx/templates/）' 'deploy/web.Dockerfile' 'default\.conf\.template /etc/nginx/templates/' invert=1
 check 'Dockerfile 拷入启动注入脚本' 'deploy/web.Dockerfile' 'docker-entrypoint\.d'
 check 'Dockerfile 无旧 Next 残留' 'deploy/web.Dockerfile' '\.next|NEXT_TELEMETRY' invert=1
+check 'Dockerfile HEALTHCHECK 打 127.0.0.1（musl 下 localhost 先解析到 ::1，站点只 listen 80 → 恒拒绝连接）' 'deploy/web.Dockerfile' '^  CMD wget .*http://127\.0\.0\.1/'
+check 'Dockerfile 探测不打 localhost' 'deploy/web.Dockerfile' 'wget.*http://localhost' invert=1
 
 echo '== C. Compose 生产编排 =='
 check 'compose 显式项目名' 'deploy/web.compose.yml' '^name: '
@@ -57,6 +59,8 @@ check 'compose 容器名 semgravio-admin-web' 'deploy/web.compose.yml' '^[[:spac
 check 'compose 仅接入 external webnet' 'deploy/web.compose.yml' '^[[:space:]]+external: true$'
 check 'compose 无宿主端口映射' 'deploy/web.compose.yml' '^[[:space:]]+ports:' invert=1
 check 'compose 经 env_file 注入 BACKEND_URL（../.env.production，相对 compose 文件解析）' 'deploy/web.compose.yml' '\.\./\.env\.production'
+check 'compose healthcheck 打 127.0.0.1（同上：打 localhost 恒 unhealthy）' 'deploy/web.compose.yml' '"CMD", "wget".*"http://127\.0\.0\.1/"'
+check 'compose 探测不打 localhost' 'deploy/web.compose.yml' '"CMD", "wget".*http://localhost' invert=1
 
 echo '== D. nginx SPA 回退与代理 =='
 NGX_TMPL='deploy/nginx/default.conf.template'
