@@ -854,6 +854,24 @@ declare namespace Api {
       cost?: Record<string, number>;
       byModel: ModelUsage[];
       byAgentKind: AgentKindUsage[];
+      /**
+       * 分模型金额按带拆（#109，BFF ModelBandCost 镜像）：band/bandName 随附，null＝不区分时段
+       * 分量（无规则行通道与按张行恒落此桶）；cost 按币种分桶与全局 cost 同源互补不重叠（各带行
+       * 分桶直加即回全局 cost）。**服务端不承诺顺序**（BFF 纯透传 provider 序）——前端排序；
+       * wire 可出 null（provider 未送时），按空清单处理。
+       */
+      byModelCost?: ModelBandCost[] | null;
+    }
+
+    /** 分模型金额按带拆项（#109）：band Integer code（1=峰 2=谷）＋bandName「峰/谷」随行；两列同 null＝不区分时段。 */
+    interface ModelBandCost {
+      provider: string;
+      model: string;
+      /** 时段带（1=峰 2=谷）；null＝不区分时段分量（bandName 同 null） */
+      band: TimeBand | null;
+      bandName: string | null;
+      /** 该 (provider, model, 带) 已配价分量按币种分桶（ISO 4217 码 → 金额直读不折算） */
+      cost?: Record<string, number>;
     }
 
     /**
@@ -867,6 +885,9 @@ declare namespace Api {
       tokenKind: number;
       tokenKindName: string;
       tokens: number;
+      /** 时段带（#109：1=峰 2=谷）；null＝不区分时段（通道无生效规则行/按张档不受带影响——bandName 同 null） */
+      band: TimeBand | null;
+      bandName: string | null;
     }
 
     /** unpriced 全局警示（GET /costs/unpriced；空窗/无未配价用量 = 空 items 非错误）。 */
@@ -897,6 +918,9 @@ declare namespace Api {
       model: string;
       tokenKind: number;
       tokenKindName: string;
+      /** 时段带（#109：1=峰 2=谷）；null＝不区分时段（bandName 同 null） */
+      band: TimeBand | null;
+      bandName: string | null;
     }
 
     /** 单项目成本下钻（GET /costs/projects/{projectId}；无用量/查无此号 = 全零 total + 空结构，非 404）。 */

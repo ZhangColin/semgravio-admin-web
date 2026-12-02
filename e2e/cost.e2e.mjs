@@ -2,11 +2,14 @@
  * AI 平台成本中心 E2E（#61 验收）——headless Chrome（playwright-core 系统 channel，免下载浏览器）
  * + page.route 全量 mock（fixtures 派生自 /v3/api-docs，见 support/cost-fixtures.mjs）。
  *
- * 覆盖验收（#61 七条 + #64 币种桶）：时间窗必填（缺任一不发起请求 + 变更即重查）/ token 五档
- * stat tile 数值 / byModel·byAgentKind 双柱状渲染（agentKindName null 落「—」桶——echarts tooltip
- * DOM 锚定）/ unpriced 警示卡（有则高亮、窄窗避开即收起）/ 项目成本表（成本降序行序 + 分页
+ * 覆盖验收（#61 七条 + #64 币种桶 + #109 峰谷带维度）：时间窗必填（缺任一不发起请求 + 变更即重查）/
+ * token 五档 stat tile 数值 / byModel·byAgentKind 双柱状渲染（agentKindName null 落「—」桶——echarts
+ * tooltip DOM 锚定）/ unpriced 警示卡（有则高亮、窄窗避开即收起）/ 项目成本表（成本降序行序 + 分页
  * 1-based）/ 行点击下钻抽屉（五档 + 双柱状 + 未配价档位复用）/ 按币种成本四面渲染
- * （#64：总览 chips + 表列 + 下钻 chips + 零用量空对象空态——金额直读不折算、不伪装 0）。
+ * （#64：总览 chips + 表列 + 下钻 chips + 零用量空对象空态——金额直读不折算、不伪装 0）/
+ * #109 峰谷带维度三面：分模型成本卡（byModelCost——服务端乱序 fixtures 钉前端模型分组排序：
+ * 组间首币种桶降序＋组内峰→谷→不区分；带 tag 三态；窄窗空清单→卡片恒在出空态）＋ unpriced
+ * 警示带列分组（峰→谷→不区分时段）＋ 下钻未配价 tag 带名（非 null 追加、null 不追加）。
  *
  * 前置：dev server 跑在 :3001（`pnpm dev`）。运行：`node e2e/cost.e2e.mjs`。
  */
@@ -132,6 +135,41 @@ async function main() {
   h.check('unpriced 行（provider/model/档位名/无价 tokens）', (await alertBox.getByText('claude-opus-5').count()) > 0 && (await alertBox.getByText('输出', { exact: true }).count()) > 0 && (await alertBox.getByText('88,000').count()) > 0 && (await alertBox.getByText('推理', { exact: true }).count()) > 0);
   // #77 零代码增量契约钉子：unpriced 按张行（tokenKind=6）——tier 名直读 + 张数千分位 formatCount 自动正确
   h.check('unpriced 按张行（gpt-image-1 + 按张直读 + 张数 2,600）', (await alertBox.getByText('gpt-image-1').count()) > 0 && (await alertBox.getByText('按张', { exact: true }).count()) > 0 && (await alertBox.getByText('2,600').count()) > 0);
+  // #109 带列＋分组：fixtures 服务端序打乱（null/谷/峰）——呈现须峰→谷→不区分时段（组内稳定序）
+  const alertRowTexts = await alertBox.locator('tbody tr').allTextContents();
+  h.check(
+    'unpriced 带列分组（峰→谷→不区分时段，服务端乱序重排）',
+    alertRowTexts[0]?.includes('deepseek-v4') && alertRowTexts[0]?.includes('峰') &&
+      alertRowTexts[1]?.includes('claude-opus-5') && alertRowTexts[1]?.includes('谷') &&
+      alertRowTexts[2]?.includes('gpt-image-1') && alertRowTexts[2]?.includes('不区分时段'),
+    alertRowTexts.join(' | ')
+  );
+
+  /* ================= 5.5 分模型成本卡（#109 byModelCost：模型分组排序 + 带 tag 三态 + 币种堆叠） ================= */
+  const bandCard = page.locator('.n-card').filter({ hasText: '分模型成本' }).first();
+  const bandRows = bandCard.locator('tbody tr');
+  await bandRows.first().waitFor({ timeout: 10000 });
+  h.check('分模型成本卡 4 行（三模型按带拆）', (await bandRows.count()) === 4, `实际 ${await bandRows.count()} 行`);
+  const bandRowTexts = await bandRows.allTextContents();
+  // fixtures 服务端序故意打乱——通过即证明前端排序：组间首币种桶金额降序（anthropic 50.25 > openai 12.34 > deepseek 9.15）、组内峰→谷
+  h.check(
+    '模型分组排序（组间首币种桶降序 + 组内峰→谷→不区分）',
+    bandRowTexts[0]?.includes('claude-sonnet-5') && bandRowTexts[0]?.includes('峰') &&
+      bandRowTexts[1]?.includes('claude-sonnet-5') && bandRowTexts[1]?.includes('谷') &&
+      bandRowTexts[2]?.includes('gpt-5-mini') && bandRowTexts[3]?.includes('deepseek-v4'),
+    bandRowTexts.join(' | ')
+  );
+  h.check('带 tag 三态直读（峰/谷 tag + null 落「不区分时段」）', bandRowTexts[0]?.includes('峰') && bandRowTexts[3]?.includes('谷') && bandRowTexts[2]?.includes('不区分时段'));
+  // 四列列头呈现（Provider/模型/时段带/按币种成本）
+  const bandHeaders = await bandCard.locator('thead th').allTextContents();
+  h.check('分模型成本卡四列列头', bandHeaders.join('|').includes('Provider') && bandHeaders.join('|').includes('模型') && bandHeaders.join('|').includes('时段带') && bandHeaders.join('|').includes('按币种成本'), bandHeaders.join(' | '));
+  // 带 tag 色分化（峰 warning / 谷 success——Naive type 不落 DOM class，以 computed 背景色断档，#72/#107 先例）
+  const tagBg = loc => loc.evaluate(el => getComputedStyle(el).backgroundColor);
+  const bandPeakBg = await tagBg(bandCard.locator('.n-tag', { hasText: '峰' }).first());
+  const bandValleyBg = await tagBg(bandCard.locator('.n-tag', { hasText: '谷' }).first());
+  h.check('带 tag 色分化（峰 ≠ 谷，同 #106 映射）', bandPeakBg !== bandValleyBg, `${bandPeakBg} vs ${bandValleyBg}`);
+  h.check('金额直读不折算（CNY 50.25 / USD 12.34）', bandRowTexts[0]?.includes('CNY 50.25') && bandRowTexts[2]?.includes('USD 12.34'));
+  h.check('多币种行堆叠（deepseek 谷 CNY 9.15 + USD 0.8）', bandRowTexts[3]?.includes('CNY 9.15') && bandRowTexts[3]?.includes('USD 0.8'));
 
   /* ================= 6. 项目成本表：行序（成本降序 fixtures 序）+ 五档列 + 全未配价标注 ================= */
   await page.locator(ROW).first().waitFor({ timeout: 10000 });
@@ -172,6 +210,9 @@ async function main() {
   h.check('抽屉双柱状渲染（两 canvas）', (await drawer.locator('canvas').count()) === 2);
   h.check('抽屉未配价档位 tag（anthropic/claude-opus-5 + 档位名；无 tokens 列）', (await drawer.getByText('anthropic/claude-opus-5').count()) > 0 && (await drawer.locator('.n-tag', { hasText: '推理' }).count()) > 0);
   h.check('抽屉未配价按张档位 tag（#77：openai/gpt-image-1 + 按张直读）', (await drawer.getByText('openai/gpt-image-1').count()) > 0 && (await drawer.locator('.n-tag', { hasText: '按张' }).count()) > 0);
+  // #109 抽屉 tag 带名：非 null 追加「· 谷」；null（常态）不追加——不被「不区分时段」尾巴刷屏
+  h.check('抽屉未配价 tag 带名追加（claude-opus-5 · 谷）', ((await drawer.locator('.n-tag', { hasText: 'claude-opus-5' }).textContent()) ?? '').includes('谷'));
+  h.check('抽屉未配价 tag null 带不追加（推理 tag 无「不区分时段」）', !((await drawer.locator('.n-tag', { hasText: '推理' }).textContent()) ?? '').includes('不区分时段'));
   // #64 币种桶（下钻承载面③）：与总览同款 chips（教研 USD 12.34——与清单行同值锚定）
   h.check('抽屉按币种成本 chips（USD 12.34）', (await drawer.getByText('按币种成本').count()) > 0 && (await drawer.getByText('USD 12.34').count()) > 0);
 
@@ -206,6 +247,8 @@ async function main() {
   const expectedFrom = new Date('2026-09-14T00:00:00').toISOString().slice(0, 19) + 'Z';
   h.check('窄窗 from 按本地→UTC 折算提交', q.get('from') === expectedFrom, `${q.get('from')} ≠ ${expectedFrom}`);
   h.check('窄窗避开未配价事件 → unpriced 卡收起', (await page.locator('.n-alert').count()) === 0, `alert 数 ${await page.locator('.n-alert').count()}`);
+  // #109：窄窗无用量 → byModelCost 空清单——卡片恒在出空态文案（不收起，「全未配价/无用量」信号不隐形）
+  h.check('窄窗分模型成本卡空态（卡片恒在 + 空态文案）', (await bandCard.getByText('暂无已计价成本（无用量或全部未配价）').count()) > 0);
 
   /* ================= 11. 清空时间窗：缺任一不发起请求 + 整页提示态 ================= */
   const allCostBefore = calls.filter(c => c.path.startsWith('/aiplatform/costs')).length;

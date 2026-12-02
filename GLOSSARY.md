@@ -149,6 +149,16 @@
 
 > 通过 `/grill-with-docs` 逐条结晶。已定稿的迁移至 `docs/adr/`。
 
+### 2026-12-02 成本读面峰谷维度：分模型成本卡＋缺价面带列分组＋下钻 tag 带名 ✅（#109——admin #132 镜像 aiplatform #499／ADR-0044 读时归段 3/4，BFF 已落地 27ffca2）
+
+成本中心对接 BFF 三读面加列（端点/权限零变动，纯向后兼容）：overview 增 `byModelCost`（分模型金额按带拆 `{provider, model, band, bandName, cost}`）、全局 unpriced 与下钻 unpriced 各项增 `band/bandName`（Integer code 1=峰 2=谷＋中文名随行，**null＝不区分时段**——无规则行通道与按张行恒落此桶）。语义钉死：
+
+- **byModelCost 服务端不承诺顺序**（BFF 纯透传 provider 序，契约测试未承诺——区别于项目成本清单定死成本降序），前端排序自定并钉死：**模型分组**（同 provider/model 行相邻），组间按组内行「首币种桶金额」最大值降序（首桶＝costBucketEntries 口径第一桶；多币种直读不折算、取首桶为序），并列按 provider/model 字典序；组内固定 band 序（峰→谷→不区分时段）。排序单点 `breakdown.modelBandCostRows`。
+- **「分模型成本」卡恒在**：位于「按币种成本」之后、双柱状之前；空清单（无用量或全未配价）出空态文案（与 costBucketsEmpty 同口径）**不收起**——收起会把「全未配价」信号隐形（区别于 unpriced 警示卡「无损失即收起」语义）。金额列复用 costBucketEntries 币种桶堆叠口径；带 tag 复用 #106 `timeBandTagColor` 映射，null 落「不区分时段」文本（非「未配置」）。
+- **缺价面按带分组**：全局 unpriced 警示加「时段带」列，行按带分组（峰→谷→不区分时段），**组内维持服务端相对顺序**（稳定排序——tokens 跨档位〔token 与张〕不可比，不发明组内排序键）；「峰行有谷行无时谷段分量按 band=2 单列」由后端供数、前端如实呈现不伪装 0。分组单点 `breakdown.unpricedBandRows`。
+- **下钻未配价 tag 带名以 band 判定、非 null 才追加**（`· 峰/谷`）：null 是常态（按张行/无规则通道恒 null），恒显「不区分时段」尾巴噪音大；完整 null 语义由全局警示表列承载，抽屉不重复。带 tag 渲染三处（分模型成本卡/警示表/抽屉）判定键统一为 band（契约保证 band/bandName 同 null）。
+- **E2E**（`e2e/cost.e2e.mjs` 57/57＋十八域全量回归 1078/1078 绿＋typecheck/lint 干净）：byModelCost fixtures 服务端序故意打乱钉前端排序（乱序通过＝排序正确）；byModelCost 与 unpriced 同锚用量事件时点（窄窗避开→空清单＝空态靶）；unpriced fixtures 乱序（null/谷/峰）钉分组；四列列头＋带 tag 色分化（computed 背景色断档，#72/#107 先例）；抽屉谷缺价 tag 追加＋推理 null tag 不追加双靶。
+
 ### 2026-11-13 后台资源面：资源大盘六面＋手动清扫回执 ✅（#108——admin #128 已落地 2d0c649，镜像 aiplatform #489／ADR-0045）
 
 「资源面」叶（**V25 种子 300**：`aiplatform_resource` / `/aiplatform/resource` 正典推导 / `carbon:data-center`——词表定名，勿用资源回收站/资源中心）。资源面＝资源回收通道的观测与手动处置面：`GET /aiplatform/resources/overview` 大盘（纯读库零 docker 调用秒级）＋`POST /aiplatform/resources/sweep` 手动清扫（与扫描轮自动收编同准绳：保留集＝注册表全量＋10 分钟宽限双闸、点名删非 prune）。语义钉死：

@@ -2013,13 +2013,13 @@ export async function installAiplatformMocks(page, fixtures) {
         return json(route, 400, { code: 400, message: 'Required parameter missing', data: null, requestId: 'e2e-mock', errors: null });
       }
 
+      // 用量事件锚：窗口含 UNPRICED_EVENT_AT 才出带拆行/警示（窄窗避开即空——byModelCost 空态靶与警示收起靶共用）
+      const coversUsageEvent = from <= fixtures.cost.UNPRICED_EVENT_AT && to > fixtures.cost.UNPRICED_EVENT_AT;
       if (path === '/aiplatform/costs/overview' && method === 'GET') {
-        return ok({ ...fixtures.cost.OVERVIEW, from, to });
+        return ok({ ...fixtures.cost.OVERVIEW, from, to, byModelCost: coversUsageEvent ? fixtures.cost.BY_MODEL_COST_ROWS : [] });
       }
       if (path === '/aiplatform/costs/unpriced' && method === 'GET') {
-        // 用量驱动：未配价事件落在 UNPRICED_EVENT_AT，窗口含该时点才出警示（窄窗避开即收起）
-        const covers = from <= fixtures.cost.UNPRICED_EVENT_AT && to > fixtures.cost.UNPRICED_EVENT_AT;
-        return ok({ from, to, items: covers ? fixtures.cost.UNPRICED_ROWS : [] });
+        return ok({ from, to, items: coversUsageEvent ? fixtures.cost.UNPRICED_ROWS : [] });
       }
       if (path === '/aiplatform/costs/projects' && method === 'GET') {
         return json(route, 200, paginate(fixtures.cost.PROJECT_COST_ROWS, query));

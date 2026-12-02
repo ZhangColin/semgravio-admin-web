@@ -1291,6 +1291,12 @@ const local: App.I18n.Schema = {
         byAgentKind: 'By Agent Kind',
         costBuckets: 'Cost by Currency',
         costBucketsEmpty: 'No priced cost yet (no usage, or all usage unpriced)',
+        byModelCost: 'Cost by Model (by Time Band)',
+        provider: 'Provider',
+        model: 'Model',
+        band: 'Time Band',
+        /** Rendered when band/bandName are both null — the norm for rule-less channels and per-image rows (not "unconfigured"). */
+        bandNone: 'No time band',
         tier: {
           input: 'Input',
           output: 'Output',

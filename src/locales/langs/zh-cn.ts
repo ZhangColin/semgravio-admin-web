@@ -1287,6 +1287,12 @@ const local: App.I18n.Schema = {
         byAgentKind: '按智能体分解',
         costBuckets: '按币种成本',
         costBucketsEmpty: '暂无已计价成本（无用量或全部未配价）',
+        byModelCost: '分模型成本（按时段带）',
+        provider: 'Provider',
+        model: '模型',
+        band: '时段带',
+        /** band/bandName 双 null 的呈现——无规则行通道/按张行常态（非「未配置」）。 */
+        bandNone: '不区分时段',
         tier: {
           input: '输入',
           output: '输出',

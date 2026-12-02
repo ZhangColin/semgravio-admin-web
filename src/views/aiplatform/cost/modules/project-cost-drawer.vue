@@ -86,9 +86,11 @@ const byAgentKindRows = computed(() => agentKindUsageRows(detail.value?.byAgentK
             :description="$t('page.aiplatform.cost.drawer.unpricedEmpty')"
           />
           <div v-else class="flex flex-wrap gap-8px">
+            <!-- #109：带名以 band 判定、非 null 才追加（null＝不区分时段为常态——按张行/无规则通道恒 null，恒显噪音大） -->
             <NTag v-for="(item, i) in detail?.unpriced" :key="i" type="warning" size="small">
               <span class="font-mono">{{ item.provider }}/{{ item.model }}</span>
               <span class="ml-4px">{{ item.tokenKindName }}</span>
+              <span v-if="item.band !== null" class="ml-4px">· {{ item.bandName }}</span>
             </NTag>
           </div>
         </div>

@@ -1,8 +1,9 @@
 /**
  * 成本域 E2E mock fixtures（#61，#64 币种桶点亮）——字段形状派生自 admin :8081 `/v3/api-docs`：
- * - `AiplatformCostOverviewResponse`（from/to 回显 + total 五档 + cost 币种桶 + byModel + byAgentKind）
+ * - `AiplatformCostOverviewResponse`（from/to 回显 + total 五档 + cost 币种桶 + byModel + byAgentKind
+ *   + byModelCost 分模型金额按带拆【#109——harness 按窗驱动：窗口含用量事件时点才非空】）
  * - `AiplatformUnpricedUsageResponse`（items 元素 `UnpricedTier`：provider/model/tokenKind·
- *   tokenKindName/tokens）
+ *   tokenKindName/tokens + band/bandName【#109】）
  * - `AiplatformProjectCostResponse`（清单行：projectId/total 五档/cost 币种桶/allUnpriced）
  * - `AiplatformProjectCostDetailResponse`（下钻：+ unpriced 档位清单【无 tokens——bySubject 口径】
  *   + byModel + byAgentKind）
@@ -54,13 +55,30 @@ export const OVERVIEW = {
 export const UNPRICED_EVENT_AT = '2026-09-10T00:00:00Z';
 
 /**
+ * 分模型金额按带拆（#109 byModelCost；窗口含用量事件时点才非空——与 unpriced 同锚，窄窗避开
+ * 即空清单＝空态靶）。**服务端不承诺顺序**（BFF 纯透传 provider 序）——fixtures 故意乱序，
+ * 前端「模型分组＋组间首币种桶金额降序＋组内峰→谷→不区分」排序正确性由 E2E 钉死；
+ * 期望呈现序：anthropic 峰(CNY 50.25)→anthropic 谷(CNY 30.75)→openai 不区分(USD 12.34)
+ * →deepseek 谷(CNY 9.15/USD 0.8 多币种堆叠)。
+ */
+export const BY_MODEL_COST_ROWS = [
+  { provider: 'deepseek', model: 'deepseek-v4', band: 2, bandName: '谷', cost: { CNY: 9.15, USD: 0.8 } },
+  { provider: 'openai', model: 'gpt-5-mini', band: null, bandName: null, cost: { USD: 12.34 } },
+  { provider: 'anthropic', model: 'claude-sonnet-5', band: 2, bandName: '谷', cost: { CNY: 30.75 } },
+  { provider: 'anthropic', model: 'claude-sonnet-5', band: 1, bandName: '峰', cost: { CNY: 50.25 } }
+];
+
+/**
  * 全局 unpriced 档位清单（tokens 只计无价分量；tokenKind 1=输入 2=输出 3=缓存读 4=缓存写 5=推理
  * 6=按张——#77 契约钉子：按张行 tokens=张数，端侧 tokenKindName 直读 + formatCount 千分位零改自动正确）。
+ * #109 带两列：峰行有谷行无时谷段分量按 band=2 单列（claude-opus-5 谷缺价——不伪装 0）、deepseek
+ * 峰缺价、按张行不受带影响恒 null。**行序故意打乱**（null/谷/峰）——前端分组（峰→谷→不区分时段）
+ * 正确性由 E2E 钉死。
  */
 export const UNPRICED_ROWS = [
-  { provider: 'anthropic', model: 'claude-opus-5', tokenKind: 2, tokenKindName: '输出', tokens: 88000 },
-  { provider: 'deepseek', model: 'deepseek-v4', tokenKind: 5, tokenKindName: '推理', tokens: 12000 },
-  { provider: 'openai', model: 'gpt-image-1', tokenKind: 6, tokenKindName: '按张', tokens: 2600 }
+  { provider: 'openai', model: 'gpt-image-1', tokenKind: 6, tokenKindName: '按张', tokens: 2600, band: null, bandName: null },
+  { provider: 'anthropic', model: 'claude-opus-5', tokenKind: 2, tokenKindName: '输出', tokens: 88000, band: 2, bandName: '谷' },
+  { provider: 'deepseek', model: 'deepseek-v4', tokenKind: 5, tokenKindName: '推理', tokens: 12000, band: 1, bandName: '峰' }
 ];
 
 /**
@@ -129,9 +147,10 @@ export const PROJECT_COST_DETAILS = {
     total: { input: 500000, output: 420000, cacheRead: 210000, cacheWrite: 60000, reasoning: 130000 },
     cost: { USD: 12.34 },
     unpriced: [
-      { provider: 'anthropic', model: 'claude-opus-5', tokenKind: 2, tokenKindName: '输出' },
-      { provider: 'deepseek', model: 'deepseek-v4', tokenKind: 5, tokenKindName: '推理' },
-      { provider: 'openai', model: 'gpt-image-1', tokenKind: 6, tokenKindName: '按张' }
+      // #109 带两列：谷缺价 tag 追加带名靶（非 null）＋推理/按张 null 不追加靶
+      { provider: 'anthropic', model: 'claude-opus-5', tokenKind: 2, tokenKindName: '输出', band: 2, bandName: '谷' },
+      { provider: 'deepseek', model: 'deepseek-v4', tokenKind: 5, tokenKindName: '推理', band: null, bandName: null },
+      { provider: 'openai', model: 'gpt-image-1', tokenKind: 6, tokenKindName: '按张', band: null, bandName: null }
     ],
     byModel: [
       { provider: 'anthropic', model: 'claude-sonnet-5', tokens: { input: 400000, output: 350000, cacheRead: 180000, cacheWrite: 50000, reasoning: 110000 } },

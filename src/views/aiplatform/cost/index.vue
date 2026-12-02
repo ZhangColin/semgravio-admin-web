@@ -11,6 +11,9 @@
  * 空对象 = 无用量或全未配价，空态文案不伪装 0；总览区 + 项目成本表列两承载面走 CostBuckets 单点）。
  * 项目成本表排序服务端定死成本降序（全未配价排后 allUnpriced=true 标注）——前端不重排、
  * 分页 1-based 直传零 ±1；行点击下钻与总览同窗。
+ * #109 峰谷带维度：分模型成本卡（byModelCost 金额按带拆——服务端不承诺顺序，前端模型分组
+ * 排序单点 breakdown.modelBandCostRows）插总览卡与双柱状之间；unpriced 警示加带列分组；
+ * 下钻未配价 tag 带名非 null 追加。
  */
 import { computed, onMounted, ref, watch } from 'vue';
 import dayjs from 'dayjs';
@@ -21,10 +24,11 @@ import { defaultTransform, useNaivePaginatedTable } from '@/hooks/common/table';
 import { $t } from '@/locales';
 import { TOKEN_TIER_KEYS, tokenTierLabel } from '@/constants/aiplatform';
 import { formatCostAmount, formatCount, tsToUtcInstant } from '@/utils/common';
-import { agentKindUsageRows, costBucketEntries, modelUsageRows } from './modules/breakdown';
+import { agentKindUsageRows, costBucketEntries, modelBandCostRows, modelUsageRows } from './modules/breakdown';
 import CostBuckets from './modules/cost-buckets.vue';
 import TokenUsageTiles from './modules/token-usage-tiles.vue';
 import BreakdownChart from './modules/breakdown-chart.vue';
+import ModelBandCostCard from './modules/model-band-cost-card.vue';
 import UnpricedAlert from './modules/unpriced-alert.vue';
 import ProjectCostDrawer from './modules/project-cost-drawer.vue';
 
@@ -194,6 +198,9 @@ function openDetail(projectId: string) {
 const byModelRows = computed(() => modelUsageRows(overview.value?.byModel ?? []));
 const byAgentKindRows = computed(() => agentKindUsageRows(overview.value?.byAgentKind ?? []));
 
+/** 分模型成本行（#109——排序单点 breakdown.modelBandCostRows；wire 可出 null，归一空清单）。 */
+const byModelCostRows = computed(() => modelBandCostRows(overview.value?.byModelCost ?? []));
+
 const gap = computed(() => (appStore.isMobile ? 0 : 16));
 </script>
 
@@ -232,6 +239,9 @@ const gap = computed(() => (appStore.isMobile ? 0 : 16));
           </div>
         </template>
       </NCard>
+
+      <!-- 分模型成本（#109：金额按时段带拆——模型分组排序 + 带 tag 三态；卡片恒在，空清单出空态） -->
+      <ModelBandCostCard :rows="byModelCostRows" :loading="overviewLoading" :error="overviewError" />
 
       <!-- 双柱状（byModel / byAgentKind） -->
       <NGrid :x-gap="gap" :y-gap="16" responsive="screen" item-responsive>

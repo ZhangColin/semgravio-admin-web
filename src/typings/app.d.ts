@@ -1501,6 +1501,11 @@ declare namespace App {
             byAgentKind: string;
             costBuckets: string;
             costBucketsEmpty: string;
+            byModelCost: string;
+            provider: string;
+            model: string;
+            band: string;
+            bandNone: string;
             tier: {
               input: string;
               output: string;

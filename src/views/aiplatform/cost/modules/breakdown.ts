@@ -31,3 +31,37 @@ export function costBucketEntries(cost?: Record<string, number> | null): [string
     .filter(([, amount]) => Number.isFinite(amount))
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 }
+
+/** 带排序键（峰 1→谷 2→不区分时段 3——null 落末段）。 */
+function bandSortOrder(band: Api.Aiplatform.TimeBand | null): number {
+  return band ?? 3;
+}
+
+/**
+ * 分模型金额按带拆排序（#109）——服务端不承诺顺序（BFF 纯透传 provider 序），前端自定：
+ * 模型分组（同 provider/model 行相邻），组间按组内行「首币种桶金额」最大值降序（首桶＝
+ * costBucketEntries 口径第一桶；多币种直读不折算、取首桶为序），并列按 provider/model
+ * 字典序；组内固定 band 序（峰→谷→不区分时段）。
+ */
+export function modelBandCostRows(byModelCost: Api.Aiplatform.ModelBandCost[]): Api.Aiplatform.ModelBandCost[] {
+  const firstBucketAmount = (row: Api.Aiplatform.ModelBandCost) => costBucketEntries(row.cost)[0]?.[1] ?? 0;
+  const groups = new Map<string, Api.Aiplatform.ModelBandCost[]>();
+  for (const row of byModelCost) {
+    const key = `${row.provider}/${row.model}`;
+    const rows = groups.get(key) ?? [];
+    rows.push(row);
+    groups.set(key, rows);
+  }
+  return [...groups.entries()]
+    .map(([key, rows]) => ({ key, rows, amount: Math.max(...rows.map(firstBucketAmount)) }))
+    .sort((a, b) => b.amount - a.amount || a.key.localeCompare(b.key))
+    .flatMap(group => group.rows.sort((a, b) => bandSortOrder(a.band) - bandSortOrder(b.band)));
+}
+
+/**
+ * unpriced 按带分组（#109）——峰→谷→不区分时段三段分组，组内维持服务端相对顺序（稳定排序；
+ * tokens 跨档位〔token 与张〕不可比，不发明组内排序键）。
+ */
+export function unpricedBandRows<T extends { band: Api.Aiplatform.TimeBand | null }>(items: T[]): T[] {
+  return [...items].sort((a, b) => bandSortOrder(a.band) - bandSortOrder(b.band));
+}
