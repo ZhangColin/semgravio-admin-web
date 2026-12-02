@@ -239,8 +239,8 @@ declare namespace Api {
     /** 项目类型：1=官网 2=电商（v1 单模板，分类仅展示）。 */
     type ProjectType = 1 | 2;
 
-    /** 对话史条目 kind：1=user 2=agent 3=question 4=answer 5=closing 6=guide 7=quote（aiplatform#203）。 */
-    type ConversationEntryKind = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+    /** 对话史条目 kind：1=user 2=agent 3=question 4=answer 5=closing 6=guide 7=quote 8=run_failure。 */
+    type ConversationEntryKind = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 
     /**
      * 问答卡载荷（kind=3 携带，其余 kind 为 null）——question-raised 事件 payload 原样
@@ -454,25 +454,22 @@ declare namespace Api {
       id: string;
       kind: ConversationEntryKind;
       kindName: string;
-      /**
-       * 会话来源（#77，admin#98）：2=设计会话——每设计物独立会话流；null=主会话**缺省**
-       * （JSON 在场为 null、非字段缺省——降级口径下作用域改稿发言不标注，勿当未知值补归属）。
-       */
-      sessionSource: number | null;
-      /** 中文名随行直读（仅 sessionSource=2 条目渲染标注时消费） */
-      sessionSourceName: string | null;
       /** 锚定构建 run（用户发言/平台引导为 null） */
       runId: string | null;
       /** 话语正文——question/closing/quote 条目为 null（载荷入正文区渲染） */
       text: string | null;
       /** 问答卡载荷（kind=3 携带；缺失/形状不符走空态） */
       question?: QuestionCardPayload | null;
-      /** 收尾卡载荷（kind=5 携带；与版本详情 #88 同载荷，ClosingCard 共组件渲染） */
+      /** 「第 N 问」序号（kind=3 携带，其余 kind 为 null） */
+      questionOrdinal: number | null;
+      /** 收尾卡载荷（kind=5 携带；ClosingCard 共组件渲染） */
       closing?: ClosingCardPayload | null;
       /** 圈注附件（kind=1 用户发言可携带；缺失/形状不符走空态） */
       attachments?: AnnotationAttachment[] | null;
       /** 报价卡载荷（kind=7 携带；视镜语义不含金额） */
       quote?: QuoteCardPayload | null;
+      /** 失败面载荷（kind=8 携带；平台分析口径，前端不渲染） */
+      failure?: Record<string, unknown> | null;
       /** 问答卡作答标记（kind=3 语义：false=挂起待答；其余 kind 恒 false 不渲染） */
       answered: boolean;
       at: string;
@@ -490,22 +487,84 @@ declare namespace Api {
     interface VersionSummary {
       commitHash: string;
       subject: string;
+      /** 版本号 vN（旧回滚版本为 null） */
+      versionNo: number | null;
       /** 锚定构建 run（回滚版本为 null） */
       runId: string | null;
       /** 回滚版本锚定源版本 hash（run 版本为 null） */
       rollbackFrom: string | null;
       committedAt: string;
+      /** 当前版（序列首条＝最新交付） */
+      current: boolean;
+      /** 已确认（项目确认指针所指、已用于签约、换选随移） */
+      confirmed: boolean;
     }
 
-    /** 版本详情（GET /projects/{id}/versions/{ref}；+ 收尾卡载荷，可空）。 */
+    /** 版本详情（GET /projects/{id}/versions/{ref}；closing 恒 null，收尾卡看对话史 kind=5）。 */
     interface VersionDetail {
       commitHash: string;
       subject: string;
       runId: string | null;
       rollbackFrom: string | null;
       committedAt: string;
-      /** 收尾卡载荷（#88 与对话史 kind=5 同载荷，ClosingCard 共组件）——收尾卡缺位/回滚版本为 null */
+      /** 收尾卡载荷位，恒为 null */
       closing: ClosingCardPayload | null;
+    }
+
+    /** 账户运营动作种类码：1=赠送 2=手动充值 3=余额调整 4=扣减源调整。 */
+    type BillingActionType = 1 | 2 | 3 | 4;
+
+    /** 扣减源：1=账户余额 2=项目余额。 */
+    type BillingDeductionSource = 1 | 2;
+
+    /** 账户运营五写口标识（权限码 Record 键约束）。 */
+    type BillingAction = 'grant' | 'manualTopup' | 'adjust' | 'deductionSource' | 'param';
+
+    /** 账户运营动作回执六件（赠送/手动充值/余额调整/扣减源调整同形；扣减源调整不动账后三件为 null）。 */
+    interface BillingActionResponse {
+      actionId: string;
+      actionType: BillingActionType;
+      actionTypeName: string;
+      entryId: string | null;
+      poolId: string | null;
+      balanceAfter: string | null;
+    }
+
+    /** POST /billing/grant——赠送（accountId 与 projectId 恰选其一）。 */
+    interface BillingGrantCommand {
+      accountId?: string | null;
+      projectId?: string | null;
+      amountFen: number;
+      note?: string | null;
+    }
+
+    /** POST /billing/manual-topups——手动充值录入（实到金额/到账时间/依据三必填）。 */
+    interface BillingManualTopupCommand {
+      accountId?: string | null;
+      projectId?: string | null;
+      receivedAmountFen: number;
+      receivedAt: string;
+      evidence: string;
+      note?: string | null;
+    }
+
+    /** POST /billing/adjustments——余额调整（池须已存在，delta 非零带符号，reason 必填）。 */
+    interface BillingBalanceAdjustCommand {
+      accountId?: string | null;
+      projectId?: string | null;
+      delta: number;
+      reason: string;
+    }
+
+    /** POST /billing/projects/{projectId}/deduction-source——扣减源调整（source=1 须带 accountId）。 */
+    interface BillingReselectSourceCommand {
+      source: BillingDeductionSource;
+      accountId?: string | null;
+    }
+
+    /** POST /billing/params/{paramKey}——计费运营参数调整（回执 data null）。 */
+    interface BillingAdjustParamCommand {
+      value: number;
     }
 
     /** 文件树条目（GET /projects/{id}/files 的 files 元素）。只列文件——目录由前端按路径段合成；size Long（字节）→ JSON string。 */

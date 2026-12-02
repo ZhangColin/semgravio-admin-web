@@ -226,6 +226,54 @@ export function fetchSetAiplatformProductionSupplement(projectId: string, data: 
   });
 }
 
+/** POST /aiplatform/billing/grant——账户/项目池赠送。 */
+export function fetchAiplatformBillingGrant(data: Api.Aiplatform.BillingGrantCommand) {
+  return request<Api.Aiplatform.BillingActionResponse>({
+    url: '/aiplatform/billing/grant',
+    method: 'post',
+    data
+  });
+}
+
+/** POST /aiplatform/billing/manual-topups——手动充值录入（对公转账三字段必填）。 */
+export function fetchAiplatformBillingManualTopup(data: Api.Aiplatform.BillingManualTopupCommand) {
+  return request<Api.Aiplatform.BillingActionResponse>({
+    url: '/aiplatform/billing/manual-topups',
+    method: 'post',
+    data
+  });
+}
+
+/** POST /aiplatform/billing/adjustments——余额调整（非零带符号、原因必填）。 */
+export function fetchAiplatformBillingAdjust(data: Api.Aiplatform.BillingBalanceAdjustCommand) {
+  return request<Api.Aiplatform.BillingActionResponse>({
+    url: '/aiplatform/billing/adjustments',
+    method: 'post',
+    data
+  });
+}
+
+/** POST /aiplatform/billing/projects/{projectId}/deduction-source——扣减源调整（不动账）。 */
+export function fetchAiplatformBillingDeductionSource(
+  projectId: string,
+  data: Api.Aiplatform.BillingReselectSourceCommand
+) {
+  return request<Api.Aiplatform.BillingActionResponse>({
+    url: `/aiplatform/billing/projects/${projectId}/deduction-source`,
+    method: 'post',
+    data
+  });
+}
+
+/** POST /aiplatform/billing/params/{paramKey}——计费运营参数调整（回执 data null）。 */
+export function fetchAiplatformBillingAdjustParam(paramKey: string, data: Api.Aiplatform.BillingAdjustParamCommand) {
+  return request<null>({
+    url: `/aiplatform/billing/params/${encodeURIComponent(paramKey)}`,
+    method: 'post',
+    data
+  });
+}
+
 /**
  * POST /aiplatform/projects/{id}/reclaim——项目级一键回收（#105，BFF #129 镜像 aiplatform
  * #490/ADR-0045）：项目连同工作区全删（在飞 run 先级联停止→工作区销毁→prj_* 真删级联，

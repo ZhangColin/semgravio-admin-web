@@ -125,9 +125,10 @@ async function copyOrderId(orderId: string) {
     <div v-for="entry in entries" :key="entry.id" class="conversation-entry rounded-8px border border-#e5e5e5 p-12px dark:border-#2a2a2a">
       <div class="mb-6px flex flex-wrap items-center gap-8px">
         <NTag :type="conversationKindTagColor[entry.kind]" size="small">{{ entry.kindName }}</NTag>
-        <!-- #77 会话来源：设计会话（sessionSource=2）灰阶小 tag 直读 sessionSourceName；null=主会话缺省不渲染 -->
-        <NTag v-if="entry.sessionSource === 2" type="default" size="small">{{ entry.sessionSourceName }}</NTag>
-        <!-- 问答卡作答双态：已答 / 待答（挂起）——仅 kind=3 渲染 -->
+        <!-- kind=3 问答卡：「第 N 问」序号与作答双态 -->
+        <NTag v-if="entry.kind === 3 && entry.questionOrdinal != null" type="info" size="small" :bordered="false">
+          {{ $t('page.aiplatform.project.drawer.questionOrdinal', { n: entry.questionOrdinal }) }}
+        </NTag>
         <NTag v-if="entry.kind === 3" :type="entry.answered ? 'success' : 'warning'" size="small" :bordered="false">
           {{ entry.answered ? $t('page.aiplatform.project.drawer.answered') : $t('page.aiplatform.project.drawer.pendingAnswer') }}
         </NTag>
@@ -175,9 +176,9 @@ async function copyOrderId(orderId: string) {
         </span>
       </div>
 
-      <!-- 载荷条目缺载荷/形状不符（kind 3/5/7 无可呈现内容）——空态不报错；其余 kind 意外 text=null 照 '-' 占位 -->
+      <!-- 载荷条目缺载荷/形状不符（kind 3/5/7 无可呈现内容）——空态不报错；kind=8 失败面前端不渲染；其余 kind 意外 text=null 照 '-' 占位 -->
       <NEmpty v-else-if="isPayloadKindWithoutContent(entry)" size="small" :description="$t('page.aiplatform.project.drawer.payloadMissing')" />
-      <pre v-else class="m-0 whitespace-pre-wrap text-13px leading-6">-</pre>
+      <pre v-else-if="entry.kind !== 8" class="m-0 whitespace-pre-wrap text-13px leading-6">-</pre>
 
       <!-- kind=1 圈注附件 chip（载荷缺失/形状不符自然不渲染） -->
       <div v-if="entry.kind === 1 && annotationChips(entry).length" class="mt-6px flex flex-wrap gap-6px">

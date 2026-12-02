@@ -30,23 +30,50 @@ const detailLoading = ref(false);
 
 const columns: DataTableColumns<Api.Aiplatform.VersionSummary> = [
   {
+    key: 'versionNo',
+    title: $t('page.aiplatform.project.drawer.versionNo'),
+    align: 'center',
+    width: 76,
+    render: row => (row.versionNo != null ? h('span', { class: 'font-mono' }, `v${row.versionNo}`) : '-')
+  },
+  {
     key: 'commitHash',
     title: $t('page.aiplatform.project.drawer.versionCommit'),
     align: 'center',
-    width: 110,
+    width: 100,
     render: row => h('span', { class: 'font-mono' }, row.commitHash.slice(0, 7))
   },
   {
     key: 'subject',
     title: $t('page.aiplatform.project.drawer.versionSubject'),
-    minWidth: 180,
+    minWidth: 160,
     render: row => row.subject
+  },
+  {
+    key: 'current',
+    title: $t('page.aiplatform.project.drawer.versionCurrent'),
+    align: 'center',
+    width: 84,
+    render: row =>
+      row.current
+        ? h(NTag, { type: 'primary', size: 'small', bordered: false }, { default: () => $t('page.aiplatform.project.drawer.versionCurrent') })
+        : '-'
+  },
+  {
+    key: 'confirmed',
+    title: $t('page.aiplatform.project.drawer.versionConfirmed'),
+    align: 'center',
+    width: 84,
+    render: row =>
+      row.confirmed
+        ? h(NTag, { type: 'success', size: 'small', bordered: false }, { default: () => $t('page.aiplatform.project.drawer.versionConfirmed') })
+        : '-'
   },
   {
     key: 'runId',
     title: $t('page.aiplatform.project.drawer.versionRunId'),
     align: 'center',
-    width: 160,
+    width: 150,
     render: row =>
       row.runId
         ? h('span', { class: 'font-mono' }, row.runId)

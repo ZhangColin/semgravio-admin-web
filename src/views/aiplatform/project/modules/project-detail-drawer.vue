@@ -8,13 +8,20 @@
  * 一键回收（#105）是项目域唯一页内动作：回收钮按 project:reclaim 码显隐（不按状态——清理出口
  * 恒可达），$dialog 确认（展示回收范围：项目连同工作区全删）与请求收口在父页列表页。
  */
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { NButton, NTag } from 'naive-ui';
 import { fetchGetAiplatformProject } from '@/service/api';
 import { useAuth } from '@/hooks/business/auth';
 import { $t } from '@/locales';
-import { PRODUCTION_READ_AUTH, PROJECT_RECLAIM_AUTH, projectStatusTagColor, orderStatusTagColor } from '@/constants/aiplatform';
+import {
+  PRODUCTION_READ_AUTH,
+  PROJECT_RECLAIM_AUTH,
+  billingWriteAuth,
+  orderStatusTagColor,
+  projectStatusTagColor
+} from '@/constants/aiplatform';
 import { formatDateTime } from '@/utils/common';
+import BillingOpsPane from './billing-ops-pane.vue';
 import ConversationPane from './conversation-pane.vue';
 import FilesPane from './files-pane.vue';
 import PrdPane from './prd-pane.vue';
@@ -55,10 +62,12 @@ async function loadDetail() {
   }
 }
 
-const activeTab = ref<'basic' | 'conversation' | 'prd' | 'versions' | 'files' | 'production'>('basic');
-const canReadProduction = useAuth().hasAuth(PRODUCTION_READ_AUTH);
+const activeTab = ref<'basic' | 'conversation' | 'prd' | 'versions' | 'files' | 'production' | 'billing'>('basic');
+const { hasAuth } = useAuth();
+const canReadProduction = hasAuth(PRODUCTION_READ_AUTH);
 /** 回收钮按码显隐（#105——动刀类独立写码 ADR-0045；不按项目状态门控，清理出口恒可达）。 */
-const canReclaim = useAuth().hasAuth(PROJECT_RECLAIM_AUTH);
+const canReclaim = hasAuth(PROJECT_RECLAIM_AUTH);
+const canBillingOps = computed(() => Object.values(billingWriteAuth).some(code => hasAuth(code)));
 
 watch(visible, val => {
   if (val) {
@@ -202,6 +211,11 @@ watch(visible, val => {
             v-model:supplement-required="productionSupplementRequired"
             :project-id="projectId"
           />
+        </NTabPane>
+
+        <!-- 计费运营（#114：零读面五写口，有任一 billing 写码即显签） -->
+        <NTabPane v-if="canBillingOps" name="billing" :tab="$t('page.aiplatform.project.drawer.tabs.billing')">
+          <BillingOpsPane v-if="activeTab === 'billing'" :project-id="projectId" />
         </NTabPane>
       </NTabs>
     </NDrawerContent>

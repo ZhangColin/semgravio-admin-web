@@ -260,11 +260,10 @@ export const CONVERSATIONS = {
       id: '1',
       kind: 1,
       kindName: '用户',
-      sessionSource: null,
-      sessionSourceName: null,
       runId: null,
       text: '我们想做一个教研备课知识库，先把组内教案沉淀下来。',
       question: null,
+      questionOrdinal: null,
       closing: null,
       // 圈注附件两枚（#97 契约形）：select 点选（selector+text 锚定）/ circle 拖框（region+note）
       attachments: [
@@ -278,6 +277,7 @@ export const CONVERSATIONS = {
         }
       ],
       quote: null,
+      failure: null,
       answered: false,
       at: '2026-09-10T14:02:10'
     },
@@ -285,14 +285,14 @@ export const CONVERSATIONS = {
       id: '2',
       kind: 2,
       kindName: '智能体',
-      sessionSource: null,
-      sessionSourceName: null,
       runId: 'run-20260910-a1',
       text: '收到。我先梳理需求：按学科与年级组织教案，支持检索与协同批注，对吗？',
       question: null,
+      questionOrdinal: null,
       closing: null,
       attachments: null,
       quote: null,
+      failure: null,
       answered: false,
       at: '2026-09-10T14:03:00'
     },
@@ -300,11 +300,8 @@ export const CONVERSATIONS = {
       id: '3',
       kind: 3,
       kindName: '问答',
-      sessionSource: null,
-      sessionSourceName: null,
       runId: 'run-20260910-a1',
       text: null,
-      // question-raised payload 原样（admin#75 example 同构）：呈现投影 = data.questions
       question: {
         runId: 'run-20260910-a1',
         sessionId: 's-20260910-01',
@@ -324,9 +321,11 @@ export const CONVERSATIONS = {
           ]
         }
       },
+      questionOrdinal: 1,
       closing: null,
       attachments: null,
       quote: null,
+      failure: null,
       answered: true,
       at: '2026-09-10T14:03:40'
     },
@@ -334,14 +333,14 @@ export const CONVERSATIONS = {
       id: '4',
       kind: 4,
       kindName: '作答',
-      sessionSource: null,
-      sessionSourceName: null,
       runId: 'run-20260910-a1',
       text: '检索优先，批注可以放到下一轮。',
       question: null,
+      questionOrdinal: null,
       closing: null,
       attachments: null,
       quote: null,
+      failure: null,
       answered: false,
       at: '2026-09-10T14:04:20'
     },
@@ -349,12 +348,10 @@ export const CONVERSATIONS = {
       id: '5',
       kind: 5,
       kindName: '收尾卡',
-      sessionSource: null,
-      sessionSourceName: null,
       runId: 'run-20260910-a1',
       text: null,
       question: null,
-      // run-finish 收口扩载全字段（admin#75 文档化；version 锚定 8e21b0… 同 run 同载荷叙事）
+      questionOrdinal: null,
       closing: {
         summary: '首版知识库骨架落地：教案入库 + 学科年级检索（PRD 同步补充批注需求）',
         prdChanged: true,
@@ -368,6 +365,7 @@ export const CONVERSATIONS = {
       },
       attachments: null,
       quote: null,
+      failure: null,
       answered: false,
       at: '2026-09-10T18:46:00'
     },
@@ -375,15 +373,14 @@ export const CONVERSATIONS = {
       id: '6',
       kind: 7,
       kindName: '报价卡',
-      sessionSource: null,
-      sessionSourceName: null,
       runId: null,
       text: null,
       question: null,
+      questionOrdinal: null,
       closing: null,
       attachments: null,
-      // 报价卡载荷（aiplatform#203）：仅事件＋订单引用，不含金额（视镜语义 ADR-0017）
       quote: { orderId: '3897654321098765432', event: 'quoted' },
+      failure: null,
       answered: false,
       at: '2026-09-10T18:47:00'
     },
@@ -391,15 +388,14 @@ export const CONVERSATIONS = {
       id: '7',
       kind: 1,
       kindName: '用户',
-      // 作用域改稿发言＝主会话缺省 null（降级口径：判据=收尾卡携稿，改稿发言不标注）
-      sessionSource: null,
-      sessionSourceName: null,
       runId: null,
       text: '第二版把协同批注加上。',
       question: null,
+      questionOrdinal: null,
       closing: null,
       attachments: null,
       quote: null,
+      failure: null,
       answered: false,
       at: '2026-09-12T10:20:00'
     },
@@ -407,14 +403,14 @@ export const CONVERSATIONS = {
       id: '8',
       kind: 6,
       kindName: '平台引导',
-      sessionSource: null,
-      sessionSourceName: null,
       runId: null,
       text: '已收到你的迭代意见，构建完成后会在这里同步结果。',
       question: null,
+      questionOrdinal: null,
       closing: null,
       attachments: null,
       quote: null,
+      failure: null,
       answered: false,
       at: '2026-09-12T10:20:05'
     },
@@ -422,9 +418,6 @@ export const CONVERSATIONS = {
       id: '9',
       kind: 3,
       kindName: '问答',
-      // #77 设计会话（sessionSource=2）：第二轮协同批注走批注面板设计物的独立会话流
-      sessionSource: 2,
-      sessionSourceName: '设计会话',
       runId: 'run-20260912-b2',
       text: null,
       question: {
@@ -446,9 +439,11 @@ export const CONVERSATIONS = {
           ]
         }
       },
+      questionOrdinal: 2,
       closing: null,
       attachments: null,
       quote: null,
+      failure: null,
       answered: false,
       at: '2026-09-12T11:30:00'
     },
@@ -456,34 +451,51 @@ export const CONVERSATIONS = {
       id: '10',
       kind: 7,
       kindName: '报价卡',
-      // #77 设计会话（sessionSource=2）：设计物交付触发改价、事件落该会话流
-      sessionSource: 2,
-      sessionSourceName: '设计会话',
       runId: null,
       text: null,
       question: null,
+      questionOrdinal: null,
       closing: null,
       attachments: null,
-      // 改价卡：event=repriced——admin#77 运营提示（改价即刻对用户可见）
       quote: { orderId: '3897654321098765432', event: 'repriced' },
+      failure: null,
       answered: false,
       at: '2026-09-12T11:35:00'
+    },
+    {
+      id: '11',
+      kind: 8,
+      kindName: '失败留账',
+      runId: 'run-20260912-f1',
+      text: null,
+      question: null,
+      questionOrdinal: null,
+      closing: null,
+      attachments: null,
+      quote: null,
+      failure: {
+        error: '模型响应超时-绝不渲染到前端',
+        durationMs: 183420,
+        attempts: [{ attempt: 1, durationMs: 61200, modelId: 'deepseek-v4-flash', llmMs: 58000, toolsMs: 2000 }]
+      },
+      answered: false,
+      at: '2026-09-12T11:40:00'
     }
   ],
-  /** 口算天天练（归档照读）：短对话 + 收尾卡（可缺省键子集——该轮无 files/selfTest/version 事实）；无设计物全主会话 null。 */
+  /** 口算天天练（归档照读）：短对话 + 收尾卡（可缺省键子集——该轮无 files/selfTest/version 事实）。 */
   '7392120209092500007': [
     {
       id: '21',
       kind: 1,
       kindName: '用户',
-      sessionSource: null,
-      sessionSourceName: null,
       runId: null,
       text: '口算练习要能按年级出题，自动判分。',
       question: null,
+      questionOrdinal: null,
       closing: null,
       attachments: null,
       quote: null,
+      failure: null,
       answered: false,
       at: '2026-09-09T08:30:10'
     },
@@ -491,14 +503,14 @@ export const CONVERSATIONS = {
       id: '22',
       kind: 5,
       kindName: '收尾卡',
-      sessionSource: null,
-      sessionSourceName: null,
       runId: 'run-20260909-c3',
       text: null,
       question: null,
+      questionOrdinal: null,
       closing: { summary: '口算出题与判分落地', prdChanged: false, systemChanged: true, durationMs: 655000 },
       attachments: null,
       quote: null,
+      failure: null,
       answered: false,
       at: '2026-09-09T16:08:00'
     }
@@ -520,43 +532,55 @@ export const PRDS = {
   }
 };
 
-/** 版本列表（按项目 id；git log 新→旧；回滚版本 runId 空 + rollbackFrom 锚定源版本）。 */
+/** 版本列表（按项目 id；git log 新→旧；含 versionNo/current/confirmed 三件套，旧回滚版本 versionNo null）。 */
 export const VERSIONS = {
   '7392120209100200009': [
     {
       commitHash: '9f31c02a7d4e8b6a0c1f23456789abcdef01234',
       subject: '收口：协同批注功能落地',
+      versionNo: 2,
       runId: 'run-20260912-b2',
       rollbackFrom: null,
-      committedAt: '2026-09-12T11:28:00'
+      committedAt: '2026-09-12T11:28:00',
+      current: true,
+      confirmed: false
     },
     {
       commitHash: '8e21b0196c3d7a590b0e123456789abcdef0123',
       subject: '收口：首版知识库骨架与检索',
+      versionNo: 1,
       runId: 'run-20260910-a1',
       rollbackFrom: null,
-      committedAt: '2026-09-10T18:45:00'
+      committedAt: '2026-09-10T18:45:00',
+      current: false,
+      confirmed: true
     },
     {
       commitHash: '7d10a0185b2c6948a0d0123456789abcdef012',
       subject: '回滚到首版骨架后的修复',
+      versionNo: null,
       runId: null,
       rollbackFrom: '8e21b0196c3d7a590b0e123456789abcdef0123',
-      committedAt: '2026-09-09T12:00:00'
+      committedAt: '2026-09-09T12:00:00',
+      current: false,
+      confirmed: false
     }
   ],
   '7392120209092500007': [
     {
       commitHash: '6c009f074a1b583790c0abcdef0123456789',
       subject: '收口：口算出题与判分',
+      versionNo: 1,
       runId: 'run-20260909-c3',
       rollbackFrom: null,
-      committedAt: '2026-09-09T16:07:00'
+      committedAt: '2026-09-09T16:07:00',
+      current: true,
+      confirmed: true
     }
   ]
 };
 
-/** 版本详情（按 `${projectId}:${ref}`；锚定收尾卡 closing 载荷原样；回滚/缺位 closing 为 null）。 */
+/** 版本详情（按 `${projectId}:${ref}`；closing 恒 null，收尾卡看对话史 kind=5）。 */
 export const VERSION_DETAILS = {
   '7392120209100200009:9f31c02a7d4e8b6a0c1f23456789abcdef01234': {
     commitHash: '9f31c02a7d4e8b6a0c1f23456789abcdef01234',
@@ -564,13 +588,7 @@ export const VERSION_DETAILS = {
     runId: 'run-20260912-b2',
     rollbackFrom: null,
     committedAt: '2026-09-12T11:28:00',
-    closing: {
-      summary: '协同批注落地：教案页内批注 + 备课组可见（本轮 PRD 未变，系统更新 4 文件）',
-      prdChanged: false,
-      systemChanged: true,
-      files: [{ path: 'src/annotation/Editor.tsx', added: 86, removed: 12 }],
-      durationMs: 812000
-    }
+    closing: null
   },
   '7392120209100200009:8e21b0196c3d7a590b0e123456789abcdef0123': {
     commitHash: '8e21b0196c3d7a590b0e123456789abcdef0123',
@@ -578,15 +596,8 @@ export const VERSION_DETAILS = {
     runId: 'run-20260910-a1',
     rollbackFrom: null,
     committedAt: '2026-09-10T18:45:00',
-    closing: {
-      summary: '首版知识库骨架落地：教案入库 + 学科年级检索（PRD 同步补充批注需求）',
-      prdChanged: true,
-      prdNote: '补充第二轮批注范围',
-      systemChanged: true,
-      durationMs: 1043000
-    }
+    closing: null
   },
-  /** 回滚版本：无 run / 收尾卡缺位（closing=null，版本元数据仍如实返回）。 */
   '7392120209100200009:7d10a0185b2c6948a0d0123456789abcdef012': {
     commitHash: '7d10a0185b2c6948a0d0123456789abcdef012',
     subject: '回滚到首版骨架后的修复',
@@ -601,7 +612,7 @@ export const VERSION_DETAILS = {
     runId: 'run-20260909-c3',
     rollbackFrom: null,
     committedAt: '2026-09-09T16:07:00',
-    closing: { summary: '口算出题与判分落地', prdChanged: false, systemChanged: true, durationMs: 655000 }
+    closing: null
   }
 };
 

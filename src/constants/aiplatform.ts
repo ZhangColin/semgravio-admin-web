@@ -61,8 +61,27 @@ export const conversationKindTagColor: Record<Api.Aiplatform.ConversationEntryKi
   4: 'info',
   5: 'error',
   6: 'default',
-  7: 'primary'
+  7: 'primary',
+  8: 'error'
 };
+
+/** 账户运营五写权限码（hasAuth 门控用；每写一码，零读面不立菜单叶）。 */
+export const billingWriteAuth: Record<Api.Aiplatform.BillingAction, string> = {
+  grant: 'admin:aiplatform:billing:grant',
+  manualTopup: 'admin:aiplatform:billing:manual-topup',
+  adjust: 'admin:aiplatform:billing:adjust',
+  deductionSource: 'admin:aiplatform:billing:deduction-source',
+  param: 'admin:aiplatform:billing:param'
+};
+
+/** 扣减源单选选项（1=账户余额 2=项目余额）。 */
+export const billingDeductionSourceOptions: CommonType.Option<
+  Api.Aiplatform.BillingDeductionSource,
+  App.I18n.I18nKey
+>[] = [
+  { value: 1, label: 'page.aiplatform.project.billing.sourceAccount' },
+  { value: 2, label: 'page.aiplatform.project.billing.sourceProject' }
+];
 
 /* ---- 沙箱域（#60）---- */
 

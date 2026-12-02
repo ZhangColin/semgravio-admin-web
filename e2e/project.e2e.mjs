@@ -192,33 +192,16 @@ async function main() {
 
   // 6e. 载荷条目 text=null 不再 '-' 占位（全量 10 条 = 六 kind + 报价卡×2）
   h.check('对话史：text=null 载荷条目无「-」占位', (await drawer.locator('.conversation-entry pre', { hasText: /^-$/ }).count()) === 0);
-  h.check('对话史：全量 10 条同序', (await drawer.locator('.conversation-entry').count()) === 10);
+  h.check('对话史：全量 11 条同序', (await drawer.locator('.conversation-entry').count()) === 11);
 
-  // 6f. #77 会话来源标注：=2 条目灰阶 tag 直读 kindName 邻位；null=主会话缺省零标注（混排 2/8）
-  const designSessionTags = drawer.locator('.conversation-entry .n-tag', { hasText: '设计会话' });
-  h.check('会话来源：设计会话 tag 直读（=2 条目恰 2 枚）', (await designSessionTags.count()) === 2, `实际 ${await designSessionTags.count()}`);
-  // Naive type 不落 DOM class、走 cssVars 着色（#72 先例）——以 computed 背景色断灰阶：与平台引导
-  // kind=6（default）同灰、≠ 用户 kind=1（primary）
-  const tagBg = loc => loc.evaluate(el => getComputedStyle(el).backgroundColor);
-  const designTagBg = await tagBg(designSessionTags.first());
-  const guideTagBg = await tagBg(drawer.locator('.conversation-entry .n-tag', { hasText: '平台引导' }).first());
-  const userTagBg = await tagBg(drawer.locator('.conversation-entry .n-tag', { hasText: '用户' }).first());
-  h.check('会话来源：灰阶 default tag（=平台引导同灰 ≠ 用户主色）', designTagBg === guideTagBg && designTagBg !== userTagBg, `${designTagBg} vs ${guideTagBg} / ${userTagBg}`);
-  // 邻位钉死：标注紧跟 kindName（条目内 tag 序 [kindName, 设计会话, …]——头行先于正文选项 chip）
-  const taggedEntry = drawer.locator('.conversation-entry').filter({ hasText: '设计会话' }).first();
-  const taggedEntryTags = taggedEntry.locator('.n-tag');
+  // 6f. #114 对话史改版：无 sessionSource 标注；kind=3 显示「第 N 问」；kind=8 failure 不渲染
+  h.check('对话史：无设计会话标注（sessionSource 已删）', (await drawer.locator('.conversation-entry .n-tag', { hasText: '设计会话' }).count()) === 0);
   h.check(
-    '会话来源：标注在 kindName 右邻（头行 tag 序 [kind, 来源]）',
-    (await taggedEntryTags.nth(0).innerText()).includes('问答') && (await taggedEntryTags.nth(1).innerText()).includes('设计会话'),
-    `${await taggedEntryTags.nth(0).innerText()} / ${await taggedEntryTags.nth(1).innerText()}`
+    '对话史：kind=3 问答卡渲染「第 1 问」「第 2 问」',
+    (await drawer.locator('.conversation-entry .n-tag', { hasText: '第 1 问' }).count()) === 1 &&
+      (await drawer.locator('.conversation-entry .n-tag', { hasText: '第 2 问' }).count()) === 1
   );
-  // null 零断言：主会话缺省条目仅 kind tag、无任何来源标注（勿当未知值补归属）
-  const mainSessionEntry = drawer.locator('.conversation-entry').filter({ hasText: '第二版把协同批注加上。' });
-  h.check('会话来源：null 条目零标注（仅 kind tag）', (await mainSessionEntry.locator('.n-tag').count()) === 1, `实际 ${await mainSessionEntry.locator('.n-tag').count()}`);
-  // 平铺钉死：全量条目同容器直子（不分组）+ 无来源过滤器（抽屉零 select/radio）
-  const flatTimeline = await drawer.locator('.conversation-entry').evaluateAll(els => new Set(els.map(el => el.parentElement)).size === 1);
-  h.check('会话来源：时间线平铺不分组（同容器直子）', flatTimeline);
-  h.check('会话来源：无来源过滤器（抽屉零 select/radio）', (await drawer.locator('.n-select, .n-radio-group').count()) === 0);
+  h.check('对话史：kind=8 failure 载荷不渲染', (await drawer.getByText('模型响应超时-绝不渲染到前端').count()) === 0);
 
   /* ================= 7. PRD tab：全文 + updatedAt ================= */
   await drawer.locator('.n-tabs-tab', { hasText: 'PRD' }).click();
@@ -226,31 +209,26 @@ async function main() {
   h.check('PRD 全文渲染（markdown 正文）', (await drawer.getByText('组内教案分散在个人网盘，检索困难。').count()) > 0);
   h.check('PRD updatedAt 渲染', (await drawer.getByText('2026-09-10 15:20:00').count()) > 0);
 
-  /* ================= 8. 版本 tab：列表新→旧 + 详情锚定收尾卡（含回滚/缺位兜底） ================= */
+  /* ================= 8. 版本 tab：三件套（versionNo/current/confirmed）+ 详情 closing 恒 null ================= */
   await drawer.locator('.n-tabs-tab', { hasText: '版本' }).click();
   const versionRows = drawer.locator('.n-data-table-tbody .n-data-table-tr');
   await versionRows.first().waitFor({ timeout: 10000 });
-  // 最新版本详情自动锚定（closing summary 为详情独有文本，兼作 detail 渲染信号）
-  await drawer.getByText(/协同批注落地：教案页内批注/).waitFor({ timeout: 10000 });
+  await drawer.getByText('9f31c02a7d4e8b6a0c1f23456789abcdef01234').waitFor({ timeout: 10000 });
   h.check('版本列表渲染 3 行', (await versionRows.count()) === 3);
   const subjects = await versionRows.allTextContents();
   h.check('版本列表新→旧排序', subjects[0].includes('协同批注') && subjects[1].includes('首版知识库骨架') && subjects[2].includes('回滚'), JSON.stringify(subjects));
+  h.check('版本列表三列：首行 v2 + 当前版', subjects[0].includes('v2') && subjects[0].includes('当前版'), subjects[0]);
+  h.check('版本列表三列：次行 v1 + 已确认', subjects[1].includes('v1') && subjects[1].includes('已确认'), subjects[1]);
+  h.check('版本列表三列：回滚行 versionNo null（无 vN）', !/v\d+/.test(subjects[2]), subjects[2]);
   h.check('版本详情：commitHash 渲染（全 hash，详情独有）', (await drawer.getByText('9f31c02a7d4e8b6a0c1f23456789abcdef01234').count()) > 0);
   h.check('版本详情：runId 渲染', (await drawer.getByText('run-20260912-b2').count()) > 0);
-  h.check('版本详情：收尾卡 summary 渲染', (await drawer.getByText(/协同批注落地：教案页内批注/).count()) > 0);
-  // #64 ClosingCard 结构化：文件变更行（path + added/removed 双色计数）
-  h.check('版本详情：收尾卡文件变更行（src/annotation/Editor.tsx +86）', (await drawer.getByText('src/annotation/Editor.tsx').count()) > 0 && (await drawer.getByText('+86').count()) > 0);
-  // 点首版行 → prdNote 载荷渲染
-  await versionRows.nth(1).click();
-  await drawer.getByText('补充第二轮批注范围').waitFor({ timeout: 10000 });
-  h.check('版本详情切换：首版 closing 渲染（prdNote）', (await drawer.getByText('补充第二轮批注范围').count()) > 0);
-  // 点回滚行 → runId 空 + rollbackFrom + closing 缺位兜底（全 hash 详情独有，兼作渲染信号）
+  h.check('版本详情：closing 恒 null（收尾卡缺位兜底）', (await drawer.getByText('收尾卡缺位').count()) > 0);
+  // 点回滚行 → runId 空 + rollbackFrom
   await versionRows.nth(2).click();
   await drawer.getByText('8e21b0196c3d7a590b0e123456789abcdef0123').waitFor({ timeout: 10000 });
   const rollbackDetailCalls = calls.filter(c => c.path.endsWith('/versions/7d10a0185b2c6948a0d0123456789abcdef012')).length;
   h.check('版本详情请求 versions/{ref} 端点', rollbackDetailCalls > 0);
   h.check('版本详情回滚行：rollbackFrom 渲染', (await drawer.getByText('回滚源版本').count()) > 0 && (await drawer.getByText('8e21b0196c3d7a590b0e123456789abcdef0123').count()) > 0);
-  h.check('版本详情回滚行：closing 缺位兜底文案', (await drawer.getByText('收尾卡缺位').count()) > 0);
 
   /* ================= 9. 归档项目照读：详情四 tab 全可读 ================= */
   await page.keyboard.press('Escape');
@@ -263,13 +241,12 @@ async function main() {
   await archivedDrawer.locator('.n-tabs-tab', { hasText: '对话史' }).click();
   await archivedDrawer.getByText('口算练习要能按年级出题').waitFor({ timeout: 10000 });
   h.check('归档项目：对话史照读', (await archivedDrawer.getByText('口算练习要能按年级出题').count()) > 0);
-  h.check('归档项目：无设计物全主会话（零来源标注，#77）', (await archivedDrawer.locator('.n-tag', { hasText: '设计会话' }).count()) === 0);
   await archivedDrawer.locator('.n-tabs-tab', { hasText: 'PRD' }).click();
   await archivedDrawer.getByText('按年级出题、自动判分、错题回顾。').waitFor({ timeout: 10000 });
   h.check('归档项目：PRD 照读', (await archivedDrawer.getByText('按年级出题、自动判分、错题回顾。').count()) > 0);
   await archivedDrawer.locator('.n-tabs-tab', { hasText: '版本' }).click();
-  await archivedDrawer.getByText('口算出题与判分落地').waitFor({ timeout: 10000 });
-  h.check('归档项目：版本照读', (await archivedDrawer.getByText('口算出题与判分落地').count()) > 0);
+  await archivedDrawer.getByText('6c009f074a1b583790c0abcdef0123456789').waitFor({ timeout: 10000 });
+  h.check('归档项目：版本照读', (await archivedDrawer.getByText('6c009f074a1b583790c0abcdef0123456789').count()) > 0);
 
   /* ================= 10. activeOrder 转空 + unpriced + PRD 未产出 toast ================= */
   await page.keyboard.press('Escape');
@@ -402,6 +379,76 @@ async function main() {
   // 13d. 受理即删：抽屉关闭 + 列表刷新后行消失（externalId 筛选清单归零）
   h.check('回收后抽屉关闭（项目已删）', (await page.locator('.n-drawer').count()) === 0);
   h.check('回收后列表刷新、项目行消失（受理即删）', (await page.locator(ROW).count()) === 0);
+
+  /* ================= 14. 账户运营五写口（#114：挂项目详情抽屉「计费运营」tab） ================= */
+  await page.getByRole('button', { name: /重\s*置/ }).click();
+  await sleep(600);
+  await page.locator(ROW).filter({ hasText: '教研备课知识库' }).getByRole('button', { name: /详\s*情/ }).click();
+  const billingDrawer = page.locator('.n-drawer');
+  await billingDrawer.getByText('工作区 ID').waitFor({ timeout: 10000 });
+  await billingDrawer.locator('.n-tabs-tab', { hasText: '计费运营' }).click();
+  await billingDrawer.locator('[data-testid="billing-grant-card"]').waitFor({ timeout: 5000 });
+
+  // 14a. 赠送（选项目池：动作即选择）
+  const grantCard = billingDrawer.locator('[data-testid="billing-grant-card"]');
+  await grantCard.locator('.n-radio', { hasText: '项目池' }).click();
+  await grantCard.locator('.n-input-number input').fill('10000');
+  await grantCard.getByRole('button', { name: /确认赠送/ }).click();
+  await billingDrawer.locator('[data-testid="billing-receipt"]').waitFor({ timeout: 5000 });
+  const grantCall = calls.filter(c => c.method === 'POST' && c.path === '/aiplatform/billing/grant').at(-1);
+  h.check('计费·赠送：POST /billing/grant 传 projectId+amountFen', Boolean(grantCall));
+  h.check('计费·赠送：回执六件渲染', (await billingDrawer.locator('[data-testid="billing-receipt"]').getByText('3869300001111001').count()) > 0);
+
+  // 14b. 手动充值录入（账户池 + 三必填）
+  const topupCard = billingDrawer.locator('[data-testid="billing-topup-card"]');
+  await topupCard.getByPlaceholder('请输入账户 ID').fill('3869300001000101');
+  await topupCard.locator('.n-input-number input').fill('500000');
+  await topupCard.locator('.n-date-picker input').fill('2026-11-15 09:30:00');
+  await topupCard.locator('.n-date-picker input').press('Enter');
+  await topupCard.getByPlaceholder('如银行回单号、转账备注等').fill('银行回单 HX20261115001');
+  await topupCard.getByRole('button', { name: /提交录入/ }).click();
+  await sleep(400);
+  h.check('计费·手动充值：POST /billing/manual-topups 触达', calls.some(c => c.method === 'POST' && c.path === '/aiplatform/billing/manual-topups'));
+  h.check('计费·手动充值：回执更新', (await billingDrawer.locator('[data-testid="billing-receipt"]').getByText('3869300001111002').count()) > 0);
+
+  // 14c. 余额调整（非零带符号负值 + 原因必填）
+  const adjustCard = billingDrawer.locator('[data-testid="billing-adjust-card"]');
+  await adjustCard.getByPlaceholder('请输入账户 ID').fill('3869300001000101');
+  await adjustCard.locator('.n-input-number input').fill('-3000');
+  await adjustCard.getByPlaceholder('必填，随流水与动作留痕落档').fill('平台故障退款返还');
+  await adjustCard.getByRole('button', { name: /确认调整/ }).click();
+  await sleep(400);
+  h.check('计费·余额调整：POST /billing/adjustments 触达', calls.some(c => c.method === 'POST' && c.path === '/aiplatform/billing/adjustments'));
+  h.check('计费·余额调整：回执更新', (await billingDrawer.locator('[data-testid="billing-receipt"]').getByText('3869300001111003').count()) > 0);
+
+  // 14d. 扣减源调整（不动账：回执流水/池/余额三件 null → '-'）
+  const sourceCard = billingDrawer.locator('[data-testid="billing-source-card"]');
+  await sourceCard.getByRole('button', { name: /确认改选/ }).click();
+  await sleep(400);
+  h.check(
+    '计费·扣减源调整：POST /billing/projects/{id}/deduction-source 触达',
+    calls.some(c => c.method === 'POST' && c.path === '/aiplatform/billing/projects/7392120209100200009/deduction-source')
+  );
+  const receiptText = await billingDrawer.locator('[data-testid="billing-receipt"]').innerText();
+  h.check(
+    '计费·扣减源调整：回执动作 ID 且不动账三件为 -',
+    receiptText.includes('3869300001111004') &&
+      receiptText.includes('扣减源调整') &&
+      receiptText.includes('流水 ID：-') &&
+      receiptText.includes('池 ID：-') &&
+      receiptText.includes('动作后余额（分）：-'),
+    receiptText
+  );
+
+  // 14e. 计费运营参数调整（回执 data null，toast 成功）
+  const paramCard = billingDrawer.locator('[data-testid="billing-param-card"]');
+  await paramCard.locator('.n-input-number input').fill('1.25');
+  await paramCard.getByRole('button', { name: /确认调参/ }).click();
+  await sleep(400);
+  h.check(
+    '计费·参数调整：POST /billing/params/conversion_rate 触达',
+    calls.some(c => c.method === 'POST' && c.path === '/aiplatform/billing/params/conversion_rate')
+  );
 }
 
 main()

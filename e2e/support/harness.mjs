@@ -1420,6 +1420,11 @@ export async function installAiplatformMocks(page, fixtures) {
             { code: 'admin:aiplatform:order:retry-archive', name: 'AI 平台 / 订单重试归档' },
             { code: 'admin:aiplatform:project:read', name: 'AI 平台 / 项目查看' },
             { code: 'admin:aiplatform:project:reclaim', name: 'AI 平台 / 项目回收' },
+            { code: 'admin:aiplatform:billing:grant', name: 'AI 平台 / 账户赠送' },
+            { code: 'admin:aiplatform:billing:manual-topup', name: 'AI 平台 / 手动充值录入' },
+            { code: 'admin:aiplatform:billing:adjust', name: 'AI 平台 / 余额调整' },
+            { code: 'admin:aiplatform:billing:deduction-source', name: 'AI 平台 / 扣减源调整' },
+            { code: 'admin:aiplatform:billing:param', name: 'AI 平台 / 计费运营参数调整' },
             { code: 'admin:aiplatform:workspace:read', name: 'AI 平台 / 沙箱查看' },
             { code: 'admin:aiplatform:workspace:wake', name: 'AI 平台 / 沙箱唤醒' },
             { code: 'admin:aiplatform:workspace:hibernate', name: 'AI 平台 / 沙箱休眠' },
@@ -1872,6 +1877,80 @@ export async function installAiplatformMocks(page, fixtures) {
     // ---- 项目域 ----
     if (fixtures.project && path === '/aiplatform/projects' && method === 'GET') {
       return json(route, 200, projectListResponse(url.searchParams));
+    }
+    if (fixtures.project && method === 'POST') {
+      if (path === '/aiplatform/billing/grant') {
+        const body = route.request().postDataJSON() ?? {};
+        return json(route, 200, {
+          code: 200,
+          message: 'ok',
+          data: {
+            actionId: '3869300001111001',
+            actionType: 1,
+            actionTypeName: '赠送',
+            entryId: '3869300002222001',
+            poolId: body.projectId ? '3869300003333002' : '3869300003333001',
+            balanceAfter: String(body.amountFen ?? 10000)
+          },
+          requestId: 'e2e-mock',
+          errors: null
+        });
+      }
+      if (path === '/aiplatform/billing/manual-topups') {
+        const body = route.request().postDataJSON() ?? {};
+        return json(route, 200, {
+          code: 200,
+          message: 'ok',
+          data: {
+            actionId: '3869300001111002',
+            actionType: 2,
+            actionTypeName: '手动充值',
+            entryId: '3869300002222002',
+            poolId: '3869300003333001',
+            balanceAfter: String(body.receivedAmountFen ?? 500000)
+          },
+          requestId: 'e2e-mock',
+          errors: null
+        });
+      }
+      if (path === '/aiplatform/billing/adjustments') {
+        const body = route.request().postDataJSON() ?? {};
+        return json(route, 200, {
+          code: 200,
+          message: 'ok',
+          data: {
+            actionId: '3869300001111003',
+            actionType: 3,
+            actionTypeName: '余额调整',
+            entryId: '3869300002222003',
+            poolId: '3869300003333001',
+            balanceAfter: String(500000 + Number(body.delta ?? 0))
+          },
+          requestId: 'e2e-mock',
+          errors: null
+        });
+      }
+      const deductionSourceMatch = path.match(/^\/aiplatform\/billing\/projects\/([^/]+)\/deduction-source$/);
+      if (deductionSourceMatch) {
+        return json(route, 200, {
+          code: 200,
+          message: 'ok',
+          data: {
+            actionId: '3869300001111004',
+            actionType: 4,
+            actionTypeName: '扣减源调整',
+            entryId: null,
+            poolId: null,
+            balanceAfter: null
+          },
+          requestId: 'e2e-mock',
+          errors: null
+        });
+      }
+      const billingParamMatch = path.match(/^\/aiplatform\/billing\/params\/([^/]+)$/);
+      if (billingParamMatch) {
+        return json(route, 200, { code: 200, message: 'ok', data: null, requestId: 'e2e-mock', errors: null });
+      }
     }
     if (fixtures.project) {
       const projectReclaimMatch = path.match(/^\/aiplatform\/projects\/([^/]+)\/reclaim$/);
