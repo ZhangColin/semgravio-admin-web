@@ -6,6 +6,8 @@
  * （T8 review ① 收编同型：过滤+排序逐字两份 → 单点防漂移）。
  */
 
+import { TOKEN_TIER_KEYS } from '@/constants/aiplatform';
+
 /** 归一分解行（label 按口径合成；tokens 五档）。 */
 export interface BreakdownRow {
   label: string;
@@ -64,4 +66,14 @@ export function modelBandCostRows(byModelCost: Api.Aiplatform.ModelBandCost[]): 
  */
 export function unpricedBandRows<T extends { band: Api.Aiplatform.TimeBand | null }>(items: T[]): T[] {
   return [...items].sort((a, b) => bandSortOrder(a.band) - bandSortOrder(b.band));
+}
+
+/** 成本切片桶按 bucket code 升序稳定排列（只保留在场桶，不补无用量零桶）。 */
+export function costSliceBucketRows(byBucket?: Api.Aiplatform.CostBucket[] | null): Api.Aiplatform.CostBucket[] {
+  return [...(byBucket ?? [])].sort((a, b) => a.bucket - b.bucket);
+}
+
+/** 五档 token 求和（兼容 BFF ToStringSerializer 下发的 JSON string 与 number）。 */
+export function sumTokenUsage(tokens: Api.Aiplatform.TokenUsage): number {
+  return TOKEN_TIER_KEYS.reduce((sum, key) => sum + (Number(tokens[key]) || 0), 0);
 }

@@ -1554,6 +1554,10 @@ declare namespace App {
             byAgentKind: string;
             costBuckets: string;
             costBucketsEmpty: string;
+            byBucket: string;
+            byBucketEmpty: string;
+            bucket: string;
+            bucketUnpriced: string;
             byModelCost: string;
             provider: string;
             model: string;

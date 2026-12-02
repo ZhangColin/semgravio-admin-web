@@ -109,6 +109,43 @@ async function main() {
   h.check('五档 tiles 不含按张（分解不含按张事件）', (await overviewCard.getByText('按张').count()) === 0);
   // #64 币种桶（总览承载面①）：双币种 chips 直读不折算（CNY 89.5 / USD 12.34——金额降序 CNY 在前）
   h.check('总览按币种成本 chips（CNY 89.5 / USD 12.34 直读不折算）', (await overviewCard.getByText('按币种成本').count()) > 0 && (await overviewCard.getByText('CNY 89.5').count()) > 0 && (await overviewCard.getByText('USD 12.34').count()) > 0);
+  // #115 总览 byBucket 切片桶：乱序 [2,1] 重排为 获客成本→用户费用 + 五档/成本直加对得上 + 两桶色分化
+  const overviewBucketRows = overviewCard.locator('tbody tr');
+  h.check('总览切片桶区渲染 2 行（获客成本 + 用户费用）', (await overviewCard.getByText('成本切片桶').count()) > 0 && (await overviewBucketRows.count()) === 2, `实际 ${await overviewBucketRows.count()} 行`);
+  const ovBucketTexts = await overviewBucketRows.allTextContents();
+  h.check(
+    '总览切片桶按 bucket 1→2 排序且呈现两桶明细',
+    ovBucketTexts[0]?.includes('获客成本') && ovBucketTexts[0]?.includes('434,567') && ovBucketTexts[0]?.includes('CNY 39.5') && ovBucketTexts[0]?.includes('USD 4.34') &&
+      ovBucketTexts[1]?.includes('用户费用') && ovBucketTexts[1]?.includes('800,000') && ovBucketTexts[1]?.includes('CNY 50') && ovBucketTexts[1]?.includes('USD 8'),
+    ovBucketTexts.join(' | ')
+  );
+  // 从渲染 DOM 逐列解析五档与币种直加，核对回总览 total 与 cost
+  const ovCellMatrix = await overviewBucketRows.evaluateAll(trs =>
+    trs.map(tr => Array.from(tr.querySelectorAll('td')).map(td => td.textContent?.trim() ?? ''))
+  );
+  const parseNum = text => Number(text.replace(/,/g, ''));
+  const ovTierSums = [1, 2, 3, 4, 5].map(col => ovCellMatrix.reduce((acc, row) => acc + parseNum(row[col]), 0));
+  const parseCurrencySums = cells => {
+    const totals = {};
+    for (const cell of cells) {
+      for (const [, cur, amt] of cell.matchAll(/([A-Z]{3})\s+([\d,.]+)/g)) {
+        totals[cur] = Number(((totals[cur] ?? 0) + parseNum(amt)).toFixed(8));
+      }
+    }
+    return totals;
+  };
+  const ovCurrencySums = parseCurrencySums(ovCellMatrix.map(row => row[6] ?? ''));
+  h.check(
+    '总览各桶五档与币种直加严格等于 total / cost',
+    ovTierSums[0] === 1234567 && ovTierSums[1] === 987654 && ovTierSums[2] === 456789 &&
+      ovTierSums[3] === 123456 && ovTierSums[4] === 234567 &&
+      ovCurrencySums.CNY === 89.5 && ovCurrencySums.USD === 12.34,
+    `tiers=${ovTierSums.join(',')} cost=${JSON.stringify(ovCurrencySums)}`
+  );
+  const tagBg = loc => loc.evaluate(el => getComputedStyle(el).backgroundColor);
+  const ovAcqBg = (await overviewBucketRows.count()) >= 2 ? await tagBg(overviewBucketRows.nth(0).locator('.n-tag').first()) : '';
+  const ovUserBg = (await overviewBucketRows.count()) >= 2 ? await tagBg(overviewBucketRows.nth(1).locator('.n-tag').first()) : '';
+  h.check('总览切片桶 tag 色分化（获客成本 ≠ 用户费用）', Boolean(ovAcqBg && ovUserBg && ovAcqBg !== ovUserBg), `${ovAcqBg} vs ${ovUserBg}`);
 
   /* ================= 4. 双柱状：两卡渲染 canvas；byAgentKind null 落「—」桶（tooltip 锚定） ================= */
   const modelCard = page.locator('.n-card').filter({ hasText: '按模型分解' }).first();
@@ -116,7 +153,9 @@ async function main() {
   h.check('byModel 卡渲染 canvas', (await modelCard.locator('canvas').count()) > 0);
   h.check('byAgentKind 卡渲染 canvas', (await agentCard.locator('canvas').count()) > 0);
   // echarts tooltip 默认 html 渲染：hover 第三柱区（internal-review，agentKindName=null 落「—」桶）
-  const canvasBox = await agentCard.locator('canvas').boundingBox();
+  const agentCanvas = agentCard.locator('canvas');
+  await agentCanvas.scrollIntoViewIfNeeded();
+  const canvasBox = await agentCanvas.boundingBox();
   await page.mouse.move(canvasBox.x + canvasBox.width * 0.78, canvasBox.y + canvasBox.height * 0.5);
   await sleep(800);
   const agentTooltipText = (await agentCard.locator('div', { hasText: '—' }).allTextContents()).join(' ');
@@ -164,7 +203,6 @@ async function main() {
   const bandHeaders = await bandCard.locator('thead th').allTextContents();
   h.check('分模型成本卡四列列头', bandHeaders.join('|').includes('Provider') && bandHeaders.join('|').includes('模型') && bandHeaders.join('|').includes('时段带') && bandHeaders.join('|').includes('按币种成本'), bandHeaders.join(' | '));
   // 带 tag 色分化（峰 warning / 谷 success——Naive type 不落 DOM class，以 computed 背景色断档，#72/#107 先例）
-  const tagBg = loc => loc.evaluate(el => getComputedStyle(el).backgroundColor);
   const bandPeakBg = await tagBg(bandCard.locator('.n-tag', { hasText: '峰' }).first());
   const bandValleyBg = await tagBg(bandCard.locator('.n-tag', { hasText: '谷' }).first());
   h.check('带 tag 色分化（峰 ≠ 谷，同 #106 映射）', bandPeakBg !== bandValleyBg, `${bandPeakBg} vs ${bandValleyBg}`);
@@ -182,6 +220,68 @@ async function main() {
   h.check('成本列：首行单桶（USD 12.34）', (await firstRow.getByText('USD 12.34').count()) > 0);
   const multiBucketRow = page.locator(ROW).filter({ hasText: '7392120209101200012' });
   h.check('成本列：多桶行双币种（CNY 208.5 / USD 1.05）', (await multiBucketRow.getByText('CNY 208.5').count()) > 0 && (await multiBucketRow.getByText('USD 1.05').count()) > 0);
+  // #115 项目成本行内 byBucket（不做展开子表；行内两桶、缺桶不出现、未配价显「未配价」、bucketName 直读）
+  const projectTableCard = page.locator('.n-card').filter({ hasText: '项目成本（成本降序）' }).first();
+  const projectHeaders = await projectTableCard.locator('.n-data-table-thead th').allTextContents();
+  const bucketColIdx = projectHeaders.findIndex(t => t.includes('成本切片桶'));
+  h.check(
+    '项目成本表增「成本切片桶」列且无展开子表',
+    bucketColIdx >= 0 && (await projectTableCard.locator('.n-data-table-expand-trigger').count()) === 0,
+    projectHeaders.join(' | ')
+  );
+  const firstRowText = (await firstRow.textContent()) ?? '';
+  h.check(
+    '项目行双桶按 1→2 呈现（获客成本 USD 4.34·550,000 在前，用户费用 USD 8·1,020,000 在后）',
+    firstRowText.includes('获客成本') && firstRowText.includes('用户费用') &&
+      firstRowText.indexOf('获客成本') < firstRowText.indexOf('用户费用') &&
+      firstRowText.includes('USD 4.34') && firstRowText.includes('550,000') &&
+      firstRowText.includes('USD 8') && firstRowText.includes('1,020,000'),
+    firstRowText
+  );
+  const firstRowBucketCell = await firstRow.locator('td').nth(bucketColIdx).innerText();
+  const firstRowBucketTokenSum = [...firstRowBucketCell.matchAll(/([\d,]+)\s+tokens/g)].reduce((acc, m) => acc + parseNum(m[1]), 0);
+  const firstRowBucketCostSum = parseCurrencySums([firstRowBucketCell]);
+  h.check(
+    '项目首行各桶 tokens 与 cost 直加回行 total / cost（1,570,000 / USD 12.34）',
+    firstRowBucketTokenSum === 1570000 && firstRowBucketCostSum.USD === 12.34,
+    `tokens=${firstRowBucketTokenSum} cost=${JSON.stringify(firstRowBucketCostSum)}`
+  );
+  const multiRowText = (await multiBucketRow.textContent()) ?? '';
+  h.check(
+    '项目行双桶多币种直加一致（CNY 80.5+128=208.5 / USD 0.45+0.6=1.05）',
+    multiRowText.includes('CNY 80.5') && multiRowText.includes('USD 0.45') &&
+      multiRowText.includes('CNY 128') && multiRowText.includes('USD 0.6'),
+    multiRowText
+  );
+  const acqOnlyRow = page.locator(ROW).filter({ hasText: '7392120209100800011' });
+  h.check(
+    '缺桶样本 A（仅获客成本）：用户费用桶不出现',
+    (await acqOnlyRow.getByText('获客成本', { exact: true }).count()) === 1 &&
+      (await acqOnlyRow.getByText('用户费用').count()) === 0
+  );
+  const userOnlyRow = page.locator(ROW).filter({ hasText: '7392120209092800008' });
+  h.check(
+    '缺桶样本 B（仅用户费用）：获客成本桶不出现',
+    (await userOnlyRow.getByText('用户费用', { exact: true }).count()) === 1 &&
+      (await userOnlyRow.getByText('获客成本').count()) === 0
+  );
+  const mixedUnpricedRow = page.locator(ROW).filter({ hasText: '7392120209092500007' });
+  const mixedBucketCell = mixedUnpricedRow.locator('td').nth(bucketColIdx);
+  const mixedBucketItems = await mixedBucketCell.locator('> div > div').allInnerTexts();
+  h.check(
+    '混合未配价行：获客成本桶显「未配价」不显 0，用户费用桶显 CNY 18.9',
+    mixedBucketItems.length === 2 &&
+      mixedBucketItems[0].includes('获客成本') && mixedBucketItems[0].includes('未配价') &&
+      mixedBucketItems[1].includes('用户费用') && mixedBucketItems[1].includes('CNY 18.9') &&
+      (await mixedUnpricedRow.getByText('0', { exact: true }).count()) === 0,
+    mixedBucketItems.join(' | ')
+  );
+  const directReadRow = page.locator(ROW).filter({ hasText: '7392120209092000006' });
+  h.check(
+    'bucketName 直读服务端原文且 string 五档数值求和（获客成本（直读）· 25,900）',
+    (await directReadRow.getByText('获客成本（直读）', { exact: true }).count()) === 1 &&
+      ((await directReadRow.textContent()) ?? '').includes('25,900')
+  );
 
   /* ================= 7. 分页：翻第 2 页 → page=2（1-based）；全未配价行排后 ================= */
   await page.locator('.n-pagination .n-pagination-item', { hasText: /^2$/ }).click();
@@ -192,6 +292,14 @@ async function main() {
   h.check('全未配价行排后 + allUnpriced 标注（末行）', (await page2Rows.last().getByText('全未配价').count()) > 0 && (await page2Rows.last().getByText('7392120209089500001').count()) > 0);
   // #64 币种桶：全未配价行 cost={} 空对象——表列「—」空态，不伪装 0
   h.check('成本列：空对象行「—」（不伪装 0）', (await page2Rows.last().getByText('—', { exact: true }).count()) > 0 && (await page2Rows.last().getByText('0', { exact: true }).count()) === 0);
+  // #115：全未配价行 byBucket 仅获客成本桶且 cost 空对象 → 显「未配价」不显 0，无用户费用桶
+  h.check(
+    '全未配价行切片桶：显「获客成本」＋「未配价」（不显 0）且无「用户费用」',
+    (await page2Rows.last().getByText('获客成本', { exact: true }).count()) === 1 &&
+      (await page2Rows.last().getByText('未配价', { exact: true }).count()) === 1 &&
+      (await page2Rows.last().getByText('用户费用').count()) === 0 &&
+      ((await page2Rows.last().textContent()) ?? '').includes('2,330')
+  );
   await page.locator('.n-pagination .n-pagination-item', { hasText: /^1$/ }).click();
   await sleep(600);
 
@@ -249,6 +357,14 @@ async function main() {
   h.check('窄窗避开未配价事件 → unpriced 卡收起', (await page.locator('.n-alert').count()) === 0, `alert 数 ${await page.locator('.n-alert').count()}`);
   // #109：窄窗无用量 → byModelCost 空清单——卡片恒在出空态文案（不收起，「全未配价/无用量」信号不隐形）
   h.check('窄窗分模型成本卡空态（卡片恒在 + 空态文案）', (await bandCard.getByText('暂无已计价成本（无用量或全部未配价）').count()) > 0);
+  // #115：窄窗无用量 → 总览 byBucket 空数组，不出现无用量桶、不伪装 0
+  h.check(
+    '窄窗总览切片桶空态（无用量桶不出现、不伪装 0）',
+    (await overviewCard.locator('tbody tr').count()) === 0 &&
+      (await overviewCard.getByText('获客成本').count()) === 0 &&
+      (await overviewCard.getByText('用户费用').count()) === 0 &&
+      (await overviewCard.getByText('暂无切片桶用量').count()) > 0
+  );
 
   /* ================= 11. 清空时间窗：缺任一不发起请求 + 整页提示态 ================= */
   const allCostBefore = calls.filter(c => c.path.startsWith('/aiplatform/costs')).length;
@@ -265,6 +381,20 @@ async function main() {
   h.check('重选窗口恢复查询（总览再查）', overviewCalls().length > overviewBefore + 1);
   await page.locator('.n-alert').getByText('未配价用量警示').waitFor({ timeout: 10000 });
   h.check('宽窗覆盖未配价事件 → 警示卡回归', (await page.locator('.n-alert').getByText('claude-opus-5').count()) > 0);
+
+  /* ================= 13. 总览单桶未配价窗（#115：缺桶不出现 + 未配价桶显「未配价」不显 0 + string token） ================= */
+  await fillRange(page, '2026-08-01 00:00:00', '2026-08-05 00:00:00');
+  await sleep(1000);
+  const singleBucketRows = overviewCard.locator('tbody tr');
+  h.check('单桶总览仅渲染 1 行（无用量「用户费用」桶不出现）', (await singleBucketRows.count()) === 1 && (await overviewCard.getByText('用户费用').count()) === 0, `行数 ${await singleBucketRows.count()}`);
+  const singleBucketText = (await singleBucketRows.count()) === 1 ? ((await singleBucketRows.first().textContent()) ?? '') : '';
+  h.check(
+    '单桶总览未配价显「未配价」不显 0 + string 五档千分位（10,000）',
+    singleBucketText.includes('获客成本') && singleBucketText.includes('10,000') &&
+      (await singleBucketRows.first().getByText('未配价', { exact: true }).count()) > 0 &&
+      (await singleBucketRows.first().getByText('0', { exact: true }).count()) === 0,
+    singleBucketText
+  );
 }
 
 main()

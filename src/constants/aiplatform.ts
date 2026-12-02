@@ -209,6 +209,12 @@ export const tokenTierLabel: Record<TokenTierKey, App.I18n.I18nKey> = {
   reasoning: 'page.aiplatform.cost.tier.reasoning'
 };
 
+/** 成本观测切片桶标签色（1=获客成本 info / 2=用户费用 success；文案直读 bucketName，不做端侧映射）。 */
+export const costSliceBucketTagColor: Record<Api.Aiplatform.CostBucketCode, NaiveUI.ThemeColor> = {
+  1: 'info',
+  2: 'success'
+};
+
 /* ---- 单价表域（#62）---- */
 
 /**

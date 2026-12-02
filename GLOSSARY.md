@@ -68,7 +68,8 @@
 | **AI 项目 (Project)** | aiplatform 的交付单元；带订单引用（active/latestOrder）、成本指针（costSummary）、工作区引用（workspaceId）；归档项目照读 |
 | **会话来源 (session source)** | AI 项目对话条目的会话流归属：2=设计会话（每设计物一条独立会话流）、null=主会话缺省。降级口径：作用域改稿发言不标注——null 勿当未知值补归属（缺省≠未知） |
 | **沙箱 / 工作区 (Workspace)** | **菜单词用「沙箱」**（`沙箱管理`），**领域实体用「工作区」**（`workspaceId`/`Workspace`）；期望态 `desiredState` 与实态 `containerState` 可漂移（清单按两者过滤找 desired≠actual） |
-| **成本 (Cost)** | aiplatform 平台 token 成本观测（与订单报价脱钩、改价不溯及）；时间窗必填（`[from,to)` 半开）、五档用量（input/output/cacheRead/cacheWrite/reasoning）+ 按币种/按模型/按智能体分解 + unpriced 未配价警示 |
+| **成本 (Cost)** | aiplatform 平台 token 成本观测（与订单报价脱钩、改价不溯及）；时间窗必填（`[from,to)` 半开）、五档用量（input/output/cacheRead/cacheWrite/reasoning）+ 按币种/按模型/按智能体/按切片桶分解 + unpriced 未配价警示 |
+| **切片桶 (byBucket)** | 成本观测按项目付费翻转时刻划分的两个归属桶（1=获客成本、2=用户费用；`bucketName` 随行直读，不做端侧映射），随总览（8 键）与项目成本清单行（5 键）下发（单项目下钻不含）。两桶互补不重叠、按用量产生——窗口内没用量的桶**不出现、不伪装 0**；有用量但未配价的桶 `cost` 为空对象，前端显「未配价」不显 0；各桶五档与币种成本直加即回 total/cost。项目成本表采用行内两桶呈现，不做展开子表 |
 | **单价表 / 价目行 (Unit price entry)** | **菜单词「单价表」**，**领域实体「价目行」**（`price-entry`）；成本换算用的单价数据，append-only（改价 = 关当前行 + 开新行，可预发布未来生效） |
 | **按张计价 (per-image tier)** | 价目行 tokenKind 第 6 档（张与 token 并列不混算）：成本桶按张×时点单价混算（响应无从区分按张分量）、五档分解不含按张、张数仅经 unpriced 档位（tokens=张数）与桶金额呈现；无生效单价进 unpriced 不伪装 0。UI 若需「图片生成」独立呈现 → UI→BFF→provider 单向提新 issue，前端不拆算按张分量 |
 | **知识素材 (Material)** | aiplatform 沉淀的知识资产；停用⇄启用可逆、删除为治理移除（不动来源项目） |
@@ -151,6 +152,17 @@
 ## 本仓库决策（Decisions）
 
 > 通过 `/grill-with-docs` 逐条结晶。已定稿的迁移至 `docs/adr/`。
+
+### 2026-12-02 平台成本 byBucket 切片桶 ✅（#115——#110 阶段三「平台成本增量」切片，admin #143 镜像 aiplatform #536）
+
+成本中心对接 BFF 两读面增 `byBucket`（端点/权限零变动）：总览 `GET /aiplatform/costs/overview` 7→8 键、项目成本清单行 `GET /aiplatform/costs/projects` 4→5 键，增 `byBucket: CostBucket[]`（`{bucket, bucketName, tokens, cost}`：1=获客成本、2=用户费用，按项目付费翻转时刻归桶；单项目下钻不含此字段）。语义与呈现钉死：
+
+- **直读与稳定序**：`bucketName` 随行直读，不做端侧 code→文案映射；前端仅配置标签色（`costSliceBucketTagColor`：1=info、2=success）并通过 `breakdown.costSliceBucketRows` 按 `bucket` 升序稳定化（只保留在场桶，绝不补零桶）。
+- **无用量桶不出现、未配价显「未配价」**：按用量产生，窗口内没用量的桶不出现、不伪装 0；桶级 `cost` 为空对象 `{}` 时显示 warning tag「未配价」（区分于行级成本列 `—`），按桶自身判定而非仅看行级 `allUnpriced`，从而同时覆盖全未配价行与单桶未配价混合行。
+- **两承载面呈现**：总览卡内（按币种成本下方）由 `by-bucket-section.vue` 以紧凑表展示在场桶的五档与币种成本（无用量空数组出空态文案「暂无切片桶用量」）；项目成本表新增「成本切片桶」列行内呈现两桶（不做展开子表），每桶展示 `bucketName` tag、币种金额（或「未配价」）与五档总 token 数（悬停 `title` 见五档明细）。
+- **五档 JSON string 兼容**：实测本地 BFF（develop）`TokenUsage` 五档经 `ToStringSerializer` 下发为 JSON string（非早期文档的 JSON number）；`TokenUsage` 类型放宽为 `number | string`，`sumTokenUsage` 与柱状图 `breakdown-chart.vue` 显式转 `Number()`，防止字符串拼接。
+- **E2E**：`e2e/cost.e2e.mjs` 73/73（总览乱序 `[2,1]` 重排、DOM 五档与币种直加回 `total`/`cost` 核对、两桶 tag 色分化、窄窗空态、单桶未配价总览窗＋string 五档；项目表无展开子表、行内双桶直加、多币种双桶、缺桶 A/B、单桶未配价混合行、全未配价行、`bucketName` 直读探针与 string 五档求和）。
+- **真链（本地 BFF :8081）**：overview（8 键）与 projects（5 键）均触达 200，`byBucket` 在场且各桶五档与币种直加严格等于 `total`/`cost`；无 mock UI 走查零 pageerror、零失败请求。本地数据面全部 35 个项目目前均为未翻转已配价项目（仅 `1=获客成本` 桶、无 `2=用户费用` 桶与未配价行），缺桶 1／双桶／未配价桶由 mock E2E 覆盖。
 
 ### 2026-12-02 订单＋合同域追平：撤设计资产包＋confirmedVersionNo＋deliverableType 收窄（#113——#110 阶段一下线包·订单切片＋阶段三增量包·订单/合同切片，admin #143 镜像 aiplatform #611/#629；真链写口回执待补测）
 

@@ -50,7 +50,7 @@ watch(
     updateOptions(opts => {
       opts.xAxis.data = rows.map(r => r.label);
       TOKEN_TIER_KEYS.forEach((key, i) => {
-        opts.series[i].data = rows.map(r => r.tokens[key]);
+        opts.series[i].data = rows.map(r => Number(r.tokens[key]) || 0);
       });
       return opts;
     });

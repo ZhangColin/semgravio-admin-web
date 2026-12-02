@@ -2187,7 +2187,17 @@ export async function installAiplatformMocks(page, fixtures) {
 
       // 用量事件锚：窗口含 UNPRICED_EVENT_AT 才出带拆行/警示（窄窗避开即空——byModelCost 空态靶与警示收起靶共用）
       const coversUsageEvent = from <= fixtures.cost.UNPRICED_EVENT_AT && to > fixtures.cost.UNPRICED_EVENT_AT;
+      const coversUnpricedBucketOnly =
+        !coversUsageEvent &&
+        from <= fixtures.cost.UNPRICED_BUCKET_EVENT_AT &&
+        to > fixtures.cost.UNPRICED_BUCKET_EVENT_AT;
+      const isNarrowEmptyWindow =
+        !coversUsageEvent &&
+        from >= fixtures.cost.NARROW_EMPTY_WINDOW.from &&
+        to <= fixtures.cost.NARROW_EMPTY_WINDOW.to;
       if (path === '/aiplatform/costs/overview' && method === 'GET') {
+        if (coversUnpricedBucketOnly) return ok({ ...fixtures.cost.OVERVIEW_UNPRICED_BUCKET, from, to });
+        if (isNarrowEmptyWindow) return ok({ ...fixtures.cost.OVERVIEW_EMPTY, from, to });
         return ok({ ...fixtures.cost.OVERVIEW, from, to, byModelCost: coversUsageEvent ? fixtures.cost.BY_MODEL_COST_ROWS : [] });
       }
       if (path === '/aiplatform/costs/unpriced' && method === 'GET') {

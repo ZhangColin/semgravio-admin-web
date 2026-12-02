@@ -1,15 +1,15 @@
 /**
- * 成本域 E2E mock fixtures（#61，#64 币种桶点亮）——字段形状派生自 admin :8081 `/v3/api-docs`：
+ * 成本域 E2E mock fixtures（#61/#64/#109/#115）——字段形状派生自 admin :8081 `/v3/api-docs`：
  * - `AiplatformCostOverviewResponse`（from/to 回显 + total 五档 + cost 币种桶 + byModel + byAgentKind
- *   + byModelCost 分模型金额按带拆【#109——harness 按窗驱动：窗口含用量事件时点才非空】）
+ *   + byModelCost 分模型金额按带拆 + byBucket 成本观测切片桶【1=获客成本 2=用户费用】）
  * - `AiplatformUnpricedUsageResponse`（items 元素 `UnpricedTier`：provider/model/tokenKind·
  *   tokenKindName/tokens + band/bandName【#109】）
- * - `AiplatformProjectCostResponse`（清单行：projectId/total 五档/cost 币种桶/allUnpriced）
+ * - `AiplatformProjectCostResponse`（清单行：projectId/total 五档/cost 币种桶/allUnpriced/byBucket）
  * - `AiplatformProjectCostDetailResponse`（下钻：+ unpriced 档位清单【无 tokens——bySubject 口径】
- *   + byModel + byAgentKind）
+ *   + byModel + byAgentKind；不含 byBucket）
  *
- * 契约要点（api-docs 实测 + admin#75 @Schema 文档化）：五档 token 为 **primitive long → JSON 数字**
- * （区别于金额 Long-string 口径）；`cost` 按币种分桶——键 = ISO 4217 币种码、值 = 金额 **swagger
+ * 契约要点（api-docs 实测 + admin#75 @Schema 文档化）：五档 token 经 BFF ToStringSerializer
+ * 序列化为 JSON string（fixtures 混含 string 与 number 覆盖兼容路径）；`cost` 按币种分桶——键 = ISO 4217 币种码、值 = 金额 **swagger
  * number 直读不折算**（非订单 Long 分口径，勿 ÷100）；**空对象 = 无用量或全未配价**（fixtures 带
  * `{}` 钉死「空态文案、不伪装 0」——下钻零档与全未配价行两处）；byAgentKind 的 agentKindName 可为
  * null（辅助标记——前端落「—」桶）；项目清单排序服务端定死成本降序（fixtures 行序即服务端序）；
@@ -30,7 +30,7 @@ export const OVERVIEW = {
     {
       provider: 'anthropic',
       model: 'claude-sonnet-5',
-      tokens: { input: 800000, output: 600000, cacheRead: 300000, cacheWrite: 80000, reasoning: 200000 }
+      tokens: { input: '800000', output: '600000', cacheRead: '300000', cacheWrite: '80000', reasoning: '200000' }
     },
     {
       provider: 'openai',
@@ -44,11 +44,63 @@ export const OVERVIEW = {
     }
   ],
   byAgentKind: [
-    { agentKind: 'naming', agentKindName: '命名', tokens: { input: 500000, output: 400000, cacheRead: 200000, cacheWrite: 60000, reasoning: 100000 } },
+    { agentKind: 'naming', agentKindName: '命名', tokens: { input: '500000', output: '400000', cacheRead: '200000', cacheWrite: '60000', reasoning: '100000' } },
     { agentKind: 'classify', agentKindName: '分类', tokens: { input: 400000, output: 300000, cacheRead: 150000, cacheWrite: 40000, reasoning: 80000 } },
     // 辅助标记：agentKindName 为 null → 前端落「—」桶（aiplatform#186 口径）
     { agentKind: 'internal-review', agentKindName: null, tokens: { input: 334567, output: 287654, cacheRead: 106789, cacheWrite: 23456, reasoning: 54567 } }
+  ],
+  // 成本观测切片桶（#115；输入故意倒序 [2, 1]，验证前端稳定排为 1→2；各桶五档与币种直加严格等于 total/cost）
+  byBucket: [
+    {
+      bucket: 2,
+      bucketName: '用户费用',
+      tokens: { input: 800000, output: 600000, cacheRead: 300000, cacheWrite: 80000, reasoning: 150000 },
+      cost: { CNY: 50, USD: 8 }
+    },
+    {
+      bucket: 1,
+      bucketName: '获客成本',
+      tokens: { input: 434567, output: 387654, cacheRead: 156789, cacheWrite: 43456, reasoning: 84567 },
+      cost: { CNY: 39.5, USD: 4.34 }
+    }
   ]
+};
+
+/** 单桶未配价总览时点（窗口仅覆盖此时点时触发：仅 1 桶、无桶 2、桶 cost 空对象显「未配价」）。 */
+export const UNPRICED_BUCKET_EVENT_AT = '2026-08-03T00:00:00Z';
+
+/** 总览单桶未配价样本（五档用 string 镜像真链 Long→ToStringSerializer 序列化）。 */
+export const OVERVIEW_UNPRICED_BUCKET = {
+  from: '2026-08-01T00:00:00Z',
+  to: '2026-08-05T00:00:00Z',
+  total: { input: '10000', output: '8000', cacheRead: '2000', cacheWrite: '500', reasoning: '1000' },
+  cost: {},
+  byModel: [],
+  byAgentKind: [],
+  byModelCost: [],
+  byBucket: [
+    {
+      bucket: 1,
+      bucketName: '获客成本',
+      tokens: { input: '10000', output: '8000', cacheRead: '2000', cacheWrite: '500', reasoning: '1000' },
+      cost: {}
+    }
+  ]
+};
+
+/** 窄窗无用量范围（落在此区间内且避开 UNPRICED_EVENT_AT 时返回 OVERVIEW_EMPTY）。 */
+export const NARROW_EMPTY_WINDOW = { from: '2026-09-13T00:00:00Z', to: '2026-09-16T00:00:00Z' };
+
+/** 总览无用量空态样本（窄窗避开全部事件时点：byBucket 空数组，不伪装 0）。 */
+export const OVERVIEW_EMPTY = {
+  from: '2026-09-14T00:00:00Z',
+  to: '2026-09-15T00:00:00Z',
+  total: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, reasoning: 0 },
+  cost: {},
+  byModel: [],
+  byAgentKind: [],
+  byModelCost: [],
+  byBucket: []
 };
 
 /** 未配价事件时点（窗口含该时点才出警示——用量驱动，窄窗避开即收起）。 */
@@ -91,35 +143,194 @@ export const PROJECT_COST_ROWS = [
     projectId: '7392120209100200009',
     total: { input: 600000, output: 500000, cacheRead: 250000, cacheWrite: 70000, reasoning: 150000 },
     cost: { USD: 12.34 },
-    allUnpriced: false
+    allUnpriced: false,
+    // 故意倒序 [2, 1]，验证行内稳定排为 获客成本→用户费用；五档/金额直加等于 total/cost
+    byBucket: [
+      {
+        bucket: 2,
+        bucketName: '用户费用',
+        tokens: { input: 400000, output: 320000, cacheRead: 160000, cacheWrite: 45000, reasoning: 95000 },
+        cost: { USD: 8 }
+      },
+      {
+        bucket: 1,
+        bucketName: '获客成本',
+        tokens: { input: 200000, output: 180000, cacheRead: 90000, cacheWrite: 25000, reasoning: 55000 },
+        cost: { USD: 4.34 }
+      }
+    ]
   },
   {
     projectId: '7392120209100500010',
     total: { input: 400000, output: 320000, cacheRead: 140000, cacheWrite: 40000, reasoning: 90000 },
     cost: {},
-    allUnpriced: false
+    allUnpriced: false,
+    byBucket: [
+      {
+        bucket: 1,
+        bucketName: '获客成本',
+        tokens: { input: 400000, output: 320000, cacheRead: 140000, cacheWrite: 40000, reasoning: 90000 },
+        cost: {}
+      }
+    ]
   },
   {
     projectId: '7392120209101200012',
     total: { input: 150000, output: 120000, cacheRead: 40000, cacheWrite: 9000, reasoning: 20000 },
     cost: { CNY: 208.5, USD: 1.05 },
-    allUnpriced: false
+    allUnpriced: false,
+    byBucket: [
+      {
+        bucket: 1,
+        bucketName: '获客成本',
+        tokens: { input: 60000, output: 50000, cacheRead: 15000, cacheWrite: 4000, reasoning: 8000 },
+        cost: { CNY: 80.5, USD: 0.45 }
+      },
+      {
+        bucket: 2,
+        bucketName: '用户费用',
+        tokens: { input: 90000, output: 70000, cacheRead: 25000, cacheWrite: 5000, reasoning: 12000 },
+        cost: { CNY: 128, USD: 0.6 }
+      }
+    ]
   },
   {
+    // 缺桶样本 A：未翻转项目，仅获客成本桶（用户费用桶不出现）
     projectId: '7392120209100800011',
     total: { input: 50000, output: 30000, cacheRead: 12000, cacheWrite: 3000, reasoning: 6000 },
     cost: { CNY: 30.4 },
-    allUnpriced: false
+    allUnpriced: false,
+    byBucket: [
+      {
+        bucket: 1,
+        bucketName: '获客成本',
+        tokens: { input: 50000, output: 30000, cacheRead: 12000, cacheWrite: 3000, reasoning: 6000 },
+        cost: { CNY: 30.4 }
+      }
+    ]
   },
-  { projectId: '7392120209092800008', total: { input: 20000, output: 15000, cacheRead: 5000, cacheWrite: 1000, reasoning: 2000 }, cost: { CNY: 22.1 }, allUnpriced: false },
-  { projectId: '7392120209092500007', total: { input: 18000, output: 14000, cacheRead: 4000, cacheWrite: 900, reasoning: 1800 }, cost: { CNY: 18.9 }, allUnpriced: false },
-  { projectId: '7392120209092000006', total: { input: 12000, output: 9000, cacheRead: 3000, cacheWrite: 700, reasoning: 1200 }, cost: { CNY: 15.2 }, allUnpriced: false },
-  { projectId: '7392120209091500005', total: { input: 9000, output: 6000, cacheRead: 2000, cacheWrite: 500, reasoning: 900 }, cost: { CNY: 11.8 }, allUnpriced: false },
-  { projectId: '7392120209091000004', total: { input: 6000, output: 4000, cacheRead: 1500, cacheWrite: 300, reasoning: 600 }, cost: { CNY: 9.6 }, allUnpriced: false },
-  { projectId: '7392120209090500003', total: { input: 4000, output: 2500, cacheRead: 800, cacheWrite: 200, reasoning: 400 }, cost: { CNY: 7.3 }, allUnpriced: false },
-  { projectId: '7392120209090000002', total: { input: 2000, output: 1200, cacheRead: 400, cacheWrite: 100, reasoning: 200 }, cost: { CNY: 5.1 }, allUnpriced: false },
+  {
+    // 缺桶样本 B：窗口落在支付翻转后，仅用户费用桶（获客成本桶不出现）
+    projectId: '7392120209092800008',
+    total: { input: 20000, output: 15000, cacheRead: 5000, cacheWrite: 1000, reasoning: 2000 },
+    cost: { CNY: 22.1 },
+    allUnpriced: false,
+    byBucket: [
+      {
+        bucket: 2,
+        bucketName: '用户费用',
+        tokens: { input: 20000, output: 15000, cacheRead: 5000, cacheWrite: 1000, reasoning: 2000 },
+        cost: { CNY: 22.1 }
+      }
+    ]
+  },
+  {
+    // 桶级未配价混合样本：获客成本桶 cost 空对象（显「未配价」）、用户费用桶已配价
+    projectId: '7392120209092500007',
+    total: { input: 18000, output: 14000, cacheRead: 4000, cacheWrite: 900, reasoning: 1800 },
+    cost: { CNY: 18.9 },
+    allUnpriced: false,
+    byBucket: [
+      {
+        bucket: 1,
+        bucketName: '获客成本',
+        tokens: { input: 6000, output: 4000, cacheRead: 1000, cacheWrite: 300, reasoning: 600 },
+        cost: {}
+      },
+      {
+        bucket: 2,
+        bucketName: '用户费用',
+        tokens: { input: 12000, output: 10000, cacheRead: 3000, cacheWrite: 600, reasoning: 1200 },
+        cost: { CNY: 18.9 }
+      }
+    ]
+  },
+  {
+    // 直读 bucketName 探针 + string 五档求和探针（防止端侧硬编码映射或字符串拼接）
+    projectId: '7392120209092000006',
+    total: { input: '12000', output: '9000', cacheRead: '3000', cacheWrite: '700', reasoning: '1200' },
+    cost: { CNY: 15.2 },
+    allUnpriced: false,
+    byBucket: [
+      {
+        bucket: 1,
+        bucketName: '获客成本（直读）',
+        tokens: { input: '12000', output: '9000', cacheRead: '3000', cacheWrite: '700', reasoning: '1200' },
+        cost: { CNY: 15.2 }
+      }
+    ]
+  },
+  {
+    projectId: '7392120209091500005',
+    total: { input: 9000, output: 6000, cacheRead: 2000, cacheWrite: 500, reasoning: 900 },
+    cost: { CNY: 11.8 },
+    allUnpriced: false,
+    byBucket: [
+      {
+        bucket: 1,
+        bucketName: '获客成本',
+        tokens: { input: 9000, output: 6000, cacheRead: 2000, cacheWrite: 500, reasoning: 900 },
+        cost: { CNY: 11.8 }
+      }
+    ]
+  },
+  {
+    projectId: '7392120209091000004',
+    total: { input: 6000, output: 4000, cacheRead: 1500, cacheWrite: 300, reasoning: 600 },
+    cost: { CNY: 9.6 },
+    allUnpriced: false,
+    byBucket: [
+      {
+        bucket: 1,
+        bucketName: '获客成本',
+        tokens: { input: 6000, output: 4000, cacheRead: 1500, cacheWrite: 300, reasoning: 600 },
+        cost: { CNY: 9.6 }
+      }
+    ]
+  },
+  {
+    projectId: '7392120209090500003',
+    total: { input: 4000, output: 2500, cacheRead: 800, cacheWrite: 200, reasoning: 400 },
+    cost: { CNY: 7.3 },
+    allUnpriced: false,
+    byBucket: [
+      {
+        bucket: 1,
+        bucketName: '获客成本',
+        tokens: { input: 4000, output: 2500, cacheRead: 800, cacheWrite: 200, reasoning: 400 },
+        cost: { CNY: 7.3 }
+      }
+    ]
+  },
+  {
+    projectId: '7392120209090000002',
+    total: { input: 2000, output: 1200, cacheRead: 400, cacheWrite: 100, reasoning: 200 },
+    cost: { CNY: 5.1 },
+    allUnpriced: false,
+    byBucket: [
+      {
+        bucket: 1,
+        bucketName: '获客成本',
+        tokens: { input: 2000, output: 1200, cacheRead: 400, cacheWrite: 100, reasoning: 200 },
+        cost: { CNY: 5.1 }
+      }
+    ]
+  },
   // 全未配价行（有用量但无任何已配价分量——成本标量缺失排后 + allUnpriced=true 标注 + cost 空对象）
-  { projectId: '7392120209089500001', total: { input: 1000, output: 800, cacheRead: 300, cacheWrite: 80, reasoning: 150 }, cost: {}, allUnpriced: true }
+  {
+    projectId: '7392120209089500001',
+    total: { input: 1000, output: 800, cacheRead: 300, cacheWrite: 80, reasoning: 150 },
+    cost: {},
+    allUnpriced: true,
+    byBucket: [
+      {
+        bucket: 1,
+        bucketName: '获客成本',
+        tokens: { input: 1000, output: 800, cacheRead: 300, cacheWrite: 80, reasoning: 150 },
+        cost: {}
+      }
+    ]
+  }
 ];
 
 /** 零用量下钻（查无此号/无用量 = 全零 total + 空结构，明确空态非 404）。 */

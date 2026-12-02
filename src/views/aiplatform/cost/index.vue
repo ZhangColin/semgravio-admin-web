@@ -6,7 +6,7 @@
  * 时间窗契约（BFF #67 拍板）：from/to **必填**（半开 [from,to)、ISO-8601 Instant UTC 带 Z）、
  * BFF 不设默认窗口——前端显式传窗（默认最近 30 自然日，变更即重查）；缺任一侧不发起任何请求
  * （windowQuery 归 null，四段全部停查、整页出「请选择时间窗」提示）。
- * 五档 token 为 primitive long → JSON 数字（formatCount 千分位）；「按币种成本」admin#75 已文档化
+ * 五档 token 经 BFF ToStringSerializer 序列化为 JSON string（formatCount 兼容 string/number）；「按币种成本」admin#75 已文档化
  * （#64 点亮：键 = ISO 4217 币种码、值 = 金额 **直读不折算**——非订单 Long 分口径勿套 formatMoney；
  * 空对象 = 无用量或全未配价，空态文案不伪装 0；总览区 + 项目成本表列两承载面走 CostBuckets 单点）。
  * 项目成本表排序服务端定死成本降序（全未配价排后 allUnpriced=true 标注）——前端不重排、
@@ -22,10 +22,18 @@ import { fetchGetAiplatformCostOverview, fetchGetAiplatformCostUnpriced, fetchGe
 import { useAppStore } from '@/store/modules/app';
 import { defaultTransform, useNaivePaginatedTable } from '@/hooks/common/table';
 import { $t } from '@/locales';
-import { TOKEN_TIER_KEYS, tokenTierLabel } from '@/constants/aiplatform';
+import { TOKEN_TIER_KEYS, costSliceBucketTagColor, tokenTierLabel } from '@/constants/aiplatform';
 import { formatCostAmount, formatCount, tsToUtcInstant } from '@/utils/common';
-import { agentKindUsageRows, costBucketEntries, modelBandCostRows, modelUsageRows } from './modules/breakdown';
+import {
+  agentKindUsageRows,
+  costBucketEntries,
+  costSliceBucketRows,
+  modelBandCostRows,
+  modelUsageRows,
+  sumTokenUsage
+} from './modules/breakdown';
 import CostBuckets from './modules/cost-buckets.vue';
+import ByBucketSection from './modules/by-bucket-section.vue';
 import TokenUsageTiles from './modules/token-usage-tiles.vue';
 import BreakdownChart from './modules/breakdown-chart.vue';
 import ModelBandCostCard from './modules/model-band-cost-card.vue';
@@ -105,28 +113,35 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
         key: 'projectId',
         title: $t('page.aiplatform.cost.projects.projectId'),
         align: 'center',
-        width: 210,
+        width: 180,
         render: row => <span class="font-mono">{row.projectId}</span>
       },
       ...TOKEN_TIER_KEYS.map(key => ({
         key,
         title: $t(tokenTierLabel[key]),
         align: 'right' as const,
-        width: 110,
+        width: 95,
         render: (row: Api.Aiplatform.ProjectCost) => formatCount(row.total[key])
       })),
       {
         key: 'cost',
         title: $t('page.aiplatform.cost.projects.cost'),
         align: 'right',
-        width: 140,
+        width: 135,
         render: (row: Api.Aiplatform.ProjectCost) => renderCostCell(row.cost)
+      },
+      {
+        key: 'byBucket',
+        title: $t('page.aiplatform.cost.byBucket'),
+        align: 'left',
+        width: 260,
+        render: (row: Api.Aiplatform.ProjectCost) => renderSliceBucketsCell(row.byBucket)
       },
       {
         key: 'allUnpriced',
         title: $t('page.aiplatform.cost.projects.pricing'),
         align: 'center',
-        width: 100,
+        width: 90,
         render: row =>
           row.allUnpriced ? (
             <NTag type="warning" size="small">
@@ -154,6 +169,44 @@ function renderCostCell(cost?: Record<string, number>) {
       {currency} {formatCostAmount(amount)}
     </div>
   ));
+}
+
+function renderSliceBucketsCell(byBucket?: Api.Aiplatform.CostBucket[] | null) {
+  const rows = costSliceBucketRows(byBucket);
+  if (!rows.length) return <span class="text-#999">—</span>;
+  return (
+    <div class="flex flex-col gap-4px">
+      {rows.map(b => {
+        const entries = costBucketEntries(b.cost);
+        const totalTokens = sumTokenUsage(b.tokens);
+        const breakdownTitle = TOKEN_TIER_KEYS.map(k => `${$t(tokenTierLabel[k])} ${formatCount(b.tokens[k])}`).join(
+          ' / '
+        );
+        return (
+          <div key={b.bucket} class="flex flex-wrap items-center gap-6px">
+            <NTag type={costSliceBucketTagColor[b.bucket]} size="small" bordered={false}>
+              {b.bucketName}
+            </NTag>
+            {entries.length > 0 ? (
+              <span class="text-12px font-mono">
+                {entries.map(([currency, amount]) => `${currency} ${formatCostAmount(amount)}`).join(' / ')}
+              </span>
+            ) : (
+              <NTag type="warning" size="small" bordered={false}>
+                {$t('page.aiplatform.cost.bucketUnpriced')}
+              </NTag>
+            )}
+            {totalTokens > 0 && (
+              <span class="text-12px text-#999 font-mono" title={breakdownTitle}>
+                {' '}
+                {formatCount(totalTokens)} tokens
+              </span>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 
 /** 行点击 → 下钻抽屉（整行可点；与总览同窗）。 */
@@ -237,6 +290,7 @@ const gap = computed(() => (appStore.isMobile ? 0 : 16));
             <div class="mb-8px font-600">{{ $t('page.aiplatform.cost.costBuckets') }}</div>
             <CostBuckets :cost="overview?.cost ?? null" />
           </div>
+          <ByBucketSection :by-bucket="overview?.byBucket ?? null" />
         </template>
       </NCard>
 

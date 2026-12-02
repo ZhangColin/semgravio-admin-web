@@ -28,7 +28,8 @@
  *   四写响应＝动作后的观测详情（WorkspaceDetail，区别于订单 OrderWriteAck——响应即新事实，
  *   前端直接回填抽屉免二次回读）；错误码数字形＝域码 1×1000＋序号（1001/1009/1015/1016/1017）。
  * - 成本域（#61，4 读端点）：时间窗 from/to **必填**（BFF 不设默认窗口；半开 [from,to)、
- *   ISO-8601 Instant UTC 带 Z）；五档 token 为 primitive long → JSON **数字**（非 Long-string）；
+ *   ISO-8601 Instant UTC 带 Z）；五档 token 与 unpriced tokens 经全局 ToStringSerializer 序列化为
+ *   JSON string（前端兼容 `number | string`）；
  *   `cost` 按币种分桶（admin#75 已文档化——键 = ISO 4217 币种码、值 = 金额直读不折算，
  *   swagger number 可能带小数，**不做分→元换算**；空对象 = 无用量或全未配价不伪装 0）；
  *   byAgentKind 的 agentKindName 为 null 落「—」桶
@@ -883,15 +884,15 @@ declare namespace Api {
     /* ---- 成本域（#61）---- */
 
     /**
-     * token 用量五档（成本域四端点共用载荷）。与订单金额的 Long-string 口径**有意不同**：
-     * 后端 DTO 为 primitive long → JSON **数字**（swagger integer/int64；非包装 Long 的字符串序列化）。
+     * token 用量五档（成本域四端点共用载荷）。
+     * BFF 经全局 ToStringSerializer 序列化为 JSON string，前端统一按 `number | string` 接收。
      */
     interface TokenUsage {
-      input: number;
-      output: number;
-      cacheRead: number;
-      cacheWrite: number;
-      reasoning: number;
+      input: number | string;
+      output: number | string;
+      cacheRead: number | string;
+      cacheWrite: number | string;
+      reasoning: number | string;
     }
 
     /** 分模型聚合项（provider + model 为单价表匹配键）。 */
@@ -924,6 +925,20 @@ declare namespace Api {
        * wire 可出 null（provider 未送时），按空清单处理。
        */
       byModelCost?: ModelBandCost[] | null;
+      /** 成本观测切片桶（1=获客成本 2=用户费用，按用量产生、无用量桶不出现；各桶直加即回 total/cost） */
+      byBucket?: CostBucket[] | null;
+    }
+
+    /** 成本观测切片桶 code（1=获客成本 2=用户费用；bucketName 中文名随行直读，不做端侧映射）。 */
+    type CostBucketCode = 1 | 2;
+
+    /** 成本观测切片桶项（总览与项目成本行共用）。 */
+    interface CostBucket {
+      bucket: CostBucketCode;
+      bucketName: string;
+      tokens: TokenUsage;
+      /** 该桶已配价分量按币种分桶；有用量但未配价时为空对象（前端显「未配价」不显 0） */
+      cost?: Record<string, number>;
     }
 
     /** 分模型金额按带拆项（#109）：band Integer code（1=峰 2=谷）＋bandName「峰/谷」随行；两列同 null＝不区分时段。 */
@@ -947,7 +962,7 @@ declare namespace Api {
       model: string;
       tokenKind: number;
       tokenKindName: string;
-      tokens: number;
+      tokens: number | string;
       /** 时段带（#109：1=峰 2=谷）；null＝不区分时段（通道无生效规则行/按张档不受带影响——bandName 同 null） */
       band: TimeBand | null;
       bandName: string | null;
@@ -969,6 +984,8 @@ declare namespace Api {
       cost?: Record<string, number>;
       /** 全未配价标注（有用量但无任何已配价分量——true 时成本不完整） */
       allUnpriced: boolean;
+      /** 行内成本观测切片桶（1=获客成本 2=用户费用，按用量产生、无用量桶不出现） */
+      byBucket?: CostBucket[] | null;
     }
 
     /**

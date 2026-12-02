@@ -29,7 +29,9 @@ e2e/
                            #92 第六签「生产承接」见 production-handoff.e2e.mjs）
   workspace.e2e.mjs        沙箱域验收流（列表/期望态·实态过滤（漂移组合）/抽屉全字段/四写门控/直填+失败 toast）
   cost.e2e.mjs             成本域验收流（时间窗必填/五档 tile/双柱状（「—」桶 tooltip 锚定）/unpriced 卡
-                           高亮⇄收起/项目成本表分页/行点击下钻/清窗停查/#64 币种桶四面（含空对象空态））
+                           高亮⇄收起/项目成本表分页/行点击下钻/清窗停查/#64 币种桶四面（含空对象空态）/
+                           #109 分模型成本卡与时段带分组/#115 总览与项目行 byBucket 切片桶（双桶直加/缺桶
+                           不出现/未配价显「未配价」/bucketName 直读/string 五档求和））
   price-entry.e2e.mjs      单价表域验收流（清单契约字段（含历史行 + operator 两列）/provider·model 精确
                            过滤/分页 1-based/原子改价（预填原串 REQ-20 + string→number + Instant UTC +
                            回执 closed/opened 两行 + 刷新入列）/停用即时关行/失败透传 toast）
@@ -51,8 +53,9 @@ e2e/
     workspace-fixtures.mjs 沙箱 fixtures（WorkspaceSummary / Detail 形状——期望态/实态全状态矩阵；
                            harness applyWorkspaceAction 按 action 变异基档回「动作后观测详情」）
     cost-fixtures.mjs      成本 fixtures（Overview / Unpriced / ProjectCost / Detail 形状——五档
-                           primitive long 数字口径、cost 币种桶（admin#75 文档化——直读不折算 +
-                           空对象空态）、agentKindName null、unpriced 事件时点窗敏感（UNPRICED_EVENT_AT））
+                           兼容 JSON string 与 number、cost 币种桶（admin#75 文档化——直读不折算 +
+                           空对象空态）、agentKindName null、unpriced 事件时点窗敏感（UNPRICED_EVENT_AT）、
+                           #115 byBucket 切片桶（含双桶倒序/缺桶/单桶与全未配价/直读 bucketName 样本））
     price-entry-fixtures.mjs 单价表 fixtures（AiplatformUnitPriceEntryResponse 形状——unitPrice BigDecimal
                            string 明文小数（请求侧 number，REQ-20）、历史行 + 种子行 operator null、
                            改价/停写变异由 harness 就地改行（刷新后清单如实呈现））
