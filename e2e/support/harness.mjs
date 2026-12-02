@@ -52,6 +52,57 @@ export async function waitForMessage(page, predicate, timeoutMs = 10000) {
 }
 
 /**
+ * 抽屉「基本信息」栅格项取值（label/value 成对——取 label 的右邻单元文本；label 不在场返回 null）。
+ * @param scope playwright locator（抽屉容器）
+ * @param label 栅格 label 文案（全等匹配）
+ */
+export async function gridValue(scope, label) {
+  return scope
+    .getByText(label, { exact: true })
+    .locator('xpath=following-sibling::*[1]')
+    .textContent({ timeout: 5000 })
+    .catch(() => null);
+}
+
+/**
+ * 写回执收集器（按写口收集 2xx 回执，供逐口核对回执字段）。监听命中 pathPattern 的 2xx POST，
+ * 记 归一 path → 回执 data（失败信封非 2xx 不计）；回执 body 异步解析，读取时统一等齐。
+ * @param page playwright page（须在触发写之前挂载）
+ * @param pathPattern 匹配归一 path 的正则（如 /\/aiplatform\/contracts\/[^/]+\/(advance|record)$/）
+ * @returns {(path: string) => Promise<object | undefined>} 按 path 取回执 data（未命中＝undefined）
+ */
+export function collectReceipts(page, pathPattern) {
+  const receipts = new Map();
+  const pending = [];
+  page.on('response', resp => {
+    if (resp.request().method() !== 'POST' || !resp.ok()) return;
+    const path = new URL(resp.url()).pathname.replace('/proxy-default', '');
+    if (!pathPattern.test(path)) return;
+    pending.push(resp.json().then(body => receipts.set(path, body.data)));
+  });
+  return async path => {
+    await Promise.all(pending);
+    return receipts.get(path);
+  };
+}
+
+/** 版本三件键序（订单/合同的详情与写回执同构）。 */
+const VERSION_KEYS = ['confirmedVersionNo', 'prdVersionNo', 'demoVersionNo'];
+
+/** 回执版本三件核对（逐件全等——undefined≠null，缺字段不算 null；expected 须给全三件）。 */
+export function hasVersions(receipt, expected) {
+  return VERSION_KEYS.every(key => receipt?.[key] === expected[key]);
+}
+
+/**
+ * 抽屉「版本三行」栅格文本，顺序同回执三件：[已确认版本号, PRD 版本号, Demo 版本号]（缺行＝null）。
+ * @param scope playwright locator（订单/合同详情抽屉容器）
+ */
+export function gridVersions(scope) {
+  return Promise.all(['已确认版本号', 'PRD 版本号', 'Demo 版本号'].map(label => gridValue(scope, label)));
+}
+
+/**
  * 安装 /proxy-default/** 全量 mock（auth / menus.my / aiplatform 各域）。
  *
  * @param page playwright page
@@ -1690,7 +1741,7 @@ export async function installAiplatformMocks(page, fixtures) {
     }
     if (fixtures.order) {
       const orderMatch = path.match(
-        /^\/aiplatform\/orders\/([^/]+)(\/(quote|scope|cancel|retry-archive|source-package|design-package))?$/
+        /^\/aiplatform\/orders\/([^/]+)(\/(quote|scope|cancel|retry-archive|source-package))?$/
       );
       if (orderMatch) {
         const [, id, , action] = orderMatch;
@@ -1738,18 +1789,6 @@ export async function installAiplatformMocks(page, fixtures) {
             headers: {
               'content-type': 'application/gzip',
               'content-disposition': `attachment; filename="${id}-source.tar.gz"`
-            },
-            body: gzip
-          });
-        }
-        // 设计资产包（#96 对偶源码包端点）：tar.gz 二进制流 + Content-Disposition 文件名透传
-        if (action === 'design-package' && method === 'GET') {
-          const gzip = zlib.gzipSync(`e2e-mock-design-package-for-${id}`);
-          return route.fulfill({
-            status: 200,
-            headers: {
-              'content-type': 'application/gzip',
-              'content-disposition': `attachment; filename="${id}-design.tar.gz"`
             },
             body: gzip
           });

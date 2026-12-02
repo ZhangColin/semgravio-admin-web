@@ -2,7 +2,7 @@
 /**
  * AI 平台合同详情抽屉（#87）——承接核对全量面，720 三段：
  * ① contract 全字段（六态＋needsUpdate「需更新」warning tag＋四预览字段未录入如实 -＋范围
- *    快照冻结三段＋冻结金额＋PRD/Demo 双版本引用＋双方签署位/落签时点＋版本/创建时点）；
+ *    快照冻结三段＋冻结金额＋版本引用（已确认版本号＋遗留 PRD/Demo 双版本）＋双方签署位/落签时点＋版本/创建时点）；
  * ② prdSnapshot——PRD 确认版全文冗余拷贝（合同自含的依据面，pre 原样呈现）；
  * ③ transitions——动作留痕时间线（服务端新→旧直读，六类 actionName/basis/操作者两肢/时间）。
  *
@@ -128,6 +128,8 @@ defineExpose({
             <span>{{ detail.contract.version }}</span>
             <span class="text-right text-#999">{{ $t('page.aiplatform.contract.amount') }}</span>
             <span>{{ formatMoney(detail.contract.amount) }}</span>
+            <span class="text-right text-#999">{{ $t('page.aiplatform.contract.drawer.confirmedVersionNo') }}</span>
+            <span>{{ detail.contract.confirmedVersionNo ?? '-' }}</span>
             <span class="text-right text-#999">{{ $t('page.aiplatform.contract.drawer.prdVersionNo') }}</span>
             <span>{{ detail.contract.prdVersionNo ?? '-' }}</span>
             <span class="text-right text-#999">{{ $t('page.aiplatform.contract.drawer.demoVersionNo') }}</span>

@@ -4,17 +4,29 @@
  *
  * 覆盖验收六条：列表渲染契约字段 / 四维筛选绑定查询参数（1-based 分页）/ 抽屉价目史 /
  * 三写（报价·改价 / 取消 reason 必填 / 重试归档）成功后回读+刷新 / 源码包二进制流 / 写失败透传 toast。
- * #76 增量：类型列/栅格三色 tag 直读（含待报价行）+ 下载按钮按交付物类型自适应
- * （2=系统→源码包；1=设计/3=系统＋设计→设计资产包）——两下载路由计数分立断言。
+ * #76 增量：类型列/栅格 tag 直读 deliverableTypeName（含待报价行）。
+ * #113 追平（admin #143）：deliverableType 系统单值（每行一枚「系统」tag）＋取件只余源码包＋
+ * confirmedVersionNo 读面（新单有值、遗留单 null 如实；双版本仅遗留单有值）＋四写口回执同带。
  *
  * 前置：dev server 跑在 :3001（`pnpm dev`）。运行：`node e2e/order.e2e.mjs`。
  */
 import { chromium } from 'playwright-core';
-import { createHarness, installAiplatformMocks, sleep, waitForMessage } from './support/harness.mjs';
+import {
+  collectReceipts,
+  createHarness,
+  gridValue,
+  gridVersions,
+  hasVersions,
+  installAiplatformMocks,
+  sleep,
+  waitForMessage
+} from './support/harness.mjs';
 import * as fixtures from './support/order-fixtures.mjs';
 
 const BASE = 'http://localhost:3001';
 const ORDER_ROW = '.n-data-table-tbody .n-data-table-tr';
+/** 已报价单（教研备课知识库）——新单样本：改价/范围录入/取消与取件流的目标。 */
+const QUOTED_ORDER_PATH = '/aiplatform/orders/7393120209100200009';
 
 const h = createHarness();
 
@@ -41,6 +53,8 @@ async function main() {
   page.on('pageerror', err => console.log('  [pageerror]', err.message.split('\n')[0]));
 
   const { calls, state } = await installAiplatformMocks(page, { order: fixtures });
+  // #113 四写口回执收集（报价/范围录入/取消/重试归档——回执与详情共用同一响应记录，前端不渲染回执）
+  const orderReceipt = collectReceipts(page, /^\/aiplatform\/orders\/[^/]+\/(quote|scope|cancel|retry-archive)$/);
 
   /* ================= 1. 登录 → 动态菜单点亮「AI 平台 / 订单管理」 ================= */
   await page.goto(`${BASE}/auth/login`);
@@ -66,20 +80,17 @@ async function main() {
   h.check('ownerDisplayName 渲染（王十二）', await firstRow.getByText('王十二').isVisible());
   h.check('待报价行金额占位（-）', await page.locator(ORDER_ROW).filter({ hasText: '家校沟通助手' }).getByText('待报价').isVisible());
 
-  /* ================= 2b. 交付物类型列（#76：三型 tag 直读 deliverableTypeName） ================= */
-  // exact 钉住全等——「设计」是「系统＋设计」的子串，默认子串匹配会串行
-  h.check('类型列 tag（设计——首行智能排课助手）', await firstRow.getByText('设计', { exact: true }).isVisible());
+  /* ================= 2b. 交付物类型列（#113 收窄系统单值：deliverableTypeName 直读，全表仅「系统」） ================= */
+  const typeTable = page.locator('.n-data-table');
+  const rowCount = await page.locator(ORDER_ROW).count();
+  h.check('类型列每行恰一枚「系统」tag（系统单值）', rowCount > 0 && (await typeTable.getByText('系统', { exact: true }).count()) === rowCount);
   h.check(
-    '类型列 tag（系统——校园社团招新小程序）',
-    await page.locator(ORDER_ROW).filter({ hasText: '校园社团招新小程序' }).getByText('系统', { exact: true }).isVisible()
+    '旧「设计」「系统＋设计」两型不在场',
+    (await typeTable.getByText('设计', { exact: true }).count()) === 0 && (await typeTable.getByText('系统＋设计', { exact: true }).count()) === 0
   );
   h.check(
-    '类型列 tag（系统＋设计——教研备课知识库）',
-    await page.locator(ORDER_ROW).filter({ hasText: '教研备课知识库' }).getByText('系统＋设计', { exact: true }).isVisible()
-  );
-  h.check(
-    '待报价行类型照常呈现（设计——区别于金额 NULL）',
-    await page.locator(ORDER_ROW).filter({ hasText: '家校沟通助手' }).getByText('设计', { exact: true }).isVisible()
+    '待报价行类型照常呈现（系统——区别于金额 NULL）',
+    await page.locator(ORDER_ROW).filter({ hasText: '家校沟通助手' }).getByText('系统', { exact: true }).isVisible()
   );
 
   /* ================= 3. 四维筛选绑定查询参数 ================= */
@@ -157,13 +168,12 @@ async function main() {
   h.check('存量行操作者占位（-）', (await priceRows.filter({ hasText: '初拟（存量迁移行）' }).getByText('-').count()) > 0);
   h.check('PRD 快照渲染', await drawer.getByText('PRD 快照').isVisible());
   h.check('抽屉回显金额 ¥499.00', (await drawer.getByText('¥499.00').count()) >= 2);
-  // #76 详情栅格类型项：status 后同款 tag（此单=系统＋设计）
-  h.check('详情栅格类型项 tag（系统＋设计）', await drawer.getByText('系统＋设计', { exact: true }).isVisible());
+  // #113 详情栅格类型项：status 后同款 tag（系统单值，deliverableTypeName 直读）
+  h.check('详情栅格类型项 tag（系统单值）', await drawer.getByText('系统', { exact: true }).isVisible());
 
-  /* 6b. #92 双版本＋scope 三段读面＋未支付范围整组录入（ORD_033 竞态透传后成功回读） */
-  h.check('详情双版本缺字段如实「—」（admin HEAD 详情未下发）',
-    (await drawer.getByText('PRD 版本号', { exact: true }).locator('xpath=following-sibling::*[1]').textContent()) === '—' &&
-      (await drawer.getByText('Demo 版本号', { exact: true }).locator('xpath=following-sibling::*[1]').textContent()) === '—');
+  /* 6b. #92 scope 三段读面＋未支付范围整组录入（ORD_033 竞态透传后成功回读）；#113 版本读面 */
+  const newOrderVersions = await gridVersions(drawer);
+  h.check('详情版本读面（新单）：已确认版本号 4／双版本 null「—」', newOrderVersions.join('|') === '4|—|—', newOrderVersions.join('|'));
   h.check('详情 scope 三段（交付/验收/工期）',
     (await drawer.getByText('管理后台＋小程序（含 5 个核心页面）').count()) > 0 &&
       (await drawer.getByText('按 PRD v3 逐项验收').count()) > 0 &&
@@ -194,6 +204,7 @@ async function main() {
       (await drawer.getByText('管理后台＋小程序（含 6 个核心页面）').count()) > 0 &&
       (await drawer.getByText('5 周（含 1 周联调）').count()) > 0 &&
       (await drawer.getByText('—', { exact: true }).count()) > 0);
+  h.check('写成功回读后已确认版本号照读（4）', (await gridValue(drawer, '已确认版本号')) === '4');
 
 
   /* ================= 7. 三写之一：改价（已报价=改价，amount 元→分 + note） ================= */
@@ -242,11 +253,14 @@ async function main() {
   const retryToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('已触发归档重试')));
   h.check('重试归档成功 toast', Boolean(retryToast), JSON.stringify(retryToast));
 
-  /* ================= 10. 源码包下载（tar.gz 二进制流，无信封；deliverableType=2 系统单） ================= */
+  /* ================= 10. 源码包下载（tar.gz 二进制流，无信封；取件只余源码包） ================= */
   await paidRow.getByRole('button', { name: /详\s*情/ }).click();
   const paidDrawer = page.locator('.n-drawer');
   await paidDrawer.getByRole('button', { name: '下载源码包' }).waitFor({ timeout: 10000 });
   h.check('已支付订单不出「范围录入」（status 1|2 门控）', (await paidDrawer.getByRole('button', { name: '范围录入' }).count()) === 0);
+  // #113 版本读面：遗留单——已确认版本号 null 如实「—」，双版本照读
+  const legacyOrderVersions = await gridVersions(paidDrawer);
+  h.check('详情版本读面（遗留单）：已确认版本号「—」／PRD 2／Demo 1 照读', legacyOrderVersions.join('|') === '—|2|1', legacyOrderVersions.join('|'));
   await paidDrawer.getByRole('button', { name: '下载源码包' }).click();
   await sleep(800);
   h.check(
@@ -256,24 +270,23 @@ async function main() {
   const downloadToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('源码包下载成功')));
   h.check('下载成功 toast', Boolean(downloadToast), JSON.stringify(downloadToast));
 
-  /* ================= 10b. 设计资产包下载（#76 按钮/端点按型自适应：deliverableType=3 单） ================= */
+  /* ================= 10b. 取件入口只余源码包（抽屉不出设计资产包入口，全程零 design-package 请求） ================= */
   await page.keyboard.press('Escape');
   await sleep(600);
-  const designRow = page.locator(ORDER_ROW).filter({ hasText: '教研备课知识库' });
-  await designRow.getByRole('button', { name: /详\s*情/ }).click();
-  const designDrawer = page.locator('.n-drawer');
-  // 按钮＝系统单的「下载源码包」不在场（互斥不出现），文案切换为设计资产包
-  await designDrawer.getByRole('button', { name: '下载设计资产包' }).waitFor({ timeout: 10000 });
-  h.check('系统＋设计单不出现「下载源码包」入口（有意取舍）', (await designDrawer.getByRole('button', { name: '下载源码包' }).count()) === 0);
-  await designDrawer.getByRole('button', { name: '下载设计资产包' }).click();
+  const sourceRow = page.locator(ORDER_ROW).filter({ hasText: '教研备课知识库' });
+  await sourceRow.getByRole('button', { name: /详\s*情/ }).click();
+  const sourceDrawer = page.locator('.n-drawer');
+  await sourceDrawer.getByRole('button', { name: '下载源码包' }).waitFor({ timeout: 10000 });
+  h.check('抽屉无「下载设计资产包」按钮', (await sourceDrawer.getByRole('button', { name: '下载设计资产包' }).count()) === 0);
+  await sourceDrawer.getByRole('button', { name: '下载源码包' }).click();
   await sleep(800);
   h.check(
-    '两下载路由计数分立（source×1 vs design×1 各自命中）',
-    calls.filter(c => c.path.endsWith('/source-package') && c.method === 'GET').length === 1 &&
-      calls.filter(c => c.path.endsWith('/design-package') && c.method === 'GET').length === 1
+    '取件走 source-package（订单 009）且全程零 design-package 请求',
+    calls.some(c => c.path === `${QUOTED_ORDER_PATH}/source-package` && c.method === 'GET') &&
+      calls.every(c => !c.path.endsWith('/design-package'))
   );
-  const designToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('设计资产包下载成功')));
-  h.check('设计资产包下载成功 toast（tar.gz 落盘流）', Boolean(designToast), JSON.stringify(designToast));
+  const sourceToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('源码包下载成功')));
+  h.check('源码包下载成功 toast（原设计包单同走源码包）', Boolean(sourceToast), JSON.stringify(sourceToast));
   await page.keyboard.press('Escape');
   await sleep(400);
 
@@ -302,6 +315,23 @@ async function main() {
       (await zhaoDrawer.getByText('ext-zhaoliu').count()) > 0 &&
       (await zhaoDrawer.getByText('2026-08-02 11:00:00').count()) > 0 &&
       (await zhaoDrawer.getByText('赵六').count()) >= 2
+  );
+
+  /* ================= 12. 四写口回执同带版本三件（#113：回执与详情共用同一响应记录——前端不渲染回执，wire 层核） ================= */
+  const NEW_ORDER_VERSIONS = { confirmedVersionNo: 4, prdVersionNo: null, demoVersionNo: null };
+  for (const action of ['quote', 'scope', 'cancel']) {
+    const receipt = await orderReceipt(`${QUOTED_ORDER_PATH}/${action}`);
+    h.check(
+      `写回执同带版本三件——${action}（新单：confirmedVersionNo=4／双版本 null）`,
+      hasVersions(receipt, NEW_ORDER_VERSIONS),
+      JSON.stringify(receipt)
+    );
+  }
+  const retryReceipt = await orderReceipt('/aiplatform/orders/7393120209100500010/retry-archive');
+  h.check(
+    '写回执同带版本三件——retry-archive（遗留单：confirmedVersionNo=null／双版本 2·1 照读）',
+    hasVersions(retryReceipt, { confirmedVersionNo: null, prdVersionNo: 2, demoVersionNo: 1 }),
+    JSON.stringify(retryReceipt)
   );
 }
 

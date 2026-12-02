@@ -5,15 +5,15 @@
  * #89 改 NTabs 两签（项目抽屉五签先例）：「基本信息」＝原单列内容原样入签；「付款核验」签按
  * payment:read 显隐（无码不渲染——account-profile 嵌件先例）、v-if 切签挂载即加载（切签卸载
  * 重挂天然重置）；抽屉每次打开回 basic 签。写按钮按态门控（未支付=报价/改价+取消；已支付=
- * 重试归档）+ hasAuth 逐写码；下载按钮按交付物类型自适应（#76：2=系统→源码包；1/3→设计
- * 资产包）＝读码、不按支付态门控。创建/重建合同按钮常给（#87：仅 hasAuth，不按态/在场门控
- * ——服务端 409 裁决透传）。报价/取消弹窗在父页统一挂载（抽屉发事件）；重试归档/创建合同
- * $dialog 二次确认在父页收口；写成功回读详情 + emit('updated') 通知列表刷新。
+ * 重试归档）+ hasAuth 逐写码；下载按钮＝源码包（取件唯一件）＝读码、不按支付态门控。创建/重建
+ * 合同按钮常给（#87：仅 hasAuth，不按态/在场门控——服务端 409 裁决透传）。报价/取消弹窗在父页
+ * 统一挂载（抽屉发事件）；重试归档/创建合同 $dialog 二次确认在父页收口；写成功回读详情 +
+ * emit('updated') 通知列表刷新。
  */
 import { computed, ref, watch } from 'vue';
 import { NButton, NDataTable, NDrawer, NDrawerContent, NTabPane, NTabs, NTag } from 'naive-ui';
 import type { TableColumns } from 'naive-ui/es/data-table/src/interface';
-import { fetchDownloadOrderDesignPackage, fetchDownloadOrderSourcePackage, fetchGetAiplatformOrder } from '@/service/api';
+import { fetchDownloadOrderSourcePackage, fetchGetAiplatformOrder } from '@/service/api';
 import { useAuth } from '@/hooks/business/auth';
 import { $t } from '@/locales';
 import { CONTRACT_CREATE_AUTH, PAYMENT_READ_AUTH, orderDeliverableTypeTagColor, orderStatusTagColor } from '@/constants/aiplatform';
@@ -85,7 +85,7 @@ const scopeModalVisible = ref(false);
 
 function handleScopeSuccess() {
   window.$message?.success($t('page.aiplatform.order.success.scopeEntered'));
-  // scope 回执是 OrderResponse 非详情——不消费，回读详情拿三段与双版本读面。
+  // scope 回执是 OrderResponse 非详情——不消费，回读详情拿三段与版本读面。
   loadDetail();
 }
 
@@ -105,30 +105,18 @@ function handleQuote() {
   emit('quote', d.id, d.status === 2 ? 'requote' : 'quote', d.amount, d.note);
 }
 
-/**
- * 取件按交付物类型自适应（#76）：2=系统→源码包（工作区实时打包）；1/3→设计资产包（下单冻结件，
- * 3 型统一部件容器含系统部件即全覆盖）。3 型无源码包入口＝有意取舍（实时源码诉求走项目页文件包，
- * 不同件）——错配不可达，错误态零专属处理（onError 透传 toast 兜底）。
- */
-const isSourcePackage = computed(() => detail.value?.deliverableType === 2);
-
-/** 两包同族：tar.gz 无信封 blob；文件名以服务端 Content-Disposition 为准（provider 约定 `{id}-source|design.tar.gz`），缺失时端侧兜底。 */
+/** tar.gz 无信封 blob；文件名以服务端 Content-Disposition 为准（provider 约定 `{id}-source.tar.gz`），缺失时端侧兜底。 */
 async function handleDownload() {
   const d = detail.value;
   if (!d) return;
-  const isSource = isSourcePackage.value;
   downloading.value = true;
-  const { data, error, response } = isSource
-    ? await fetchDownloadOrderSourcePackage(d.id)
-    : await fetchDownloadOrderDesignPackage(d.id);
+  const { data, error, response } = await fetchDownloadOrderSourcePackage(d.id);
   downloading.value = false;
   if (error || !data) return;
   const disposition = String(response?.headers?.['content-disposition'] ?? '');
-  const filename = /filename="?([^";]+)"?/.exec(disposition)?.[1] ?? `${d.id}-${isSource ? 'source' : 'design'}.tar.gz`;
+  const filename = /filename="?([^";]+)"?/.exec(disposition)?.[1] ?? `${d.id}-source.tar.gz`;
   saveBlobFile(data, filename);
-  window.$message?.success(
-    $t(isSource ? 'page.aiplatform.order.success.downloaded' : 'page.aiplatform.order.success.downloadedDesign')
-  );
+  window.$message?.success($t('page.aiplatform.order.success.downloaded'));
 }
 
 const priceColumns: TableColumns<Api.Aiplatform.OrderPriceEntry> = [
@@ -187,11 +175,7 @@ defineExpose({ reload: loadDetail });
                   {{ $t('page.aiplatform.order.action.retryArchive') }}
                 </NButton>
                 <NButton v-if="canDownload" size="small" :loading="downloading" @click="handleDownload">
-                  {{
-                    isSourcePackage
-                      ? $t('page.aiplatform.order.drawer.downloadPackage')
-                      : $t('page.aiplatform.order.drawer.downloadDesignPackage')
-                  }}
+                  {{ $t('page.aiplatform.order.drawer.downloadPackage') }}
                 </NButton>
                 <NButton v-if="canCreateContract" type="primary" ghost size="small" @click="emit('createContract', detail.id)">
                   {{ $t('page.aiplatform.order.action.createContract') }}
@@ -215,6 +199,7 @@ defineExpose({ reload: loadDetail });
                   </NTag>
                 </span>
                 <span class="text-right text-#999">{{ $t('page.aiplatform.order.amount') }}</span><span>{{ formatMoney(detail.amount) }}</span>
+                <span class="text-right text-#999">{{ $t('page.aiplatform.order.drawer.confirmedVersionNo') }}</span><span>{{ detail.confirmedVersionNo ?? '—' }}</span>
                 <span class="text-right text-#999">{{ $t('page.aiplatform.order.drawer.prdVersionNo') }}</span><span>{{ detail.prdVersionNo ?? '—' }}</span>
                 <span class="text-right text-#999">{{ $t('page.aiplatform.order.drawer.demoVersionNo') }}</span><span>{{ detail.demoVersionNo ?? '—' }}</span>
                 <span class="text-right text-#999">{{ $t('page.aiplatform.order.drawer.scopeDeliverables') }}</span><span class="whitespace-pre-wrap">{{ detail.scopeDeliverables ?? '—' }}</span>

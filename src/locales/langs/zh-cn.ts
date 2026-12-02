@@ -906,6 +906,7 @@ const local: App.I18n.Schema = {
           },
           priceHistory: '价目历史',
           prdSnapshot: 'PRD 快照',
+          confirmedVersionNo: '已确认版本号',
           prdVersionNo: 'PRD 版本号',
           demoVersionNo: 'Demo 版本号',
           scopeDeliverables: '范围·交付清单',
@@ -921,8 +922,7 @@ const local: App.I18n.Schema = {
           cancelledAt: '取消时间',
           cancelReason: '取消原因',
           cancelOperator: '取消操作者',
-          downloadPackage: '下载源码包',
-          downloadDesignPackage: '下载设计资产包'
+          downloadPackage: '下载源码包'
         },
         action: {
           quote: '报价',
@@ -969,7 +969,6 @@ const local: App.I18n.Schema = {
           cancelled: '订单已取消',
           retried: '已触发归档重试',
           downloaded: '源码包下载成功',
-          downloadedDesign: '设计资产包下载成功',
           contractCreated: '合同已创建'
         }
       },
@@ -1795,6 +1794,7 @@ const local: App.I18n.Schema = {
           prdSnapshot: 'PRD 确认版全文',
           transitions: '动作时间线',
           transitionsEmpty: '暂无动作留痕',
+          confirmedVersionNo: '已确认版本号',
           prdVersionNo: 'PRD 版本号',
           demoVersionNo: 'Demo 版本号',
           partyA: '甲方主体',

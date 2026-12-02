@@ -81,7 +81,7 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
         )
       },
       {
-        // 交付物类型（#76）：deliverableTypeName 直读（ADR-0009）＋三色 tag；无类型筛选维度（spec 已备案）
+        // 交付物类型：deliverableTypeName 直读（ADR-0009）；无类型筛选维度（spec 已备案）
         key: 'deliverableType',
         title: $t('page.aiplatform.order.deliverableType'),
         align: 'center',

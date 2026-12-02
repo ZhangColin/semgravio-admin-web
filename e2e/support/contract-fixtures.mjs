@@ -26,6 +26,10 @@
  *   作废靶改用 0002……0001 为第二终态行）
  * 动作六类跨行全覆盖：1 推进（0009/0011…）/ 2 撤回（0007）/ 3 作废（0006）/ 4 签署标记
  * （0003/0009）/ 5 草稿重录（0012）/ 6 失败或过期（0008）。
+ *
+ * 版本三件（#113）：confirmedVersionNo＝下单冻结的已确认用户面版本号（新合同有值）；prdVersionNo/
+ * demoVersionNo 仅遗留合同有值。两态铺开——新合同＝挂新单 009 的 0005/0006 与创建新行 CREATED_DETAIL
+ * （confirmed 4／4／2，双版本 null）；其余为遗留合同（confirmed null，双版本照读、与其订单一致）。
  */
 
 /** 状态中文名（provider 出口值——mock 与 statusName 同源）。 */
@@ -218,6 +222,7 @@ export const CONTRACT_DETAILS = {
       scopeTimeline: SCOPE.timeline,
       prdVersionNo: 3,
       demoVersionNo: null,
+      confirmedVersionNo: null,
       partyASigned: false,
       partyASignedAt: null,
       partyBSigned: false,
@@ -239,6 +244,7 @@ export const CONTRACT_DETAILS = {
       scopeTimeline: SCOPE.timeline,
       prdVersionNo: 2,
       demoVersionNo: 1,
+      confirmedVersionNo: null,
       partyASigned: false,
       partyASignedAt: null,
       partyBSigned: false,
@@ -260,6 +266,7 @@ export const CONTRACT_DETAILS = {
       scopeTimeline: SCOPE.timeline,
       prdVersionNo: 4,
       demoVersionNo: 2,
+      confirmedVersionNo: null,
       partyASigned: false,
       partyASignedAt: null,
       partyBSigned: false,
@@ -281,6 +288,7 @@ export const CONTRACT_DETAILS = {
       scopeTimeline: SCOPE.timeline,
       prdVersionNo: 1,
       demoVersionNo: null,
+      confirmedVersionNo: null,
       partyASigned: true,
       partyASignedAt: '2026-10-04T09:00:00',
       partyBSigned: true,
@@ -308,6 +316,7 @@ export const CONTRACT_DETAILS = {
       scopeTimeline: SCOPE.timeline,
       prdVersionNo: 2,
       demoVersionNo: null,
+      confirmedVersionNo: null,
       partyASigned: false,
       partyASignedAt: null,
       partyBSigned: false,
@@ -329,6 +338,7 @@ export const CONTRACT_DETAILS = {
       scopeTimeline: SCOPE.timeline,
       prdVersionNo: 1,
       demoVersionNo: 1,
+      confirmedVersionNo: null,
       partyASigned: false,
       partyASignedAt: null,
       partyBSigned: false,
@@ -348,8 +358,9 @@ export const CONTRACT_DETAILS = {
       scopeDeliverables: SCOPE.deliverables,
       scopeAcceptance: SCOPE.acceptance,
       scopeTimeline: SCOPE.timeline,
-      prdVersionNo: 3,
+      prdVersionNo: null,
       demoVersionNo: null,
+      confirmedVersionNo: 4,
       partyASigned: false,
       partyASignedAt: null,
       partyBSigned: false,
@@ -369,8 +380,9 @@ export const CONTRACT_DETAILS = {
       scopeDeliverables: SCOPE.deliverables,
       scopeAcceptance: SCOPE.acceptance,
       scopeTimeline: SCOPE.timeline,
-      prdVersionNo: 3,
+      prdVersionNo: null,
       demoVersionNo: null,
+      confirmedVersionNo: 4,
       partyASigned: false,
       partyASignedAt: null,
       partyBSigned: false,
@@ -392,6 +404,7 @@ export const CONTRACT_DETAILS = {
       scopeTimeline: SCOPE.timeline,
       prdVersionNo: 1,
       demoVersionNo: 1,
+      confirmedVersionNo: null,
       partyASigned: false,
       partyASignedAt: null,
       partyBSigned: false,
@@ -413,6 +426,7 @@ export const CONTRACT_DETAILS = {
       scopeTimeline: SCOPE.timeline,
       prdVersionNo: 2,
       demoVersionNo: 1,
+      confirmedVersionNo: null,
       partyASigned: true,
       partyASignedAt: '2026-09-15T09:00:00',
       partyBSigned: false,
@@ -438,6 +452,7 @@ export const CONTRACT_DETAILS = {
       scopeTimeline: SCOPE.timeline,
       prdVersionNo: 1,
       demoVersionNo: null,
+      confirmedVersionNo: null,
       partyASigned: false,
       partyASignedAt: null,
       partyBSigned: false,
@@ -459,6 +474,7 @@ export const CONTRACT_DETAILS = {
       scopeTimeline: SCOPE.timeline,
       prdVersionNo: 2,
       demoVersionNo: 3,
+      confirmedVersionNo: null,
       partyASigned: true,
       partyASignedAt: '2026-09-04T10:00:00',
       partyBSigned: true,
@@ -500,8 +516,9 @@ export const CREATED_DETAIL = detail(
     scopeDeliverables: SCOPE.deliverables,
     scopeAcceptance: SCOPE.acceptance,
     scopeTimeline: SCOPE.timeline,
-    prdVersionNo: 2,
+    prdVersionNo: null,
     demoVersionNo: null,
+    confirmedVersionNo: 2,
     partyASigned: false,
     partyASignedAt: null,
     partyBSigned: false,

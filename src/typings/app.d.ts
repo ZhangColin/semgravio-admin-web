@@ -1121,6 +1121,7 @@ declare namespace App {
               };
               priceHistory: string;
               prdSnapshot: string;
+              confirmedVersionNo: string;
               prdVersionNo: string;
               demoVersionNo: string;
               scopeDeliverables: string;
@@ -1137,7 +1138,6 @@ declare namespace App {
               cancelReason: string;
               cancelOperator: string;
               downloadPackage: string;
-              downloadDesignPackage: string;
             };
             action: {
               quote: string;
@@ -1184,7 +1184,6 @@ declare namespace App {
               cancelled: string;
               retried: string;
               downloaded: string;
-              downloadedDesign: string;
               contractCreated: string;
             };
           };
@@ -1995,6 +1994,7 @@ declare namespace App {
               prdSnapshot: string;
               transitions: string;
               transitionsEmpty: string;
+              confirmedVersionNo: string;
               prdVersionNo: string;
               demoVersionNo: string;
               partyA: string;

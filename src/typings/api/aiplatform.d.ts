@@ -95,8 +95,8 @@ declare namespace Api {
     /** 订单状态（五态）：1=待报价 2=已报价 3=已支付 4=已归档 5=已取消。 */
     type OrderStatus = 1 | 2 | 3 | 4 | 5;
 
-    /** 交付物类型（#96 三值，下单冻结自项目终点类型）：1=设计 2=系统 3=系统＋设计。 */
-    type OrderDeliverableType = 1 | 2 | 3;
+    /** 交付物类型（下单冻结）：2=系统——系统单值（设计线已随平台重设退役）。 */
+    type OrderDeliverableType = 2;
 
     /** 价目史行（append-only；detail 响应带操作者两列）。 */
     interface OrderPriceEntry {
@@ -122,7 +122,7 @@ declare namespace Api {
       ownerDisplayName: string | null;
       status: OrderStatus;
       statusName: string;
-      /** 交付物类型（#96：下单冻结自项目终点类型）——取件端点按型自适应。 */
+      /** 交付物类型（下单冻结；系统单值 2）——取件走 source-package。 */
       deliverableType: OrderDeliverableType;
       deliverableTypeName: string;
       /** Long（分）→ JSON string；待报价 null */
@@ -146,9 +146,11 @@ declare namespace Api {
       currency: string;
       /** 最新报价备注 */
       note: string | null;
-      /** 下单冻结双版本引用；admin HEAD 详情 DTO 暂未镜像，故缺省与 null 同呈「—」。 */
-      prdVersionNo?: number | null;
-      demoVersionNo?: number | null;
+      /** 下单冻结的已确认用户面版本号（#113：旧双版本引用收敛为一个；null＝遗留单）。 */
+      confirmedVersionNo: number | null;
+      /** 遗留单双版本引用（新单不写恒 null、历史单照读）——新单读版本以 confirmedVersionNo 为准。 */
+      prdVersionNo: number | null;
+      demoVersionNo: number | null;
       /** scope 工作副本三段（未录入 null） */
       scopeDeliverables: string | null;
       scopeAcceptance: string | null;
@@ -176,7 +178,9 @@ declare namespace Api {
       statusName: string;
       deliverableType: OrderDeliverableType;
       deliverableTypeName: string;
-      /** 下单冻结双版本引用（OrderResponse 契约字段；遗留单 null） */
+      /** 下单冻结的已确认用户面版本号（与详情共用同一响应记录；null＝遗留单）。 */
+      confirmedVersionNo: number | null;
+      /** 遗留单双版本引用（新单恒 null）。 */
       prdVersionNo: number | null;
       demoVersionNo: number | null;
       amount: string | null;
@@ -1545,7 +1549,8 @@ declare namespace Api {
     /**
      * 合同全字段（详情 contract 段＝七写回执共用同构）——清单行超集：needsUpdate 派生标志、
      * 四个后台录入预览字段（未录入 null）、范围快照冻结三段（创建/重录时取订单范围文本定格，
-     * 此后不漂移）、双版本引用、双方签署位＋落签时点。签署标记不自动迁移状态（advance 显式推进）。
+     * 此后不漂移）、版本引用三件（confirmedVersionNo＋遗留双版本 prdVersionNo/demoVersionNo）、
+     * 双方签署位＋落签时点。签署标记不自动迁移状态（advance 显式推进）。
      */
     interface Contract extends ContractSummary {
       /** 「需更新」派生标志：草稿态（1/2）且冻结集与订单现值不一致；非草稿态恒 false */
@@ -1564,9 +1569,11 @@ declare namespace Api {
       scopeAcceptance: string;
       /** 范围快照·工期口径（冻结副本） */
       scopeTimeline: string;
-      /** PRD 确认版本号（下单冻结集冗余） */
+      /** 已确认用户面版本号（#113：下单冻结集；旧双版本引用收敛为一个——null＝遗留合同）。 */
+      confirmedVersionNo: number | null;
+      /** PRD 确认版本号（遗留合同下单冻结集冗余；新合同 null——历史合同照读） */
       prdVersionNo: number | null;
-      /** Demo 确认版本号引用（下单冻结集；无 Demo 交付的订单 null） */
+      /** Demo 确认版本号引用（遗留合同；新合同 null） */
       demoVersionNo: number | null;
       /** 甲方签署位（未签 false） */
       partyASigned: boolean;

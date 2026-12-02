@@ -910,6 +910,7 @@ const local: App.I18n.Schema = {
           },
           priceHistory: 'Price History',
           prdSnapshot: 'PRD Snapshot',
+          confirmedVersionNo: 'Confirmed Version',
           prdVersionNo: 'PRD Version',
           demoVersionNo: 'Demo Version',
           scopeDeliverables: 'Scope · Deliverables',
@@ -925,8 +926,7 @@ const local: App.I18n.Schema = {
           cancelledAt: 'Cancelled At',
           cancelReason: 'Cancel Reason',
           cancelOperator: 'Cancel Operator',
-          downloadPackage: 'Download Source Package',
-          downloadDesignPackage: 'Download Design Asset Package'
+          downloadPackage: 'Download Source Package'
         },
         action: {
           quote: 'Quote',
@@ -973,7 +973,6 @@ const local: App.I18n.Schema = {
           cancelled: 'Order cancelled',
           retried: 'Archive retry triggered',
           downloaded: 'Source package downloaded',
-          downloadedDesign: 'Design asset package downloaded',
           contractCreated: 'Contract created'
         }
       },
@@ -1798,6 +1797,7 @@ const local: App.I18n.Schema = {
           prdSnapshot: 'PRD Confirmed Full Text',
           transitions: 'Action Timeline',
           transitionsEmpty: 'No action traces yet',
+          confirmedVersionNo: 'Confirmed Version',
           prdVersionNo: 'PRD Version',
           demoVersionNo: 'Demo Version',
           partyA: 'Party A (Client)',

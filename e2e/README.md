@@ -20,7 +20,10 @@ node e2e/order.e2e.mjs
 ```
 e2e/
   order.e2e.mjs            订单域验收流（列表/筛选/分页/抽屉/三写/下载/错误 toast；#92 双版本与
-                           scope 三段读面/范围录入整组替换与空段 null/ORD_033·047 透传）
+                           scope 三段读面/范围录入整组替换与空段 null/ORD_033·047 透传；#113 交付物类型
+                           收窄系统单值（全表仅「系统」tag）＋取件只余源码包（无设计资产包按钮、全程零
+                           design-package 请求）＋confirmedVersionNo 读面（新单有值／遗留单 null 如实·
+                           双版本照读）＋四写口回执同带版本三件（wire 层逐口核））
   project.e2e.mjs          项目域验收流（列表/筛选/分页/抽屉五 tab：基本信息/对话史（#64 四载荷 +
                            报价卡 orderId 复制）/PRD/版本（#64 ClosingCard 结构化）/交付文件；
                            #92 第六签「生产承接」见 production-handoff.e2e.mjs）
@@ -35,7 +38,13 @@ e2e/
                            installAiplatformMocks(page, { order?, project?, workspace?, cost?, priceEntry?, ... })
                            域 fixtures 可选挂载；账号档案 ACCOUNT_PROFILES 恒挂载——有码无页嵌件，
                            externalIdOwnerMap 由它派生＝订单/项目 externalId 筛选与档案端点同一批账号）
-    order-fixtures.mjs     订单 fixtures（AiplatformOrderSummaryResponse / DetailResponse 形状）
+                           ＋断言小工具：waitForMessage（toast 轮询）/ gridValue·gridVersions（抽屉栅格
+                           label 右邻取值、版本三行取值）/ collectReceipts＋hasVersions（订单/合同写回执
+                           按 path 收集、版本三件核对——回执不渲染，只能 wire 层核；钉的是 mock 回执投影
+                           与 schema 的对齐，对前端无回归捕获力）
+    order-fixtures.mjs     订单 fixtures（AiplatformOrderSummaryResponse / DetailResponse / OrderResponse
+                           形状——清单行 13 件不带 confirmedVersionNo；deliverableType 系统单值；详情版本
+                           三件新单（009/008/006）／遗留单（010/005）两态；writeAck＝四写口回执 21 件投影）
     project-fixtures.mjs   项目 fixtures（ProjectSummary / Detail（costSummary 币种桶 + needsUserSupplement
                            三态靶——null/false/true 三档铺开，#97）/ Conversation
                            （#64 四载荷 + kind=7）/ Prd / Version / Files / FileContent 形状 + 文件拒读响应）
@@ -84,15 +93,18 @@ e2e/
                            statusName tag＋version＋金额分格式化）/四维筛选（status 多选逗号＋
                            createdFrom·To＋orderId/contractNo 精确）/分页 1-based/详情抽屉 720
                            三段（全字段含 needsUpdate tag＋范围快照冻结三段＋双方签署位·时点＋
-                           双版本引用/PRD 全文/transitions 时间线新→旧）/七写双入口＋六态×动作
+                           版本读面（#113 confirmedVersionNo：新合同有值／遗留合同 null 如实·双版本
+                           照读）/PRD 全文/transitions 时间线新→旧）/七写双入口＋六态×动作
                            门控矩阵（草稿/签署态选项集互异）/advance 末边双签可观测门控（未双签
                            不出推进钮→落签解锁）＋failNext 竞态 409 ORD_027 透传/sign party 单选＋
                            已落位 409 ORD_028 幂等拒透传/record 五肢整组（预填·空禁用·v+1·
                            needsUpdate 清零）/订单抽屉创建合同（常给＋409 ORD_024 透传＋成功
-                           不跳转＋orderId 筛选可达新行））
+                           不跳转＋orderId 筛选可达新行＋新合同详情冻结单版本）；#113 七写口回执
+                           同带版本三件（wire 层逐口核））
   contract-fixtures.mjs   合同 fixtures（AiplatformContractSummary/Detail/TransitionResponse 形状——
                            六态 12 行（含撤回/作废同态不同动作对行）＋动作六类跨行全覆盖＋
-                           Long id 恒 string；六写与创建变异由 harness applyContract* 行·详情
+                           Long id 恒 string；版本三件（#113）新合同（挂新单 009 的 0005/0006＋创建
+                           新行）／遗留合同两态；六写与创建变异由 harness applyContract* 行·详情
                            双端就地改（守卫族自然裁决：ORD_020/021/022/024/025/027/028/031））
   model-provider.e2e.mjs  模型供应商域验收流（#88 B 批 T1：清单无分页全量直灌（掩码/未配置
                            「—」两态＋enabled tag＋种子行 operator '- '）/创建 modal（apiKey 明文

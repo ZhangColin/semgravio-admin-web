@@ -6,9 +6,7 @@
  * 契约要点（api-docs 实测 2026-09-16）：id/projectId 为 TSID 字符串；amount 为 Long（分）
  * JSON **string**（待报价 null）；status Integer code 1..5 带 statusName；价目行带操作者
  * （存量行 null）。清单新单在前（TSID 倒序，provider 定死）——fixtures 按 id 降序排。
- * #76 增量：deliverableType Integer code 1..3（1=设计 2=系统 3=系统＋设计）带
- * deliverableTypeName——三型全覆盖（下载按钮按型自适应的断言锚：010=系统走源码包、
- * 009=系统＋设计走设计资产包；1/3 共用同一设计包分支，008=设计兼作待报价行类型呈现锚）。
+ * #113 追平（admin #143）：deliverableType 为系统单值（Integer code 2=系统，带 deliverableTypeName）。
  */
 
 /** 列表行（12 条 = 两页 @size10；五态全覆盖 + 缺档 owner 一行）。 */
@@ -20,8 +18,8 @@ export const ORDER_ROWS = [
     ownerDisplayName: '王十二',
     status: 5,
     statusName: '已取消',
-    deliverableType: 1,
-    deliverableTypeName: '设计',
+    deliverableType: 2,
+    deliverableTypeName: '系统',
     amount: '29900',
     currency: 'CNY',
     createdAt: '2026-09-12T10:12:00',
@@ -62,8 +60,8 @@ export const ORDER_ROWS = [
     ownerDisplayName: '钱七',
     status: 2,
     statusName: '已报价',
-    deliverableType: 3,
-    deliverableTypeName: '系统＋设计',
+    deliverableType: 2,
+    deliverableTypeName: '系统',
     amount: '49900',
     currency: 'CNY',
     createdAt: '2026-09-10T14:20:00',
@@ -76,8 +74,8 @@ export const ORDER_ROWS = [
     ownerDisplayName: '孙八',
     status: 1,
     statusName: '待报价',
-    deliverableType: 1,
-    deliverableTypeName: '设计',
+    deliverableType: 2,
+    deliverableTypeName: '系统',
     amount: null,
     currency: 'CNY',
     createdAt: '2026-09-09T11:00:00',
@@ -104,8 +102,8 @@ export const ORDER_ROWS = [
     ownerDisplayName: '吴十',
     status: 2,
     statusName: '已报价',
-    deliverableType: 1,
-    deliverableTypeName: '设计',
+    deliverableType: 2,
+    deliverableTypeName: '系统',
     amount: '35800',
     currency: 'CNY',
     createdAt: '2026-09-08T18:22:00',
@@ -118,8 +116,8 @@ export const ORDER_ROWS = [
     ownerDisplayName: '郑十一',
     status: 3,
     statusName: '已支付',
-    deliverableType: 3,
-    deliverableTypeName: '系统＋设计',
+    deliverableType: 2,
+    deliverableTypeName: '系统',
     amount: '152000',
     currency: 'CNY',
     createdAt: '2026-09-07T13:37:00',
@@ -146,8 +144,8 @@ export const ORDER_ROWS = [
     ownerDisplayName: '李四',
     status: 2,
     statusName: '已报价',
-    deliverableType: 1,
-    deliverableTypeName: '设计',
+    deliverableType: 2,
+    deliverableTypeName: '系统',
     amount: '75000',
     currency: 'CNY',
     createdAt: '2026-09-05T15:44:00',
@@ -160,8 +158,8 @@ export const ORDER_ROWS = [
     ownerDisplayName: '张三',
     status: 1,
     statusName: '待报价',
-    deliverableType: 3,
-    deliverableTypeName: '系统＋设计',
+    deliverableType: 2,
+    deliverableTypeName: '系统',
     amount: null,
     currency: 'CNY',
     createdAt: '2026-09-04T09:12:00',
@@ -183,9 +181,13 @@ export const ORDER_ROWS = [
   }
 ];
 
-/** 详情（按 id 索引；E2E 只打开这三单：改价目标 / 重试归档目标 / 首次报价目标）。 */
+/**
+ * 详情（按 id 索引；E2E 只打开这三单：改价目标 / 重试归档目标 / 首次报价目标）。版本三件（#113）
+ * 两态铺开：新单＝confirmedVersionNo 有值、prd/demo null（009/008/006）；遗留单＝confirmedVersionNo
+ * null、双版本照读（010/005）。
+ */
 export const ORDER_DETAILS = {
-  /** 已报价——改价场景：价目史两行（新→旧），一行操作者留痕、一行存量 null。 */
+  /** 已报价——改价场景：价目史两行（新→旧），一行操作者留痕、一行存量 null。新单。 */
   '7393120209100200009': {
     id: '7393120209100200009',
     projectId: '7392120209100200009',
@@ -193,8 +195,11 @@ export const ORDER_DETAILS = {
     ownerDisplayName: '钱七',
     status: 2,
     statusName: '已报价',
-    deliverableType: 3,
-    deliverableTypeName: '系统＋设计',
+    deliverableType: 2,
+    deliverableTypeName: '系统',
+    prdVersionNo: null,
+    demoVersionNo: null,
+    confirmedVersionNo: 4,
     amount: '49900',
     currency: 'CNY',
     note: '首版报价（含 3 轮迭代）',
@@ -234,7 +239,7 @@ export const ORDER_DETAILS = {
     cancelOperatorId: null,
     cancelOperatorName: null
   },
-  /** 已支付未归档——重试归档场景。 */
+  /** 已支付未归档——重试归档场景。遗留单。 */
   '7393120209100500010': {
     id: '7393120209100500010',
     projectId: '7392120209100500010',
@@ -244,6 +249,9 @@ export const ORDER_DETAILS = {
     statusName: '已支付',
     deliverableType: 2,
     deliverableTypeName: '系统',
+    prdVersionNo: 2,
+    demoVersionNo: 1,
+    confirmedVersionNo: null,
     amount: '86000',
     currency: 'CNY',
     note: '固定价目',
@@ -270,7 +278,7 @@ export const ORDER_DETAILS = {
     cancelOperatorId: null,
     cancelOperatorName: null
   },
-  /** 待报价——首次报价场景（金额 null、价目史空）。 */
+  /** 待报价——首次报价场景（金额 null、价目史空）。新单。 */
   '7393120209092800008': {
     id: '7393120209092800008',
     projectId: '7392120209092800008',
@@ -278,8 +286,11 @@ export const ORDER_DETAILS = {
     ownerDisplayName: '孙八',
     status: 1,
     statusName: '待报价',
-    deliverableType: 1,
-    deliverableTypeName: '设计',
+    deliverableType: 2,
+    deliverableTypeName: '系统',
+    prdVersionNo: null,
+    demoVersionNo: null,
+    confirmedVersionNo: 1,
     amount: null,
     currency: 'CNY',
     note: null,
@@ -307,8 +318,11 @@ export const ORDER_DETAILS = {
     ownerDisplayName: '吴十',
     status: 2,
     statusName: '已报价',
-    deliverableType: 1,
-    deliverableTypeName: '设计',
+    deliverableType: 2,
+    deliverableTypeName: '系统',
+    prdVersionNo: null,
+    demoVersionNo: null,
+    confirmedVersionNo: 2,
     amount: '35800',
     currency: 'CNY',
     note: '首版报价',
@@ -346,8 +360,11 @@ export const ORDER_DETAILS = {
     ownerDisplayName: '郑十一',
     status: 3,
     statusName: '已支付',
-    deliverableType: 3,
-    deliverableTypeName: '系统＋设计',
+    deliverableType: 2,
+    deliverableTypeName: '系统',
+    prdVersionNo: 4,
+    demoVersionNo: 2,
+    confirmedVersionNo: null,
     amount: '152000',
     currency: 'CNY',
     note: '首版报价',
@@ -392,6 +409,7 @@ export function writeAck(orderId) {
       deliverableTypeName: base.deliverableTypeName,
       prdVersionNo: detail?.prdVersionNo ?? null,
       demoVersionNo: detail?.demoVersionNo ?? null,
+      confirmedVersionNo: detail?.confirmedVersionNo ?? null,
       amount: base.amount,
       currency: base.currency,
       note: base.note ?? null,

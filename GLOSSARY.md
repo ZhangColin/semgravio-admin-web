@@ -59,10 +59,12 @@
 | **封号 / 解封 (disable / activate)** | 管理员对 Account 的手动停用与恢复（status: ACTIVE↔DISABLED），带 reason（封号必填 ≤500）。封号时 identity 自动踢全部会话；解封**不**恢复会话（用户须重新登录） |
 | **系统锁定 (locked)** | 登录失败累计等触发的**自动**锁，布尔字段、独立于封号轴（临时锁 vs 永久停用语义不同）。解除走 unlock：只把 locked 置 false，不改 status、不动会话 |
 | **强制下线 (revoke sessions)** | 一键撤销某 Account 全部会话——只踢人，不改状态、不动锁。无会话列表视图，仅此一个按钮 |
-| **AI 平台（aiplatform）** | 平台自带的应用域；运营在统一后台监管其交易与交付。admin 作 BFF **忠实透传** provider `/api/backoffice/**` 契约（零加戏），前端只调 admin `/api/admin/aiplatform/**`（六域页面 + 账号档案嵌件 34 端点 + 技能线 15 端点 + 设计线 1 端点（design-package，#74）已消费——技能/指派/配置 15（草稿 4＋预检 1 已随 #112 下线）） |
+| **AI 平台（aiplatform）** | 平台自带的应用域；运营在统一后台监管其交易与交付。admin 作 BFF **忠实透传** provider `/api/backoffice/**` 契约（零加戏），前端只调 admin `/api/admin/aiplatform/**`（六域页面 + 账号档案嵌件 34 端点 + 技能线 15 端点 + 设计线 1 端点（design-package，#74）已消费——技能/指派/配置 15 的草稿 4＋预检 1 已随 #112 下线、设计线 1 已随 #113 下线） |
 | **AI 订单 (Order)** | aiplatform 的一笔交易，以 `id` 标识；含 append-only 报价史 `priceEntries` 与生命周期（quote→pay→archive / cancel）。_Avoid_: 支付管理域的「支付订单 PaymentOrder」——不同域、不同单号体系 |
-| **交付物类型 (deliverable type)** | AI 订单下单时冻结的交付物分型（1=设计 2=系统 3=系统＋设计）；冻结自项目终点类型，此后不随项目变更。待报价单类型已定（区别于金额的待报价 NULL）。_Avoid_: 与项目当前类型混同——订单只看冻结值 |
-| **设计资产包 (design package)** | 设计／系统＋设计单的下单冻结交付件（tar.gz）：选定稿自包含形态＋DESIGN.md＋帧衍生资产，落选稿不入；系统＋设计单＝统一部件容器（含系统部件）。按单定格，此后改稿/再定稿不漂移。_Avoid_: 与「源码包」混称——源码包是项目工作区实时打包，冻结/实时两轴 |
+| **已确认版本号 (confirmedVersionNo)** | AI 订单下单（合同签约）时冻结的**用户面版本号**（平台每轮生成探活通过自动记一个用户面版本，vN）。#113 起旧的 PRD／Demo 两套版本引用收敛为此一个：订单详情与四写口回执（报价/范围录入/取消/重试归档）、合同体（详情 contract 段与七写口回执同构）同带，**订单与合同清单行都不带**。两态如实呈现、不做端侧归并——**新单/新合同**（平台把两套版本引用收敛为一个之后下单/签约的）：本字段有值、`prdVersionNo`/`demoVersionNo` 恒 null；**遗留单/遗留合同**（收敛之前下单/签约的存量单）：本字段 null、双版本照读。_Avoid_: 把 `prdVersionNo`/`demoVersionNo` 当新单的展示主键（它们只是遗留读值）；与合同自身的「版本」`version`（草稿重录递增的整数）混称 |
+| **交付物类型 (deliverable type)** | AI 订单下单时冻结的交付物分型，#113 起收窄为**系统单值**（2=系统）——设计线随平台重设退役，旧「1=设计」「3=系统＋设计」不复存在（BFF 清单/详情/写回执三出口同收窄）。待报价单类型已定（区别于金额的待报价 NULL）。前端类型收窄为字面量 `2`、tag 单色，清单「类型」列与详情类型项保留（`deliverableTypeName` 直读）。_Avoid_: 保留按 1/3 分型的渲染或端点分支 |
+| **设计资产包 (design package)** | **已下线**（#113：`GET orders/{id}/design-package` 随设计线退役、BFF 端点已拆，订单抽屉撤按钮、前端零调用——订单取件只余源码包）。原义：设计／系统＋设计单的下单冻结交付件（tar.gz）：选定稿自包含形态＋DESIGN.md＋帧衍生资产，落选稿不入；系统＋设计单＝统一部件容器（含系统部件） |
+| **源码包 (source package)** | AI 订单的交付取件（`GET orders/{id}/source-package`，#113 起为订单取件唯一件）：项目工作区实时打包的 tar.gz（排除 node_modules/.env/data/.platform），无 ApiResponse 信封、文件名取 Content-Disposition。打包需活工作区——归档/休眠项目回 500 WSP_002 属数据态非缺陷 |
 | **AI 项目 (Project)** | aiplatform 的交付单元；带订单引用（active/latestOrder）、成本指针（costSummary）、工作区引用（workspaceId）；归档项目照读 |
 | **会话来源 (session source)** | AI 项目对话条目的会话流归属：2=设计会话（每设计物一条独立会话流）、null=主会话缺省。降级口径：作用域改稿发言不标注——null 勿当未知值补归属（缺省≠未知） |
 | **沙箱 / 工作区 (Workspace)** | **菜单词用「沙箱」**（`沙箱管理`），**领域实体用「工作区」**（`workspaceId`/`Workspace`）；期望态 `desiredState` 与实态 `containerState` 可漂移（清单按两者过滤找 desired≠actual） |
@@ -149,6 +151,18 @@
 ## 本仓库决策（Decisions）
 
 > 通过 `/grill-with-docs` 逐条结晶。已定稿的迁移至 `docs/adr/`。
+
+### 2026-12-02 订单＋合同域追平：撤设计资产包＋confirmedVersionNo＋deliverableType 收窄（#113——#110 阶段一下线包·订单切片＋阶段三增量包·订单/合同切片，admin #143 镜像 aiplatform #611/#629；真链写口回执待补测）
+
+平台「从零重设」追平（admin #137 spec）的订单/合同切片，无兼容期：
+
+- **设计取件入口下线**：订单抽屉下载钮恒「下载源码包」——`fetchDownloadOrderDesignPackage`、按 `deliverableType` 自适应文案/端点的分支、i18n 双语两键（`downloadDesignPackage`/`downloadedDesign`）与 schema、harness `design-package` mock 路由全删。BFF 侧端点已拆（api-docs 路径表仅余 `source-package`）。
+- **deliverableType 收窄系统单值**：`OrderDeliverableType` 收窄为字面量 `2`、tag 配色表收单键（typecheck 逼出旧 1/3 分支）；清单「类型」列与详情类型项保留，`deliverableTypeName` 直读不变（ADR-0009 零端侧映射）。
+- **confirmedVersionNo 读面**：订单详情（29→30 件）与四写口回执（20→21 件）、合同体（23→24 件——详情 contract 段与七写口回执同构）各加一字段，清单行 13 件**不带**。两抽屉均在金额后增「已确认版本号」行、置于 PRD/Demo 两行之前（admin #143 对接提示：新单读版本以它为准，`prdVersionNo`/`demoVersionNo` 仅遗留读值、不再作展示主键）。**三行如实呈现不做端侧归并**：新单＝已确认有值／双版本 null 显占位（订单「—」、合同「-」——两抽屉既有占位符不同，未顺手统一），遗留单＝已确认 null／双版本照读。连带：订单详情 typings 的 `prdVersionNo`/`demoVersionNo` 由「可选（admin HEAD 详情未镜像）」改为必带 `number | null`——BFF 详情现已带这两件（30 件内），#92 时期的降级注释作废。写回执沿用「不渲染回执：toast＋回读详情＋刷新」先例——「回执同带」是契约事实非 UI 义务（#74 同判）。
+- **E2E**（沿既有 mock E2E 接缝，零新接缝）：订单 57/57——撤设计资产包段与两下载路由计数断言；新增类型单值三条（每行恰一枚「系统」tag／旧两型不在场／待报价行照常）、取件只余源码包两条（无设计包按钮／原设计包单同走 `source-package` 且全程零 `design-package` 请求）、版本读面两态两条、写成功回读照读、四写口回执逐口核版本三件。合同 74/74——版本读面三态（遗留合同／新合同／创建的新合同冻结单版本）＋写成功回读照读＋七写口回执逐口核。harness 新增断言小工具：`gridValue`/`gridVersions`（栅格取值／版本三行取值）、`collectReceipts`＋`hasVersions`（写回执收集与核对——回执不渲染，只能在 wire 层核；**它钉的是 mock 回执投影与 schema 的对齐，对前端没有回归捕获力**，留用是因为订单回执 fixture 是手写的 21 件投影，红灯阶段它恰好抓到过投影漏字段）。fixtures 逐键对照 `/v3/api-docs`：写回执 21/21、合同体 24/24。十七域全量回归 **1090/1090**；typecheck/lint/build 干净。
+- **code-review 修正（双轴 review，紧随本票）**：规范轴——去掉注释里「已撤／不复存在」的叙事（只描述现状；类型为何单值的 why 说明保留）、类型列断言不写死样本行数（tag 数＝行数）、`hasVersions` 由位置数组改具名对象（可选链对称）、六处三连栅格取值收 `gridVersions`、去掉回执解析的不可达兜底、术语行补「新单／遗留单」定义。spec 轴——六条验收逐条判满足，仅真链写口回执部分满足（见下）。未采纳：两抽屉空值占位符统一（既有差异、遍及全部空值行，票面未要求）。
+- **真链**（本地 BFF :8081，develop 构建）：读面全实证——订单详情 200/30 件、合同详情 ×4 200/contract 24 件，`confirmedVersionNo` 键在场（本地唯一一单为遗留单：本字段 null、PRD/Demo 各 1）；清单行 13 件无此键；`deliverableType=2`（系统）。**11 写口全部触达但均被状态守卫拒**——本地数据面只有 1 张已归档单及其 4 份终态合同：报价 409（5007）／范围录入 400（5029）／重试归档 409（5012）／取消 409（5005）；合同创建·推进·签署标记·失败或过期·撤回·作废 409（5021）、草稿重录 409（5031）。**成功回执体的字段在场未在真链实证**，现有依据＝api-docs（11 写口 2xx 均 `ApiResponseAiplatformOrderResponse`／`ApiResponseAiplatformContractResponse`，与详情同形）＋mock 回执核对＋admin #143 的 BFF 契约缝；待本地有未终态订单/合同后补测。UI 走查 11/11（真实登录＋真实 `/menus/my` 路由 `/aiplatform/order`、`/aiplatform/contract`，零 pageerror）；源码包端点触达回 500 WSP_002（已归档项目无活工作区，数据态非缺陷）。
+- **票外发现（记录在案，不在本票修）**：① **范围录入口径与平台守卫相反**——平台 `Order.enterScope` 三段任一空白即 400 ORD_029「范围文本三段必填」（整组替换不收半组），而范围录入弹窗（#92）口径为「留空即清空该段」、mock E2E 也以「空段=null」为预期；真链上清空任一段会被拒（onError 透传 toast，不崩），需另票对齐弹窗校验与 mock。② **二进制端点失败 toast 显 axios 通用串**——`@sa/axios` 对 blob 请求的非 2xx 没有 blob→json 转换，`onError` 从 `error.response.data`（Blob）取不到后端 message，toast 为「Request failed with status code 500」而非「环境后端操作失败」；波及订单源码包／项目文件包／付款凭证下载，#57 的「自动 blob→json」注释与实际不符。③ 订单清单行与详情的 `ownerExternalId` 前端类型未声明（13 件清单行前端只建模 12 件；账号档案嵌件仍以列表筛选值为锚的「过渡实现」未迁）。
 
 ### 2026-12-02 技能域清场：草稿页下线＋指派撤预检/拆 subagent 槽 ✅（#112——#110 阶段一下线包技能域切片，BFF V28 已删菜单叶 250）
 

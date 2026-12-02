@@ -8,11 +8,21 @@
  * 八码逐写 hasAuth / basis 必填≤1000＋sign party 单选＋record 五肢整组 / advance 末边双签可观测
  * 门控（未双签不出推进钮，ORD_027 竞态兜底透传）/ 订单抽屉创建合同（常给＋409 透传＋成功不跳转）/
  * 回执不消费（toast＋详情回读＋列表刷新）/ 写失败代表样 409 ORD_027/ORD_028 自然·注入双路。
+ * #113 追平（admin #143）：详情 confirmedVersionNo 读面（新合同有值、遗留合同 null 如实；双版本仅
+ * 遗留合同有值）＋七写口回执同带（wire 层逐口核版本三件）＋创建新合同冻结单个版本号。
  *
  * 前置：dev server 跑在 :3001（`pnpm dev`）。运行：`node e2e/contract.e2e.mjs`。
  */
 import { chromium } from 'playwright-core';
-import { createHarness, installAiplatformMocks, sleep, waitForMessage } from './support/harness.mjs';
+import {
+  collectReceipts,
+  createHarness,
+  gridVersions,
+  hasVersions,
+  installAiplatformMocks,
+  sleep,
+  waitForMessage
+} from './support/harness.mjs';
 import * as orderFixtures from './support/order-fixtures.mjs';
 import * as contractFixtures from './support/contract-fixtures.mjs';
 
@@ -59,6 +69,11 @@ async function main() {
   page.on('pageerror', err => console.log('  [pageerror]', err.message.split('\n')[0]));
 
   const { calls, state } = await installAiplatformMocks(page, { order: orderFixtures, contract: contractFixtures });
+  // #113 七写口回执收集（创建重建＋六写——回执＝单段合同体，前端不渲染回执）
+  const contractReceipt = collectReceipts(
+    page,
+    /^\/aiplatform\/contracts\/(orders\/[^/]+|[^/]+\/(advance|fail|withdraw|void|sign|record))$/
+  );
 
   /* ================= 1. 登录 → 动态菜单「合同管理」（V22 种子 260）→ 直达合同页 ================= */
   await page.goto(`${BASE}/auth/login`);
@@ -140,7 +155,12 @@ async function main() {
       (await drawer.getByText('工期口径').count()) > 0
   );
   h.check('详情段：预览字段未录入如实占位（-）', (await drawer.getByText('甲方主体').count()) > 0);
-  h.check('详情段：双版本引用（PRD v3 / Demo 未引用 -）', (await drawer.getByText('3', { exact: true }).count()) > 0);
+  const legacyContractVersions = await gridVersions(drawer);
+  h.check(
+    '详情段：版本读面（遗留合同）——已确认版本号 -／PRD 3／Demo 未引用 -',
+    legacyContractVersions.join('|') === '-|3|-',
+    legacyContractVersions.join('|')
+  );
   h.check('详情段：双方签署位未签如实呈现', (await drawer.getByText('未签', { exact: true }).count()) >= 2);
   h.check('PRD 段：确认版全文渲染', await drawer.getByText('# 错题本同步工具 PRD（确认版 v3）').isVisible());
   h.check('时间线段：留痕渲染（草稿重录·操作者·依据）', (await drawer.getByText('草稿重录').count()) > 0 && (await drawer.getByText('运营甲').count()) > 0 && (await drawer.getByText('首次改价后重录').count()) > 0);
@@ -151,6 +171,15 @@ async function main() {
   h.check('草稿态动作条：草稿重录在', (await drawer.getByRole('button', { name: '草稿重录' }).count()) === 1);
   h.check('草稿态动作条：撤回/作废在', (await drawer.getByRole('button', { name: '撤回' }).count()) === 1 && (await drawer.getByRole('button', { name: '作废' }).count()) === 1);
   h.check('草稿态动作条：失败或过期/签署标记不在（矩阵门控）', (await drawer.getByRole('button', { name: '失败或过期' }).count()) === 0 && (await drawer.getByRole('button', { name: '签署标记' }).count()) === 0);
+  await page.keyboard.press('Escape');
+  await sleep(600);
+
+  /* 5c. 版本读面（#113 新合同）：挂新单的合同——已确认版本号有值、双版本 null 如实 - */
+  await rowByNo(page, TO_WITHDRAW.contractNo).getByRole('button', { name: /详\s*情/ }).click();
+  const newContractDrawer = page.locator('.n-drawer');
+  await newContractDrawer.getByText(TO_WITHDRAW.contractNo).waitFor({ timeout: 10000 });
+  const newContractVersions = await gridVersions(newContractDrawer);
+  h.check('详情段：版本读面（新合同）——已确认版本号 4／双版本 null -', newContractVersions.join('|') === '4|-|-', newContractVersions.join('|'));
   await page.keyboard.press('Escape');
   await sleep(600);
 
@@ -199,6 +228,8 @@ async function main() {
   const signCall = calls.findLast(c => c.path.endsWith('/sign') && c.method === 'POST');
   h.check('sign POST body {party:1, basis}', JSON.parse(signCall?.body ?? '{}').party === 1 && JSON.parse(signCall?.body ?? '{}').basis === '甲方签字扫描件收到', signCall?.body);
   h.check('sign 成功后详情回读（甲方已签＋时点）', (await signDrawer.getByText('已签').count()) >= 1 && (await signDrawer.getByText('2026-11-03 10:00:00').count()) >= 1);
+  const signingVersions = await gridVersions(signDrawer);
+  h.check('写成功回读后版本读面照读（遗留合同：已确认 -／PRD 2／Demo 1）', signingVersions.join('|') === '-|2|1', signingVersions.join('|'));
   h.check('仅甲方签：推进钮仍不出（末边须双签）', (await signDrawer.getByRole('button', { name: '推进', exact: true }).count()) === 0);
 
   // 7b. 乙方落签 → 双签达成 → 推进钮出现
@@ -349,6 +380,37 @@ async function main() {
     'orderId 筛选：新合同（SG-8K5W9E 准备中）＋旧终态行（SG-8JX4KN）同列',
     (await rowByNo(page, 'SG-8K5W9E').getByText('准备中').count()) > 0 && (await rowByNo(page, 'SG-8JX4KN').count()) === 1
   );
+
+  // 15b. #113 新合同详情：创建即冻结单个版本号（取订单现值）——已确认版本号有值、双版本 null -
+  await rowByNo(page, contractFixtures.CREATED_CONTRACT.contractNo).getByRole('button', { name: /详\s*情/ }).click();
+  const createdDrawer = page.locator('.n-drawer');
+  await createdDrawer.getByText(contractFixtures.CREATED_CONTRACT.contractNo).waitFor({ timeout: 10000 });
+  const createdVersions = await gridVersions(createdDrawer);
+  h.check('创建的新合同详情：已确认版本号 2／双版本 null -', createdVersions.join('|') === '2|-|-', createdVersions.join('|'));
+  await page.keyboard.press('Escape');
+  await sleep(600);
+
+  /* ================= 16. 七写口回执同带版本三件（#113：回执＝单段合同体、与详情 contract 段同构——前端不渲染回执，wire 层核） ================= */
+  /** 回执版本三件期望值（字面量，不从 fixtures 派生）——参数序：已确认／PRD／Demo。 */
+  const expectVersions = (confirmedVersionNo, prdVersionNo, demoVersionNo) => ({
+    confirmedVersionNo,
+    prdVersionNo,
+    demoVersionNo
+  });
+  const RECEIPT_CASES = [
+    [`orders/${CREATE_ORDER_ID}`, expectVersions(2, null, null), '创建重建（新合同）'],
+    [`${VERIFY.id}/advance`, expectVersions(null, 4, 2), '推进（遗留合同）'],
+    [`${SIGNING.id}/sign`, expectVersions(null, 2, 1), '签署标记（遗留合同）'],
+    [`${SIGNING.id}/advance`, expectVersions(null, 2, 1), '末边推进'],
+    [`${A_SIGNED.id}/fail`, expectVersions(null, 2, 1), '失败或过期'],
+    [`${TO_WITHDRAW.id}/withdraw`, expectVersions(4, null, null), '撤回（新合同）'],
+    [`${TO_VOID.id}/void`, expectVersions(null, 1, 1), '作废'],
+    [`${DRAFT.id}/record`, expectVersions(null, 3, null), '草稿重录']
+  ];
+  for (const [suffix, versions, label] of RECEIPT_CASES) {
+    const receipt = await contractReceipt(`/aiplatform/contracts/${suffix}`);
+    h.check(`写回执同带版本三件——${label}`, hasVersions(receipt, versions), JSON.stringify(receipt));
+  }
 }
 
 main()
