@@ -1571,7 +1571,7 @@ const local: App.I18n.Schema = {
         save: '保存指派',
         saved: '已保存 {slot} 指派'
       },
-      /** 智能体配置页（#69 初建；#91 三座双档＋边缘四点＋工具面）。 */
+      /** 智能体配置页（#69 初建；#118 两座＋13 件读面＋4 件全量 PUT＋边缘四把＋工具面）。 */
       agentConfig: {
         title: '智能体配置',
         tab: {
@@ -1580,34 +1580,39 @@ const local: App.I18n.Schema = {
         },
         agent: {
           main: '主智能体',
-          executor: 'run 执行体',
-          designer: '设计执行体'
+          executor: 'run 执行体'
         },
         edge: {
           naming: '项目取名',
           compaction: '上下文压缩',
           classification: '入口分类',
-          precheck: '技能预检'
+          refinement: '候选经验提炼'
         },
         edit: {
           systemPrompt: '系统提示词',
-          systemPromptPlaceholder: '留空＝回落默认（覆盖态清空）',
-          modelId: '模型配置',
-          routingStrongModelId: '路由强档',
-          modelIdPlaceholder: '请选择模型配置；清空保存后回落默认',
+          systemPromptPlaceholder: '留空＝清空覆盖，回落枚举默认',
+          modelConfigKey: '模型配置',
+          modelConfigKeyPlaceholder: '请选择模型配置；清空保存后回落枚举默认',
           configDisabled: '已停用',
           overridden: '已覆盖',
-          defaultTag: '默认',
-          fallbackPrompt: '清空保存后回落默认提示词',
-          fallbackModel: '清空保存后回落 {model}',
+          defaultTag: '枚举默认',
+          edgeDefaultTag: '代码缺省',
+          fallbackPrompt: '清空覆盖后回落枚举默认提示词',
+          fallbackModel: '清空覆盖后回落 {model}',
           viewDefault: '查看默认',
+          clearOverride: '清空覆盖',
+          clearedOverride: '已清空「{field}」覆盖，回落默认',
+          toolsSection: '增强工具开关（存储态）',
+          toolsTip: '关闭即退出主智能体装配面、开启即回归；保存时随配置全量提交。',
           lastWrite: '最近写者：{name} · {time}',
+          neverConfigured: '从未配置',
           save: '保存配置',
           saved: '已保存「{agent}」配置'
         },
         traces: {
           title: '变更留痕',
           empty: '暂无变更留痕',
+          noVisibleChange: '（无可见值面变更）',
           rollback: '回滚',
           rollbackTitle: '回滚此变更',
           rollbackTip: '将把该次变更前的旧值写回——等价于一次新变更，将留下新的留痕。',
@@ -1615,73 +1620,14 @@ const local: App.I18n.Schema = {
         },
         field: {
           systemPrompt: '系统提示词',
-          modelId: '模型配置',
-          routingStrongModelId: '路由强档',
+          modelConfigKey: '模型配置',
           webSearch: '联网搜索',
-          fetchUrl: '网页抓取',
-          verificationPresenceGate: '验证在场闸',
-          proofOfOutputGate: '产出凭证闸',
-          finalVerificationGate: '终验闸',
-          singleSessionGeneration: '单会话生成',
-          parallelSliceMachine: '并行切片机',
-          decisionHints: '决策注入总开关',
-          decisionHintErrorStreak: '错误连败阈值',
-          decisionHintStackCap: '提示栈上限',
-          decisionHintDisabled: '禁用提示键',
-          verifySelfDecision: '自决策执行',
-          routingFileCountSignal: '文件数阈值判据',
-          routingSizeLabelSignal: '规模标签映射判据'
+          fetchUrl: '网页抓取'
         },
         /** 留痕/时间线值面呈现：null＝缺省回落态、布尔两态。 */
         defaultValue: '（默认）',
         stateOn: '开',
         stateOff: '关',
-        /**
-         * 提速十件编辑区（#100；#432 批次，仅 executor 签渲染——三闸 null＝关与工具开关
-         * 「null＝开」方向相反，占位/重置按字段区分缺省方向）。
-         */
-        speedup: {
-          sectionTitle: '提速开关（仅 run 执行体消费）',
-          sectionTip: '判定处动态查库不缓存——保存后即时生效；全部字段随保存全量回传。',
-          gateTitle: '质量三闸（缺省关，null＝关）',
-          generationTitle: '生成模式',
-          decisionTitle: '决策注入',
-          verificationPresenceGate: '验证在场闸',
-          proofOfOutputGate: '产出凭证闸',
-          finalVerificationGate: '终验闸',
-          singleSessionGeneration: '单会话生成（缺省开）',
-          parallelSliceMachine: '并行切片机（缺省关）',
-          decisionHints: '决策注入总开关（缺省开）',
-          decisionHintErrorStreak: '错误连败阈值',
-          decisionHintStackCap: '提示栈上限',
-          decisionHintDisabled: '禁用提示键',
-          decisionHintDisabledAll: '全启用',
-          verifySelfDecision: '自决策执行（缺省开）',
-          emptyMeansDefault: '留空＝缺省 {default}',
-          validationErrorStreak: '错误连败阈值须为 2–10 的整数（留空＝缺省 {default}）',
-          validationStackCap: '提示栈上限须为 1–3 的整数（留空＝缺省 {default}）',
-          validationDisabledKey: '禁用提示键越界——仅限四键封闭集',
-          disabledKey: {
-            failureStopLoss: '失败止损',
-            antiMock: '反造假数据',
-            contextEconomy: '上下文经济',
-            parallelTools: '并行工具'
-          }
-        },
-        /**
-         * 路由结构性信号开关两枚（#101；#454 V58/ADR-0037，仅 executor 签渲染）：
-         * 开＝恢复对应结构性判据参与升档判定（旋钮照旧生效——开关只控判据参与、不控旋钮
-         * 取值）；关仅退出判据参与，观测值照常留进判定快照（≠停止观测）。两控件文案均须
-         * 带「失败重试升档信号不受此开关影响、常开」口径。
-         */
-        routingSignal: {
-          sectionTitle: '路由结构性信号（仅 run 执行体消费）',
-          sectionTip: '判定处动态查库不缓存——保存后即时生效；失败重试升档信号不受以下两开关影响、常开。',
-          fileCount: '文件数阈值判据（缺省关）',
-          fileCountTip: '开＝恢复文件数阈值判据参与升档判定（阈值旋钮照旧生效）；关仅退出判据参与，观测值照常留进判定快照。失败重试升档信号不受此开关影响、常开。',
-          sizeLabel: '规模标签映射判据（缺省关）',
-          sizeLabelTip: '开＝恢复规模标签映射判据参与升档判定（映射旋钮照旧生效）；关仅退出判据参与，观测值照常留进判定快照。失败重试升档信号不受此开关影响、常开。'
-        },
         tool: {
           name: '工具名',
           kind: '类别',

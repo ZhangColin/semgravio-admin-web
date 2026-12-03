@@ -381,94 +381,18 @@ export const SKILL_ASSIGNMENTS = {
 /** executor 空→非空靶（doc-writer 行 id——PUT body 断言锚）。 */
 export const EMPTY_SLOT_ROW_ID = '740223456789000301';
 
-/* ---- 智能体配置域（#69 初建；#91 档位化＋designer＋边缘四点）。契约要点：
- * 三座默认档 main/executor=flash、designer=pro，强档默认均 pro；边缘四点默认均 flash；
- * PUT 五字段全量终态（null/缺省/纯空白＝清覆盖回落默认、两 flag 缺省＝true 开）；
- * 工具开关窄幅写口挂 **main 行开关列**，main 槽增强件挂载态由 harness 按 main 配置 flag 派生。
- * 覆盖矩阵：main＝prompt/主档/强档三覆盖（主档 legacy-pro 已停用、fetchUrl 关）/executor、
- * designer＝全默认；边缘 naming=pro 覆盖，其余默认。留痕覆盖变化项过滤＋null「（默认）」。
- * ---- */
-
-/* ---- #100 提速批次十件（#432 V53–V57，BFF admin#122 镜像）：
- * 仅 executor 行消费；三座读面同扩列。缺省方向**不一致**：webSearch 类（singleSession/
- * decisionHints/verifySelfDecision）缺省开；三闸与 parallelSliceMachine 缺省关；三闸
- * null＝关（#435 归一口径）。决策注入三键带 Overridden 标记＋defaultDecisionHint* 预览；
- * 留痕 decisionHintDisabled 为存储形逗号串（读面 string[] 异形——回滚写回须 split）。
- * 覆盖矩阵：executor＝提速十件覆盖靶（三闸开其二/并行切片开/连败 5/栈帽 2/禁用二元组）/
- * main·designer＝提速十件全缺省靶。 ---- */
-
-/** 提速十件缺省态（main/designer 靶——读面带全列但全缺省回落）。 */
-export const SPEEDUP_DEFAULTS = {
-  verificationPresenceGateEnabled: false,
-  proofOfOutputGateEnabled: false,
-  finalVerificationGateEnabled: false,
-  singleSessionGenerationEnabled: true,
-  parallelSliceMachineEnabled: false,
-  decisionHintsEnabled: true,
-  decisionHintErrorStreak: null,
-  decisionHintStackCap: null,
-  decisionHintDisabled: null,
-  verifySelfDecisionEnabled: true,
-  decisionHintErrorStreakOverridden: false,
-  decisionHintStackCapOverridden: false,
-  decisionHintDisabledOverridden: false,
-  defaultDecisionHintErrorStreak: 3,
-  defaultDecisionHintStackCap: 3
-};
-
-/** 提速十件覆盖靶（executor——E2E 编辑区预填/PUT body/回滚转换断言锚）。 */
-export const EXECUTOR_SPEEDUP_OVERRIDES = {
-  verificationPresenceGateEnabled: true,
-  proofOfOutputGateEnabled: true,
-  finalVerificationGateEnabled: false,
-  singleSessionGenerationEnabled: true,
-  parallelSliceMachineEnabled: true,
-  decisionHintsEnabled: true,
-  decisionHintErrorStreak: 5,
-  decisionHintStackCap: 2,
-  decisionHintDisabled: ['anti_mock', 'parallel_tools'],
-  verifySelfDecisionEnabled: true,
-  decisionHintErrorStreakOverridden: true,
-  decisionHintStackCapOverridden: true,
-  decisionHintDisabledOverridden: true,
-  defaultDecisionHintErrorStreak: 3,
-  defaultDecisionHintStackCap: 3
-};
-
-/** 提速十件写面缺省投影（PUT body 非 executor 座透传靶——SPEEDUP_DEFAULTS 去掉读面专属 Overridden/default* 五列；e2e 单源引用勿重抄）。 */
-export const SPEEDUP_COMMAND_DEFAULTS = {
-  verificationPresenceGateEnabled: false,
-  proofOfOutputGateEnabled: false,
-  finalVerificationGateEnabled: false,
-  singleSessionGenerationEnabled: true,
-  parallelSliceMachineEnabled: false,
-  decisionHintsEnabled: true,
-  decisionHintErrorStreak: null,
-  decisionHintStackCap: null,
-  decisionHintDisabled: null,
-  verifySelfDecisionEnabled: true
-};
-
-/* ---- #101 路由结构性信号开关两枚（#454 V58/ADR-0037，BFF admin#123 镜像）：
- * 仅 executor 行消费（main/designer 编辑区隐藏）；读面两枚**原生 boolean 恒在场**（无
- * Overridden/default* 伴随件——非提速批次形制）；命令 Boolean 装箱 **null＝false 同向**
- * （无提速批次方向陷阱）；留痕 old/new 四枚恒有值（缺省态恒 false）。覆盖矩阵：三座初始
- * 皆缺省关（executor 覆盖行系 V58 前写入，迁移缺省 false）——e2e 在 executor 座现场
- * 开两枚（写读＋留痕＋回滚靶），main/designer 以 GET 回显值透传。 ---- */
-
-/** 路由信号两枚缺省态（三座读面同值；PUT body 非 executor 座透传靶——读面/写面同投影，单源）。 */
-export const ROUTING_SIGNAL_DEFAULTS = {
-  routingFileCountSignalEnabled: false,
-  routingSizeLabelSignalEnabled: false
-};
-
-/** 路由信号留痕侧投影（四枚恒有值 boolean 直投影——无提速批次逗号串异形）。 */
-export function routingSignalTraceSide(prefix, values) {
-  return {
-    [`${prefix}RoutingFileCountSignalEnabled`]: values.routingFileCountSignalEnabled ?? false,
-    [`${prefix}RoutingSizeLabelSignalEnabled`]: values.routingSizeLabelSignalEnabled ?? false
-  };
-}
+/* ---- 智能体配置域（#69 初建；#118 重设改版——两座＋13 件读面＋4 件全量 PUT＋12 件留痕＋边缘四把＋工具面）。
+ * 契约要点（api-docs 实读）：
+ * - 两座：main=主智能体 / executor=run 执行体（designer 已退役，两座以外 404 PRJ_033＝4033）；默认配置键均 flash；
+ * - 读面 13 件：agentKey/agentName/systemPrompt/modelConfigKey/systemPromptOverridden/modelConfigKeyOverridden/
+ *   defaultSystemPrompt/defaultModelConfigKey/webSearchEnabled/fetchUrlEnabled/operatorId/operatorName/updatedAt；
+ * - 写口 4 件全量 PUT：systemPrompt/modelConfigKey（null/缺省/纯空白＝清覆盖回落枚举默认）＋webSearchEnabled/fetchUrlEnabled（缺省 true＝开）；
+ * - 留痕 12 件：id + old/new 四件对（systemPrompt/modelConfigKey/webSearchEnabled/fetchUrlEnabled）+ operatorId/operatorName/operatedAt；
+ * - 边缘四把：naming/compaction/classification/refinement（precheck 已退役 404 PRJ_064＝4064），值面仅 modelConfigKey 一件，默认均 flash；
+ * - 工具面两座槽位（当前只余 main 一行，执行体不挂工具）；工具开关窄幅写口挂 main 行开关列，main 槽增强件挂载态由 harness 按 main 配置 flag 派生。
+ * 覆盖矩阵：main＝prompt/modelConfigKey 双覆盖（modelConfigKey=legacy-pro 已停用警示靶、fetchUrlEnabled=false、有写者）/
+ * executor＝无覆盖行（覆盖标记双 false、写者与时刻三件 null、工具开关双 true、留痕空）；
+ * 边缘 naming=pro 覆盖＋有写者，compaction/classification/refinement 全默认＋写者与时刻 null。 ---- */
 
 /** main 座枚举默认 prompt（覆盖预览/回落落点断言锚——清空覆盖即回此值）。 */
 export const MAIN_DEFAULT_PROMPT = '你是主智能体：负责需求梳理、答询与迭代受理，永不读写沙箱代码。（E2E 默认 prompt 锚）';
@@ -476,123 +400,66 @@ export const MAIN_DEFAULT_PROMPT = '你是主智能体：负责需求梳理、�
 /** main 座覆盖 prompt（编辑态预填/回滚写回断言锚）。 */
 export const MAIN_OVERRIDE_PROMPT = '定制版主智能体提示词：聚焦电商交付话术。（E2E 覆盖 prompt 锚）';
 
-/** executor 座枚举默认 prompt（全默认靶——生效值＝默认原文）。 */
+/** executor 座枚举默认 prompt（无覆盖行靶——生效值＝默认原文）。 */
 export const EXECUTOR_DEFAULT_PROMPT = '你是 run 执行体：负责生成/更新 run 的执行侧读写。（E2E 默认 prompt 锚）';
 
 /** main 座覆盖模型配置（已绑定后遭停用的警示靶；回滚 PUT body 断言锚）。 */
 export const MAIN_OVERRIDE_MODEL = 'legacy-pro';
 
-/** 配置读面（harness 写变异就地改；executor 无覆盖行＝写者 null 全回落）。 */
+/** 配置读面 13 件（harness 写变异就地改；executor 无覆盖行＝标记双 false、写者与时刻三件 null）。 */
 export const AGENT_CONFIGS = {
   main: {
     agentKey: 'main',
     agentName: '主智能体',
     systemPrompt: MAIN_OVERRIDE_PROMPT,
-    modelId: MAIN_OVERRIDE_MODEL,
+    modelConfigKey: MAIN_OVERRIDE_MODEL,
     systemPromptOverridden: true,
-    modelIdOverridden: true,
+    modelConfigKeyOverridden: true,
     defaultSystemPrompt: MAIN_DEFAULT_PROMPT,
-    defaultModelId: 'flash',
+    defaultModelConfigKey: 'flash',
     webSearchEnabled: true,
     fetchUrlEnabled: false,
-    routingStrongModelId: 'doubao-flagship',
-    routingStrongModelIdOverridden: true,
-    defaultRoutingStrongModelId: 'pro',
     operatorId: '700200',
     operatorName: '运营·技能管理员',
-    updatedAt: '2026-09-20T09:30:00Z',
-    ...SPEEDUP_DEFAULTS,
-    ...ROUTING_SIGNAL_DEFAULTS
+    updatedAt: '2026-09-20T09:30:00Z'
   },
   executor: {
     agentKey: 'executor',
     agentName: 'run 执行体',
     systemPrompt: EXECUTOR_DEFAULT_PROMPT,
-    modelId: 'flash',
+    modelConfigKey: 'flash',
     systemPromptOverridden: false,
-    modelIdOverridden: false,
+    modelConfigKeyOverridden: false,
     defaultSystemPrompt: EXECUTOR_DEFAULT_PROMPT,
-    defaultModelId: 'flash',
+    defaultModelConfigKey: 'flash',
     webSearchEnabled: true,
     fetchUrlEnabled: true,
-    routingStrongModelId: 'pro',
-    routingStrongModelIdOverridden: false,
-    defaultRoutingStrongModelId: 'pro',
-    operatorId: '700210',
-    operatorName: '运营·智能体管理员',
-    updatedAt: '2026-11-05T09:00:00Z',
-    ...EXECUTOR_SPEEDUP_OVERRIDES,
-    // V58 前写入的覆盖行——路由信号两列迁移缺省 false（开关化后可现场开启）
-    ...ROUTING_SIGNAL_DEFAULTS
-  },
-  designer: {
-    agentKey: 'designer',
-    agentName: '设计执行体',
-    systemPrompt: '你是设计执行体：负责页面与视觉方案产出。（E2E 默认 prompt 锚）',
-    modelId: 'pro',
-    systemPromptOverridden: false,
-    modelIdOverridden: false,
-    defaultSystemPrompt: '你是设计执行体：负责页面与视觉方案产出。（E2E 默认 prompt 锚）',
-    defaultModelId: 'pro',
-    webSearchEnabled: true,
-    fetchUrlEnabled: true,
-    routingStrongModelId: 'pro',
-    routingStrongModelIdOverridden: false,
-    defaultRoutingStrongModelId: 'pro',
     operatorId: null,
     operatorName: null,
-    updatedAt: null,
-    ...SPEEDUP_DEFAULTS,
-    ...ROUTING_SIGNAL_DEFAULTS
+    updatedAt: null
   }
 };
 
-/** 配置座三键（路径段寻址；mock 对未知键 404 PRJ_033＝4033）。 */
-export const AGENT_KEYS = ['main', 'executor', 'designer'];
+/** 配置座两键（路径段寻址；mock 对未知键如 designer 404 PRJ_033＝4033）。 */
+export const AGENT_KEYS = ['main', 'executor'];
 
 /**
- * 配置变更留痕（operatedAt 倒序预排——最近在前；harness 写变异 unshift 新痕）。
- * t2（新）＝仅 fetchUrl 关——「只渲染变化项」靶；t1（旧）＝prompt+主档+强档三覆盖——
- * 多字段变化＋null 显「（默认）」靶（两 flag 未动不显）。
- * #100：十件留痕列并入——main 两痕十件 old==new（未动不显靶）；executor 一痕＝提速
- * 批次覆盖（三闸开其二/并行切片开/连败 5/栈帽 2/禁用存储形逗号串——渲染原样呈现靶）。
+ * 配置变更留痕 12 件（operatedAt 倒序预排——最近在前；harness 写变异 unshift 新痕）。
+ * t2（新）＝仅 fetchUrl 关——「只渲染变化项」靶；
+ * t1（旧）＝prompt＋modelConfigKey 双覆盖——多字段变化＋null 显「（默认）」靶（两 flag 未动不显）。
  */
-
-/** 提速十件留痕侧投影（decisionHintDisabled 恒存储形逗号串——读面 string[] 异形，勿直塞）。 */
-export function speedupTraceSide(prefix, values) {
-  const disabled = values.decisionHintDisabled;
-  return {
-    [`${prefix}VerificationPresenceGateEnabled`]: values.verificationPresenceGateEnabled,
-    [`${prefix}ProofOfOutputGateEnabled`]: values.proofOfOutputGateEnabled,
-    [`${prefix}FinalVerificationGateEnabled`]: values.finalVerificationGateEnabled,
-    [`${prefix}SingleSessionGenerationEnabled`]: values.singleSessionGenerationEnabled,
-    [`${prefix}ParallelSliceMachineEnabled`]: values.parallelSliceMachineEnabled,
-    [`${prefix}DecisionHintsEnabled`]: values.decisionHintsEnabled,
-    [`${prefix}DecisionHintErrorStreak`]: values.decisionHintErrorStreak,
-    [`${prefix}DecisionHintStackCap`]: values.decisionHintStackCap,
-    [`${prefix}DecisionHintDisabled`]: disabled == null ? null : disabled.join(','),
-    [`${prefix}VerifySelfDecisionEnabled`]: values.verifySelfDecisionEnabled
-  };
-}
-
 export const AGENT_TRACES = {
   main: [
     {
       id: '740224000000000002',
       oldSystemPrompt: MAIN_OVERRIDE_PROMPT,
-      oldModelId: MAIN_OVERRIDE_MODEL,
+      oldModelConfigKey: MAIN_OVERRIDE_MODEL,
       oldWebSearchEnabled: true,
       oldFetchUrlEnabled: true,
-      oldRoutingStrongModelId: 'doubao-flagship',
-      ...speedupTraceSide('old', SPEEDUP_DEFAULTS),
-      ...routingSignalTraceSide('old', ROUTING_SIGNAL_DEFAULTS),
       newSystemPrompt: MAIN_OVERRIDE_PROMPT,
-      newModelId: MAIN_OVERRIDE_MODEL,
+      newModelConfigKey: MAIN_OVERRIDE_MODEL,
       newWebSearchEnabled: true,
       newFetchUrlEnabled: false,
-      newRoutingStrongModelId: 'doubao-flagship',
-      ...speedupTraceSide('new', SPEEDUP_DEFAULTS),
-      ...routingSignalTraceSide('new', ROUTING_SIGNAL_DEFAULTS),
       operatorId: '700200',
       operatorName: '运营·技能管理员',
       operatedAt: '2026-09-20T09:30:00Z'
@@ -600,61 +467,32 @@ export const AGENT_TRACES = {
     {
       id: '740224000000000001',
       oldSystemPrompt: null,
-      oldModelId: null,
+      oldModelConfigKey: null,
       oldWebSearchEnabled: true,
       oldFetchUrlEnabled: true,
-      oldRoutingStrongModelId: null,
-      ...speedupTraceSide('old', SPEEDUP_DEFAULTS),
-      ...routingSignalTraceSide('old', ROUTING_SIGNAL_DEFAULTS),
       newSystemPrompt: MAIN_OVERRIDE_PROMPT,
-      newModelId: MAIN_OVERRIDE_MODEL,
+      newModelConfigKey: MAIN_OVERRIDE_MODEL,
       newWebSearchEnabled: true,
       newFetchUrlEnabled: true,
-      newRoutingStrongModelId: 'doubao-flagship',
-      ...speedupTraceSide('new', SPEEDUP_DEFAULTS),
-      ...routingSignalTraceSide('new', ROUTING_SIGNAL_DEFAULTS),
       operatorId: '1',
       operatorName: '王建设',
       operatedAt: '2026-09-10T08:00:00Z'
     }
   ],
-  executor: [
-    {
-      id: '740224000000000201',
-      oldSystemPrompt: null,
-      oldModelId: null,
-      oldWebSearchEnabled: true,
-      oldFetchUrlEnabled: true,
-      oldRoutingStrongModelId: null,
-      ...speedupTraceSide('old', SPEEDUP_DEFAULTS),
-      ...routingSignalTraceSide('old', ROUTING_SIGNAL_DEFAULTS),
-      newSystemPrompt: null,
-      newModelId: null,
-      newWebSearchEnabled: true,
-      newFetchUrlEnabled: true,
-      newRoutingStrongModelId: null,
-      ...speedupTraceSide('new', EXECUTOR_SPEEDUP_OVERRIDES),
-      // 提速痕系 V58 前写入——路由信号两侧恒迁移缺省 false（未动不显）
-      ...routingSignalTraceSide('new', ROUTING_SIGNAL_DEFAULTS),
-      operatorId: '700210',
-      operatorName: '运营·智能体管理员',
-      operatedAt: '2026-11-05T09:00:00Z'
-    }
-  ],
-  designer: []
+  executor: []
 };
 
-/** 边缘调用点四键（值面仅 modelId；缺省全部 flash）。 */
-export const EDGE_KEYS = ['naming', 'compaction', 'classification', 'precheck'];
+/** 边缘调用点四键（#118：增 refinement＝候选经验提炼、删 precheck；值面仅 modelConfigKey；缺省全部 flash）。 */
+export const EDGE_KEYS = ['naming', 'compaction', 'classification', 'refinement'];
 
-/** 边缘四点读面：naming=pro 覆盖靶，其余三点全默认。 */
+/** 边缘四点读面：naming=pro 覆盖靶，其余三点全默认（写者与时刻 null）。 */
 export const EDGE_CONFIGS = {
   naming: {
     agentKey: 'naming',
     agentName: '项目取名',
-    modelId: 'pro',
-    modelIdOverridden: true,
-    defaultModelId: 'flash',
+    modelConfigKey: 'pro',
+    modelConfigKeyOverridden: true,
+    defaultModelConfigKey: 'flash',
     operatorId: '700210',
     operatorName: '运营·智能体管理员',
     updatedAt: '2026-10-20T10:00:00Z'
@@ -662,9 +500,9 @@ export const EDGE_CONFIGS = {
   compaction: {
     agentKey: 'compaction',
     agentName: '上下文压缩',
-    modelId: 'flash',
-    modelIdOverridden: false,
-    defaultModelId: 'flash',
+    modelConfigKey: 'flash',
+    modelConfigKeyOverridden: false,
+    defaultModelConfigKey: 'flash',
     operatorId: null,
     operatorName: null,
     updatedAt: null
@@ -672,44 +510,38 @@ export const EDGE_CONFIGS = {
   classification: {
     agentKey: 'classification',
     agentName: '入口分类',
-    modelId: 'flash',
-    modelIdOverridden: false,
-    defaultModelId: 'flash',
+    modelConfigKey: 'flash',
+    modelConfigKeyOverridden: false,
+    defaultModelConfigKey: 'flash',
     operatorId: null,
     operatorName: null,
     updatedAt: null
   },
-  precheck: {
-    agentKey: 'precheck',
-    agentName: '技能预检',
-    modelId: 'flash',
-    modelIdOverridden: false,
-    defaultModelId: 'flash',
+  refinement: {
+    agentKey: 'refinement',
+    agentName: '候选经验提炼',
+    modelConfigKey: 'flash',
+    modelConfigKeyOverridden: false,
+    defaultModelConfigKey: 'flash',
     operatorId: null,
     operatorName: null,
     updatedAt: null
   }
 };
 
-/** 边缘留痕与三座同 DTO（#100 十件列并入——边缘点不消费十件，old==new 未动不显）；非档位快照件恒缺省态。 */
+/** 边缘留痕 12 件（与两座同 DTO，非 modelConfigKey 快照件恒缺省态：prompt null、开关 true）。 */
 export const EDGE_TRACES = {
   naming: [
     {
       id: '740224000000000101',
       oldSystemPrompt: null,
-      oldModelId: null,
+      oldModelConfigKey: null,
       oldWebSearchEnabled: true,
       oldFetchUrlEnabled: true,
-      oldRoutingStrongModelId: null,
-      ...speedupTraceSide('old', SPEEDUP_DEFAULTS),
-      ...routingSignalTraceSide('old', ROUTING_SIGNAL_DEFAULTS),
       newSystemPrompt: null,
-      newModelId: 'pro',
+      newModelConfigKey: 'pro',
       newWebSearchEnabled: true,
       newFetchUrlEnabled: true,
-      newRoutingStrongModelId: null,
-      ...speedupTraceSide('new', SPEEDUP_DEFAULTS),
-      ...routingSignalTraceSide('new', ROUTING_SIGNAL_DEFAULTS),
       operatorId: '700210',
       operatorName: '运营·智能体管理员',
       operatedAt: '2026-10-20T10:00:00Z'
@@ -717,13 +549,13 @@ export const EDGE_TRACES = {
   ],
   compaction: [],
   classification: [],
-  precheck: []
+  refinement: []
 };
 
 /**
- * 工具面三槽位（`AiplatformAgentToolSlotResponse` 形状——slotName 契约直读；呈现序＝平台资产
- * 在前、harness 内建在后）。main 槽两增强件 enabled 为占位——harness 读面按 main 配置 flag
- * 派生（同源不漂移）；骨架/harness 内建恒 true 锁死（PRJ_036）。
+ * 工具面（`AiplatformAgentToolSlotResponse` 形状——slotName 契约直读；两座槽位、当前只余 main 一行，
+ * 执行体不挂工具、subagent 槽已退役）。main 槽两增强件 enabled 为占位——harness 读面按 main 配置 flag
+ * 派生（同源不漂移）；骨架恒 true 锁死（PRJ_036）。
  */
 export const AGENT_TOOL_SLOTS = [
   {
@@ -732,30 +564,11 @@ export const AGENT_TOOL_SLOTS = [
     tools: [
       { name: 'ask_user', kind: 'SKELETON', enabled: true, description: '每轮一问的澄清工具（问答挂起的唯一起源——编排链路）' },
       { name: 'savePrd', kind: 'SKELETON', enabled: true, description: 'PRD 产出/修订落盘＋业务登记（编排链路）' },
-      { name: 'saveBuildPlan', kind: 'SKELETON', enabled: true, description: '切片计划事实登记（生成编排的切片输入——编排链路）' },
       { name: 'list_workspace_files', kind: 'SKELETON', enabled: true, description: '工作区文件清单（答询查证只读件）' },
       { name: 'read_workspace_file', kind: 'SKELETON', enabled: true, description: '读工作区文件内容（答询查证只读件）' },
       { name: 'query_project_facts', kind: 'SKELETON', enabled: true, description: '查项目事实含系统访问地址（答询查证只读件）' },
       { name: 'fetch_url', kind: 'ENHANCEMENT', enabled: true, description: '读用户贴的 http/https 地址内容（增强可关）' },
       { name: 'web_search', kind: 'ENHANCEMENT', enabled: true, description: '自主搜索调研补缺口（增强可关——成本与滥用可控）' }
-    ]
-  },
-  {
-    slot: 'executor',
-    slotName: 'run 执行体',
-    tools: [
-      { name: 'finish_edit', kind: 'SKELETON', enabled: true, description: '更新收口结束工具（编排链路）' },
-      { name: 'update_plan', kind: 'SKELETON', enabled: true, description: 'run 级步骤清单的全量快照（编排链路）' },
-      { name: 'read_file', kind: 'HARNESS_BUILTIN', enabled: true, description: 'harness 内建：读文件（呈现口径，不可开关）' },
-      { name: 'execute', kind: 'HARNESS_BUILTIN', enabled: true, description: 'harness 内建：执行命令（呈现口径，不可开关）' }
-    ]
-  },
-  {
-    slot: 'subagent',
-    slotName: '子智能体',
-    tools: [
-      { name: 'read_file', kind: 'HARNESS_BUILTIN', enabled: true, description: 'self-test 子智能体声明工具面（只读交付代码＋跑测试＋报告写隔离根）' },
-      { name: 'execute', kind: 'HARNESS_BUILTIN', enabled: true, description: 'self-test 子智能体声明工具面（只读交付代码＋跑测试＋报告写隔离根）' }
     ]
   }
 ];

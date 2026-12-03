@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** 边缘调用点窄面板（#91）：仅模型配置一件；留痕默认收起，写体严格窄化为 {modelId}。 */
+/** 边缘调用点窄面板（#91；#118 四把含 refinement 删 precheck）：仅模型配置一件；留痕默认收起，写体严格窄化为 {modelConfigKey}。 */
 import { computed, onMounted, ref } from 'vue';
 import { AGENT_CONFIG_UPDATE_AUTH, edgeKeyLabel } from '@/constants/aiplatform';
 import {
@@ -22,14 +22,29 @@ const props = withDefaults(
 );
 
 const { hasAuth } = useAuth();
+const canUpdate = computed(() => hasAuth(AGENT_CONFIG_UPDATE_AUTH));
+
 const loading = ref(false);
 const saving = ref(false);
+const clearing = ref(false);
 const config = ref<Api.Aiplatform.EdgeModelConfig | null>(null);
 const traces = ref<Api.Aiplatform.AgentConfigTrace[]>([]);
-const modelId = ref<string | null>('');
+const modelConfigKey = ref<string | null>(null);
 const expandedNames = ref<string[]>([]);
 
 const panelTitle = computed(() => config.value?.agentName ?? $t(edgeKeyLabel[props.edgeKey]));
+
+const lastWriteText = computed(() => {
+  const current = config.value;
+  if (!current) return '';
+  if (!current.operatorName && !current.updatedAt) {
+    return $t('page.aiplatform.agentConfig.edit.neverConfigured');
+  }
+  return $t('page.aiplatform.agentConfig.edit.lastWrite', {
+    name: current.operatorName ?? '—',
+    time: current.updatedAt ? formatDateTime(current.updatedAt) : '—'
+  });
+});
 
 async function load() {
   loading.value = true;
@@ -39,18 +54,38 @@ async function load() {
   ]);
   if (!configRes.error && configRes.data) {
     config.value = configRes.data;
-    modelId.value = configRes.data.modelId;
+    modelConfigKey.value = configRes.data.modelConfigKey;
   }
   if (!tracesRes.error) traces.value = tracesRes.data ?? [];
   loading.value = false;
 }
 
 async function handleSave() {
+  const current = config.value;
+  if (!current) return;
+  const trimmed = modelConfigKey.value?.trim() ?? '';
+  const nextValue =
+    trimmed === '' || (!current.modelConfigKeyOverridden && trimmed === current.defaultModelConfigKey) ? null : trimmed;
   saving.value = true;
-  const { error } = await fetchUpdateAiplatformEdgeModel(props.edgeKey, { modelId: modelId.value });
+  const { error } = await fetchUpdateAiplatformEdgeModel(props.edgeKey, { modelConfigKey: nextValue });
   saving.value = false;
   if (!error) {
     window.$message?.success($t('page.aiplatform.agentConfig.edit.saved', { agent: panelTitle.value }));
+    load();
+  }
+}
+
+async function handleClearOverride() {
+  if (!config.value) return;
+  clearing.value = true;
+  const { error } = await fetchUpdateAiplatformEdgeModel(props.edgeKey, { modelConfigKey: null });
+  clearing.value = false;
+  if (!error) {
+    window.$message?.success(
+      $t('page.aiplatform.agentConfig.edit.clearedOverride', {
+        field: $t('page.aiplatform.agentConfig.field.modelConfigKey')
+      })
+    );
     load();
   }
 }
@@ -64,6 +99,11 @@ onMounted(load);
 
 <template>
   <NCard :data-edge-key="edgeKey" :title="panelTitle" :bordered="false" size="small">
+    <template #header-extra>
+      <span v-if="config" class="text-12px text-gray-400">
+        {{ lastWriteText }}
+      </span>
+    </template>
     <div v-if="loading" class="flex-center min-h-96px">
       <NSpin />
     </div>
@@ -72,22 +112,34 @@ onMounted(load);
         <NFormItem>
           <template #label>
             <span class="flex items-center gap-8px">
-              {{ $t('page.aiplatform.agentConfig.edit.modelId') }}
-              <NTag size="small" :type="config.modelIdOverridden ? 'warning' : 'default'">
-                {{ $t(config.modelIdOverridden ? 'page.aiplatform.agentConfig.edit.overridden' : 'page.aiplatform.agentConfig.edit.defaultTag') }}
+              {{ $t('page.aiplatform.agentConfig.edit.modelConfigKey') }}
+              <NTag size="small" :type="config.modelConfigKeyOverridden ? 'warning' : 'default'">
+                {{ $t(config.modelConfigKeyOverridden ? 'page.aiplatform.agentConfig.edit.overridden' : 'page.aiplatform.agentConfig.edit.edgeDefaultTag') }}
               </NTag>
+              <NButton
+                v-if="config.modelConfigKeyOverridden && canUpdate"
+                data-clear-override="modelConfigKey"
+                size="tiny"
+                quaternary
+                type="warning"
+                :loading="clearing"
+                :disabled="saving"
+                @click="handleClearOverride"
+              >
+                {{ $t('page.aiplatform.agentConfig.edit.clearOverride') }}
+              </NButton>
             </span>
           </template>
           <div class="w-full flex-col-stretch gap-4px">
-            <ModelConfigSelect v-model:value="modelId" :configs="modelConfigs" :loading="configLoading" />
+            <ModelConfigSelect v-model:value="modelConfigKey" :configs="modelConfigs" :loading="configLoading" />
             <div class="text-12px text-gray-400">
-              {{ $t('page.aiplatform.agentConfig.edit.fallbackModel', { model: config.defaultModelId }) }}
+              {{ $t('page.aiplatform.agentConfig.edit.fallbackModel', { model: config.defaultModelConfigKey }) }}
             </div>
           </div>
         </NFormItem>
       </NForm>
-      <div v-if="hasAuth(AGENT_CONFIG_UPDATE_AUTH)" class="mb-12px flex justify-end">
-        <NButton type="primary" size="small" :loading="saving" @click="handleSave">
+      <div v-if="canUpdate" class="mb-12px mt-12px flex justify-end">
+        <NButton type="primary" size="small" :loading="saving" :disabled="clearing" @click="handleSave">
           {{ $t('page.aiplatform.agentConfig.edit.save') }}
         </NButton>
       </div>
@@ -95,11 +147,14 @@ onMounted(load);
         <NCollapseItem :title="$t('page.aiplatform.agentConfig.traces.title')" name="traces">
           <NTimeline v-if="expandedNames.includes('traces') && traces.length" size="large">
             <NTimelineItem v-for="trace in traces" :key="trace.id" type="info" :time="formatDateTime(trace.operatedAt)">
-              <div v-if="trace.oldModelId !== trace.newModelId" class="mt-2px text-13px">
-                <span class="text-[var(--n-text-color-3)]">{{ $t('page.aiplatform.agentConfig.field.modelId') }}：</span>
-                <span class="font-mono">{{ formatTraceValue(trace.oldModelId) }}</span>
+              <div v-if="trace.oldModelConfigKey !== trace.newModelConfigKey" class="mt-2px text-13px">
+                <span class="text-[var(--n-text-color-3)]">{{ $t('page.aiplatform.agentConfig.field.modelConfigKey') }}：</span>
+                <span class="font-mono">{{ formatTraceValue(trace.oldModelConfigKey) }}</span>
                 <span class="mx-4px">→</span>
-                <span class="font-mono">{{ formatTraceValue(trace.newModelId) }}</span>
+                <span class="font-mono">{{ formatTraceValue(trace.newModelConfigKey) }}</span>
+              </div>
+              <div v-else class="mt-2px text-12px text-gray-400">
+                {{ $t('page.aiplatform.agentConfig.traces.noVisibleChange') }}
               </div>
               <div class="mt-4px text-12px text-[var(--n-text-color-3)]">{{ trace.operatorName }}</div>
             </NTimelineItem>

@@ -400,27 +400,26 @@ export const skillSlotLabel: Record<Api.Aiplatform.SkillSlot, App.I18n.I18nKey> 
 /** 指派保存权限码（hasAuth 门控每签保存钮）。 */
 export const SKILL_ASSIGN_AUTH = 'admin:aiplatform:skill:assign';
 
-/* ---- 智能体配置域（#69）---- */
+/* ---- 智能体配置域（#69 初建；#118 重设改版——两座＋四把边缘点＋工具面）---- */
 
-/** 配置座三键（NTabs 前三签顺序；路径段寻址，未知键 404 PRJ_033——前端三键固定不可达）。 */
-export const AGENT_KEYS: readonly Api.Aiplatform.AgentKey[] = ['main', 'executor', 'designer'];
+/** 配置座两键（NTabs 前两签顺序；路径段寻址，未知键 404 PRJ_033——前端两键固定不可达）。 */
+export const AGENT_KEYS: readonly Api.Aiplatform.AgentKey[] = ['main', 'executor'];
 
-/** 配置座签 label（端侧三值映射——签渲染先于读面到手；读面到手后编辑卡题直读 agentName）。 */
+/** 配置座签 label（端侧两值映射——签渲染先于读面到手；读面到手后编辑卡题直读 agentName）。 */
 export const agentKeyLabel: Record<Api.Aiplatform.AgentKey, App.I18n.I18nKey> = {
   main: 'page.aiplatform.agentConfig.agent.main',
-  executor: 'page.aiplatform.agentConfig.agent.executor',
-  designer: 'page.aiplatform.agentConfig.agent.designer'
+  executor: 'page.aiplatform.agentConfig.agent.executor'
 };
 
-/** 边缘调用点四键（合一签内纵排顺序；各点默认档全部 flash）。 */
-export const EDGE_KEYS: readonly Api.Aiplatform.EdgeKey[] = ['naming', 'compaction', 'classification', 'precheck'];
+/** 边缘调用点四键（合一签内纵排顺序；#118 增 refinement 删 precheck；各点缺省全部 flash）。 */
+export const EDGE_KEYS: readonly Api.Aiplatform.EdgeKey[] = ['naming', 'compaction', 'classification', 'refinement'];
 
 /** 边缘点 label（响应 agentName 到手前的回落；与配置座签分 namespace 防混称）。 */
 export const edgeKeyLabel: Record<Api.Aiplatform.EdgeKey, App.I18n.I18nKey> = {
   naming: 'page.aiplatform.agentConfig.edge.naming',
   compaction: 'page.aiplatform.agentConfig.edge.compaction',
   classification: 'page.aiplatform.agentConfig.edge.classification',
-  precheck: 'page.aiplatform.agentConfig.edge.precheck'
+  refinement: 'page.aiplatform.agentConfig.edge.refinement'
 };
 
 /** 工具面类别端侧三值映射（kind string 裸值无 *Name——skillSlotLabel 先例：i18n key 单点）。 */
@@ -437,30 +436,14 @@ export const agentToolKindTagColor: Record<Api.Aiplatform.AgentToolKind, NaiveUI
   HARNESS_BUILTIN: 'default'
 };
 
-/** 配置读权限码（仅边缘调用点签显隐；三座与工具面签不设页内门控）。 */
+/** 配置读权限码（仅边缘调用点签显隐；两座与工具面签不设页内门控）。 */
 export const AGENT_CONFIG_READ_AUTH = 'admin:aiplatform:agent-config:read';
 
-/** 配置写权限码（门控编辑卡保存钮与留痕条目「回滚」——回滚＝PUT 配置写同码）。 */
+/** 配置写权限码（门控编辑卡保存钮、显式清空覆盖钮与留痕条目「回滚」——均走 PUT 配置写同码）。 */
 export const AGENT_CONFIG_UPDATE_AUTH = 'admin:aiplatform:agent-config:update';
 
 /** 工具开关权限码（门控增强工具 NSwitch 可操作；无码 disabled 呈现态）。 */
 export const AGENT_TOOL_TOGGLE_AUTH = 'admin:aiplatform:agent-tool:toggle';
-
-/* ---- 智能体配置提速十件（#100；#432 批次，仅 executor 行消费）---- */
-
-/**
- * 决策提示禁用键封闭集四键（契约 PRJ_083 封闭集——多选值域；越界 400 4083）。
- * 留痕/回滚侧另有存储形逗号串异形，键集本身不变。
- */
-export const DECISION_HINT_DISABLED_KEYS = ['failure_stop_loss', 'anti_mock', 'context_economy', 'parallel_tools'] as const;
-
-/** 决策提示禁用键 label（端侧四键映射——契约 string 裸键，label i18n 单点）。 */
-export const decisionHintDisabledLabel: Record<(typeof DECISION_HINT_DISABLED_KEYS)[number], App.I18n.I18nKey> = {
-  failure_stop_loss: 'page.aiplatform.agentConfig.speedup.disabledKey.failureStopLoss',
-  anti_mock: 'page.aiplatform.agentConfig.speedup.disabledKey.antiMock',
-  context_economy: 'page.aiplatform.agentConfig.speedup.disabledKey.contextEconomy',
-  parallel_tools: 'page.aiplatform.agentConfig.speedup.disabledKey.parallelTools'
-};
 
 /* ---- 合同域（#87 A 批 T1——六态人工承接；门控矩阵单点＝workspace 先例）---- */
 

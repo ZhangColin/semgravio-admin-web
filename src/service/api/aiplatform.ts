@@ -557,35 +557,34 @@ export function fetchAssignAiplatformSkills(slot: Api.Aiplatform.SkillSlot, data
   return request<Api.Aiplatform.SlotAssignment>({ url: `/aiplatform/skills/assignments/${slot}`, method: 'put', data });
 }
 
-/* ---- 智能体配置域（#69 初建；#91 扩 designer/强档/edge 3 端点）：三座保存五字段全量回传，
- * 两工具 flag 以 GET 原值透传；边缘点写体仅 modelId。 ---- */
+/* ---- 智能体配置域（#69 初建；#118 重设改版——两座＋13 件读面＋4 件全量 PUT＋12 件留痕＋边缘四把＋工具面）。 ---- */
 
-/** GET /aiplatform/agent-configs/{agentKey}——配置读面（生效值＋覆盖标记＋默认预览＋两增强工具开关＋最近写者；未知键 404 PRJ_033＝4033）。 */
+/** GET /aiplatform/agent-configs/{agentKey}——配置读面 13 件（生效值＋覆盖标记＋枚举默认预览＋两增强工具开关存储态＋最近写者；未知键 404 PRJ_033＝4033）。 */
 export function fetchGetAiplatformAgentConfig(agentKey: Api.Aiplatform.AgentKey) {
   return request<Api.Aiplatform.AgentConfig>({ url: `/aiplatform/agent-configs/${agentKey}`, method: 'get' });
 }
 
-/** PUT /aiplatform/agent-configs/{agentKey}——配置全量写（覆盖态终态＋变更留痕；systemPrompt/modelId/routingStrongModelId null/缺省/纯空白＝清覆盖回落默认，值面无动＝幂等回执零写入）。#100/#101 全量替换语义：17 字段全带（不带提速十件＝三闸静默刷回关、不带路由信号两枚＝静默刷回关）；决策三键越界 400 PRJ_081/082/083。回执与 GET 同形（前端 toast＋回读刷新，不消费此体）。 */
+/** PUT /aiplatform/agent-configs/{agentKey}——配置 4 件全量写（覆盖态终态＋变更留痕；systemPrompt/modelConfigKey null/缺省/纯空白＝清覆盖回落枚举默认，两开关缺省 true＝开；值面无动＝幂等回执零写入）。回执与 GET 同形（前端 toast＋回读刷新，不消费此体）。 */
 export function fetchUpdateAiplatformAgentConfig(agentKey: Api.Aiplatform.AgentKey, data: Api.Aiplatform.AgentConfigUpdateCommand) {
   return request<Api.Aiplatform.AgentConfig>({ url: `/aiplatform/agent-configs/${agentKey}`, method: 'put', data });
 }
 
-/** GET /aiplatform/agent-configs/{agentKey}/traces——配置变更留痕（operatedAt 倒序＝最近先，服务端定死；回滚依据）。 */
+/** GET /aiplatform/agent-configs/{agentKey}/traces——配置变更留痕 12 件（operatedAt 倒序＝最近先，服务端定死；回滚依据）。 */
 export function fetchGetAiplatformAgentConfigTraces(agentKey: Api.Aiplatform.AgentKey) {
   return request<Api.Aiplatform.AgentConfigTrace[]>({ url: `/aiplatform/agent-configs/${agentKey}/traces`, method: 'get' });
 }
 
-/** GET /aiplatform/agent-configs/edge/{edgeKey}——边缘调用点档位读面（值面仅 modelId；默认 flash）。 */
+/** GET /aiplatform/agent-configs/edge/{edgeKey}——边缘调用点配置读面（四把含 refinement；值面仅 modelConfigKey；默认 flash；未知键 404 PRJ_064＝4064）。 */
 export function fetchGetAiplatformEdgeModelConfig(edgeKey: Api.Aiplatform.EdgeKey) {
   return request<Api.Aiplatform.EdgeModelConfig>({ url: `/aiplatform/agent-configs/edge/${edgeKey}`, method: 'get' });
 }
 
-/** PUT /aiplatform/agent-configs/edge/{edgeKey}——边缘档位窄写（body 仅 modelId；null/空白＝清空回落 flash）。 */
+/** PUT /aiplatform/agent-configs/edge/{edgeKey}——边缘配置窄写（body 仅 modelConfigKey；null/空白＝清空回落 flash）。 */
 export function fetchUpdateAiplatformEdgeModel(edgeKey: Api.Aiplatform.EdgeKey, data: Api.Aiplatform.EdgeModelUpdateCommand) {
   return request<Api.Aiplatform.EdgeModelConfig>({ url: `/aiplatform/agent-configs/edge/${edgeKey}`, method: 'put', data });
 }
 
-/** GET /aiplatform/agent-configs/edge/{edgeKey}/traces——边缘档位留痕（与三座同 DTO，倒序）。 */
+/** GET /aiplatform/agent-configs/edge/{edgeKey}/traces——边缘配置留痕 12 件（与两座同 DTO，倒序）。 */
 export function fetchGetAiplatformEdgeModelTraces(edgeKey: Api.Aiplatform.EdgeKey) {
   return request<Api.Aiplatform.AgentConfigTrace[]>({ url: `/aiplatform/agent-configs/edge/${edgeKey}/traces`, method: 'get' });
 }

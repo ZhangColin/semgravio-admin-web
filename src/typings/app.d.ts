@@ -1779,7 +1779,7 @@ declare namespace App {
             save: string;
             saved: string;
           };
-          /** 智能体配置页（#69 初建；#91 三座双档＋边缘四点＋工具面）。 */
+          /** 智能体配置页（#69 初建；#118 两座＋13 件读面＋4 件全量 PUT＋边缘四把＋工具面）。 */
           agentConfig: {
             title: string;
             tab: {
@@ -1789,33 +1789,38 @@ declare namespace App {
             agent: {
               main: string;
               executor: string;
-              designer: string;
             };
             edge: {
               naming: string;
               compaction: string;
               classification: string;
-              precheck: string;
+              refinement: string;
             };
             edit: {
               systemPrompt: string;
               systemPromptPlaceholder: string;
-              modelId: string;
-              routingStrongModelId: string;
-              modelIdPlaceholder: string;
+              modelConfigKey: string;
+              modelConfigKeyPlaceholder: string;
               configDisabled: string;
               overridden: string;
               defaultTag: string;
+              edgeDefaultTag: string;
               fallbackPrompt: string;
               fallbackModel: string;
               viewDefault: string;
+              clearOverride: string;
+              clearedOverride: string;
+              toolsSection: string;
+              toolsTip: string;
               lastWrite: string;
+              neverConfigured: string;
               save: string;
               saved: string;
             };
             traces: {
               title: string;
               empty: string;
+              noVisibleChange: string;
               rollback: string;
               rollbackTitle: string;
               rollbackTip: string;
@@ -1823,64 +1828,13 @@ declare namespace App {
             };
             field: {
               systemPrompt: string;
-              modelId: string;
-              routingStrongModelId: string;
+              modelConfigKey: string;
               webSearch: string;
               fetchUrl: string;
-              verificationPresenceGate: string;
-              proofOfOutputGate: string;
-              finalVerificationGate: string;
-              singleSessionGeneration: string;
-              parallelSliceMachine: string;
-              decisionHints: string;
-              decisionHintErrorStreak: string;
-              decisionHintStackCap: string;
-              decisionHintDisabled: string;
-              verifySelfDecision: string;
-              routingFileCountSignal: string;
-              routingSizeLabelSignal: string;
             };
             defaultValue: string;
             stateOn: string;
             stateOff: string;
-            /** 提速十件编辑区（#100；#432 批次，仅 executor 签渲染）。 */
-            speedup: {
-              sectionTitle: string;
-              sectionTip: string;
-              gateTitle: string;
-              generationTitle: string;
-              decisionTitle: string;
-              verificationPresenceGate: string;
-              proofOfOutputGate: string;
-              finalVerificationGate: string;
-              singleSessionGeneration: string;
-              parallelSliceMachine: string;
-              decisionHints: string;
-              decisionHintErrorStreak: string;
-              decisionHintStackCap: string;
-              decisionHintDisabled: string;
-              decisionHintDisabledAll: string;
-              verifySelfDecision: string;
-              emptyMeansDefault: string;
-              validationErrorStreak: string;
-              validationStackCap: string;
-              validationDisabledKey: string;
-              disabledKey: {
-                failureStopLoss: string;
-                antiMock: string;
-                contextEconomy: string;
-                parallelTools: string;
-              };
-            };
-            /** 路由结构性信号开关两枚（#101；#454 V58，仅 executor 签渲染）。 */
-            routingSignal: {
-              sectionTitle: string;
-              sectionTip: string;
-              fileCount: string;
-              fileCountTip: string;
-              sizeLabel: string;
-              sizeLabelTip: string;
-            };
             tool: {
               name: string;
               kind: string;

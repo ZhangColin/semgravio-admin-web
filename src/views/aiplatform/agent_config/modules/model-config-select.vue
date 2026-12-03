@@ -61,7 +61,7 @@ function renderOption({ node, option }: { node: VNode; option: SelectOption }) {
       :render-label="renderLabel"
       :render-option="renderOption"
       clearable
-      :placeholder="$t('page.aiplatform.agentConfig.edit.modelIdPlaceholder')"
+      :placeholder="$t('page.aiplatform.agentConfig.edit.modelConfigKeyPlaceholder')"
       @update:value="emit('update:value', $event)"
     />
   </div>

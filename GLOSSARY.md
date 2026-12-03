@@ -75,7 +75,7 @@
 | **知识素材 (Material)** | aiplatform 沉淀的知识资产；停用⇄启用可逆、删除为治理移除（不动来源项目） |
 | **账号档案 (Account profile)** | aiplatform 侧极简账号档案（`id/externalId/displayName/createdAt`），嵌订单/项目详情抽屉按 `externalId` 查。_Avoid_: identity 域的「Account（终端用户账号）」——不同域 |
 | **技能 (Skill)** | aiplatform 智能体可装配的能力单元，来源三分同权（内置 1 / 安装 2 / 自产 3——经草稿晋升入库，package/version 为虚拟值 self）；寻址柄为 opaque 双形制字符串（`builtin:技能名` 前缀 / TSID 十进制串）。停用⇄启用可逆；卸载为移除（内置不可卸、有指派在身先解绑） |
-| **职能槽位 (slot)** | 技能**指派**的维度，两槽：main=主智能体 / executor=run 执行体（subagent 槽已随平台重设拆除，#112——其余槽位平台 404）。_Avoid_: 与「智能体配置座」混称——指派两槽、配置三座（main/executor/designer） |
+| **职能槽位 (slot)** | 技能**指派**与工具面的维度，两槽：main=主智能体 / executor=run 执行体（subagent 槽已随平台重设拆除，#112——其余槽位平台 404）。_Avoid_: 与「智能体配置座」混称——虽同为两座（main/executor），语义分属指派/工具面与配置面 |
 | **预检 (precheck)** | **已下线**（#112：平台端点已拆 404 PRJ_064，指派面板撤钮、前端零调用）。原义：指派提交前的非阻断方法论重叠判定（回执三态：重叠提示／确认无重叠／未执行——未执行不得伪装成「无重叠」） |
 | **来源包 (sourcePackage)** | 安装技能的 git 仓库标识；显式更新与更新留痕按**来源包**聚合（非按单个技能） |
 | **快照安装 (install)** | 从 git 仓库 HEAD 快照固化入库（版本=装时 commit；排除目录段不入库）。_Avoid_: 联想 ref/tag 选择——契约无此面 |
@@ -83,7 +83,7 @@
 | **晋升 (promote)** | **已下线**（#112：随技能草稿页一并移除）。原义：人审通过草稿入库成正式技能（撞名复查＋入池＋两处留痕，不可逆、不自动指派） |
 | **扫描判定 (scan verdict)** | 草稿自动扫描的风险初筛（SAFE 安全 / CAUTION 注意；DANGEROUS 写入口拒收不落库）——廉价哨兵非安全边界，SAFE 不豁免人审通读 |
 | **血统 (lineage)** | 草稿来源追溯三件：来源项目 / run / 职能槽位——审核「真伪/血统可溯」判读的回溯锚点 |
-| **智能体配置座 (agent config)** | 可编辑配置的智能体，三座（main/executor/designer）：systemPrompt / 主模型档位 / 路由强档 / 两增强工具开关＋**提速十件**（#100：#432 提速批次，仅 executor 行消费——三闸缺省关且 null＝关、单会话/决策注入/自决策缺省开、并行切片缺省关、决策三键 null 回落缺省 3 并带覆盖标记＋默认预览）＋**路由信号两枚**（#101：#454，同仅 executor 行消费——原生 boolean 缺省关且 null 同向；开＝恢复对应结构性判据参与升档判定（旋钮照旧生效）、关≠不观测；失败重试升档信号常开不受两开关影响）；覆盖态与默认分治（覆盖标记+默认预览），清空覆盖即回落默认。**PUT 全量替换**——保存须带全字段，不带提速十件/路由信号会静默刷回关；留痕 decisionHintDisabled 是存储形逗号串（读面 string[] 异形，回滚写回须 split）。回滚＝旧值快照写回（一次新变更、留新痕） |
+| **智能体配置座 (agent config)** | 可编辑配置的智能体，两座（#118 精简：main=主智能体 / executor=run 执行体；designer 随设计线退役，两座以外 404 PRJ_033；routing*/verify*/形态开关/decisionHint* 四族旧字段全撤）：读面 13 件＝生效值两件（systemPrompt / modelConfigKey）＋覆盖标记两件（已覆盖 / 枚举默认）＋枚举默认预览两件＋增强工具开关两件存储态（webSearchEnabled / fetchUrlEnabled）＋写者两肢＋updatedAt（无覆盖行：覆盖标记 false、写者与时刻 null）。**PUT 4 件全量终态**（表单初始化拉齐 13 件防缺省误刷回；null/缺省/纯空白＝清空覆盖回落枚举默认，清空覆盖为显式操作）；留痕 12 件（id＋old/new 四件对统一 modelConfigKey＋操作者两肢＋operatedAt），回滚＝旧值四件快照写回（一次新变更、留新痕） |
 | **增强工具 (enhancement tool)** | 平台级增强能力两件：web_search（联网搜索）/ fetch_url（网页抓取）——工具面唯一可开关的 kind；骨架/内建工具恒开 |
 | **更新留痕 (update trace)** | 按来源包 append-only 的版本变迁记录（from→to + 操作者），倒序、卸载不删痕 |
 | **合同 (Contract)** | aiplatform 交易的人工承接件，六态机：1=准备中→2=待核对与签署→3=签署进行中→4=签署完成（末边须双方均签）；旁落 5=签署失败或过期（自 2/3 可达）；旁支终态 6=已撤回或作废（守卫去向同撤回、留痕 action 分立可审计）。撤回/作废后重建＝新号新合同、旧合同终态保留。needsUpdate＝改价/改范围后草稿合同的「需重录」派生标志（record 重录即清零）。_Avoid_: 把撤回/作废当同义——守卫同但留痕分立 |
@@ -92,7 +92,7 @@
 | **模型供应商 / 通道 (provider channel)** | **菜单词「模型供应商」**，**领域实体「通道」**（providerKey＝协议路由前缀如 volcengine/deepseek）；apiKey 掩码尾 4 位、只写不读明文（换 key 表单留空＝保持现值）；换 key/baseUrl 不重启、下轮命令构建即生效。_Avoid_: 「渠道」——与支付域 paymentChannel 混淆 |
 | **模型配置 (model config)** | 语义键层（configKey 如 flash/pro/doubao-flagship）＝智能体配置绑定引用的寻址键（#111 由「模型档位 tier/tierKey」改名，菜单叶 280 id 不变、路由 `/aiplatform/model/config`，无兼容期）；升模型版本/换供应商＝改配置行指向、全部绑定自动跟上；停用＝不可作新绑定（写口 400 拦）但既有引用保留（临时下线用停用不用删除）；enabled=true 键集即配置下拉放行值域；**深度思考开关 thinkingEnabled**（Boolean 装箱：创建缺省 false＝显式关、更新缺省＝保持现值、null＝provider 缺省）。_Avoid_: 与单价表 tokenKind 六档「档位」（输入/输出/缓存命中等计费档位）混称——那是另一概念，不在改名范围 |
 | **候选队列 (candidate queue)** | 模型配置的子资源（挂 `/model-configs/{configKey}/candidates`，不立菜单叶、行操作「候选」开抽屉）：候选＝通道×实际模型名（队列内唯一 409 PRJ_091）；priority 升序＝队列序（小者先、主备＝前两名；配置行现列恒＝队列头）；行级 enabled（false＝装配剔除不参队）；增缺省＝追加队尾、改缺省＝原地不动；最后一个候选不可删（409 PRJ_092——整队下线走配置停用）；**增/改/删回执同形＝整队列**（抽屉内直接替换本地队列）。写码 `candidate:{create,update,delete}` 三码，读复用 `model-config:read` |
-| **边缘调用点 (edge point)** | 一次性轻调用的四个点位（naming=项目取名/compaction=上下文压缩/classification=入口分类/precheck=技能预检），值面仅模型配置一件（提示词是编排内建，不属运营配置）。_Avoid_: 与「智能体配置座」混称——座三把（main/executor/designer）全值面、边缘点四把仅配置 |
+| **边缘调用点 (edge point)** | 一次性轻调用的四个点位（#118：naming=项目取名 / compaction=上下文压缩 / classification=入口分类 / refinement=候选经验提炼；precheck 已退役 404 PRJ_064），值面仅 modelConfigKey 一件（代码缺省 flash；提示词是编排内建，不属运营配置）。_Avoid_: 与「智能体配置座」混称——座两把（main/executor）全值面、边缘点四把仅 modelConfigKey |
 | **飞轮三个数 (flywheel stats)** | aiplatform 知识飞轮的纯观测统计面（#116，菜单叶 320，权限码 `admin:aiplatform:flywheel:read`，`GET /aiplatform/flywheel-stats`）：按项目分页呈现修改轮数（v2/v3…条数）／没做对轮数（同一轮多条只算一轮）／命中次数＋最近命中时间／是否有命中（检索 0 条与降级均算无命中），上方 `summary` 给有命中／无命中两组项目数与两组平均（**全量项目口径，不随分页变化**，组内零项目平均值为 0）；只看趋势、不打分不设目标。响应为自定义分页对象 `{items, total(JSON string), page, size, summary}`（非 cartisan `PageResponse`），行序服务端定死＝项目 id 倒序（表格不开排序） |
 | **知识观测 (knowledge observation)** | aiplatform 知识检索的纯观测合一页（#117，菜单叶 330，sort=18，`carbon:radar`，两读口共用权限码 `admin:aiplatform:knowledge:read`）：置顶向量服务健康卡（`GET /aiplatform/knowledge-health` 当次探活三件：`available` / `checkedAt` / `elapsedMs`〔JSON string〕，探活失败只报 `available=false` 照常 200、不报错页）＋下方命中留痕分页表（`GET /aiplatform/knowledge-retrievals`，cartisan `PageResponse`，1-based，服务端定死检索时间倒序不开排序；行内 tag 区分「已命中」／「无命中（真没有：`degraded=false` 且 `hits` 空）」／「已降级（服务挂了：`degraded=true`）」，命中条目呈现 `kind`/`sourceProjectName`/`title`/`chunk` 四件；筛选支持 `projectId` 精确＋`from`/`to` 检索时间**闭区间** ISO-8601 Instant UTC，均可缺省） |
 

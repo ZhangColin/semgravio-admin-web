@@ -1573,7 +1573,7 @@ const local: App.I18n.Schema = {
         save: 'Save Assignments',
         saved: 'Assignments saved for {slot}'
       },
-      /** Agent config page (#69; #91 adds three agents, dual tiers, four edge points and tools). */
+      /** Agent config page (#69; #118 two agents, 13-field read model, 4-field full PUT, four edge points, tools). */
       agentConfig: {
         title: 'Agent Config',
         tab: {
@@ -1582,34 +1582,39 @@ const local: App.I18n.Schema = {
         },
         agent: {
           main: 'Main Agent',
-          executor: 'Run Executor',
-          designer: 'Design Executor'
+          executor: 'Run Executor'
         },
         edge: {
           naming: 'Project Naming',
           compaction: 'Context Compaction',
           classification: 'Entry Classification',
-          precheck: 'Skill Precheck'
+          refinement: 'Candidate Refinement'
         },
         edit: {
           systemPrompt: 'System Prompt',
-          systemPromptPlaceholder: 'Empty = fall back to default (override cleared)',
-          modelId: 'Model Config',
-          routingStrongModelId: 'Routing Strong Tier',
-          modelIdPlaceholder: 'Select a model config; clear and save to use the default',
+          systemPromptPlaceholder: 'Empty = clear override and fall back to enum default',
+          modelConfigKey: 'Model Config',
+          modelConfigKeyPlaceholder: 'Select a model config; clear and save to fall back to enum default',
           configDisabled: 'Disabled',
           overridden: 'Overridden',
-          defaultTag: 'Default',
-          fallbackPrompt: 'Clear & save to fall back to the default prompt',
-          fallbackModel: 'Clear & save to fall back to {model}',
+          defaultTag: 'Enum Default',
+          edgeDefaultTag: 'Code Default',
+          fallbackPrompt: 'Clearing override falls back to the enum default prompt',
+          fallbackModel: 'Clearing override falls back to {model}',
           viewDefault: 'View default',
+          clearOverride: 'Clear override',
+          clearedOverride: 'Cleared "{field}" override; fell back to default',
+          toolsSection: 'Enhancement Tool Switches (Stored)',
+          toolsTip: 'Off removes the tool from main agent assembly; on restores it. Submitted with full config on save.',
           lastWrite: 'Last write: {name} · {time}',
+          neverConfigured: 'Never configured',
           save: 'Save Config',
           saved: 'Config saved for "{agent}"'
         },
         traces: {
           title: 'Change History',
           empty: 'No change history',
+          noVisibleChange: '(No visible value changes)',
           rollback: 'Rollback',
           rollbackTitle: 'Roll back this change',
           rollbackTip: 'Writes back the pre-change values — itself a new change that leaves a new trace.',
@@ -1617,74 +1622,14 @@ const local: App.I18n.Schema = {
         },
         field: {
           systemPrompt: 'System Prompt',
-          modelId: 'Model Config',
-          routingStrongModelId: 'Routing Strong Tier',
+          modelConfigKey: 'Model Config',
           webSearch: 'Web Search',
-          fetchUrl: 'Fetch URL',
-          verificationPresenceGate: 'Verification Presence Gate',
-          proofOfOutputGate: 'Proof-of-Output Gate',
-          finalVerificationGate: 'Final Verification Gate',
-          singleSessionGeneration: 'Single-Session Generation',
-          parallelSliceMachine: 'Parallel Slice Machine',
-          decisionHints: 'Decision Hints Master',
-          decisionHintErrorStreak: 'Error Streak Threshold',
-          decisionHintStackCap: 'Hint Stack Cap',
-          decisionHintDisabled: 'Disabled Hint Keys',
-          verifySelfDecision: 'Verify-Self Decision',
-          routingFileCountSignal: 'File-Count Threshold Criterion',
-          routingSizeLabelSignal: 'Size-Label Mapping Criterion'
+          fetchUrl: 'Fetch URL'
         },
         /** Trace value rendering: null = default-fallback state, booleans two-state. */
         defaultValue: '(Default)',
         stateOn: 'On',
         stateOff: 'Off',
-        /**
-         * Speedup switches editor (#100; #432 batch, executor tab only — three gates default
-         * OFF with null=off, opposite to the tools' null=on convention).
-         */
-        speedup: {
-          sectionTitle: 'Speedup Switches (consumed by Run Executor only)',
-          sectionTip: 'Read live from the DB on every decision — takes effect immediately; all fields round-trip on save.',
-          gateTitle: 'Quality Gates (default off; null = off)',
-          generationTitle: 'Generation Mode',
-          decisionTitle: 'Decision Hints',
-          verificationPresenceGate: 'Verification Presence Gate',
-          proofOfOutputGate: 'Proof-of-Output Gate',
-          finalVerificationGate: 'Final Verification Gate',
-          singleSessionGeneration: 'Single-Session Generation (default on)',
-          parallelSliceMachine: 'Parallel Slice Machine (default off)',
-          decisionHints: 'Decision Hints Master Switch (default on)',
-          decisionHintErrorStreak: 'Error Streak Threshold',
-          decisionHintStackCap: 'Hint Stack Cap',
-          decisionHintDisabled: 'Disabled Hint Keys',
-          decisionHintDisabledAll: 'All enabled',
-          verifySelfDecision: 'Verify-Self Decision (default on)',
-          emptyMeansDefault: 'Empty = default {default}',
-          validationErrorStreak: 'Error streak must be an integer in 2–10 (empty = default {default})',
-          validationStackCap: 'Stack cap must be an integer in 1–3 (empty = default {default})',
-          validationDisabledKey: 'Disabled hint keys out of closed set — the four keys only',
-          disabledKey: {
-            failureStopLoss: 'Failure Stop-Loss',
-            antiMock: 'Anti-Mock',
-            contextEconomy: 'Context Economy',
-            parallelTools: 'Parallel Tools'
-          }
-        },
-        /**
-         * Routing structural signal switches (#101; #454 V58/ADR-0037, executor tab only):
-         * on = restore the matching structural criterion in escalation routing (knobs still
-         * apply — the switch only gates criterion participation, not knob values); off only
-         * opts the criterion out — observations still land in decision snapshots. Both
-         * controls' copy must carry the always-on failure-retry note.
-         */
-        routingSignal: {
-          sectionTitle: 'Routing Structural Signals (consumed by Run Executor only)',
-          sectionTip: 'Read live from the DB on every decision — takes effect immediately; the failure-retry escalation signal stays always-on, unaffected by these two switches.',
-          fileCount: 'File-Count Threshold Criterion (default off)',
-          fileCountTip: 'On = restore the file-count threshold criterion in escalation routing (threshold knob still applies); off only opts the criterion out — observations still land in decision snapshots. The failure-retry escalation signal is always on, unaffected by this switch.',
-          sizeLabel: 'Size-Label Mapping Criterion (default off)',
-          sizeLabelTip: 'On = restore the size-label mapping criterion in escalation routing (mapping knob still applies); off only opts the criterion out — observations still land in decision snapshots. The failure-retry escalation signal is always on, unaffected by this switch.'
-        },
         tool: {
           name: 'Tool',
           kind: 'Kind',

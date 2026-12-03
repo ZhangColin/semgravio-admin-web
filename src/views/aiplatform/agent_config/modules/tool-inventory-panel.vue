@@ -1,6 +1,6 @@
 <script setup lang="tsx">
 /**
- * 工具面面板（#69，#65 技能域 T3）——NTabs 工具面签内容：按槽位三块小表。
+ * 工具面面板（#69 初建；#118 收窄两座槽位，当前只余 main 一行、执行体不挂工具）——NTabs 工具面签内容。
  *
  * GET /agent-tools（进入即加载）：slotName 契约直读作块题；工具名 mono / kind tag（string
  * 裸值三态端侧映射：SKELETON=骨架 / ENHANCEMENT=增强 / HARNESS_BUILTIN=内建）/ 挂载态 /

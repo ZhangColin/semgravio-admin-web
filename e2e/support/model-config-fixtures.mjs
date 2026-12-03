@@ -190,7 +190,7 @@ export const CONFIG_TRACES = {
   ]
 };
 
-/** 删除引用守卫的自然裁决面（provider agent-configs 绑定键集——modelId/routingStrongModelId 任一命中即拒）。 */
+/** 删除引用守卫的自然裁决面（provider agent-configs 绑定键集——modelConfigKey 命中即拒）。 */
 export const BOUND_CONFIG_KEYS = ['pro'];
 
 /**

@@ -57,13 +57,15 @@
  *   错误码数字形＝域码 7×1000＋序号（SKL_001→7001 查无 404 / SKL_002–007 安装失败族 /
  *   SKL_008→7008 有指派在身 409 / SKL_013→7013 更新整体拒绝 409）。
  *
- * 智能体配置域（#69 初建；#91 扩 edge 3 端点）：三座智能体（main/executor/designer）
- *   覆盖态读写——PUT 五字段全量终态（null/缺省/纯空白＝清覆盖回落默认；webSearch/fetchUrl
- *   两 flag **缺省＝true 开**→原值透传防静默误开）；变更留痕 append-only 倒序，回滚＝old 快照写回。
- *   工具开关窄幅写口 PUT /agent-tools/{toolName} 仅增强两件（web_search/fetch_url——挂 main
- *   行开关列，与配置写共表共留痕）；骨架/harness 内建 403 PRJ_036 锁死、enabled 缺省 400
+ * 智能体配置域（#69 初建；#118 重设改版）：两座智能体（main/executor，designer 已退役）
+ *   覆盖态读写——13 件读面、PUT 4 件全量终态（systemPrompt/modelConfigKey null/缺省/纯空白＝
+ *   清覆盖回落枚举默认；webSearchEnabled/fetchUrlEnabled 缺省＝true 开，表单初始化拉齐 13 件
+ *   全量提交防缺省被误刷回）；12 件留痕 append-only 倒序，回滚＝old 四件快照写回。
+ *   边缘调用点四把（naming/compaction/classification/refinement，precheck 已退役），窄值面仅
+ *   modelConfigKey 一件。工具面两座槽位（当前只余 main 一行），开关窄幅写口 PUT /agent-tools/{toolName}
+ *   仅增强两件（web_search/fetch_url）；骨架/harness 内建 403 PRJ_036 锁死、enabled 缺省 400
  *   PRJ_037。错误码数字形＝PRJ 4xxx（4033 查无 404 / 4034 操作者缺 400 / 4035 工具无 404 /
- *   4036 锁死 403 / 4037 目标态缺 400）。
+ *   4036 锁死 403 / 4037 目标态缺 400 / 4064 边缘点查无 404 / 4074 缺配置 400 / 4075 停用 400）。
  *
  * 合同域（#87，A 批 T1，9 端点；契约正本＝admin HEAD DTO `@Schema`，逐字镜像 provider
  *   BackofficeContract*）：六态人工推进 1=准备中→2=待核对与签署→3=签署进行中→4=签署完成
@@ -1358,10 +1360,10 @@ declare namespace Api {
       skillIds: string[];
     }
 
-    /* ---- 智能体配置域（#69 智能体配置，技能线 agent-configs 3 + agent-tools 2 端点）---- */
+    /* ---- 智能体配置域（#69 初建；#118 重设改版——两座＋13 件读面＋4 写口＋12 件留痕＋边缘四把＋工具面）---- */
 
-    /** 配置座稳定键（三座，路径段寻址）：main=主智能体 / executor=run 执行体 / designer=设计执行体——未知键 404 PRJ_033（4033）。 */
-    type AgentKey = 'main' | 'executor' | 'designer';
+    /** 配置座稳定键（两座，路径段寻址）：main=主智能体 / executor=run 执行体——未知键 404 PRJ_033（4033）。 */
+    type AgentKey = 'main' | 'executor';
 
     /**
      * 工具面类别（string 裸值三态，**无 *Name 字段**——端侧小映射）：SKELETON=骨架
@@ -1371,181 +1373,86 @@ declare namespace Api {
     type AgentToolKind = 'SKELETON' | 'ENHANCEMENT' | 'HARNESS_BUILTIN';
 
     /**
-     * 智能体配置读面（GET/PUT /agent-configs/{agentKey} 回执同形）：生效值（库覆盖值或枚举
-     * 默认）＋覆盖标记＋默认预览＋两增强工具开关＋最近写者。覆盖标记与生效值分治：false 时
-     * 生效值即 default* 原文；operator 两列 null＝从未配置。
-     * #100 提速十件（#432 批次，仅 executor 行消费——main/designer 编辑区隐藏）：三闸
-     * null＝关（与工具开关「null＝开」方向相反）；singleSession/decisionHints/verifySelf
-     * 缺省开、parallelSliceMachine 缺省关；决策注入三键带 Overridden 标记＋default* 预览。
-     * #101 路由信号两枚（#454 V58/ADR-0037，仅 executor 行消费）：原生 boolean 恒在场、
-     * 无 Overridden/default* 伴随件（非提速批次形制）；缺省 false＝关（无覆盖行语境同 false）。
+     * 智能体配置读面 13 件（GET/PUT /agent-configs/{agentKey} 回执同形）：
+     * 生效值两件（systemPrompt/modelConfigKey）＋覆盖标记两件＋枚举默认预览两件＋
+     * 增强工具开关两件（webSearchEnabled/fetchUrlEnabled，存储态）＋写者两肢＋updatedAt。
+     * 无覆盖行：覆盖标记 false、生效值即 default* 原文、写者两肢与 updatedAt 为 null。
      */
     interface AgentConfig {
       agentKey: AgentKey;
       /** 展示名（主智能体/run 执行体——契约直读） */
       agentName: string;
-      /** 生效 systemPrompt（装配实取值；覆盖时非 default 原文） */
+      /** 生效 systemPrompt（库覆盖值或枚举默认——装配实取值，对照 systemPromptOverridden 知来源） */
       systemPrompt: string;
-      /** 生效模型配置键（configKey，如 flash/pro） */
-      modelId: string;
+      /** 生效模型配置键（ADR-0031 语义键，如 flash/pro——对照 modelConfigKeyOverridden 知来源） */
+      modelConfigKey: string;
       systemPromptOverridden: boolean;
-      modelIdOverridden: boolean;
+      modelConfigKeyOverridden: boolean;
       /** 枚举默认 systemPrompt（预览：清空覆盖即落此值） */
       defaultSystemPrompt: string;
       /** 枚举默认模型配置（清空覆盖即落此值） */
-      defaultModelId: string;
-      /** 联网搜索开关生效态（关即退出槽位装配面） */
+      defaultModelConfigKey: string;
+      /** 联网搜索开关生效态（关即退出槽位装配面；无覆盖行语境＝true 开） */
       webSearchEnabled: boolean;
-      /** 网页抓取开关生效态 */
+      /** 网页抓取开关生效态（无覆盖行语境＝true 开） */
       fetchUrlEnabled: boolean;
-      /** 路由强档生效值（库覆盖值或代码缺省 pro） */
-      routingStrongModelId: string;
-      routingStrongModelIdOverridden: boolean;
-      /** 代码缺省强档（清空覆盖即落此值） */
-      defaultRoutingStrongModelId: string;
-      /** 验证在场闸生效态（缺省 false＝关；null＝关——#435 归一口径） */
-      verificationPresenceGateEnabled: boolean;
-      /** 产出凭证闸生效态（缺省 false＝关） */
-      proofOfOutputGateEnabled: boolean;
-      /** 终验闸生效态（缺省 false＝关） */
-      finalVerificationGateEnabled: boolean;
-      /** 单会话生成生效态（缺省 true＝开） */
-      singleSessionGenerationEnabled: boolean;
-      /** 并行切片机生效态（缺省 false＝关） */
-      parallelSliceMachineEnabled: boolean;
-      /** 决策注入总开关生效态（缺省 true＝开） */
-      decisionHintsEnabled: boolean;
-      /** 决策提示错误连败阈值生效值（null＝回落缺省 defaultDecisionHintErrorStreak） */
-      decisionHintErrorStreak: number | null;
-      /** 决策提示栈上限生效值（null＝回落缺省 defaultDecisionHintStackCap） */
-      decisionHintStackCap: number | null;
-      /** 决策提示禁用键集生效值（null/空＝全启用；封闭集四键） */
-      decisionHintDisabled: string[] | null;
-      /** 自决策执行开关生效态（缺省 true＝开） */
-      verifySelfDecisionEnabled: boolean;
-      decisionHintErrorStreakOverridden: boolean;
-      decisionHintStackCapOverridden: boolean;
-      decisionHintDisabledOverridden: boolean;
-      /** 缺省错误连败阈值预览（清空覆盖即落此值） */
-      defaultDecisionHintErrorStreak: number;
-      /** 缺省栈上限预览（清空覆盖即落此值） */
-      defaultDecisionHintStackCap: number;
-      /** 文件面信号开关生效态（#454；缺省 false＝关——文件数阈值判据不参与升档判定。仅 run 执行体行消费） */
-      routingFileCountSignalEnabled: boolean;
-      /** 规模标签信号开关生效态（#454；缺省 false＝关——规模标签映射判据不参与。仅 run 执行体行消费） */
-      routingSizeLabelSignalEnabled: boolean;
       operatorId: string | null;
       operatorName: string | null;
       updatedAt: string | null;
     }
 
     /**
-     * PUT /agent-configs/{agentKey} body——全量终态：systemPrompt/modelId/routingStrongModelId
-     * null/缺省/纯空白＝清空覆盖回落默认；webSearchEnabled/fetchUrlEnabled **缺省＝true（开）**——
-     * 前端保存时全字段回传（两 flag 以 GET 回显原值透传，防静默误开；#100 十件同理——
-     * **不带新字段保存会把三闸静默刷回关**，故任何座保存都须带全 17 字段；#101 路由信号
-     * 两枚同陷阱——Boolean 装箱缺省与 null 同向 false，不带即静默刷回关）。值面无动＝幂等回执
-     * （不落痕不写行）。决策三键 null＝清覆盖回落缺省；decisionHintDisabled 写面 string[]。
+     * PUT /agent-configs/{agentKey} body——4 件全量终态：
+     * systemPrompt/modelConfigKey null/缺省/纯空白＝清空覆盖回落枚举默认；
+     * webSearchEnabled/fetchUrlEnabled 缺省＝true（开）——表单初始化拉齐 13 件全量提交，
+     * 防缺省字段被误刷回。值面无动＝幂等回执（不落痕不写行）。
      */
     interface AgentConfigUpdateCommand {
       systemPrompt: string | null;
-      modelId: string | null;
+      modelConfigKey: string | null;
       webSearchEnabled: boolean;
       fetchUrlEnabled: boolean;
-      routingStrongModelId: string | null;
-      verificationPresenceGateEnabled: boolean;
-      proofOfOutputGateEnabled: boolean;
-      finalVerificationGateEnabled: boolean;
-      singleSessionGenerationEnabled: boolean;
-      parallelSliceMachineEnabled: boolean;
-      decisionHintsEnabled: boolean;
-      /** null＝回落缺省 3（写面整数，越界 400 PRJ_081＝4081） */
-      decisionHintErrorStreak: number | null;
-      /** null＝回落缺省 3（写面整数，越界 400 PRJ_082＝4082） */
-      decisionHintStackCap: number | null;
-      /** null/空数组＝全启用（封闭集四键，非法 400 PRJ_083＝4083） */
-      decisionHintDisabled: string[] | null;
-      verifySelfDecisionEnabled: boolean;
-      /** 文件面信号开关（#454；null＝缺省 false＝关。仅 run 执行体行消费，非 executor 座以 GET 回显值透传） */
-      routingFileCountSignalEnabled: boolean;
-      /** 规模标签信号开关（#454；null＝缺省 false＝关。仅 run 执行体行消费，非 executor 座以 GET 回显值透传） */
-      routingSizeLabelSignalEnabled: boolean;
     }
 
     /**
-     * 配置变更留痕行（GET /agent-configs/{agentKey}/traces；服务端定死 operatedAt 倒序＝最近先）：
-     * old/new 全件对全量快照，null＝缺省回落态；**无专用回滚端点**——回滚＝old 值快照
-     * PUT 写回（＝一次新变更、留新痕）。#100 十件列并入；**decisionHintDisabled 留痕是存储形
-     * 逗号接键串**（如 "anti_mock,parallel_tools"，null＝该侧全启用）——渲染原样呈现，
-     * 回滚写回须 split 转 string[]，勿直接回塞。#101 路由信号 old/new 四枚并入（原生
-     * boolean **恒有值**——缺省态恒 false，无 null 面）。
+     * 配置变更留痕行 12 件（GET /agent-configs/{agentKey}/traces；服务端定死 operatedAt 倒序＝最近先）：
+     * id + old/new 四件对全量快照（prompt/modelConfigKey null＝缺省回落态、两开关恒在场）＋操作者两肢＋operatedAt。
+     * **无专用回滚端点**——回滚＝old 四件快照 PUT 写回（＝一次新变更、留新痕）。
      */
     interface AgentConfigTrace {
       /** TSID 十进制串 */
       id: string;
       oldSystemPrompt: string | null;
-      oldModelId: string | null;
+      oldModelConfigKey: string | null;
       oldWebSearchEnabled: boolean;
       oldFetchUrlEnabled: boolean;
-      oldRoutingStrongModelId: string | null;
-      oldVerificationPresenceGateEnabled: boolean;
-      oldProofOfOutputGateEnabled: boolean;
-      oldFinalVerificationGateEnabled: boolean;
-      oldSingleSessionGenerationEnabled: boolean;
-      oldParallelSliceMachineEnabled: boolean;
-      oldDecisionHintsEnabled: boolean;
-      oldDecisionHintErrorStreak: number | null;
-      oldDecisionHintStackCap: number | null;
-      /** 存储形逗号接键串（null＝该侧全启用——读面 string[] 异形，回滚须 split） */
-      oldDecisionHintDisabled: string | null;
-      oldVerifySelfDecisionEnabled: boolean;
-      /** 变更前文件面信号开关（#454；恒有值——缺省态恒 false＝不参与升档判定） */
-      oldRoutingFileCountSignalEnabled: boolean;
-      /** 变更前规模标签信号开关（#454；恒有值） */
-      oldRoutingSizeLabelSignalEnabled: boolean;
       newSystemPrompt: string | null;
-      newModelId: string | null;
+      newModelConfigKey: string | null;
       newWebSearchEnabled: boolean;
       newFetchUrlEnabled: boolean;
-      newRoutingStrongModelId: string | null;
-      newVerificationPresenceGateEnabled: boolean;
-      newProofOfOutputGateEnabled: boolean;
-      newFinalVerificationGateEnabled: boolean;
-      newSingleSessionGenerationEnabled: boolean;
-      newParallelSliceMachineEnabled: boolean;
-      newDecisionHintsEnabled: boolean;
-      newDecisionHintErrorStreak: number | null;
-      newDecisionHintStackCap: number | null;
-      /** 存储形逗号接键串（null＝该侧全启用——读面 string[] 异形，回滚须 split） */
-      newDecisionHintDisabled: string | null;
-      newVerifySelfDecisionEnabled: boolean;
-      /** 变更后文件面信号开关（#454；恒有值） */
-      newRoutingFileCountSignalEnabled: boolean;
-      /** 变更后规模标签信号开关（#454；恒有值） */
-      newRoutingSizeLabelSignalEnabled: boolean;
       operatorId: string;
       operatorName: string;
       operatedAt: string;
     }
 
-    /** 边缘调用点稳定键：naming=项目取名 / compaction=上下文压缩 / classification=入口分类 / precheck=技能预检。 */
-    type EdgeKey = 'naming' | 'compaction' | 'classification' | 'precheck';
+    /** 边缘调用点稳定键四把：naming=项目取名 / compaction=上下文压缩 / classification=入口分类 / refinement=候选经验提炼（未知键 404 PRJ_064＝4064）。 */
+    type EdgeKey = 'naming' | 'compaction' | 'classification' | 'refinement';
 
-    /** 边缘调用点档位读面（GET/PUT /agent-configs/edge/{edgeKey} 回执同形），值面仅 modelId。 */
+    /** 边缘调用点配置读面（GET/PUT /agent-configs/edge/{edgeKey} 回执同形），值面仅 modelConfigKey。 */
     interface EdgeModelConfig {
       agentKey: EdgeKey;
       agentName: string;
-      modelId: string;
-      modelIdOverridden: boolean;
-      defaultModelId: string;
+      modelConfigKey: string;
+      modelConfigKeyOverridden: boolean;
+      defaultModelConfigKey: string;
       operatorId: string | null;
       operatorName: string | null;
       updatedAt: string | null;
     }
 
-    /** 边缘调用点窄写命令：null/空白＝清空覆盖回落 flash。 */
+    /** 边缘调用点窄写命令：null/空白＝清空覆盖回落代码缺省 flash。 */
     interface EdgeModelUpdateCommand {
-      modelId: string | null;
+      modelConfigKey: string | null;
     }
 
     /** 工具面行（GET /agent-tools tools 元素 = PUT /agent-tools/{toolName} 回执，同 schema）：骨架/harness 内建恒 true 锁死、增强按运营配置生效态。 */

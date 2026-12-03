@@ -67,12 +67,13 @@ e2e/
                            （可更新 true/false/null 包级统一）、frontmatter 四型值（string/number/
                            array/object）；安装/更新/启停/卸载变异由 harness 就地改；#68 指派态
                            SKILL_ASSIGNMENTS 两槽初始指派（#112 subagent 槽已拆）——PUT 整包替换
-                           就地变异；#69/#91 智能体配置
-                           AGENT_CONFIGS 三座（main 三覆盖且主档停用/executor、designer 全默认）
-                           ＋AGENT_TRACES（强档变化项过滤＋「（默认）」靶）＋EDGE_CONFIGS/
-                           EDGE_TRACES 四点（naming 覆盖、其余默认）＋AGENT_TOOL_SLOTS 三槽——
-                           工具开关窄幅写口挂 main 行开关列，main 槽增强件挂载态由 harness 按
-                           main 配置 flag 派生（同源不漂移））
+                           就地变异；#69/#118 智能体配置
+                           AGENT_CONFIGS 两座 13 件读面（main 双覆盖且主配置停用＋fetchUrl 关 / executor
+                           无覆盖行标记 false 且写者时刻 null）＋AGENT_TRACES 12 件（统一 modelConfigKey
+                           ＋变化项过滤＋「（默认）」靶）＋EDGE_CONFIGS/EDGE_TRACES 四把（naming 覆盖、
+                           compaction/classification/refinement 全默认）＋AGENT_TOOL_SLOTS 当前只余
+                           main 一行——工具开关窄幅写口挂 main 行开关列，main 槽增强件挂载态由 harness
+                           按 main 配置 flag 派生（同源不漂移））
   material.e2e.mjs        素材域验收流（清单契约字段（kind 裸值 + operator 两列）/status 单选·沉淀
                            时间闭区间（Instant UTC）·projectId 精确过滤/分页 1-based/详情抽屉（元数据 +
                            content 全文）/停用⇄启用按状态门控切换（抽屉 reload 二次回读——回执 summary
@@ -87,11 +88,13 @@ e2e/
                            切签/进入加载 GET 预填/选项表不列 builtin＋停用行可勾与警示色实态/
                            增减保存 PUT 整包＋toast 无确认＋回读刷新/空勾选＝清空/空→非空/
                            失败注入 400 SKL_011 透传；#112 撤预检：无预检钮＋全程零 precheck 请求）
-  agent-config.e2e.mjs    智能体配置验收流（#69/#91：三座主/强档双档位下拉＋页面级一次
-                           档位清单/停用档不可选＋已绑定停用警示/保存与回滚恰好五字段（两 flag
-                           原值透传）＋清空回落＋强档留痕/边缘四点合一签（read 码门控＋窄面板
-                           仅 modelId＋留痕收起＋清空回落 flash）/工具面三槽位块＋增强工具受控
-                           开关即时 PUT＋失败回滚/失败透传 toast（PRJ_034/074/075＋PRJ_036））
+  agent-config.e2e.mjs    智能体配置验收流（#69/#118：两座 main/executor 无 designer＋页面级一次
+                           模型配置清单/停用配置不可选＋已绑定停用警示/13 件读面（含增强工具开关存储态
+                           与无覆盖行写者 null）/4 件全量 PUT（初始化拉齐＋未覆盖不误写覆盖）＋显式
+                           「清空覆盖」回落枚举默认＋12 件留痕（统一 modelConfigKey）与 4 件快照回滚/
+                           边缘四把合一签（含 refinement 无 precheck＋read 码门控＋窄写 {modelConfigKey}
+                           ＋显式清空回落 flash＋留痕收起）/工具面只余 main 一行（无 subagent）＋增强工具
+                           受控开关即时 PUT＋失败回滚/PRJ_034·074·075＋PRJ_036 失败透传 toast）
   contract.e2e.mjs        合同域验收流（#87 A 批 T1：清单契约字段（contractNo/id/orderId mono＋
                            statusName tag＋version＋金额分格式化）/四维筛选（status 多选逗号＋
                            createdFrom·To＋orderId/contractNo 精确）/分页 1-based/详情抽屉 720
