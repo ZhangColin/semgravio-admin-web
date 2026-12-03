@@ -850,3 +850,16 @@ export function fetchGetAiplatformResourceOverview() {
 export function fetchSweepAiplatformResources() {
   return request<Api.Aiplatform.ResourceSweepResponse>({ url: '/aiplatform/resources/sweep', method: 'post' });
 }
+
+/* ---- 飞轮三个数域（#116，BFF #145 镜像 aiplatform #643／ADR-0058）：纯观测单读口，
+ * 权限码 flywheel:read；自定义分页对象（items/total/page/size＋summary），非 cartisan
+ * PageResponse；total 为 JSON string；行序服务端定死＝项目 id 倒序（无 sort 参数）。---- */
+
+/** GET /aiplatform/flywheel-stats——飞轮三个数统计（按项目分页＋全量分组汇总；只看趋势不打分不设目标）。 */
+export function fetchGetAiplatformFlywheelStats(params: Api.Aiplatform.FlywheelStatsParams) {
+  return request<Api.Aiplatform.FlywheelStatsResponse>({
+    url: '/aiplatform/flywheel-stats',
+    method: 'get',
+    params
+  });
+}

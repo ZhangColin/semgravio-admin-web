@@ -2010,6 +2010,34 @@ declare namespace App {
               };
             };
           };
+          /** 飞轮三个数（#116——BFF #145 镜像 aiplatform #643／ADR-0058：全量分组汇总对比卡＋按项目分页表）。 */
+          flywheel: {
+            title: string;
+            subtitle: string;
+            noPermission: string;
+            loadError: string;
+            summary: {
+              withHitTitle: string;
+              withoutHitTitle: string;
+              projectCount: string;
+              avgModificationRounds: string;
+              avgMissedRounds: string;
+            };
+            table: {
+              title: string;
+              projectId: string;
+              projectName: string;
+              modificationRounds: string;
+              missedRounds: string;
+              hitCount: string;
+              latestHitAt: string;
+              hasHit: string;
+            };
+            hitEnum: {
+              yes: string;
+              no: string;
+            };
+          };
           /** 账号档案嵌件（#56 有码无页——订单/项目详情抽屉共用，externalId 筛选驱动）。 */
           account: {
             title: string;

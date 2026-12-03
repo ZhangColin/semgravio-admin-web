@@ -106,6 +106,15 @@ export const generatedRoutes: GeneratedRoute[] = [
         }
       },
       {
+        name: 'aiplatform_flywheel',
+        path: '/aiplatform/flywheel',
+        component: 'view.aiplatform_flywheel',
+        meta: {
+          title: 'aiplatform_flywheel',
+          i18nKey: 'route.aiplatform_flywheel'
+        }
+      },
+      {
         name: 'aiplatform_material',
         path: '/aiplatform/material',
         component: 'view.aiplatform_material',

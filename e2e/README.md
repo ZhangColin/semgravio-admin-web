@@ -175,6 +175,14 @@ e2e/
   production-handoff-fixtures.mjs 生产承接 fixtures（AiplatformProductionHandoffResponse 形状——
                            两项目覆盖待安排生产/生产中、四段有值/全 null、信息更新/推进/系统建档留痕；
                            update/advance 由 harness 就地追加留痕并回完整 detail，supplement 回 data=null）
+  flywheel.e2e.mjs         飞轮三个数域验收流（#116：V29 菜单叶 320 侧栏可见＋直达 /aiplatform/flywheel/
+                           上方 summary 有命中·无命中两组对比卡全量口径（翻页与改页大小恒不变）/
+                           下方分页表行七件逐格校验（含无命中全零行与非零修改轮行）/total JSON string
+                           喂入分页器＋1-based 翻页与改页大小/表格零 sorter＋全程零 sort 参数/
+                           空数据零值不报错/400 透传 toast 无重试死循环/缺 flywheel:read 零请求＋403 提示）
+  flywheel-fixtures.mjs    飞轮三个数 fixtures（AiplatformFlywheelStatsResponse 自定义分页形状——
+                           25 项目行按 projectId 倒序含 10 有命中＋15 无命中、total JSON string "25"、
+                           全量 summary 六件独立字面量、空数据零值与 400 错误信封靶）
 ```
 
 技能域 fixtures 一并承载指派态（`SKILL_ASSIGNMENTS` 两槽初始指派——PUT 由 harness 就地整包替换，

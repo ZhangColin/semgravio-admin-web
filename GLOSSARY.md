@@ -93,6 +93,7 @@
 | **模型配置 (model config)** | 语义键层（configKey 如 flash/pro/doubao-flagship）＝智能体配置绑定引用的寻址键（#111 由「模型档位 tier/tierKey」改名，菜单叶 280 id 不变、路由 `/aiplatform/model/config`，无兼容期）；升模型版本/换供应商＝改配置行指向、全部绑定自动跟上；停用＝不可作新绑定（写口 400 拦）但既有引用保留（临时下线用停用不用删除）；enabled=true 键集即配置下拉放行值域；**深度思考开关 thinkingEnabled**（Boolean 装箱：创建缺省 false＝显式关、更新缺省＝保持现值、null＝provider 缺省）。_Avoid_: 与单价表 tokenKind 六档「档位」（输入/输出/缓存命中等计费档位）混称——那是另一概念，不在改名范围 |
 | **候选队列 (candidate queue)** | 模型配置的子资源（挂 `/model-configs/{configKey}/candidates`，不立菜单叶、行操作「候选」开抽屉）：候选＝通道×实际模型名（队列内唯一 409 PRJ_091）；priority 升序＝队列序（小者先、主备＝前两名；配置行现列恒＝队列头）；行级 enabled（false＝装配剔除不参队）；增缺省＝追加队尾、改缺省＝原地不动；最后一个候选不可删（409 PRJ_092——整队下线走配置停用）；**增/改/删回执同形＝整队列**（抽屉内直接替换本地队列）。写码 `candidate:{create,update,delete}` 三码，读复用 `model-config:read` |
 | **边缘调用点 (edge point)** | 一次性轻调用的四个点位（naming=项目取名/compaction=上下文压缩/classification=入口分类/precheck=技能预检），值面仅模型配置一件（提示词是编排内建，不属运营配置）。_Avoid_: 与「智能体配置座」混称——座三把（main/executor/designer）全值面、边缘点四把仅配置 |
+| **飞轮三个数 (flywheel stats)** | aiplatform 知识飞轮的纯观测统计面（#116，菜单叶 320，权限码 `admin:aiplatform:flywheel:read`，`GET /aiplatform/flywheel-stats`）：按项目分页呈现修改轮数（v2/v3…条数）／没做对轮数（同一轮多条只算一轮）／命中次数＋最近命中时间／是否有命中（检索 0 条与降级均算无命中），上方 `summary` 给有命中／无命中两组项目数与两组平均（**全量项目口径，不随分页变化**，组内零项目平均值为 0）；只看趋势、不打分不设目标。响应为自定义分页对象 `{items, total(JSON string), page, size, summary}`（非 cartisan `PageResponse`），行序服务端定死＝项目 id 倒序（表格不开排序） |
 
 ---
 

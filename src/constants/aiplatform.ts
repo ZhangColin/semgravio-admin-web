@@ -662,3 +662,8 @@ export const RESOURCE_DOCKER_FACES = [
 ] as const;
 
 export type ResourceDockerFaceKey = (typeof RESOURCE_DOCKER_FACES)[number]['key'];
+
+/* ---- 飞轮三个数域（#116——BFF #145 镜像 aiplatform #643／ADR-0058；纯观测单读口）---- */
+
+/** 飞轮三个数读权限码（hasAuth 门控用；纯读面不设写码，与菜单叶 320 RBAC 口径同源）。 */
+export const FLYWHEEL_READ_AUTH = 'admin:aiplatform:flywheel:read';

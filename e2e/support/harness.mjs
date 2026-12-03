@@ -106,7 +106,7 @@ export function gridVersions(scope) {
  * 安装 /proxy-default/** 全量 mock（auth / menus.my / aiplatform 各域）。
  *
  * @param page playwright page
- * @param fixtures { order?, project?, workspace?, cost?, priceEntry?, material?, skill?, contract?, modelProvider?, modelConfig?, payment?, sedimentDraft?, timeBandRule?, resource? } 各域 fixtures（见 support/*-fixtures.mjs；域缺省＝不挂该域路由）
+ * @param fixtures { order?, project?, workspace?, cost?, priceEntry?, material?, skill?, contract?, modelProvider?, modelConfig?, payment?, sedimentDraft?, timeBandRule?, resource?, flywheel?, authOverride? } 各域 fixtures（见 support/*-fixtures.mjs；域缺省＝不挂该域路由）
  * @returns {{calls: Array, state: {failNextQuote: boolean, failNextWorkspaceWrite: boolean, failNextReprice: boolean, failNextMaterialWrite: boolean, failNextSkillInstall: boolean, failNextSkillWrite: boolean, failNextSkillUninstall: boolean, failNextSkillUpdate: boolean, failNextSkillAssign: boolean, failNextAgentConfigUpdate: boolean, failNextAgentConfigErrorStreak: boolean, failNextAgentConfigStackCap: boolean, failNextAgentConfigDisabledKey: boolean, failNextAgentToolToggle: boolean, failNextContractWrite: boolean, failNextProviderDelete: boolean, failNextRemotePull: boolean, failNextConfigCreate: boolean, failNextConfigDelete: boolean, delayNextConfigList: boolean, failNextPaymentNodes: boolean, failNextPaymentVerify: boolean, failNextSweep: boolean, sweepRegistryUnreachable: boolean, dockerUnreachable: boolean, neverSampled: boolean, lastSweepNone: boolean }}}
  *          calls=拦截到的请求流水（断言查询参数用）；state.failNext*＝下一次对应写抛业务错误信封
  *          （quote/workspaceWrite/reprice 抛 409，material 抛 400/404，skill 按动作族抛 502/400/409/409/400，
@@ -157,7 +157,9 @@ export async function installAiplatformMocks(page, fixtures) {
     sweepRegistryUnreachable: false,
     dockerUnreachable: false,
     neverSampled: false,
-    lastSweepNone: false
+    lastSweepNone: false,
+    emptyFlywheelStats: false,
+    failNextFlywheelStats: false
   };
 
   const json = (route, status, body) =>
@@ -1411,8 +1413,8 @@ export async function installAiplatformMocks(page, fixtures) {
         message: 'ok',
         data: {
           user: { id: '1', username: 'admin', nickname: 'E2E Mock', email: null, phone: null, avatar: null },
-          roleCodes: ['SUPER_ADMIN'],
-          permissions: [
+          roleCodes: fixtures.authOverride?.roleCodes ?? ['SUPER_ADMIN'],
+          permissions: fixtures.authOverride?.permissions ?? [
             { code: 'admin:aiplatform:order:read', name: 'AI 平台 / 订单查看' },
             { code: 'admin:aiplatform:order:quote', name: 'AI 平台 / 订单报价' },
             { code: 'admin:aiplatform:order:scope', name: 'AI 平台 / 订单范围录入' },
@@ -1486,7 +1488,8 @@ export async function installAiplatformMocks(page, fixtures) {
             { code: 'admin:aiplatform:production:advance', name: 'AI 平台 / 生产承接推进' },
             { code: 'admin:aiplatform:production:supplement', name: 'AI 平台 / 需用户补充置位' },
             { code: 'admin:aiplatform:resource:read', name: 'AI 平台 / 资源面查看' },
-            { code: 'admin:aiplatform:resource:sweep', name: 'AI 平台 / 资源手动清扫' }
+            { code: 'admin:aiplatform:resource:sweep', name: 'AI 平台 / 资源手动清扫' },
+            { code: 'admin:aiplatform:flywheel:read', name: 'AI 平台 / 飞轮三个数查看' }
           ],
           menus: []
         },
@@ -1728,6 +1731,21 @@ export async function installAiplatformMocks(page, fixtures) {
                   i18nKey: 'route.aiplatform_resource',
                   parentId: '82',
                   sortOrder: 15,
+                  menuType: 2,
+                  status: 1
+                },
+                {
+                  // V29 种子 320：飞轮三个数叶、path 正典 /aiplatform/flywheel、carbon:chart-line
+                  id: '320',
+                  menuName: '飞轮三个数',
+                  routeName: 'aiplatform_flywheel',
+                  routePath: '/aiplatform/flywheel',
+                  component: 'view.aiplatform_flywheel',
+                  icon: 'carbon:chart-line',
+                  iconType: 1,
+                  i18nKey: 'route.aiplatform_flywheel',
+                  parentId: '82',
+                  sortOrder: 17,
                   menuType: 2,
                   status: 1
                 }
@@ -2145,6 +2163,48 @@ export async function installAiplatformMocks(page, fixtures) {
         code: 200,
         message: 'ok',
         data: { ...base, docker, lastSweep: state.lastSweepNone ? null : base.lastSweep },
+        requestId: 'e2e-mock',
+        errors: null
+      });
+    }
+
+    // ---- 飞轮三个数域（#116；BFF #145 镜像 aiplatform #643／ADR-0058）：自定义分页对象
+    // {items, total(JSON string), page, size, summary}，非 cartisan PageResponse；
+    // summary 恒为全量项目口径（不随 page/size 变化）；行序服务端定死＝项目 id 倒序（无 sort）----
+    if (fixtures.flywheel && path === '/aiplatform/flywheel-stats' && method === 'GET') {
+      if (state.failNextFlywheelStats) {
+        state.failNextFlywheelStats = false;
+        const e = fixtures.flywheel.FLYWHEEL_BAD_REQUEST_ERROR;
+        return json(route, 400, { code: e.code, message: e.message, data: null, requestId: 'e2e-mock', errors: null });
+      }
+      const pageNum = Math.max(1, Number(url.searchParams.get('page') ?? '1'));
+      const size = Math.min(100, Math.max(1, Number(url.searchParams.get('size') ?? '20')));
+      if (state.emptyFlywheelStats) {
+        return json(route, 200, {
+          code: 200,
+          message: 'ok',
+          data: {
+            items: [],
+            total: '0',
+            page: pageNum,
+            size,
+            summary: { ...fixtures.flywheel.FLYWHEEL_EMPTY_SUMMARY }
+          },
+          requestId: 'e2e-mock',
+          errors: null
+        });
+      }
+      const rows = fixtures.flywheel.FLYWHEEL_ROWS;
+      return json(route, 200, {
+        code: 200,
+        message: 'ok',
+        data: {
+          items: rows.slice((pageNum - 1) * size, pageNum * size),
+          total: String(rows.length),
+          page: pageNum,
+          size,
+          summary: { ...fixtures.flywheel.FLYWHEEL_SUMMARY }
+        },
         requestId: 'e2e-mock',
         errors: null
       });

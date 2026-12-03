@@ -24,6 +24,7 @@ export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<Ro
   aiplatform_agent_config: () => import("@/views/aiplatform/agent_config/index.vue"),
   aiplatform_contract: () => import("@/views/aiplatform/contract/index.vue"),
   aiplatform_cost: () => import("@/views/aiplatform/cost/index.vue"),
+  aiplatform_flywheel: () => import("@/views/aiplatform/flywheel/index.vue"),
   aiplatform_material: () => import("@/views/aiplatform/material/index.vue"),
   aiplatform_model_config: () => import("@/views/aiplatform/model_config/index.vue"),
   aiplatform_model_provider: () => import("@/views/aiplatform/model_provider/index.vue"),

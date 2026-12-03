@@ -27,6 +27,7 @@ declare module "@elegant-router/types" {
     "aiplatform_agent_config": "/aiplatform/agent/config";
     "aiplatform_contract": "/aiplatform/contract";
     "aiplatform_cost": "/aiplatform/cost";
+    "aiplatform_flywheel": "/aiplatform/flywheel";
     "aiplatform_material": "/aiplatform/material";
     "aiplatform_model": "/aiplatform/model";
     "aiplatform_model_config": "/aiplatform/model/config";
@@ -127,6 +128,7 @@ declare module "@elegant-router/types" {
     | "aiplatform_agent_config"
     | "aiplatform_contract"
     | "aiplatform_cost"
+    | "aiplatform_flywheel"
     | "aiplatform_material"
     | "aiplatform_model_config"
     | "aiplatform_model_provider"

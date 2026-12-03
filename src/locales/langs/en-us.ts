@@ -267,7 +267,8 @@ const local: App.I18n.Schema = {
     aiplatform_time: 'Time',
     aiplatform_time_band: 'Time',
     aiplatform_time_band_rule: 'Time Band Rules',
-    aiplatform_resource: 'Resources'
+    aiplatform_resource: 'Resources',
+    aiplatform_flywheel: 'Flywheel Stats'
   },
   page: {
     login: {
@@ -1811,6 +1812,34 @@ const local: App.I18n.Schema = {
             graceWindow: 'Grace window',
             timestampUnreadable: 'Timestamp unreadable'
           }
+        }
+      },
+      /** Flywheel Stats (#116 — BFF #145 mirroring aiplatform #643/ADR-0058: full-scope group summary cards + paginated project table). */
+      flywheel: {
+        title: 'Flywheel Stats',
+        subtitle: 'All-project scope (invariant across pages) · Trend view only, no scoring or targets',
+        noPermission: 'Missing permission admin:aiplatform:flywheel:read to view flywheel stats',
+        loadError: 'Failed to load flywheel stats',
+        summary: {
+          withHitTitle: 'With Knowledge Hit',
+          withoutHitTitle: 'Without Knowledge Hit',
+          projectCount: 'Projects',
+          avgModificationRounds: 'Avg Modification Rounds',
+          avgMissedRounds: 'Avg Missed Rounds'
+        },
+        table: {
+          title: 'Project Details',
+          projectId: 'Project ID',
+          projectName: 'Project Name',
+          modificationRounds: 'Modification Rounds',
+          missedRounds: 'Missed Rounds',
+          hitCount: 'Hit Count',
+          latestHitAt: 'Latest Hit At',
+          hasHit: 'Has Hit'
+        },
+        hitEnum: {
+          yes: 'Hit',
+          no: 'No Hit'
         }
       },
       /** Account profile widget (#56 code-without-page — shared by order/project detail drawers, driven by externalId filter). */

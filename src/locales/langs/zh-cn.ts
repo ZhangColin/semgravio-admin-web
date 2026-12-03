@@ -263,7 +263,8 @@ const local: App.I18n.Schema = {
     aiplatform_time: '时段',
     aiplatform_time_band: '时段',
     aiplatform_time_band_rule: '时段规则',
-    aiplatform_resource: '资源面'
+    aiplatform_resource: '资源面',
+    aiplatform_flywheel: '飞轮三个数'
   },
   page: {
     login: {
@@ -1808,6 +1809,34 @@ const local: App.I18n.Schema = {
             graceWindow: '宽限窗内',
             timestampUnreadable: '时刻不可读'
           }
+        }
+      },
+      /** 飞轮三个数（#116——BFF #145 镜像 aiplatform #643／ADR-0058：全量分组汇总对比卡＋按项目分页表）。 */
+      flywheel: {
+        title: '飞轮三个数',
+        subtitle: '全量项目口径（不随分页变化）· 只看趋势，不打分不设目标',
+        noPermission: '当前账号无权查看飞轮三个数（缺少 admin:aiplatform:flywheel:read 权限）',
+        loadError: '飞轮三个数加载失败',
+        summary: {
+          withHitTitle: '有命中组',
+          withoutHitTitle: '无命中组',
+          projectCount: '项目数',
+          avgModificationRounds: '平均修改轮数',
+          avgMissedRounds: '平均没做对轮数'
+        },
+        table: {
+          title: '项目明细',
+          projectId: '项目 ID',
+          projectName: '项目名',
+          modificationRounds: '修改轮数',
+          missedRounds: '没做对轮数',
+          hitCount: '命中次数',
+          latestHitAt: '最近命中时间',
+          hasHit: '是否有命中'
+        },
+        hitEnum: {
+          yes: '有命中',
+          no: '无命中'
         }
       },
       /** 账号档案嵌件（#56 有码无页——订单/项目详情抽屉共用，externalId 筛选驱动）。 */

@@ -2233,5 +2233,66 @@ declare namespace Api {
       closed: TimeBandRuleRow[];
       opened: TimeBandRuleRow[];
     }
+
+    /* ---- 飞轮三个数域（#116——BFF #145 镜像 aiplatform #643／ADR-0058；自定义分页单读口）---- */
+
+    /**
+     * GET /flywheel-stats 查询参数。分页 1-based 直传（缺省 1/20、provider 上界 100）；
+     * 行序服务端定死＝项目 id 倒序（sort 参数不镜像——表格不开排序）。
+     */
+    interface FlywheelStatsParams {
+      page: number;
+      size: number;
+    }
+
+    /**
+     * 飞轮三个数项目行（`AiplatformFlywheelStatsResponse.ProjectRow` 七件）：
+     * 修改轮数／没做对轮数／命中次数／最近命中时间／是否有命中；无版本或无提炼记录的项目三个数返 0。
+     */
+    interface FlywheelProjectRow {
+      /** 项目标识（TSID 十进制串） */
+      projectId: string;
+      /** 项目名快照（取最新提炼记录，无记录回落当前项目名） */
+      projectName: string;
+      /** 修改轮数（用户面版本 v2、v3……条数） */
+      modificationRounds: number;
+      /** 没做对轮数（其中判定「需求写明了但没做对」的轮数，同一轮多条只算一轮） */
+      missedRounds: number;
+      /** 命中次数（含命中条目的留痕条数） */
+      hitCount: number;
+      /** 最近命中时间（ISO-8601 Instant UTC；从未命中为 null） */
+      latestHitAt: string | null;
+      /** 是否有命中（检索成功但 0 条与降级都算无命中） */
+      hasHit: boolean;
+    }
+
+    /**
+     * 飞轮三个数分组汇总（`AiplatformFlywheelStatsResponse.GroupSummary` 六件）：
+     * 有命中／无命中两组项目数与两组平均（**全量项目口径，不随分页变化**；组内零项目平均值为 0）。
+     */
+    interface FlywheelGroupSummary {
+      withHitProjectCount: number;
+      withoutHitProjectCount: number;
+      withHitAverageModificationRounds: number;
+      withHitAverageMissedRounds: number;
+      withoutHitAverageModificationRounds: number;
+      withoutHitAverageMissedRounds: number;
+    }
+
+    /**
+     * 飞轮三个数统计响应（GET /flywheel-stats）：自定义分页对象 `{items, total, page, size, summary}`，
+     * **非** cartisan `PageResponse`；`total` 由 cartisan-web ToStringSerializer 出 JSON string。
+     */
+    interface FlywheelStatsResponse {
+      items: FlywheelProjectRow[];
+      /** 项目总行数（全量，Long/long 序列化为 JSON string） */
+      total: string;
+      /** 页码（1-based，回显 provider 回报值） */
+      page: number;
+      /** 每页条数（回显 provider 回报值，上界 100） */
+      size: number;
+      /** 有命中／无命中分组汇总（全量项目口径，不随分页变化） */
+      summary: FlywheelGroupSummary;
+    }
   }
 }
