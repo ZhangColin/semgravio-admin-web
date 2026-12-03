@@ -1,18 +1,21 @@
 /**
- * 模型供应商域 E2E mock fixtures（#88，#80 B 批 T1）——字段形状派生自 admin HEAD DTO `@Schema`
- * （本地 :8081 未运行，T8 口径读源码）：
- * - `AiplatformModelProviderResponse`（通道行：providerKey/baseUrl/apiKeyMasked/enabled/
+ * 模型供应商域 E2E mock fixtures（#88 初建；#119 增量——通道行 7→8 增 vendor、留痕 10→12 增
+ * oldVendor/newVendor、远端清单 trackedConfigKeys/staleConfigs/configKey、4072 新文案）——字段形状
+ * 派生自 admin :8081 `/v3/api-docs`：
+ * - `AiplatformModelProviderResponse`（通道行 8 件：providerKey/vendor/baseUrl/apiKeyMasked/enabled/
  *   operatorId·operatorName/updatedAt——GET 清单·单行、POST 创建、PUT 更新回执同形）
- * - `AiplatformModelProviderTraceResponse`（留痕行：old/new baseUrl·apiKeyMasked·enabled 三件对
- *   ＋操作者两肢＋operatedAt——创建痕 old 全 null、删除痕 new 全 null、append-only 跨行存活）
+ * - `AiplatformModelProviderTraceResponse`（留痕行 12 件：old/new vendor·baseUrl·apiKeyMasked·enabled
+ *   四件对＋操作者两肢＋operatedAt——创建痕 old 全 null、删除痕 new 全 null、V80 前历史痕 vendor 双 null）
  * - `AiplatformRemoteModelCatalogResponse`（对照目录：remoteModels[] modelId/name/status/domain/
- *   trackedConfigKeys＋staleConfigs[] configKey/modelName/displayName/enabled——#111 改名）
+ *   trackedConfigKeys＋staleConfigs[] configKey/modelName/displayName/enabled）
  * - `AiplatformModelConfigResponse`（配置行——对照 drawer 内嵌入库复用配置创建写口的回执形）
  *
- * 契约要点：providerKey＝协议路由前缀（路径段寻址，无 id）；apiKeyMasked 尾 4 位掩码
- * （**null＝未配置**——读面零明文 key，全链铁律：harness 变异只存掩码、明文即入即掩）；
- * enabled 原生 boolean（行恒在场）；留痕 old/new enabled 为 Boolean 装箱（创建/删除痕对应侧
- * null）。清单按键序服务端定死——fixtures 预排 deepseek < moonshot < volcengine。
+ * 契约要点：providerKey＝协议路由前缀（路径段寻址，无 id）；vendor＝归一供应商（计量按模型统计与
+ * 单价/峰谷匹配的维度腿，同供应商多账号行同填如 deepseek/deepseek-2 同填 deepseek，≠providerKey；
+ * 创建缺省＝providerKey 同值、更新缺省＝保持现值）；apiKeyMasked 尾 4 位掩码（**null＝未配置**——
+ * 读面零明文 key，全链铁律：harness 变异只存掩码、明文即入即掩）；enabled 原生 boolean（行恒在场）；
+ * 留痕 old/new enabled 为 Boolean 装箱（创建/删除痕对应侧 null）。清单按键序服务端定死——fixtures
+ * 预排 deepseek < deepseek-2 < moonshot < volcengine。
  */
 
 /**
@@ -24,10 +27,11 @@ export function maskApiKey(plain) {
   return s.length >= 4 ? `****${s.slice(-4)}` : '****';
 }
 
-/** 通道清单行（按键序；掩码/未配置两态＋启停两态＋种子行 operator null 态全覆盖）。 */
+/** 通道清单行（按键序；含同供应商多账号 deepseek/deepseek-2 同填 vendor=deepseek 靶、掩码/未配置、启停、种子行）。 */
 export const PROVIDER_ROWS = [
   {
     providerKey: 'deepseek',
+    vendor: 'deepseek',
     baseUrl: 'https://api.deepseek.com/v1',
     apiKeyMasked: '****cd34',
     enabled: true,
@@ -36,7 +40,18 @@ export const PROVIDER_ROWS = [
     updatedAt: '2026-09-01T09:00:00'
   },
   {
+    providerKey: 'deepseek-2',
+    vendor: 'deepseek',
+    baseUrl: 'https://api-backup.deepseek.com/v1',
+    apiKeyMasked: '****7788',
+    enabled: true,
+    operatorId: '3',
+    operatorName: '陈运营',
+    updatedAt: '2026-10-18T11:20:00'
+  },
+  {
     providerKey: 'moonshot',
+    vendor: 'moonshot',
     baseUrl: 'https://api.moonshot.cn/v1',
     apiKeyMasked: null,
     enabled: false,
@@ -46,6 +61,7 @@ export const PROVIDER_ROWS = [
   },
   {
     providerKey: 'volcengine',
+    vendor: 'volcengine',
     baseUrl: 'https://ark.cn-beijing.volces.com/api/v3',
     apiKeyMasked: '****ab12',
     enabled: true,
@@ -55,13 +71,15 @@ export const PROVIDER_ROWS = [
   }
 ];
 
-/** 留痕行构造（时间倒序 unshift 用；创建痕 old 三件全 null）。 */
+/** 留痕行构造（12 件，时间倒序 unshift 用；创建痕 old 四件全 null、删除痕 new 四件全 null）。 */
 function trace(id, oldPart, newPart, operatedAt, operatorName = '陈运营', operatorId = '3') {
   return {
     id,
+    oldVendor: null,
     oldBaseUrl: null,
     oldApiKeyMasked: null,
     oldEnabled: null,
+    newVendor: null,
     newBaseUrl: null,
     newApiKeyMasked: null,
     newEnabled: null,
@@ -75,22 +93,38 @@ function trace(id, oldPart, newPart, operatedAt, operatorName = '陈运营', ope
 
 /**
  * 通道变更留痕（按 providerKey 索引，时间倒序；apiKey 快照恒掩码——铁律）：
- * - volcengine：换 key＋换地址痕（掩码尾 4 分化锚）→ 创建痕（old 全 null）
+ * - volcengine：换 key＋换地址痕（掩码尾 4 分化锚）→ 创建痕（old 四件全 null，newVendor='volcengine'）
  * - deepseek：创建痕单条（种子行 operator null 但留痕带操作者——种子脚本通道口径）
- * - moonshot：停用痕（enabled true→false；换 key 痕变体掩码 null→非 null）
+ * - deepseek-2：创建痕单条（providerKey='deepseek-2' 但 newVendor='deepseek' 归一靶）
+ * - moonshot：停用痕（V80 前历史痕靶：oldVendor/newVendor 双 null，不渲染 vendor 变化行）
  */
 export const PROVIDER_TRACES = {
   volcengine: [
     trace(
       '7402250000000000103',
-      { oldBaseUrl: 'https://ark.cn-beijing.volces.com/api/v3-beta', oldApiKeyMasked: '****ef56', oldEnabled: true },
-      { newBaseUrl: 'https://ark.cn-beijing.volces.com/api/v3', newApiKeyMasked: '****ab12', newEnabled: true },
+      {
+        oldVendor: 'volcengine',
+        oldBaseUrl: 'https://ark.cn-beijing.volces.com/api/v3-beta',
+        oldApiKeyMasked: '****ef56',
+        oldEnabled: true
+      },
+      {
+        newVendor: 'volcengine',
+        newBaseUrl: 'https://ark.cn-beijing.volces.com/api/v3',
+        newApiKeyMasked: '****ab12',
+        newEnabled: true
+      },
       '2026-10-20T10:00:00'
     ),
     trace(
       '7402250000000000102',
       {},
-      { newBaseUrl: 'https://ark.cn-beijing.volces.com/api/v3-beta', newApiKeyMasked: '****ef56', newEnabled: true },
+      {
+        newVendor: 'volcengine',
+        newBaseUrl: 'https://ark.cn-beijing.volces.com/api/v3-beta',
+        newApiKeyMasked: '****ef56',
+        newEnabled: true
+      },
       '2026-09-15T09:00:00'
     )
   ],
@@ -98,17 +132,25 @@ export const PROVIDER_TRACES = {
     trace(
       '7402250000000000101',
       {},
-      { newBaseUrl: 'https://api.deepseek.com/v1', newApiKeyMasked: '****cd34', newEnabled: true },
+      { newVendor: 'deepseek', newBaseUrl: 'https://api.deepseek.com/v1', newApiKeyMasked: '****cd34', newEnabled: true },
       '2026-09-01T09:00:00',
       '种子脚本',
       null
     )
   ],
+  'deepseek-2': [
+    trace(
+      '7402250000000000105',
+      {},
+      { newVendor: 'deepseek', newBaseUrl: 'https://api-backup.deepseek.com/v1', newApiKeyMasked: '****7788', newEnabled: true },
+      '2026-10-18T11:20:00'
+    )
+  ],
   moonshot: [
     trace(
       '7402250000000000104',
-      { oldBaseUrl: 'https://api.moonshot.cn/v1', oldApiKeyMasked: null, oldEnabled: true },
-      { newBaseUrl: 'https://api.moonshot.cn/v1', newApiKeyMasked: null, newEnabled: false },
+      { oldVendor: null, oldBaseUrl: 'https://api.moonshot.cn/v1', oldApiKeyMasked: null, oldEnabled: true },
+      { newVendor: null, newBaseUrl: 'https://api.moonshot.cn/v1', newApiKeyMasked: null, newEnabled: false },
       '2026-10-25T16:30:00',
       '林运维',
       '5'

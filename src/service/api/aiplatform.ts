@@ -504,7 +504,7 @@ export function fetchGetAiplatformSkillUpdateTraces(sourcePackage: string) {
 
 /**
  * GET /aiplatform/sediment-drafts——标注队列（projectId 宽松精确/kind·status 单选三过滤可组合，
- * 分页 1-based 缺省 1/20 上界 100；自荐倒序、缺省含终态行——待办视角须显式 status=1）。
+ * 分页 1-based 缺省 1/20 上界 100；创建时间倒序、缺省含终态行——待办视角须显式 status=1）。
  */
 export function fetchGetAiplatformSedimentDraftList(params: Api.Aiplatform.SedimentDraftSearchParams) {
   return request<Api.Common.PageResponse<Api.Aiplatform.SedimentDraftSummary>>({
@@ -537,9 +537,8 @@ export function fetchRejectAiplatformSedimentDraft(id: string, data: Api.Aiplatf
 }
 
 /**
- * POST /aiplatform/sediment-drafts/{id}/relabel——改标签（在途内调整类别，不翻终态）。同类别幂等
- * no-op；占目标类别在途名额（每项目每 kind 上限 3）——满 409 KNW_012（判码提示「先审结该类别
- * 草稿」）；kind 非法 400 KNW_011。回执＝详情（新类别直读）。
+ * POST /aiplatform/sediment-drafts/{id}/relabel——改标签（在途内调整类别，不翻终态、不占名额）。
+ * 同类别幂等 no-op；kind 非法 400 KNW_011。回执＝详情（新类别直读）。
  */
 export function fetchRelabelAiplatformSedimentDraft(id: string, data: Api.Aiplatform.RelabelSedimentDraftCommand) {
   return request<Api.Aiplatform.SedimentDraftDetail>({ url: `/aiplatform/sediment-drafts/${id}/relabel`, method: 'post', data });

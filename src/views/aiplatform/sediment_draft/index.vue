@@ -1,20 +1,18 @@
 <script setup lang="tsx">
 /**
- * AI 平台数据标注页（#102，知识线 sediment-drafts 5 端点）——数据飞轮采集层自荐沉淀草稿的
- * 人审队列（人审是知识入库的主质量闸——未审核草稿不参与任何检索）。
+ * AI 平台数据标注页（#102 初建；#119 增量——来源回溯四件、删 inflightSlot/KNW_012、slot 三把
+ * 含「事后提炼」）——事后提炼沉淀草稿的人审队列（人审是知识入库的主质量闸——未审核草稿不参与任何检索）。
  *
  * 队列 NDataTable（flex-height + sm:h-full）＋筛选条三过滤（projectId 宽松精确/kind/status，
  * **缺省待办视角 status=1**——队列缺省含终态行留档可查，可清空切「全部」）＋分页 1-based
- * 直传零 ±1。行含血统三件/scanVerdict tag/inflightSlot 拥挤度（n/3，满 3 error 标红——
- * 每项目每 kind 在途上限 3 的结构性承载）/status tag。
+ * 直传零 ±1。行含血统三件/来源回溯四件（存量行 null 如实占位「—」）/scanVerdict tag/status tag/创建时刻。
  *
  * 三键（激活/拒绝/改标签）**按钮态由行 status 驱动**：仅在途（1）可按，终态行置灰（重按
  * 必 409 KNW_009）＋逐写码 hasAuth `v-if`（行内与抽屉动作条双入口，收口单点）。激活＝
  * $dialog.warning（升格说明——**文案红线：「已激活」≠「已入库」**，升格落地前素材检索
  * 不命中，确认框/成功 toast 均不暗示可检索）；拒绝＝NModal reason 必填（前端拦截、
- * KNW_010 兜底）；改标签＝NModal 下拉三类＋同类别幂等 no-op＋KNW_012 判码提示。写后
- * （成功/失败）无条件刷新队列（不判码也解他端审结 stale）＋成功时同目标抽屉回读终态
- * （终态留档——区别于技能草稿线的随行关闭）。
+ * KNW_010 兜底）；改标签＝NModal 下拉三类＋同类别幂等 no-op（不占名额）。写后（成功/失败）
+ * 无条件刷新队列（不判码也解他端审结 stale）＋成功时同目标抽屉回读终态（终态留档）。
  */
 import { ref } from 'vue';
 import { NButton, NTag } from 'naive-ui';
@@ -22,9 +20,9 @@ import {
   sedimentDraftKindLabel,
   sedimentDraftScanVerdictLabel,
   sedimentDraftScanVerdictTagColor,
+  sedimentDraftSlotLabel,
   sedimentDraftStatusTagColor,
-  sedimentDraftWriteAuth,
-  skillSlotLabel
+  sedimentDraftWriteAuth
 } from '@/constants/aiplatform';
 import {
   fetchActivateAiplatformSedimentDraft,
@@ -48,11 +46,10 @@ const { hasAuth } = useAuth();
 /** 搜索参数 = 分页 + 当前筛选（SedimentDraftSearch 清洗后并入；**缺省待办视角 status=1**）。 */
 const searchParams = ref<Api.Aiplatform.SedimentDraftSearchParams>({ page: 1, size: 10, status: 1 });
 
-/** 在途名额拥挤度标签色：1→default / 2→warning / 3 满→error（名额序号＝当前占用数——最低空位填充序）。 */
-function inflightTagColor(slot: number): NaiveUI.ThemeColor {
-  if (slot >= 3) return 'error';
-  if (slot === 2) return 'warning';
-  return 'default';
+/** 来源槽位 label 投影（三把 main/executor/refinement；兜底原文防未知键崩溃）。 */
+function formatSlot(slot: Api.Aiplatform.SedimentSlot): string {
+  const key = sedimentDraftSlotLabel[slot];
+  return key ? $t(key) : slot;
 }
 
 const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagination, scrollX } =
@@ -106,12 +103,49 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
         render: row => <span class="font-mono">{row.runId}</span>
       },
       {
-        // 血统三件之一（槽位稳定键端侧映射——复用 skillSlotLabel 单点）
+        // 血统三件之一（槽位稳定键三把端侧映射：main/executor/refinement）
         key: 'slot',
         title: $t('page.aiplatform.sedimentDraft.slot'),
         align: 'center',
         width: 110,
-        render: row => $t(skillSlotLabel[row.slot])
+        render: row => formatSlot(row.slot)
+      },
+      {
+        // 来源回溯四件（存量行 null 如实占位「—」，不臆造 0）
+        key: 'sourceProjectName',
+        title: $t('page.aiplatform.sedimentDraft.sourceProjectName'),
+        align: 'center',
+        minWidth: 130,
+        ellipsis: { tooltip: true },
+        render: row => (row.sourceProjectName ? row.sourceProjectName : <span class="text-gray-400">—</span>)
+      },
+      {
+        key: 'sourceVersionNo',
+        title: $t('page.aiplatform.sedimentDraft.sourceVersionNo'),
+        align: 'center',
+        width: 90,
+        render: row =>
+          row.sourceVersionNo !== null && row.sourceVersionNo !== undefined ? (
+            <span class="font-mono">v{row.sourceVersionNo}</span>
+          ) : (
+            <span class="text-gray-400">—</span>
+          )
+      },
+      {
+        key: 'sourceCommitHash',
+        title: $t('page.aiplatform.sedimentDraft.sourceCommitHash'),
+        align: 'center',
+        width: 130,
+        ellipsis: { tooltip: true },
+        render: row => (row.sourceCommitHash ? <span class="font-mono">{row.sourceCommitHash}</span> : <span class="text-gray-400">—</span>)
+      },
+      {
+        key: 'sourceSentence',
+        title: $t('page.aiplatform.sedimentDraft.sourceSentence'),
+        align: 'center',
+        minWidth: 180,
+        ellipsis: { tooltip: true },
+        render: row => (row.sourceSentence ? row.sourceSentence : <span class="text-gray-400">—</span>)
       },
       {
         // 扫描判定：SAFE 安全 / CAUTION 注意（DANGEROUS 写入口拒收不可达）
@@ -124,14 +158,6 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
             {$t(sedimentDraftScanVerdictLabel[row.scanVerdict])}
           </NTag>
         )
-      },
-      {
-        // 在途名额拥挤度（每项目每 kind 上限 3 的结构性承载——满 3 标红）
-        key: 'inflightSlot',
-        title: $t('page.aiplatform.sedimentDraft.inflightSlot'),
-        align: 'center',
-        width: 90,
-        render: row => <NTag type={inflightTagColor(row.inflightSlot)} size="small">{row.inflightSlot}/3</NTag>
       },
       {
         key: 'status',
@@ -216,7 +242,7 @@ function openReject(draft: Api.Aiplatform.SedimentDraftSummary) {
   rejectVisible.value = true;
 }
 
-/* ---- 改标签 modal（下拉三类＋同类别 no-op＋KNW_012 判码提示） ---- */
+/* ---- 改标签 modal（下拉三类＋同类别 no-op） ---- */
 const relabelVisible = ref(false);
 const relabelTarget = ref<Api.Aiplatform.SedimentDraftSummary | null>(null);
 
@@ -268,8 +294,7 @@ function onRejectSettled(draftId: string, ok: boolean) {
 }
 
 /**
- * 改标签 modal 写后回调（成功/失败均刷新；成功 toast 携新类别 label＋同目标抽屉回读
- * 新类别/新名额——KNW_012 失败的判码提示归 modal 内联呈现，此处不重复）。
+ * 改标签 modal 写后回调（成功/失败均刷新；成功 toast 携新类别 label＋同目标抽屉回读新类别）。
  */
 function onRelabelSettled(draftId: string, ok: boolean, kind: Api.Aiplatform.SedimentKind | null) {
   getData();
@@ -325,7 +350,7 @@ function reloadDrawerIfSame(draftId: string) {
     <!-- 拒绝 modal（表单态 reason 必填；终态呈现归抽屉回读） -->
     <SedimentDraftRejectModal v-model:visible="rejectVisible" :draft="rejectTarget" @settled="onRejectSettled" />
 
-    <!-- 改标签 modal（下拉三类＋同类别 no-op＋KNW_012 判码提示） -->
+    <!-- 改标签 modal（下拉三类＋同类别 no-op） -->
     <SedimentDraftRelabelModal v-model:visible="relabelVisible" :draft="relabelTarget" @settled="onRelabelSettled" />
   </div>
 </template>

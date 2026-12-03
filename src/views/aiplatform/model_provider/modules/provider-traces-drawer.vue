@@ -53,8 +53,8 @@ watch(visible, val => {
   load();
 });
 
-/** 留痕值面三件键（old/new 对的字段名——变化项投影与 label 映射共用）。 */
-type TraceFieldKey = 'baseUrl' | 'apiKeyMasked' | 'enabled';
+/** 留痕值面四件键（old/new 对的字段名——变化项投影与 label 映射共用）。 */
+type TraceFieldKey = 'vendor' | 'baseUrl' | 'apiKeyMasked' | 'enabled';
 
 interface TraceFieldChange {
   key: TraceFieldKey;
@@ -64,6 +64,7 @@ interface TraceFieldChange {
 
 /** 变化项 label（i18n key 单点）。 */
 const FIELD_LABEL: Record<TraceFieldKey, App.I18n.I18nKey> = {
+  vendor: 'page.aiplatform.modelProvider.tracesDrawer.field.vendor',
   baseUrl: 'page.aiplatform.modelProvider.tracesDrawer.field.baseUrl',
   apiKeyMasked: 'page.aiplatform.modelProvider.tracesDrawer.field.apiKey',
   enabled: 'page.aiplatform.modelProvider.tracesDrawer.field.enabled'
@@ -71,6 +72,7 @@ const FIELD_LABEL: Record<TraceFieldKey, App.I18n.I18nKey> = {
 
 function changedFields(trace: Api.Aiplatform.ModelProviderTrace): TraceFieldChange[] {
   const pairs: TraceFieldChange[] = [
+    { key: 'vendor', from: trace.oldVendor, to: trace.newVendor },
     { key: 'baseUrl', from: trace.oldBaseUrl, to: trace.newBaseUrl },
     { key: 'apiKeyMasked', from: trace.oldApiKeyMasked, to: trace.newApiKeyMasked },
     { key: 'enabled', from: trace.oldEnabled, to: trace.newEnabled }
@@ -89,12 +91,12 @@ function formatField(key: TraceFieldKey, value: string | boolean | null): string
   return value;
 }
 
-/** 创建痕＝old 三件全 null（行此前不存在）；删除痕＝new 三件全 null（行已不存在）。 */
+/** 创建痕＝old 四件全 null（行此前不存在）；删除痕＝new 四件全 null（行已不存在）。 */
 function isCreateTrace(trace: Api.Aiplatform.ModelProviderTrace): boolean {
-  return trace.oldBaseUrl === null && trace.oldApiKeyMasked === null && trace.oldEnabled === null;
+  return trace.oldVendor === null && trace.oldBaseUrl === null && trace.oldApiKeyMasked === null && trace.oldEnabled === null;
 }
 function isDeleteTrace(trace: Api.Aiplatform.ModelProviderTrace): boolean {
-  return trace.newBaseUrl === null && trace.newApiKeyMasked === null && trace.newEnabled === null;
+  return trace.newVendor === null && trace.newBaseUrl === null && trace.newApiKeyMasked === null && trace.newEnabled === null;
 }
 
 /** 回滚可达＝更新痕（有旧态可回）；创建痕无旧态、删除痕行已不在——均不给。 */
@@ -122,9 +124,9 @@ function canRollback(trace: Api.Aiplatform.ModelProviderTrace): boolean {
               </NTag>
               <span v-for="field in changedFields(trace)" :key="field.key" class="mt-2px text-13px">
                 <span class="text-[var(--n-text-color-3)]">{{ $t(FIELD_LABEL[field.key]) }}：</span>
-                <span class="break-all font-mono" :title="String(field.from)">{{ formatField(field.key, field.from) }}</span>
+                <span class="break-all font-mono" :title="formatField(field.key, field.from)">{{ formatField(field.key, field.from) }}</span>
                 <span class="mx-4px">→</span>
-                <span class="break-all font-mono" :title="String(field.to)">{{ formatField(field.key, field.to) }}</span>
+                <span class="break-all font-mono" :title="formatField(field.key, field.to)">{{ formatField(field.key, field.to) }}</span>
               </span>
             </div>
             <div class="mt-4px flex items-center justify-between">

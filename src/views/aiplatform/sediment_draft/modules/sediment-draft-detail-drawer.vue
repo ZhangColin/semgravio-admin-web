@@ -17,9 +17,9 @@ import {
   sedimentDraftKindLabel,
   sedimentDraftScanVerdictLabel,
   sedimentDraftScanVerdictTagColor,
+  sedimentDraftSlotLabel,
   sedimentDraftStatusTagColor,
-  sedimentDraftWriteAuth,
-  skillSlotLabel
+  sedimentDraftWriteAuth
 } from '@/constants/aiplatform';
 import { fetchGetAiplatformSedimentDraft } from '@/service/api';
 import { useAuth } from '@/hooks/business/auth';
@@ -102,6 +102,12 @@ const payloadEmpty = computed(() => !detail.value?.payload || Object.keys(detail
 
 /** 三键可按＝在途行（终态重按必 409 KNW_009——按钮态由行 status 驱动）。 */
 const actionable = computed(() => detail.value?.status === 1);
+
+/** 来源槽位 label 投影（三把 main/executor/refinement；兜底原文防未知键）。 */
+function formatSlot(slot: Api.Aiplatform.SedimentSlot): string {
+  const key = sedimentDraftSlotLabel[slot];
+  return key ? $t(key) : slot;
+}
 </script>
 
 <template>
@@ -162,15 +168,25 @@ const actionable = computed(() => detail.value?.status === 1);
             <span class="text-right text-#999">{{ $t('page.aiplatform.sedimentDraft.runId') }}</span>
             <span class="break-all font-mono">{{ detail.runId }}</span>
             <span class="text-right text-#999">{{ $t('page.aiplatform.sedimentDraft.slot') }}</span>
-            <span>{{ $t(skillSlotLabel[detail.slot]) }}</span>
+            <span>{{ formatSlot(detail.slot) }}</span>
+            <span class="text-right text-#999">{{ $t('page.aiplatform.sedimentDraft.sourceProjectName') }}</span>
+            <span v-if="detail.sourceProjectName">{{ detail.sourceProjectName }}</span>
+            <span v-else class="text-gray-400">—</span>
+            <span class="text-right text-#999">{{ $t('page.aiplatform.sedimentDraft.sourceVersionNo') }}</span>
+            <span v-if="detail.sourceVersionNo !== null && detail.sourceVersionNo !== undefined" class="font-mono">v{{ detail.sourceVersionNo }}</span>
+            <span v-else class="text-gray-400">—</span>
+            <span class="text-right text-#999">{{ $t('page.aiplatform.sedimentDraft.sourceCommitHash') }}</span>
+            <span v-if="detail.sourceCommitHash" class="break-all font-mono">{{ detail.sourceCommitHash }}</span>
+            <span v-else class="text-gray-400">—</span>
+            <span class="text-right text-#999">{{ $t('page.aiplatform.sedimentDraft.sourceSentence') }}</span>
+            <span v-if="detail.sourceSentence" class="break-all">{{ detail.sourceSentence }}</span>
+            <span v-else class="text-gray-400">—</span>
             <span class="text-right text-#999">{{ $t('page.aiplatform.sedimentDraft.scanVerdict') }}</span>
             <span>
               <NTag :type="sedimentDraftScanVerdictTagColor[detail.scanVerdict]" size="small">
                 {{ $t(sedimentDraftScanVerdictLabel[detail.scanVerdict]) }}
               </NTag>
             </span>
-            <span class="text-right text-#999">{{ $t('page.aiplatform.sedimentDraft.inflightSlot') }}</span>
-            <span>{{ detail.inflightSlot }}/3</span>
             <span class="text-right text-#999">{{ $t('page.aiplatform.sedimentDraft.status') }}</span>
             <span>
               <NTag :type="sedimentDraftStatusTagColor[detail.status]" size="small">{{ detail.statusName }}</NTag>

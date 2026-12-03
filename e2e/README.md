@@ -112,24 +112,37 @@ e2e/
                            Long id 恒 string；版本三件（#113）新合同（挂新单 009 的 0005/0006＋创建
                            新行）／遗留合同两态；六写与创建变异由 harness applyContract* 行·详情
                            双端就地改（守卫族自然裁决：ORD_020/021/022/024/025/027/028/031））
-  model-provider.e2e.mjs  模型供应商域验收流（#88 B 批 T1：清单无分页全量直灌（掩码/未配置
-                           「—」两态＋enabled tag＋种子行 operator '- '）/创建 modal（apiKey 明文
-                           ＝写面唯一明文口；POST 命令体验形状不锚原文——铁律钉子）/更新 modal
-                           （baseUrl 终态替换预填＋apiKey 留空＝保持＋enabled 预填显式传）/
-                           换 key 掩码变更回读/删除 $dialog（被引用 409 PRJ_072 自然＋竞态注入
-                           双路透传）/远端清单拉取（行动作 POST 真拉重开再拉＋502 PRJ_077 错误
-                           态不静默＋key 空 400 PRJ_076）/对照 drawer（建议入库 tag＋status
-                           如实转述 Shutdown/活跃＋已入库键直读＋staleConfigs 过时区块）/入库＝
-                           drawer 内嵌轻量表单（勾选＋行内语义键→POST /model-configs providerKey
-                           ＝本通道 modelName 预填＋409 PRJ_068 留建议态）/留痕 drawer（时间
-                           倒序＋掩码对＋创建痕标注＋回滚预填旧值 apiKey 恒空）＋全链明文
-                           负向钉子（读面/留痕））
+  model-provider.e2e.mjs  模型供应商域验收流（#88 初建＋#119 增量：清单无分页全量直灌（含 vendor
+                           归一供应商列＋多账号 vendor≠providerKey＋掩码/未配置「—」两态＋enabled tag＋
+                           种子行 operator '-'）/创建 modal（5 件：vendor 缺省＝providerKey 同值、显式填
+                           vendor、非法 400 PRJ_087 透传；apiKey 明文＝写面唯一明文口；POST 命令体验形状
+                           不锚原文——铁律钉子）/更新 modal（4 件：vendor 留空＝保持现值、显式改 vendor、
+                           baseUrl 终态替换预填、apiKey 留空＝保持、enabled 预填显式传）/换 key＋改 vendor
+                           回读/删除 $dialog（被引用 409 PRJ_072＝4072 新文案「该通道仍被模型配置或候选行
+                           引用」自然＋竞态注入双路透传）/远端清单拉取（POST 真拉重开再拉＋wire 校验
+                           trackedConfigKeys/staleConfigs/configKey 新命名在场旧命名不在场＋502 PRJ_077
+                           错误态不静默＋key 空 400 PRJ_076）/对照 drawer（建议入库 tag＋status 如实转述＋
+                           已入库键直读＋staleConfigs 过时区块）/入库＝drawer 内嵌轻量表单（勾选＋行内语义键
+                           →POST /model-configs＋409 PRJ_068 留建议态）/留痕 drawer（12 件时间倒序含
+                           old/newVendor＋V80 前双 null 不脏显＋掩码对＋创建痕标注＋回滚预填 oldVendor/
+                           oldBaseUrl 且 apiKey 恒空）＋全链明文负向钉子（读面/留痕））
   model-provider-fixtures.mjs 模型供应商 fixtures（AiplatformModelProvider/Trace/RemoteCatalog/
-                           ModelConfigResponse 形状——通道三行掩码/未配置·启停·种子 operator 态
-                           矩阵＋留痕按 providerKey 索引（创建痕 old 全 null）＋对照目录样本
-                           （建议入库两态/已入库两档/staleConfigs 两行）＋最小配置集 CONFIG_ROWS；
+                           ModelConfigResponse 形状——通道四行含 deepseek/deepseek-2 多账号 vendor 同填、
+                           掩码/未配置·启停·种子 operator 态矩阵＋留痕 12 件含 old/newVendor 与 V80 前历史痕
+                           ＋对照目录样本（trackedConfigKeys/staleConfigs/configKey）＋最小配置集 CONFIG_ROWS；
                            CRUD/入库变异由 harness applyProvider*/applyConfigCreate 就地改——
                            **apiKey 即入即掩（maskApiKey 单点），fixture 永不存明文**（铁律））
+  sediment-draft.e2e.mjs  数据标注域验收流（#102 初建＋#119 增量：队列三过滤＋1-based 分页（缺省
+                           status=1 待办优先、清空切全部看终态、重置回 1）/行 15 件含血统三件＋slot 三把
+                           main·executor·refinement「事后提炼」＋来源回溯四件 sourceProjectName/sourceVersionNo/
+                           sourceCommitHash/sourceSentence（全值＋存量 null 如实占位「—」不臆造 v0）＋
+                           inflightSlot 不在场＋列头「创建时刻」零「自荐」/详情抽屉 22 件（来源回溯四件＋
+                           无 inflightSlot＋findings 七键投影＋payload 占位＋正文 pre＋终态留痕四件）/
+                           激活（$dialog 文案红线）＋拒绝（reason 必填）＋改标签（同类别 no-op、无在途名额
+                           上限零 KNW_012、失败透传 KNW_009＋无条件刷新））
+  sediment-draft-fixtures.mjs 数据标注 fixtures（AiplatformSedimentDraftSummary/DetailResponse 15/22
+                           字段形状——15 行＝在途 11＋终态 4，覆盖 main/executor/refinement 三把 slot 与
+                           来源回溯四件全值/存量全 null 两态；无 inflightSlot、无 KNW_012）
   model-config.e2e.mjs    模型配置域验收流（#111——#554 改名整体替换模型档位域，无兼容期：
                            菜单「模型配置」＋路由 /aiplatform/model/config＋端点 /model-configs
                            ＋载荷 configKey/清单无分页全量直灌（configKey/modelName mono＋

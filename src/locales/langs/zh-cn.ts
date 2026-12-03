@@ -1918,6 +1918,7 @@ const local: App.I18n.Schema = {
       modelProvider: {
         title: '模型供应商',
         providerKey: '通道键',
+        vendor: '归一供应商',
         baseUrl: '接入地址',
         apiKeyMasked: 'apiKey（掩码）',
         enabled: '状态',
@@ -1937,6 +1938,7 @@ const local: App.I18n.Schema = {
           rollback: '回滚',
           rollbackTip: '按该次变更前旧值打开编辑表单——apiKey 留痕只有掩码，须重输全量新值',
           field: {
+            vendor: '归一供应商',
             baseUrl: '接入地址',
             apiKey: 'apiKey（掩码）',
             enabled: '启用态'
@@ -1976,6 +1978,9 @@ const local: App.I18n.Schema = {
           updateConfirm: '确认保存',
           providerKey: '通道键',
           providerKeyPlaceholder: '协议路由前缀，如 volcengine',
+          vendor: '归一供应商',
+          vendorCreatePlaceholder: '选填；留空＝同通道键（同供应商多账号同填，如 deepseek）',
+          vendorUpdatePlaceholder: '留空＝保持现值（当前：{vendor}）；填新值＝切换归一',
           baseUrl: '接入地址',
           baseUrlPlaceholder: '必填，如 https://ark.cn-beijing.volces.com/api/v3',
           apiKey: 'apiKey',
@@ -2125,10 +2130,13 @@ const local: App.I18n.Schema = {
         slot: '来源槽位',
         projectId: '来源项目',
         runId: '来源 Run',
+        sourceProjectName: '来源项目名',
+        sourceVersionNo: '来源版本',
+        sourceCommitHash: '来源提交',
+        sourceSentence: '来源原句',
         scanVerdict: '扫描判定',
-        inflightSlot: '在途名额',
         status: '状态',
-        createdAt: '自荐时刻',
+        createdAt: '创建时刻',
         detail: '详情',
         content: '正文全文',
         payload: '扩展载荷',
@@ -2144,6 +2152,11 @@ const local: App.I18n.Schema = {
           case: '需求案例',
           module: '功能模块',
           rule: '业务规则'
+        },
+        slotLabel: {
+          main: '主智能体',
+          executor: 'run 执行体',
+          refinement: '事后提炼'
         },
         statusEnum: {
           inflight: '在途',
@@ -2194,7 +2207,6 @@ const local: App.I18n.Schema = {
           kind: '目标类别',
           kindPlaceholder: '选择目标类别',
           sameKind: '当前类别即所选——同类别为幂等 no-op（无需提交）',
-          fullHint: '目标类别在途已满，先审结该类别草稿',
           confirm: '改标签'
         }
       },

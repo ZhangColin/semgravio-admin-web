@@ -2125,6 +2125,7 @@ declare namespace App {
           modelProvider: {
             title: string;
             providerKey: string;
+            vendor: string;
             baseUrl: string;
             apiKeyMasked: string;
             enabled: string;
@@ -2144,6 +2145,7 @@ declare namespace App {
               rollback: string;
               rollbackTip: string;
               field: {
+                vendor: string;
                 baseUrl: string;
                 apiKey: string;
                 enabled: string;
@@ -2183,6 +2185,9 @@ declare namespace App {
               updateConfirm: string;
               providerKey: string;
               providerKeyPlaceholder: string;
+              vendor: string;
+              vendorCreatePlaceholder: string;
+              vendorUpdatePlaceholder: string;
               baseUrl: string;
               baseUrlPlaceholder: string;
               apiKey: string;
@@ -2332,8 +2337,11 @@ declare namespace App {
             slot: string;
             projectId: string;
             runId: string;
+            sourceProjectName: string;
+            sourceVersionNo: string;
+            sourceCommitHash: string;
+            sourceSentence: string;
             scanVerdict: string;
-            inflightSlot: string;
             status: string;
             createdAt: string;
             detail: string;
@@ -2351,6 +2359,11 @@ declare namespace App {
               case: string;
               module: string;
               rule: string;
+            };
+            slotLabel: {
+              main: string;
+              executor: string;
+              refinement: string;
             };
             statusEnum: {
               inflight: string;
@@ -2401,7 +2414,6 @@ declare namespace App {
               kind: string;
               kindPlaceholder: string;
               sameKind: string;
-              fullHint: string;
               confirm: string;
             };
           };

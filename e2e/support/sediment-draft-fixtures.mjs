@@ -1,41 +1,38 @@
 /**
- * 沉淀草稿域 E2E mock fixtures（#102）——字段形状派生自 admin `AiplatformSedimentDraft*Response`
- * （issue #124 镜像 aiplatform #464「数据标注」面，DTO 源码实读 2026-11-12）：
- * - `AiplatformSedimentDraftSummaryResponse`（队列行）：id/kind/title/summary/slot/projectId/
- *   runId/scanVerdict/inflightSlot/status·statusName/createdAt
- * - `AiplatformSedimentDraftDetailResponse`（队列行同形 + content/payload/scanFindings +
+ * 沉淀草稿域 E2E mock fixtures（#102 初建；#119 增量——补来源回溯四件、删 inflightSlot/KNW_012、
+ * slot 三把 main/executor/refinement、「事后提炼」口径）——字段形状派生自 admin :8081 `/v3/api-docs`：
+ * - `AiplatformSedimentDraftSummaryResponse`（队列行 15 件）：id/kind/title/summary/slot/projectId/
+ *   runId/sourceProjectName/sourceVersionNo/sourceCommitHash/sourceSentence/scanVerdict/
+ *   status·statusName/createdAt
+ * - `AiplatformSedimentDraftDetailResponse`（详情 22 件＝队列行 15 件 + content/payload/scanFindings +
  *   终态留痕四件 operatorId/operatorName/reviewedAt/rejectReason——在途恒 null）
  *
- * 契约要点（@Operation + DTO 源码）：kind 三值 CASE/MODULE/RULE（无 *Name，label 端侧映射）；
- * slot 复用指派域槽位稳定键（#112 起两座 main/executor——refinement 值随 #142 追平）；scanVerdict
- * SAFE/CAUTION（DANGEROUS 写入口拒收不可达）；inflightSlot
- * 1-3＝每项目每 kind 在途上限 3 的结构性承载（跨类别占目标类别最低空位、终态翻行释放名额）；
- * status 1=在途 2=已激活 3=已拒绝＋statusName 随行；队列**分页 1-based 缺省含终态行**（自荐
+ * 契约要点：kind 三值 CASE/MODULE/RULE（无 *Name，label 端侧映射）；slot 三把 main/executor/refinement
+ * （端侧映射：主智能体/run 执行体/事后提炼）；来源回溯四件（sourceProjectName/sourceVersionNo/
+ * sourceCommitHash/sourceSentence——存量行 null 如实透传，不臆造 0）；scanVerdict SAFE/CAUTION
+ * （DANGEROUS 写入口拒收不可达）；在途名额机制已拆（无 inflightSlot、无 KNW_012）；
+ * status 1=在途 2=已激活 3=已拒绝＋statusName 随行；队列**分页 1-based 缺省含终态行**（创建时间
  * 倒序 provider 定死，fixtures 预排）；createdAt LocalDateTime 墙上时钟（页侧 formatDateTime
  * 原样直显不折算）。payload untyped Map 一期恒空面。
  *
  * 覆盖矩阵（15 行＝在途 11 + 终态 4；待办视角缺省 status=1 → 11 行＝两页 @size10，全部视角
- * 15 行＝两页）：项目 A（…0501）在途 6（s1 CASE 激活+改标签成功靶 / s2 MODULE 拒绝靶＋
- * inflightSlot 3 满额红靶 / s6 RULE 只读详情靶＋findings 一条 / s7·s8 MODULE 凑数 / s9 CASE
- * 凑数）＋终态 2（s4 已激活——操作者留痕＋三键置灰靶 / s5 已拒绝——rejectReason 留痕靶）；
- * 项目 B（…0502）在途 5（b1-b3 CASE inflight 1/2/3——每项目每 kind 满 3 结构靶，b4 MODULE→CASE
- * 改标签自然 409 KNW_012 靶，b5 RULE projectId 过滤凑数）＋终态 2（b6 已激活 / b7 已拒绝——
- * 终态留档翻页靶）。s2 findings 两条（七键全 + 缺 category/line/description 缺键跳过靶）；
- * s6 一条七键全。写变异由 harness 就地改行（行·详情同步——刷新与抽屉回读均拿到新事实）。
+ * 15 行＝两页）：项目 A（…0501）在途 6（s1 CASE refinement 激活+改标签成功靶＋来源回溯四件全值 /
+ * s2 MODULE main 拒绝靶＋存量行来源四件全 null 靶＋findings 两条 / s6 RULE refinement 只读详情靶＋
+ * 来源四件全值＋findings 一条 / s7·s8 MODULE 凑数 / s9 CASE 凑数）＋终态 2（s4 已激活 executor——
+ * 操作者留痕＋三键置灰靶 / s5 已拒绝 main——rejectReason 留痕靶）；项目 B（…0502）在途 5（b1-b5
+ * projectId 过滤凑数）＋终态 2（b6 已激活 / b7 已拒绝——终态留档翻页靶）。写变异由 harness 就地改行
+ * （行·详情同步——刷新与抽屉回读均拿到新事实）。
  */
 
-/** 激活靶：s1（项目 A CASE 在途，最新自荐——倒序首行）。 */
+/** 激活靶：s1（项目 A CASE 在途 refinement，最新创建——倒序首行，来源回溯四件全有值）。 */
 export const ACTIVATE_ID = '385300000000000101';
 
-/** 拒绝靶：s2（项目 A MODULE 在途 CAUTION，findings 两条——抽屉动作条发起）。 */
+/** 拒绝靶：s2（项目 A MODULE 在途 CAUTION main，存量行来源四件全 null，findings 两条——抽屉动作条发起）。 */
 export const REJECT_ID = '385300000000000102';
 
-/** 改标签成功靶：s1 → RULE（项目 A RULE 在途仅 s6，跨类别占位成功）。同 s1 兼激活靶（先后两链）。 */
+/** 改标签成功靶：s1 → RULE。同 s1 兼激活靶（先后两链）。 */
 
-/** 改标签自然 409 靶：b4（项目 B MODULE 在途 → CASE 撞项目 B CASE 满 3＝KNW_012）。 */
-export const RELABEL_FULL_ID = '385300000000000110';
-
-/** 只读详情靶：s6（项目 A RULE 在途，findings 一条，终态留痕四「待审」null 靶）。 */
+/** 只读详情靶：s6（项目 A RULE 在途 refinement，来源回溯四件全有值，findings 一条，终态留痕四「待审」null 靶）。 */
 export const DRAWER_ID = '385300000000000106';
 
 /** 已激活终态靶：s4（操作者/时刻留痕回填、rejectReason null、三键置灰）。 */
@@ -51,20 +48,31 @@ export const PROJECT_B = '7395120209080100502';
 export const CONTENT_MARK = 'E2E-SEDIMENT-CONTENT-ANCHOR';
 
 /** 拒绝理由（提交 body 断言锚——终态留档原文）。 */
-export const REJECT_REASON = '与既有 RULE 沉淀重叠，先合并再自荐';
+export const REJECT_REASON = '与既有 RULE 沉淀重叠，先合并再提炼';
 
-/** 队列行（15 行，自荐倒序预排——s1 最近在前；harness 写后就地翻行不重排，刷新如实呈现）。 */
+/** 存量行来源回溯全 null 兜底模板（不臆造 0 或空串）。 */
+const LEGACY_SOURCE = {
+  sourceProjectName: null,
+  sourceVersionNo: null,
+  sourceCommitHash: null,
+  sourceSentence: null
+};
+
+/** 队列行（15 行，创建时刻倒序预排——s1 最近在前；harness 写后就地翻行不重排，刷新如实呈现）。 */
 export const SEDIMENT_DRAFT_ROWS = [
   {
     id: ACTIVATE_ID,
     kind: 'CASE',
     title: '官网改版需求案例',
     summary: '客户官网改版的需求背景与验收要点沉淀',
-    slot: 'executor',
+    slot: 'refinement',
     projectId: '7395120209080100501',
     runId: 'run-20261110-0342',
+    sourceProjectName: '宠物店官网',
+    sourceVersionNo: 2,
+    sourceCommitHash: 'a1b2c3d4e5f67890',
+    sourceSentence: '把顶部导航栏改成深绿色，加上预约入口按钮',
     scanVerdict: 'SAFE',
-    inflightSlot: 1,
     status: 1,
     statusName: '在途',
     createdAt: '2026-11-10T15:42:10'
@@ -77,8 +85,8 @@ export const SEDIMENT_DRAFT_ROWS = [
     slot: 'main',
     projectId: '7395120209080100501',
     runId: 'run-20261109-0918',
+    ...LEGACY_SOURCE,
     scanVerdict: 'CAUTION',
-    inflightSlot: 3,
     status: 1,
     statusName: '在途',
     createdAt: '2026-11-09T11:18:33'
@@ -88,11 +96,14 @@ export const SEDIMENT_DRAFT_ROWS = [
     kind: 'CASE',
     title: '会员体系需求案例',
     summary: '会员等级与权益矩阵的需求归纳',
-    slot: 'main',
+    slot: 'executor',
     projectId: PROJECT_B,
     runId: 'run-20261108-0077',
+    sourceProjectName: '茶饮连锁商城',
+    sourceVersionNo: 3,
+    sourceCommitHash: 'bc34de56fa789012',
+    sourceSentence: 'VIP 会员下单自动享受九折优惠并展示积分余额',
     scanVerdict: 'SAFE',
-    inflightSlot: 1,
     status: 1,
     statusName: '在途',
     createdAt: '2026-11-08T09:03:45'
@@ -105,8 +116,8 @@ export const SEDIMENT_DRAFT_ROWS = [
     slot: 'executor',
     projectId: '7395120209080100501',
     runId: 'run-20261105-0210',
+    ...LEGACY_SOURCE,
     scanVerdict: 'SAFE',
-    inflightSlot: 2,
     status: 2,
     statusName: '已激活',
     createdAt: '2026-11-05T14:20:00'
@@ -119,8 +130,8 @@ export const SEDIMENT_DRAFT_ROWS = [
     slot: 'main',
     projectId: '7395120209080100501',
     runId: 'run-20261104-0448',
+    ...LEGACY_SOURCE,
     scanVerdict: 'CAUTION',
-    inflightSlot: 1,
     status: 3,
     statusName: '已拒绝',
     createdAt: '2026-11-04T16:44:02'
@@ -130,11 +141,14 @@ export const SEDIMENT_DRAFT_ROWS = [
     kind: 'RULE',
     title: '订单状态流转业务规则',
     summary: '订单六态流转的守卫规则集',
-    slot: 'main',
+    slot: 'refinement',
     projectId: '7395120209080100501',
     runId: 'run-20261103-0119',
+    sourceProjectName: '餐饮预约小程序',
+    sourceVersionNo: 5,
+    sourceCommitHash: '9f8e7d6c5b4a3210',
+    sourceSentence: '下单超过 15 分钟未支付自动取消并释放库存',
     scanVerdict: 'SAFE',
-    inflightSlot: 1,
     status: 1,
     statusName: '在途',
     createdAt: '2026-11-03T10:19:54'
@@ -147,8 +161,8 @@ export const SEDIMENT_DRAFT_ROWS = [
     slot: 'executor',
     projectId: '7395120209080100501',
     runId: 'run-20261102-0233',
+    ...LEGACY_SOURCE,
     scanVerdict: 'SAFE',
-    inflightSlot: 2,
     status: 1,
     statusName: '在途',
     createdAt: '2026-11-02T08:33:21'
@@ -161,8 +175,8 @@ export const SEDIMENT_DRAFT_ROWS = [
     slot: 'main',
     projectId: PROJECT_B,
     runId: 'run-20261101-0566',
+    ...LEGACY_SOURCE,
     scanVerdict: 'CAUTION',
-    inflightSlot: 2,
     status: 1,
     statusName: '在途',
     createdAt: '2026-11-01T13:56:40'
@@ -172,25 +186,28 @@ export const SEDIMENT_DRAFT_ROWS = [
     kind: 'CASE',
     title: '供应商对账需求案例',
     summary: '月度对账单生成的需求要点',
-    slot: 'main',
+    slot: 'refinement',
     projectId: PROJECT_B,
     runId: 'run-20261031-0284',
+    sourceProjectName: '生鲜配送后台',
+    sourceVersionNo: 1,
+    sourceCommitHash: '1122334455667788',
+    sourceSentence: '按月导出供应商结算汇总表，支持按门店筛选',
     scanVerdict: 'SAFE',
-    inflightSlot: 3,
     status: 1,
     statusName: '在途',
     createdAt: '2026-10-31T17:28:09'
   },
   {
-    id: RELABEL_FULL_ID,
+    id: '385300000000000110',
     kind: 'MODULE',
     title: '积分商城功能模块',
     summary: '积分兑换与库存占用的模块划分',
     slot: 'main',
     projectId: PROJECT_B,
     runId: 'run-20261030-0107',
+    ...LEGACY_SOURCE,
     scanVerdict: 'SAFE',
-    inflightSlot: 1,
     status: 1,
     statusName: '在途',
     createdAt: '2026-10-30T09:07:55'
@@ -203,8 +220,8 @@ export const SEDIMENT_DRAFT_ROWS = [
     slot: 'executor',
     projectId: PROJECT_B,
     runId: 'run-20261029-0093',
+    ...LEGACY_SOURCE,
     scanVerdict: 'SAFE',
-    inflightSlot: 1,
     status: 1,
     statusName: '在途',
     createdAt: '2026-10-29T11:09:17'
@@ -217,8 +234,8 @@ export const SEDIMENT_DRAFT_ROWS = [
     slot: 'main',
     projectId: '7395120209080100501',
     runId: 'run-20261028-0151',
+    ...LEGACY_SOURCE,
     scanVerdict: 'SAFE',
-    inflightSlot: 2,
     status: 1,
     statusName: '在途',
     createdAt: '2026-10-28T15:51:33'
@@ -231,8 +248,8 @@ export const SEDIMENT_DRAFT_ROWS = [
     slot: 'executor',
     projectId: '7395120209080100501',
     runId: 'run-20261027-0368',
+    ...LEGACY_SOURCE,
     scanVerdict: 'SAFE',
-    inflightSlot: 1,
     status: 1,
     statusName: '在途',
     createdAt: '2026-10-27T10:36:48'
@@ -245,8 +262,8 @@ export const SEDIMENT_DRAFT_ROWS = [
     slot: 'main',
     projectId: PROJECT_B,
     runId: 'run-20261026-0025',
+    ...LEGACY_SOURCE,
     scanVerdict: 'SAFE',
-    inflightSlot: 1,
     status: 2,
     statusName: '已激活',
     createdAt: '2026-10-26T14:02:25'
@@ -259,8 +276,8 @@ export const SEDIMENT_DRAFT_ROWS = [
     slot: 'main',
     projectId: PROJECT_B,
     runId: 'run-20261025-0061',
+    ...LEGACY_SOURCE,
     scanVerdict: 'CAUTION',
-    inflightSlot: 1,
     status: 3,
     statusName: '已拒绝',
     createdAt: '2026-10-25T09:06:11'
@@ -272,10 +289,10 @@ export function draftContent(title) {
   return [
     `# ${title}`,
     '',
-    `${CONTENT_MARK} 本沉淀按自荐时会话上下文归纳，判读口径与入库形态如下。`,
+    `${CONTENT_MARK} 本沉淀按事后提炼时会话上下文归纳，判读口径与入库形态如下。`,
     '',
     '## 背景与要点',
-    '采集层自会话中识别到可沉淀的领域知识，经人审后进入知识库。',
+    '事后提炼自版本修改意见中识别到可沉淀的领域知识，经人审后进入知识库。',
     '',
     '## 使用约束',
     '激活后原样升格不改稿；未审核草稿不参与任何检索。'

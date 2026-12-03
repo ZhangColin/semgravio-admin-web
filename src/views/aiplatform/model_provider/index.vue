@@ -1,12 +1,14 @@
 <script setup lang="tsx">
 /**
- * AI 平台模型供应商页（#88，#80 B 批 T1）——模型接入通道维护工作台。
+ * AI 平台模型供应商页（#88 初建；#119 增量——通道行 8 件增 vendor、留痕 12 件含 old/newVendor、
+ * 远端清单 trackedConfigKeys/staleConfigs/configKey、4072 新文案透传）——模型接入通道维护工作台。
  *
- * 列表 NDataTable **无分页**（有界目录全量直灌，技能页先例）——providerKey(mono)/baseUrl/
- * apiKeyMasked（掩码尾 4 位；null＝未配置「—」——读面零明文 key，铁律）/enabled tag/最近写者。
- * 通道 CRUD（创建 modal＝apiKey 明文唯一写口；更新 modal 缺省肢保持）＋远端清单拉取对照
- * （勾选入库＝drawer 内嵌轻量表单，复用档位创建写口）＋变更留痕（时间倒序、apiKey 快照恒掩码、
- * per-trace 回滚＝打开预填表单非直接 PUT）。写回执不消费——toast＋刷新；错误信封透传不判码。
+ * 列表 NDataTable **无分页**（有界目录全量直灌，技能页先例）——providerKey(mono)/vendor(mono)/
+ * baseUrl/apiKeyMasked（掩码尾 4 位；null＝未配置「—」——读面零明文 key，铁律）/enabled tag/
+ * 最近写者。通道 CRUD（创建 modal＝5 件、apiKey 明文唯一写口、vendor 缺省＝providerKey 同值；
+ * 更新 modal＝4 件、vendor/apiKey 留空保持现值）＋远端清单拉取对照（勾选入库＝drawer 内嵌
+ * 轻量表单，复用模型配置创建写口）＋变更留痕（12 件时间倒序、apiKey 快照恒掩码、per-trace
+ * 回滚＝打开预填表单非直接 PUT）。写回执不消费——toast＋刷新；错误信封透传不判码。
  */
 import { ref } from 'vue';
 import { NButton, NDropdown, NTag } from 'naive-ui';
@@ -18,6 +20,7 @@ import { useAuth } from '@/hooks/business/auth';
 import { useNaiveTable } from '@/hooks/common/table';
 import { $t } from '@/locales';
 import ProviderFormModal from './modules/provider-form-modal.vue';
+import type { ProviderFormTarget } from './modules/provider-form-modal.vue';
 import RemoteCatalogDrawer from './modules/remote-catalog-drawer.vue';
 import ProviderTracesDrawer from './modules/provider-traces-drawer.vue';
 
@@ -37,6 +40,14 @@ const { columns, columnChecks, data, getData, loading, scrollX } = useNaiveTable
       align: 'center',
       width: 140,
       render: row => <span class="font-mono">{row.providerKey}</span>
+    },
+    {
+      // 归一供应商（计量按模型统计与单价/峰谷匹配的维度腿；同供应商多账号同填，≠providerKey）
+      key: 'vendor',
+      title: $t('page.aiplatform.modelProvider.vendor'),
+      align: 'center',
+      width: 130,
+      render: row => <span class="font-mono">{row.vendor}</span>
     },
     {
       key: 'baseUrl',
@@ -102,7 +113,7 @@ const { columns, columnChecks, data, getData, loading, scrollX } = useNaiveTable
 /* ---- 创建/更新共用弹窗（apiKey 全量明文＝写面唯一明文口；回滚入口传留痕旧值预填） ---- */
 const formModalVisible = ref(false);
 const formMode = ref<'create' | 'update'>('create');
-const formTarget = ref<{ providerKey: string; baseUrl: string; enabled: boolean } | null>(null);
+const formTarget = ref<ProviderFormTarget | null>(null);
 
 function openCreate() {
   formMode.value = 'create';
@@ -110,11 +121,16 @@ function openCreate() {
   formModalVisible.value = true;
 }
 
-function openUpdate(row: Api.Aiplatform.ModelProvider, prefill?: { baseUrl: string; enabled: boolean }) {
+function openUpdate(
+  row: Api.Aiplatform.ModelProvider,
+  prefill?: { vendor?: string | null; baseUrl: string; enabled: boolean }
+) {
   formMode.value = 'update';
-  // 预填源：行现值（编辑）或留痕旧值快照（回滚——apiKey 恒不预填须重输全量）
+  // 编辑：vendor 留空＝保持现值（placeholder 明示当前现值）；回滚：带 oldVendor 时预填旧值，V80 前 null 留空保持
   formTarget.value = {
     providerKey: row.providerKey,
+    currentVendor: row.vendor,
+    vendor: prefill?.vendor ?? '',
     baseUrl: prefill?.baseUrl ?? row.baseUrl,
     enabled: prefill?.enabled ?? row.enabled
   };
@@ -141,14 +157,16 @@ function openTraces(row: Api.Aiplatform.ModelProvider) {
 }
 
 /**
- * 留痕回滚＝打开预填表单（非直接 PUT）：baseUrl/enabled 按该痕 old* 快照预填、apiKey 恒空
+ * 留痕回滚＝打开预填表单（非直接 PUT）：vendor/baseUrl/enabled 按该痕 old* 快照预填、apiKey 恒空
  * （留痕只有掩码，须重输全量——表单 placeholder 明示）；提交即一次新变更、将留新痕。
  */
 function handleTraceRollback(trace: Api.Aiplatform.ModelProviderTrace) {
   if (!tracesTarget.value) return;
-  openUpdate(tracesTarget.value, {
-    baseUrl: trace.oldBaseUrl ?? tracesTarget.value.baseUrl,
-    enabled: trace.oldEnabled ?? tracesTarget.value.enabled
+  const current = data.value.find(r => r.providerKey === tracesTarget.value?.providerKey) ?? tracesTarget.value;
+  openUpdate(current, {
+    vendor: trace.oldVendor,
+    baseUrl: trace.oldBaseUrl ?? current.baseUrl,
+    enabled: trace.oldEnabled ?? current.enabled
   });
 }
 

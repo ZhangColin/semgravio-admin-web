@@ -89,7 +89,7 @@
 | **合同 (Contract)** | aiplatform 交易的人工承接件，六态机：1=准备中→2=待核对与签署→3=签署进行中→4=签署完成（末边须双方均签）；旁落 5=签署失败或过期（自 2/3 可达）；旁支终态 6=已撤回或作废（守卫去向同撤回、留痕 action 分立可审计）。撤回/作废后重建＝新号新合同、旧合同终态保留。needsUpdate＝改价/改范围后草稿合同的「需重录」派生标志（record 重录即清零）。_Avoid_: 把撤回/作废当同义——守卫同但留痕分立 |
 | **付款核验 (payment verification)** | 嵌订单详情的线下转账到账核验面：节点五态（1=待支付 2=支付处理中 3=支付失败或关闭 4=线下转账待核验 5=已到账）；附言码＝`合同号-K序`；开工门节点；全额判定归 provider（累计核到账≥节点额自动转已到账、不足留痕回待支付）；节点录入整组替换且支付活动未开始是唯一重录窗口 |
 | **生产承接 (production handoff)** | 嵌项目详情的两态承接面（1=待安排生产→2=生产中，生产中是稳态、无终态概念）；开工判定系统建档（operatorId=system）非管理员创建；信息整组替换（未录入段传 null 即清空）；需用户补充＝前台交付六态盖帽置位/清零 |
-| **模型供应商 / 通道 (provider channel)** | **菜单词「模型供应商」**，**领域实体「通道」**（providerKey＝协议路由前缀如 volcengine/deepseek）；apiKey 掩码尾 4 位、只写不读明文（换 key 表单留空＝保持现值）；换 key/baseUrl 不重启、下轮命令构建即生效。_Avoid_: 「渠道」——与支付域 paymentChannel 混淆 |
+| **模型供应商 / 通道 (provider channel)** | **菜单词「模型供应商」**，**领域实体「通道」**（providerKey＝协议路由前缀如 volcengine/deepseek）；**vendor＝归一供应商**（#119 增，计量按模型统计与单价/峰谷匹配的维度腿；同供应商多账号行同填如 `deepseek`/`deepseek-2` 同填 `deepseek`，**≠providerKey**；创建缺省＝`providerKey` 同值、更新缺省＝保持现值，留痕含 `oldVendor`/`newVendor`）；apiKey 掩码尾 4 位、只写不读明文（换 key 表单留空＝保持现值）；换 key/baseUrl 不重启、下轮命令构建即生效；远端清单对照新命名 `trackedConfigKeys`/`staleConfigs`/`configKey`，删除被引用通道透传 4072（`PRJ_072`）。_Avoid_: 「渠道」——与支付域 paymentChannel 混淆 |
 | **模型配置 (model config)** | 语义键层（configKey 如 flash/pro/doubao-flagship）＝智能体配置绑定引用的寻址键（#111 由「模型档位 tier/tierKey」改名，菜单叶 280 id 不变、路由 `/aiplatform/model/config`，无兼容期）；升模型版本/换供应商＝改配置行指向、全部绑定自动跟上；停用＝不可作新绑定（写口 400 拦）但既有引用保留（临时下线用停用不用删除）；enabled=true 键集即配置下拉放行值域；**深度思考开关 thinkingEnabled**（Boolean 装箱：创建缺省 false＝显式关、更新缺省＝保持现值、null＝provider 缺省）。_Avoid_: 与单价表 tokenKind 六档「档位」（输入/输出/缓存命中等计费档位）混称——那是另一概念，不在改名范围 |
 | **候选队列 (candidate queue)** | 模型配置的子资源（挂 `/model-configs/{configKey}/candidates`，不立菜单叶、行操作「候选」开抽屉）：候选＝通道×实际模型名（队列内唯一 409 PRJ_091）；priority 升序＝队列序（小者先、主备＝前两名；配置行现列恒＝队列头）；行级 enabled（false＝装配剔除不参队）；增缺省＝追加队尾、改缺省＝原地不动；最后一个候选不可删（409 PRJ_092——整队下线走配置停用）；**增/改/删回执同形＝整队列**（抽屉内直接替换本地队列）。写码 `candidate:{create,update,delete}` 三码，读复用 `model-config:read` |
 | **边缘调用点 (edge point)** | 一次性轻调用的四个点位（#118：naming=项目取名 / compaction=上下文压缩 / classification=入口分类 / refinement=候选经验提炼；precheck 已退役 404 PRJ_064），值面仅 modelConfigKey 一件（代码缺省 flash；提示词是编排内建，不属运营配置）。_Avoid_: 与「智能体配置座」混称——座两把（main/executor）全值面、边缘点四把仅 modelConfigKey |
@@ -154,6 +154,11 @@
 ## 本仓库决策（Decisions）
 
 > 通过 `/grill-with-docs` 逐条结晶。已定稿的迁移至 `docs/adr/`。
+
+### 2026-12-03 数据标注＋模型供应商增量 ✅（#119——#110 阶段三「数据标注/模型供应商增量」切片）
+
+- **数据标注增量**：清单行 12→15、详情 19→22——补来源回溯四件 `sourceProjectName` / `sourceVersionNo`（`vN` mono，装箱 `null` 如实呈 `—` 不臆造 0）/ `sourceCommitHash`（mono）/ `sourceSentence`（存量行 `null` 如实）；拆独立类型 `SedimentSlot = 'main' | 'executor' | 'refinement'` 与 `sedimentDraftSlotLabel`（三把：主智能体 / run 执行体 / **事后提炼**，彻底与指派域 `SkillSlot` 解耦）；「采集层自荐」旧称退役，列头改为「创建时刻」（创建时间倒序）；**彻底移除 `inflightSlot` 与 `KNW_012`（`SEDIMENT_RELABEL_FULL_CODE`）**——在途名额机制已拆，改标签失败回归通用 `onError` 透传＋无条件刷新队列。
+- **模型供应商增量**：通道行 7→8 增 `vendor` 归一供应商（同供应商多账号同填、`≠providerKey`）；创建命令 5 件（`vendor` 缺省传 `null`＝`providerKey` 同值、非法 400 `PRJ_087` 透传）、更新命令 4 件（`vendor` 留空传 `null`＝保持现值、placeholder 明示现值）；留痕 10→12 增 `oldVendor`/`newVendor`（变化项投影含 `vendor`、V80 前历史痕双 `null` 不脏显、per-trace 回滚预填 `oldVendor`）；远端清单 `trackedConfigKeys`/`staleConfigs`/`configKey` 新命名全链对齐、旧命名不在场；删除被引用通道透传 4072（`PRJ_072`）新文案「该通道仍被模型配置或候选行引用…」。
 
 ### 2026-12-02 平台成本 byBucket 切片桶 ✅（#115——#110 阶段三「平台成本增量」切片，admin #143 镜像 aiplatform #536）
 

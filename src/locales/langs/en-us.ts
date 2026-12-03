@@ -1920,6 +1920,7 @@ const local: App.I18n.Schema = {
       modelProvider: {
         title: 'Model Providers',
         providerKey: 'Provider Key',
+        vendor: 'Vendor',
         baseUrl: 'Base URL',
         apiKeyMasked: 'apiKey (masked)',
         enabled: 'Status',
@@ -1939,6 +1940,7 @@ const local: App.I18n.Schema = {
           rollback: 'Rollback',
           rollbackTip: 'Opens the edit form prefilled with pre-change values — apiKey traces are masked only, re-enter the full value',
           field: {
+            vendor: 'Vendor',
             baseUrl: 'Base URL',
             apiKey: 'apiKey (masked)',
             enabled: 'Enabled'
@@ -1978,6 +1980,9 @@ const local: App.I18n.Schema = {
           updateConfirm: 'Save',
           providerKey: 'Provider Key',
           providerKeyPlaceholder: 'Protocol route prefix, e.g. volcengine',
+          vendor: 'Vendor',
+          vendorCreatePlaceholder: 'Optional; leave blank = same as provider key (e.g. deepseek)',
+          vendorUpdatePlaceholder: 'Leave blank = keep current ({vendor}); enter new value to change',
           baseUrl: 'Base URL',
           baseUrlPlaceholder: 'Required, e.g. https://ark.cn-beijing.volces.com/api/v3',
           apiKey: 'apiKey',
@@ -2127,10 +2132,13 @@ const local: App.I18n.Schema = {
         slot: 'Source Slot',
         projectId: 'Source Project',
         runId: 'Source Run',
+        sourceProjectName: 'Source Project Name',
+        sourceVersionNo: 'Source Version',
+        sourceCommitHash: 'Source Commit',
+        sourceSentence: 'Source Sentence',
         scanVerdict: 'Scan Verdict',
-        inflightSlot: 'In-flight Slot',
         status: 'Status',
-        createdAt: 'Submitted At',
+        createdAt: 'Created At',
         detail: 'Detail',
         content: 'Full Content',
         payload: 'Payload',
@@ -2146,6 +2154,11 @@ const local: App.I18n.Schema = {
           case: 'Case',
           module: 'Module',
           rule: 'Rule'
+        },
+        slotLabel: {
+          main: 'Main Agent',
+          executor: 'Run Executor',
+          refinement: 'Post-hoc Refinement'
         },
         statusEnum: {
           inflight: 'In-flight',
@@ -2196,7 +2209,6 @@ const local: App.I18n.Schema = {
           kind: 'Target Kind',
           kindPlaceholder: 'Choose target kind',
           sameKind: 'Selected kind is the current one — same-kind is an idempotent no-op (nothing to submit)',
-          fullHint: 'Target kind is full in-flight; adjudicate that kind first',
           confirm: 'Relabel'
         }
       },

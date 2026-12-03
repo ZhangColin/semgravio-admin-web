@@ -1,15 +1,25 @@
+<script lang="tsx">
+export interface ProviderFormTarget {
+  providerKey: string;
+  currentVendor: string;
+  vendor: string;
+  baseUrl: string;
+  enabled: boolean;
+}
+</script>
+
 <script setup lang="tsx">
 /**
- * 通道创建/更新共用弹窗（#88）——apiKey 全量明文输入＝**写面唯一明文口**（读面/留痕一律掩码，
- * 全链铁律；无「显示明文」交互是设计而非缺陷）。
+ * 通道创建/更新共用弹窗（#88 初建；#119 增 vendor）——apiKey 全量明文输入＝**写面唯一明文口**
+ * （读面/留痕一律掩码，全链铁律；无「显示明文」交互是设计而非缺陷）。
  *
- * 创建：providerKey＋baseUrl＋apiKey（null/空白＝暂不配置）＋enabled（缺省开）；更新：
- * providerKey 固定显（寻址键不可改）、baseUrl **预填终态替换**、apiKey 留空＝保持现值
- * （placeholder 明示——掩码回显的必然对偶，防「读一次即丢 key」）、enabled 开关**预填显式传**
- * （停用通道换 key 不被意外复启）。回滚入口＝按留痕旧值快照预填（apiKey 除外——留痕只有
- * 掩码须重输全量，表单 placeholder 明示）。回执不消费：成功关窗 emit 回父页（toast＋刷新）；
- * 失败保持弹窗可修正重试（onError 已统一透传——PRJ_067/069 不判码）。换 key/地址即时生效
- * 不重启（模型实例缓存键含通道指纹）。
+ * 创建（5 件）：providerKey＋vendor（留空＝providerKey 同值；同供应商多账号显式同填）＋baseUrl＋
+ * apiKey（null/空白＝暂不配置）＋enabled（缺省开）；更新（4 件）：providerKey 固定显（寻址键不可改）、
+ * vendor 留空＝保持现值（placeholder 明示现值，填新值＝切换归一）、baseUrl **预填终态替换**、
+ * apiKey 留空＝保持现值（placeholder 明示——掩码回显的必然对偶，防「读一次即丢 key」）、enabled
+ * 开关**预填显式传**（停用通道换 key 不被意外复启）。回滚入口＝按留痕旧值快照预填（含 oldVendor；
+ * apiKey 除外——留痕只有掩码须重输全量）。回执不消费：成功关窗 emit 回父页（toast＋刷新）；
+ * 失败保持弹窗可修正重试（onError 已统一透传——PRJ_067/069/087 不判码）。换 key/地址即时生效不重启。
  */
 import { computed, reactive, ref, watch } from 'vue';
 import { NForm, NFormItem, NInput, NModal, NSwitch } from 'naive-ui';
@@ -20,10 +30,10 @@ import { trimmedOrNull } from '@/utils/common';
 defineOptions({ name: 'ProviderFormModal' });
 
 const props = defineProps<{
-  /** 表单模式：create＝空表单四肢；update＝按 target 预填（target.baseUrl/enabled 可为留痕回滚旧值）。 */
+  /** 表单模式：create＝空表单五件；update＝按 target 预填（target.vendor/baseUrl/enabled 可为留痕回滚旧值）。 */
   mode: 'create' | 'update';
-  /** 更新目标（providerKey 寻址＋baseUrl/enabled 预填源；创建传 null）。 */
-  target: { providerKey: string; baseUrl: string; enabled: boolean } | null;
+  /** 更新目标（providerKey 寻址＋currentVendor 现值提示＋vendor/baseUrl/enabled 预填源；创建传 null）。 */
+  target: ProviderFormTarget | null;
 }>();
 
 const emit = defineEmits<{
@@ -35,6 +45,7 @@ const visible = defineModel<boolean>('visible', { default: false });
 
 const model = reactive({
   providerKey: '',
+  vendor: '',
   baseUrl: '',
   apiKey: '',
   enabled: true
@@ -44,20 +55,22 @@ const submitting = ref(false);
 watch(visible, val => {
   if (!val) return;
   if (props.mode === 'update') {
-    // 预填终态替换；apiKey 恒不预填（留空＝保持现值——掩码值的 round-trip 安全对偶）
+    // 预填终态替换；vendor 编辑默认空（留空＝保持现值；回滚带 oldVendor 预填）；apiKey 恒不预填
     model.providerKey = props.target?.providerKey ?? '';
+    model.vendor = props.target?.vendor ?? '';
     model.baseUrl = props.target?.baseUrl ?? '';
     model.apiKey = '';
     model.enabled = props.target?.enabled ?? true;
   } else {
     model.providerKey = '';
+    model.vendor = '';
     model.baseUrl = '';
     model.apiKey = '';
     model.enabled = true;
   }
 });
 
-/** providerKey/baseUrl 必填非空白（PRJ_069 前端先行拦截，服务端兜底）；apiKey 可空（缺省语义见 placeholder）。 */
+/** providerKey/baseUrl 必填非空白（PRJ_069 前端先行拦截，服务端兜底）；vendor/apiKey 可空（缺省语义见 placeholder）。 */
 const isValid = computed(() => {
   const base = model.baseUrl.trim().length > 0;
   return props.mode === 'create' ? base && model.providerKey.trim().length > 0 : base;
@@ -70,11 +83,13 @@ async function handleConfirm() {
     props.mode === 'create'
       ? await fetchCreateAiplatformModelProvider({
           providerKey: model.providerKey.trim(),
+          vendor: trimmedOrNull(model.vendor),
           baseUrl: model.baseUrl.trim(),
           apiKey: trimmedOrNull(model.apiKey),
           enabled: model.enabled
         })
       : await fetchUpdateAiplatformModelProvider(props.target!.providerKey, {
+          vendor: trimmedOrNull(model.vendor),
           baseUrl: model.baseUrl.trim(),
           apiKey: trimmedOrNull(model.apiKey),
           enabled: model.enabled
@@ -85,7 +100,7 @@ async function handleConfirm() {
     emit('success', props.mode);
     return true;
   }
-  // 失败保持弹窗（onError 已统一透传 toast——PRJ_067/069 不判码）
+  // 失败保持弹窗（onError 已统一透传 toast——PRJ_067/069/087 不判码）
   return false;
 }
 </script>
@@ -111,6 +126,17 @@ async function handleConfirm() {
       <NFormItem v-else :label="$t('page.aiplatform.modelProvider.form.providerKey')">
         <!-- 寻址键不可改（PUT 挂路径段）——固定显 mono 直读 -->
         <span class="break-all font-mono">{{ model.providerKey }}</span>
+      </NFormItem>
+      <NFormItem :label="$t('page.aiplatform.modelProvider.form.vendor')">
+        <NInput
+          v-model:value="model.vendor"
+          :placeholder="
+            mode === 'create'
+              ? $t('page.aiplatform.modelProvider.form.vendorCreatePlaceholder')
+              : $t('page.aiplatform.modelProvider.form.vendorUpdatePlaceholder', { vendor: props.target?.currentVendor ?? '' })
+          "
+          class="w-full"
+        />
       </NFormItem>
       <NFormItem :label="$t('page.aiplatform.modelProvider.form.baseUrl')" required>
         <NInput

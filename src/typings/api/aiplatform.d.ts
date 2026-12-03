@@ -1144,10 +1144,13 @@ declare namespace Api {
 
     type MaterialFilter = Omit<MaterialSearchParams, 'page' | 'size'>;
 
-    /* ---- 沉淀草稿域（#102 数据标注——知识线 sediment-drafts 5 端点；admin #124 镜像 aiplatform #464）---- */
+    /* ---- 沉淀草稿域（#102 数据标注初建；#119 增量——15/22 字段含来源回溯四件、删 inflightSlot/KNW_012、slot 三把）---- */
 
     /** 沉淀物类别（三值封闭）：CASE=需求案例 MODULE=功能模块 RULE=业务规则——无 *Name，label 端侧映射。 */
     type SedimentKind = 'CASE' | 'MODULE' | 'RULE';
+
+    /** 来源槽位稳定键（三把）：main=主智能体 executor=run 执行体 refinement=事后提炼（独立于指派域 SkillSlot）。 */
+    type SedimentSlot = 'main' | 'executor' | 'refinement';
 
     /** 草稿状态（三态）：1=在途 2=已激活 3=已拒绝——终态不逆；队列缺省含终态行（留档可查）。 */
     type SedimentDraftStatus = 1 | 2 | 3;
@@ -1159,33 +1162,39 @@ declare namespace Api {
     type SedimentScanVerdict = 'SAFE' | 'CAUTION';
 
     /**
-     * 标注队列行（GET /sediment-drafts items 元素）。队列分页 1-based、**缺省含终态行**（终态
-     * 留档可查——待办视角须显式 status=1）；自荐时间倒序 provider 定死。id 为 TSID 十进制串
-     * 透传；血统三件（projectId/runId/slot）为审核溯源锚；inflightSlot 1-3＝每项目每 kind
-     * 在途上限 3 的结构性承载（队列拥挤度可视化锚——终态翻行即释放名额）。
+     * 标注队列行（GET /sediment-drafts items 元素，15 件）。队列分页 1-based、**缺省含终态行**
+     * （终态留档可查——待办视角须显式 status=1）；创建时间倒序 provider 定死。id 为 TSID 十进制串
+     * 透传；血统三件（projectId/runId/slot）与来源回溯四件（sourceProjectName/sourceVersionNo/
+     * sourceCommitHash/sourceSentence——存量行 null 如实）为审核溯源锚。
      */
     interface SedimentDraftSummary {
       /** 草稿柄（详情/三键寻址，TSID 十进制串勿做数值假设；未寻址 404 KNW_008） */
       id: string;
-      /** 沉淀物类别（CASE/MODULE/RULE；改标签跨类别占目标类别在途名额） */
+      /** 沉淀物类别（CASE/MODULE/RULE） */
       kind: SedimentKind;
       title: string;
       /** 一句话摘要 */
       summary: string;
-      /** 来源槽位稳定键（复用指派域 SkillSlot；响应无 slotName。平台值集另含 refinement——#142 追平前真链遇之 label 映射缺席） */
-      slot: SkillSlot;
+      /** 来源槽位稳定键（三把：main/executor/refinement；响应无 slotName，端侧映射） */
+      slot: SedimentSlot;
       /** 来源项目 id（血统三件之一） */
       projectId: string;
       /** 来源 run 标识（血统三件之一） */
       runId: string;
+      /** 来源项目名快照（项目改名/删除后仍可读；存量行 null） */
+      sourceProjectName: string | null;
+      /** 来源用户面版本号（存量行 null——装箱如实透传，不臆造 0） */
+      sourceVersionNo: number | null;
+      /** 来源提交哈希（存量行 null） */
+      sourceCommitHash: string | null;
+      /** 来源用户原句（从该版本修改意见中提炼；存量行 null） */
+      sourceSentence: string | null;
       /** 写入前静态扫描判定（SAFE/CAUTION） */
       scanVerdict: SedimentScanVerdict;
-      /** 在途序号 1-3（每项目每 kind 上限 3 的结构性承载——拥挤度可视化锚） */
-      inflightSlot: number;
       /** 状态 code（1=在途 2=已激活 3=已拒绝；三键仅在途可按——终态重按 409 KNW_009） */
       status: SedimentDraftStatus;
       statusName: string;
-      /** 自荐时刻（队列按此刻倒序） */
+      /** 创建时刻（事后提炼留档时刻；队列按此刻倒序） */
       createdAt: string;
     }
 
@@ -1233,7 +1242,7 @@ declare namespace Api {
       reason: string;
     }
 
-    /** POST /sediment-drafts/{id}/relabel body——同类别幂等 no-op；目标类别满 3 409 KNW_012。 */
+    /** POST /sediment-drafts/{id}/relabel body——在途内调整类别，同类别幂等 no-op（不占名额）。 */
     interface RelabelSedimentDraftCommand {
       kind: SedimentKind;
     }
@@ -1799,13 +1808,16 @@ declare namespace Api {
      * 配置子资源挂 /model-configs/{configKey}/candidates 5 端点，增/改/删回执同形＝整队列。---- */
 
     /**
-     * 通道行（GET 清单/单行、POST 创建、PUT 更新回执同形）——apiKeyMasked 尾 4 位掩码
+     * 通道行（8 件：GET 清单/单行、POST 创建、PUT 更新回执同形）——vendor＝归一供应商（计量按模型
+     * 统计与单价/峰谷匹配的维度腿，同供应商多账号行同填，≠providerKey）；apiKeyMasked 尾 4 位掩码
      * （null＝未配置——读面零明文 key）；enabled 停用＝引用该通道的装配明确报错不静默换道。
      * 换 key/baseUrl 不重启：下一轮命令构建即生效（文案可注「即时生效」）。
      */
     interface ModelProvider {
       /** 通道键名＝协议路由前缀（模型串「前缀:实际模型名」的前缀腿） */
       providerKey: string;
+      /** 归一供应商（计量按模型统计与单价/峰谷匹配的维度腿；同供应商多账号行同填如 deepseek/deepseek-2 同填 deepseek） */
+      vendor: string;
       baseUrl: string;
       /** apiKey 掩码形（尾 4 位；null＝未配置——写面唯一明文口在创建/更新表单） */
       apiKeyMasked: string | null;
@@ -1816,9 +1828,11 @@ declare namespace Api {
       updatedAt: string;
     }
 
-    /** POST /model-providers body——apiKey 写收全量值（写面唯一明文口；null/空白＝暂不配置）；enabled 装箱缺省＝provider true。 */
+    /** POST /model-providers body（5 件）——vendor 缺省＝providerKey 同值（非法 400 PRJ_087）；apiKey 写收全量值（写面唯一明文口；null/空白＝暂不配置）；enabled 装箱缺省＝provider true。 */
     interface ModelProviderCreateCommand {
       providerKey: string;
+      /** 归一供应商（受控值：小写字母/数字/连字符 1-50 位；null/空白＝缺省同 providerKey） */
+      vendor: string | null;
       /** 必填（缺省 400 PRJ_069） */
       baseUrl: string;
       apiKey: string | null;
@@ -1826,28 +1840,35 @@ declare namespace Api {
     }
 
     /**
-     * PUT /model-providers/{providerKey} body——PUT 全量语义＋缺省肢保持特例：baseUrl 终态
-     * 替换必填；apiKey null/空白/等于现值掩码形＝保持现值（round-trip 安全），全量新值才换；
-     * enabled null＝保持（显式 true/false 才翻转——停用通道换 key 不被意外复启）。
+     * PUT /model-providers/{providerKey} body（4 件）——PUT 全量语义＋缺省肢保持特例：vendor null/空白
+     * ＝保持现值（非法 400 PRJ_087）；baseUrl 终态替换必填；apiKey null/空白/等于现值掩码形＝保持现值
+     * （round-trip 安全），全量新值才换；enabled null＝保持（显式 true/false 才翻转——停用通道换 key
+     * 不被意外复启）。
      */
     interface ModelProviderUpdateCommand {
+      /** 归一供应商（null/空白＝保持现值；换归一＝计量/单价匹配维度随之切换） */
+      vendor: string | null;
       baseUrl: string;
       apiKey: string | null;
       enabled: boolean | null;
     }
 
     /**
-     * 通道变更留痕行（GET /{providerKey}/traces，服务端 operatedAt 倒序＝最近先）：一次实际
-     * 变更的前后全量值快照（值面无动＝幂等回执不落痕）；创建痕 old 三件全 null、删除痕 new
-     * 三件全 null；append-only 跨行存活。apiKey 快照恒掩码（不作密钥找回面——回滚换 key＝
-     * 操作者重输全量值）。回滚＝打开更新表单预填 old 值（非直接 PUT）。
+     * 通道变更留痕行（12 件：GET /{providerKey}/traces，服务端 operatedAt 倒序＝最近先）：一次实际
+     * 变更的前后全量值快照（值面无动＝幂等回执不落痕）；创建痕 old 四件全 null、删除痕 new 四件全 null
+     * （V80 前历史痕 oldVendor/newVendor 可双 null）；append-only 跨行存活。apiKey 快照恒掩码（不作
+     * 密钥找回面——回滚换 key＝操作者重输全量值）。回滚＝打开更新表单预填 old 值（非直接 PUT）。
      */
     interface ModelProviderTrace {
       id: string;
+      /** 变更前归一供应商（null＝创建痕或 V80 前历史痕） */
+      oldVendor: string | null;
       oldBaseUrl: string | null;
       oldApiKeyMasked: string | null;
       /** Boolean 装箱（创建痕 null） */
       oldEnabled: boolean | null;
+      /** 变更后归一供应商（null＝删除痕或 V80 前历史痕） */
+      newVendor: string | null;
       newBaseUrl: string | null;
       newApiKeyMasked: string | null;
       /** Boolean 装箱（删除痕 null） */

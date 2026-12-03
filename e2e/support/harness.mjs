@@ -526,23 +526,14 @@ export async function installAiplatformMocks(page, fixtures) {
   }
 
   /**
-   * 沉淀改标签（在途内调整类别）——跨类别占目标类别在途序号最低空位（每项目每 kind 上限 3
-   * 结构性约束跨类别生效）；行·详情同步；回执＝详情（新类别直读）。
+   * 沉淀改标签（在途内调整类别——#119 起在途名额机制已拆，不占名额不设上限）；
+   * 行·详情同步；回执＝详情（新类别直读）。
    */
   function applySedimentRelabel(row, kind) {
-    const taken = new Set(
-      fixtures.sedimentDraft.SEDIMENT_DRAFT_ROWS
-        .filter(r => r.projectId === row.projectId && r.kind === kind && r.status === 1 && r.id !== row.id)
-        .map(r => r.inflightSlot)
-    );
-    let slot = 1;
-    while (taken.has(slot)) slot += 1;
     row.kind = kind;
-    row.inflightSlot = slot;
     const detail = sedimentDetailOf(row.id);
     if (detail) {
       detail.kind = kind;
-      detail.inflightSlot = slot;
     }
     return { ...detail ?? row };
   }
@@ -996,14 +987,18 @@ export async function installAiplatformMocks(page, fixtures) {
    * 对照目录 trackedConfigKeys 双端同步（再拉目录即见新配置）---- */
 
   const prj = (status, code, message) => [status, code, message];
+  /** 归一供应商受控值正则（小写字母/数字/连字符 1-50 位，字母数字起止——非法 400 PRJ_087＝4087）。 */
+  const VENDOR_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,48}[a-z0-9])?$/;
 
-  /** 通道留痕 unshift（时间倒序最近先；操作者 E2E Mock 模拟 X-User 头落痕）。 */
+  /** 通道留痕 unshift（12 件，时间倒序最近先；操作者 E2E Mock 模拟 X-User 头落痕）。 */
   function pushProviderTrace(providerKey, oldPart, newPart) {
     (fixtures.modelProvider.PROVIDER_TRACES[providerKey] ??= []).unshift({
       id: `7402250000000002${String(fixtures.modelProvider.PROVIDER_TRACES[providerKey]?.length ?? 0).padStart(3, '0')}`,
+      oldVendor: null,
       oldBaseUrl: null,
       oldApiKeyMasked: null,
       oldEnabled: null,
+      newVendor: null,
       newBaseUrl: null,
       newApiKeyMasked: null,
       newEnabled: null,
@@ -1014,7 +1009,7 @@ export async function installAiplatformMocks(page, fixtures) {
     });
   }
 
-  /** 创建：键唯一（PRJ_067）、baseUrl 必填（PRJ_069）——apiKey 即入即掩；创建即落痕（old 全 null）。 */
+  /** 创建：键唯一（PRJ_067）、baseUrl 必填（PRJ_069）、vendor 受控值（PRJ_087，缺省＝providerKey 同值）——apiKey 即入即掩；创建即落痕（old 全 null）。 */
   function applyProviderCreate(command) {
     if (fixtures.modelProvider.PROVIDER_ROWS.some(r => r.providerKey === command.providerKey)) {
       return { error: prj(409, 4067, '通道键已存在（PRJ_067）') };
@@ -1022,9 +1017,15 @@ export async function installAiplatformMocks(page, fixtures) {
     if (!command.baseUrl || String(command.baseUrl).trim() === '') {
       return { error: prj(400, 4069, 'baseUrl 不能为空（PRJ_069）') };
     }
+    const vendorRaw = String(command.vendor ?? '').trim();
+    const vendor = vendorRaw === '' ? command.providerKey : vendorRaw;
+    if (!VENDOR_PATTERN.test(vendor)) {
+      return { error: prj(400, 4087, '归一供应商格式非法，须为 1-50 位小写字母/数字/连字符（PRJ_087）') };
+    }
     const apiKey = String(command.apiKey ?? '').trim();
     const row = {
       providerKey: command.providerKey,
+      vendor,
       baseUrl: String(command.baseUrl).trim(),
       apiKeyMasked: apiKey === '' ? null : fixtures.modelProvider.maskApiKey(apiKey),
       enabled: command.enabled ?? true,
@@ -1034,6 +1035,7 @@ export async function installAiplatformMocks(page, fixtures) {
     fixtures.modelProvider.PROVIDER_ROWS.push(row);
     fixtures.modelProvider.PROVIDER_ROWS.sort((a, b) => a.providerKey.localeCompare(b.providerKey));
     pushProviderTrace(row.providerKey, {}, {
+      newVendor: row.vendor,
       newBaseUrl: row.baseUrl,
       newApiKeyMasked: row.apiKeyMasked,
       newEnabled: row.enabled
@@ -1042,17 +1044,22 @@ export async function installAiplatformMocks(page, fixtures) {
   }
 
   /**
-   * 更新（PUT 全量语义＋缺省肢保持特例）：baseUrl 终态替换；apiKey null/空白/等于现值掩码形
-   * ＝保持现值（round-trip 安全），携全量新值才换（即入即掩）；enabled null＝保持、显式才翻转；
-   * 三肢全无动＝幂等回执零落痕。
+   * 更新（PUT 全量语义＋缺省肢保持特例）：baseUrl 终态替换；vendor null/空白＝保持现值（非法 400
+   * PRJ_087）；apiKey null/空白/等于现值掩码形＝保持现值（round-trip 安全），携全量新值才换（即入即掩）；
+   * enabled null＝保持、显式才翻转；四肢全无动＝幂等回执零落痕。
    */
   function applyProviderUpdate(row, command) {
     if (!command.baseUrl || String(command.baseUrl).trim() === '') {
       return { error: prj(400, 4069, 'baseUrl 不能为空（PRJ_069）') };
     }
+    const vendorRaw = String(command.vendor ?? '').trim();
+    if (vendorRaw !== '' && !VENDOR_PATTERN.test(vendorRaw)) {
+      return { error: prj(400, 4087, '归一供应商格式非法，须为 1-50 位小写字母/数字/连字符（PRJ_087）') };
+    }
     const apiKeyRaw = String(command.apiKey ?? '').trim();
-    const oldFacets = { baseUrl: row.baseUrl, apiKeyMasked: row.apiKeyMasked, enabled: row.enabled };
+    const oldFacets = { vendor: row.vendor, baseUrl: row.baseUrl, apiKeyMasked: row.apiKeyMasked, enabled: row.enabled };
     const next = {
+      vendor: vendorRaw === '' ? row.vendor : vendorRaw,
       baseUrl: String(command.baseUrl).trim(),
       apiKeyMasked:
         apiKeyRaw === '' || apiKeyRaw === row.apiKeyMasked ? row.apiKeyMasked : fixtures.modelProvider.maskApiKey(apiKeyRaw),
@@ -1062,8 +1069,18 @@ export async function installAiplatformMocks(page, fixtures) {
       Object.assign(row, next, fixtures.modelProvider.PROVIDER_WRITE_OPERATOR, { updatedAt: fixtures.modelProvider.PROVIDER_WRITE_AT });
       pushProviderTrace(
         row.providerKey,
-        { oldBaseUrl: oldFacets.baseUrl, oldApiKeyMasked: oldFacets.apiKeyMasked, oldEnabled: oldFacets.enabled },
-        { newBaseUrl: next.baseUrl, newApiKeyMasked: next.apiKeyMasked, newEnabled: next.enabled }
+        {
+          oldVendor: oldFacets.vendor,
+          oldBaseUrl: oldFacets.baseUrl,
+          oldApiKeyMasked: oldFacets.apiKeyMasked,
+          oldEnabled: oldFacets.enabled
+        },
+        {
+          newVendor: next.vendor,
+          newBaseUrl: next.baseUrl,
+          newApiKeyMasked: next.apiKeyMasked,
+          newEnabled: next.enabled
+        }
       );
     }
     return { receipt: { ...row } };
@@ -1079,7 +1096,7 @@ export async function installAiplatformMocks(page, fixtures) {
     if (idx >= 0) fixtures.modelProvider.PROVIDER_ROWS.splice(idx, 1);
     pushProviderTrace(
       row.providerKey,
-      { oldBaseUrl: row.baseUrl, oldApiKeyMasked: row.apiKeyMasked, oldEnabled: row.enabled },
+      { oldVendor: row.vendor, oldBaseUrl: row.baseUrl, oldApiKeyMasked: row.apiKeyMasked, oldEnabled: row.enabled },
       {}
     );
     return { receipt };
@@ -2838,10 +2855,9 @@ export async function installAiplatformMocks(page, fixtures) {
         return skl404();
       }
     }
-    // ---- 沉淀草稿域（#102；sediment-drafts 5 端点——队列分页 1-based 缺省含终态行、
-    // 详情任意状态可查、三键写口。守卫自然裁决：已审结 409 KNW_009、拒绝空白 400 KNW_010、
-    // kind 非法 400 KNW_011、目标类别在途满 3 409 KNW_012、未寻址 404 KNW_008；
-    // failNext 注入＝KNW_009/010/012 断言靶（激活竞态/兜底空白/满额提示文案）----
+    // ---- 沉淀草稿域（#102 初建；#119 增量——15/22 字段含来源回溯四件、删 inflightSlot 与 KNW_012、
+    // slot 三把 main/executor/refinement；守卫自然裁决：已审结 409 KNW_009、拒绝空白 400 KNW_010、
+    // kind 非法 400 KNW_011、未寻址 404 KNW_008；failNext 注入＝KNW_009/010 透传靶）----
     if (fixtures.sedimentDraft && path === '/aiplatform/sediment-drafts' && method === 'GET') {
       return json(route, 200, sedimentDraftListResponse(url.searchParams));
     }
@@ -2886,20 +2902,14 @@ export async function installAiplatformMocks(page, fixtures) {
           }
           if (state.failNextSedimentRelabel) {
             state.failNextSedimentRelabel = false;
-            return knw(409, 2012, '目标类别在途已满，先审结该类别草稿（KNW_012）');
+            return knw(409, 2009, '草稿已审结，不可重复处置（KNW_009）');
           }
           if (row.status !== 1) {
             return knw(409, 2009, '草稿已审结，不可重复处置（KNW_009）');
           }
-          // 同类别幂等 no-op（不占名额不翻状态——回执照旧）
+          // 同类别幂等 no-op（不翻状态——回执照旧）
           if (row.kind === kind) {
             return json(route, 200, { code: 200, message: 'ok', data: { ...detail }, requestId: 'e2e-mock', errors: null });
-          }
-          const targetInflight = fixtures.sedimentDraft.SEDIMENT_DRAFT_ROWS.filter(
-            r => r.projectId === row.projectId && r.kind === kind && r.status === 1
-          ).length;
-          if (targetInflight >= 3) {
-            return knw(409, 2012, '目标类别在途已满，先审结该类别草稿（KNW_012）');
           }
           return json(route, 200, { code: 200, message: 'ok', data: applySedimentRelabel(row, kind), requestId: 'e2e-mock', errors: null });
         }

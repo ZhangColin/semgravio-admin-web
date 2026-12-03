@@ -360,6 +360,13 @@ export const sedimentDraftScanVerdictLabel: Record<Api.Aiplatform.SedimentScanVe
   CAUTION: 'page.aiplatform.sedimentDraft.verdict.caution'
 };
 
+/** 沉淀来源槽位 label（端侧三值映射——独立于指派域 SkillSlot，增 refinement＝事后提炼）。 */
+export const sedimentDraftSlotLabel: Record<Api.Aiplatform.SedimentSlot, App.I18n.I18nKey> = {
+  main: 'page.aiplatform.sedimentDraft.slotLabel.main',
+  executor: 'page.aiplatform.sedimentDraft.slotLabel.executor',
+  refinement: 'page.aiplatform.sedimentDraft.slotLabel.refinement'
+};
+
 /**
  * 标注三写权限码（hasAuth 门控用）——行内三键与抽屉动作条双入口共用单点（workspaceWriteAuth
  * 先例：逐码 `v-if`，read 码无页内落点——菜单可见性归 RBAC/种子）。
@@ -369,13 +376,6 @@ export const sedimentDraftWriteAuth: Record<Api.Aiplatform.SedimentDraftAction, 
   reject: 'admin:aiplatform:sediment-draft:reject',
   relabel: 'admin:aiplatform:sediment-draft:relabel'
 };
-
-/**
- * 改标签目标类别满 3 的信封数字业务码（KNW_012＝域码 2×1000＋序号 12）。**#56「错误不判
- * 业务码」standing 决策的有据例外**——admin #124 BFF @Operation 明文钉死交互侧：409 KNW_012
- * 须提示「目标类别在途已满，先审结该类别草稿」（modal 内联判码提示；余错误照 onError 透传）。
- */
-export const SEDIMENT_RELABEL_FULL_CODE = 2012;
 
 /* ---- 指派域（#68）---- */
 

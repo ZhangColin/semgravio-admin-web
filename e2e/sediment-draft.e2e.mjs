@@ -1,31 +1,32 @@
 /**
- * AI 平台沉淀草稿域 E2E（#102 验收）——headless Chrome（playwright-core 系统 channel）+
- * page.route 全量 mock（fixtures 派生自 admin #124 DTO 源码，见 support/sediment-draft-fixtures.mjs）。
+ * AI 平台沉淀草稿域 E2E（#102 初建；#119 增量验收）——headless Chrome（playwright-core 系统 channel）+
+ * page.route 全量 mock（fixtures 派生自 admin :8081 `/v3/api-docs`，见 support/sediment-draft-fixtures.mjs）。
  *
- * 覆盖验收（#102）：标注队列三过滤＋分页（缺省待办优先 status=1、可切全部看终态留档；行含
- * 血统三件/scanVerdict tag/inflightSlot 拥挤度 3 满标红/status）/ 详情抽屉（正文全文 markdown
- * 照 PRD 面 pre 直读＋payload 恒空占位＋scanFindings 七键投影＋终态留痕四件——在途「待审」/
- * 终态回填）/ 激活（$dialog 升格说明、文案红线不含「可检索」暗示；无请求体；成功 toast 同
- * 红线口径）/ 拒绝（modal reason 必填前端拦截、服务端空白 400 KNW_010 兜底）/ 改标签（下拉
- * 三类＋同类别幂等 no-op；409 KNW_012 提示「目标类别在途已满，先审结该类别草稿」）/ 三键
- * 按钮态随行 status 驱动（终态置灰）＋写码权限控制 / 失败链透传 toast＋无条件刷新。
+ * 覆盖验收（#102/#119）：标注队列三过滤＋分页（缺省待办优先 status=1、可切全部看终态留档；行含
+ * 血统三件/slot 三把 main·executor·refinement 含「事后提炼」/来源回溯四件 sourceProjectName·
+ * sourceVersionNo·sourceCommitHash·sourceSentence 含存量 null 如实/scanVerdict tag/status/创建时刻；
+ * inflightSlot 不在场）/ 详情抽屉（基本信息含来源回溯四件＋存量 null 如实＋无 inflightSlot＋正文全文
+ * markdown 照 PRD 面 pre 直读＋payload 恒空占位＋scanFindings 七键投影＋终态留痕四件——在途「待审」/
+ * 终态回填）/ 激活（$dialog 升格说明、文案红线不含「可检索」暗示；无请求体；成功 toast 同红线口径）/
+ * 拒绝（modal reason 必填前端拦截、服务端空白 400 KNW_010 兜底）/ 改标签（下拉三类＋同类别幂等 no-op；
+ * 无在途名额上限与 KNW_012；失败透传 toast＋无条件刷新）/ 三键按钮态随行 status 驱动（终态置灰）＋
+ * 失败链透传 toast＋无条件刷新。
  *
  * 前置：dev server 跑在 :3001（`pnpm dev`）。运行：`node e2e/sediment-draft.e2e.mjs`。
  */
 import { chromium } from 'playwright-core';
-import { createHarness, installAiplatformMocks, sleep, waitForMessage } from './support/harness.mjs';
+import { createHarness, gridValue, installAiplatformMocks, sleep, waitForMessage } from './support/harness.mjs';
 import * as orderFixtures from './support/order-fixtures.mjs';
 import * as sedimentFixtures from './support/sediment-draft-fixtures.mjs';
 
 const BASE = 'http://localhost:3001';
 const ROW = '.n-data-table-tbody .n-data-table-tr';
-/** 草稿靶（fixtures 单一事实源）：s1 激活+改标签成功靶 / s2 拒绝靶（findings 两条）/ s6 只读详情靶 /
- *  s4 已激活终态靶 / s5 已拒绝终态靶 / b4 改标签自然 409 靶（项目 B CASE 满 3）。 */
+/** 草稿靶（fixtures 单一事实源）：s1 激活+改标签成功靶（refinement＋四件全值）/ s2 拒绝靶（main＋存量全 null＋findings 两条）/
+ *  s6 只读详情靶（refinement＋四件全值＋findings 一条）/ s5 已拒绝终态靶。 */
 const ACTIVATE_ID = sedimentFixtures.ACTIVATE_ID;
 const REJECT_ID = sedimentFixtures.REJECT_ID;
 const DRAWER_ID = sedimentFixtures.DRAWER_ID;
 const REJECTED_ID = sedimentFixtures.REJECTED_ID;
-const RELABEL_FULL_ID = sedimentFixtures.RELABEL_FULL_ID;
 const PROJECT_B = sedimentFixtures.PROJECT_B;
 
 const h = createHarness();
@@ -102,25 +103,39 @@ async function main() {
   // 类别端侧映射（CASE＝需求案例）＋标题＋摘要
   h.check('类别映射：CASE →「需求案例」', (await firstRow.getByText('需求案例').count()) > 0);
   h.check('标题/摘要列直读', (await firstRow.getByText('官网改版需求案例').count()) > 0 && (await firstRow.getByText('客户官网改版的需求背景与验收要点沉淀').count()) > 0);
-  // 血统三件：projectId/runId mono 直读＋槽位端侧映射
+  // 血统三件：projectId/runId mono 直读＋槽位三把端侧映射（main/executor/refinement）
   h.check(
     '血统三件：projectId/runId mono 直读',
     (await firstRow.getByText('7395120209080100501').count()) > 0 && (await firstRow.getByText('run-20261110-0342').count()) > 0
   );
-  h.check('槽位端侧映射（executor＝run 执行体）', (await firstRow.getByText('run 执行体').count()) > 0);
+  h.check('槽位端侧映射（refinement＝事后提炼）', (await firstRow.getByText('事后提炼').count()) > 0);
   const rejectRow = page.locator(ROW).filter({ hasText: '电商购物车功能模块' });
   h.check('槽位端侧映射（main＝主智能体）', (await rejectRow.getByText('主智能体').count()) > 0);
+  const memberRow = page.locator(ROW).filter({ hasText: '会员体系需求案例' });
+  h.check('槽位端侧映射（executor＝run 执行体）', (await memberRow.getByText('run 执行体').count()) > 0);
+  // 来源回溯四件：s1 全有值（项目名/vN/提交哈希/原句）；s2 存量行全 null 如实占位「—」（不臆造 v0）
+  h.check(
+    '来源回溯四件清单行（s1 全值：宠物店官网 / v2 / commit / 原句）',
+    (await firstRow.getByText('宠物店官网').count()) > 0 &&
+      (await firstRow.getByText('v2', { exact: true }).count()) > 0 &&
+      (await firstRow.getByText('a1b2c3d4e5f67890').count()) > 0 &&
+      (await firstRow.getByText('把顶部导航栏改成深绿色，加上预约入口按钮').count()) > 0
+  );
+  h.check(
+    '来源回溯四件存量 null 如实占位（s2 四格「—」、零 v0）',
+    (await rejectRow.getByText('—', { exact: true }).count()) >= 4 && (await rejectRow.getByText('v0').count()) === 0
+  );
+  // inflightSlot 已拆：全表无「在途名额」列头、零 n/3 tag；「自荐时刻」改「创建时刻」
+  const headerText = (await page.locator('.n-data-table-thead').textContent()) ?? '';
+  h.check('inflightSlot 不在场（零「在途名额」列头、零 n/3 tag）', !headerText.includes('在途名额') && (await page.locator('.n-data-table-tbody .n-tag', { hasText: /\/3$/ }).count()) === 0, headerText);
+  h.check('「采集层自荐」旧称退役：列头「创建时刻」且零「自荐」', headerText.includes('创建时刻') && !headerText.includes('自荐'), headerText);
   // 扫描判定 NTag：SAFE 安全 / CAUTION 注意
   h.check('扫描判定：SAFE →「安全」tag', (await firstRow.locator('.n-tag', { hasText: '安全' }).count()) > 0);
   h.check('扫描判定：CAUTION →「注意」tag', (await rejectRow.locator('.n-tag', { hasText: '注意' }).count()) > 0);
-  // inflightSlot 拥挤度：s2＝3/3 满标红（Naive tag 无类型类——计算色断言：error 红 vs 在途 info 蓝）
-  const fullSlotTag = rejectRow.locator('.n-tag', { hasText: '3/3' });
-  const fullSlotColor = (await fullSlotTag.count()) > 0 ? await fullSlotTag.first().evaluate(el => getComputedStyle(el).color) : '';
-  h.check('在途名额拥挤度：3/3 满标红（error 色）', fullSlotColor === 'rgb(245, 34, 45)', fullSlotColor);
   // 状态列：待办视角恒「在途」tag
   h.check('状态列：在途 tag', (await firstRow.locator('.n-tag', { hasText: '在途' }).count()) > 0);
-  // 自荐时刻直显（墙上时钟不折算）
-  h.check('自荐时刻直显', (await firstRow.getByText(localFmt('2026-11-10T15:42:10')).count()) > 0);
+  // 创建时刻直显（墙上时钟不折算）
+  h.check('创建时刻直显', (await firstRow.getByText(localFmt('2026-11-10T15:42:10')).count()) > 0);
 
   /* ================= 3. 三过滤：切全部（含终态留档）→ kind → projectId → 重置回待办 ================= */
   // 检索卡内两枚下拉（projectId 是 NInput 非-selection；分页 size 选择器在表格卡不混入）
@@ -177,9 +192,17 @@ async function main() {
   const drawer = page.locator('.n-drawer');
   await drawer.getByText('草稿详情').first().waitFor({ timeout: 5000 });
   await drawer.getByText(sedimentFixtures.CONTENT_MARK).waitFor({ timeout: 5000 });
-  // 一、基本信息（id mono＝TSID 串＋类别映射＋判定 tag）
+  // 一、基本信息（id mono＝TSID 串＋类别映射＋血统三件含 refinement＝事后提炼＋来源回溯四件＋无 inflightSlot）
   h.check('抽屉一节：基本信息（id mono＋类别「业务规则」）', (await drawer.getByText(DRAWER_ID).count()) > 0 && (await drawer.getByText('业务规则').count()) > 0);
-  h.check('抽屉一节：血统三件（项目/run mono＋槽位映射）', (await drawer.getByText('7395120209080100501').count()) > 0 && (await drawer.getByText('run-20261103-0119').count()) > 0 && (await drawer.getByText('主智能体').count()) > 0);
+  h.check('抽屉一节：血统三件（项目/run mono＋槽位「事后提炼」）', (await drawer.getByText('7395120209080100501').count()) > 0 && (await drawer.getByText('run-20261103-0119').count()) > 0 && (await drawer.getByText('事后提炼').count()) > 0);
+  h.check(
+    '抽屉一节：来源回溯四件全值（餐饮预约小程序 / v5 / 9f8e7d6c5b4a3210 / 原句）',
+    (await gridValue(drawer, '来源项目名')) === '餐饮预约小程序' &&
+      (await gridValue(drawer, '来源版本')) === 'v5' &&
+      (await gridValue(drawer, '来源提交')) === '9f8e7d6c5b4a3210' &&
+      (await gridValue(drawer, '来源原句')) === '下单超过 15 分钟未支付自动取消并释放库存'
+  );
+  h.check('抽屉一节：inflightSlot 不在场（零「在途名额」）', (await drawer.getByText('在途名额').count()) === 0);
   // 二、findings 投影（一条七键全：patternId/severity/category/file:line/matchText/description）
   h.check('抽屉二节：findings 一条七键全', (await drawer.getByText('pii-mention').count()) > 0 && (await drawer.getByText('LOW').count()) > 0 && (await drawer.getByText('sediment.md:7').count()) > 0 && (await drawer.getByText('记录参会人手机号').count()) > 0);
   // 三、payload 恒空占位
@@ -240,9 +263,9 @@ async function main() {
   h.check('改标签 POST body：kind 单字段（RULE）', JSON.parse(relabelCall?.body ?? '{}').kind === 'RULE', relabelCall?.body);
   h.check('改标签成功关窗', !(await modal.isVisible()));
   await settle();
-  // 行类别翻新：官网改版行现为「业务规则」（名额跨类别转移——A RULE 在途 2）
+  // 行类别翻新：官网改版行现为「业务规则」（在途名额已拆，无 n/3）
   const s1AfterRelabel = page.locator(ROW).filter({ hasText: '官网改版需求案例' });
-  h.check('改标签后行类别翻「业务规则」＋名额 2/3', (await s1AfterRelabel.getByText('业务规则').count()) > 0 && (await s1AfterRelabel.locator('.n-tag', { hasText: '2/3' }).count()) > 0);
+  h.check('改标签后行类别翻「业务规则」', (await s1AfterRelabel.getByText('业务规则').count()) > 0);
 
   /* ================= 8. 激活链（s1 抽屉动作条发起）：$dialog 升格说明（文案红线）→ 无请求体 → 抽屉回读终态 ================= */
   await s1AfterRelabel.getByRole('button', { name: /详\s*情/ }).click();
@@ -269,10 +292,17 @@ async function main() {
   // 待办视角刷新：s1 移出（11→10 行，单页）
   h.check('激活后待办清单刷新（10 行单页）', (await page.locator(ROW).count()) === 10, `实际 ${await page.locator(ROW).count()} 行`);
 
-  /* ================= 9. 拒绝链（s2 抽屉动作条发起）：必填拦截 → body reason → 抽屉回读终态留痕 ================= */
+  /* ================= 9. 拒绝链（s2 抽屉动作条发起）：存量来源四件 null 如实 → 必填拦截 → body reason → 抽屉回读终态留痕 ================= */
   await page.locator(ROW).filter({ hasText: '电商购物车功能模块' }).getByRole('button', { name: /详\s*情/ }).click();
   await drawer.getByText('草稿详情').first().waitFor({ timeout: 5000 });
   await drawer.getByText(sedimentFixtures.CONTENT_MARK).waitFor({ timeout: 5000 });
+  h.check(
+    '存量行抽屉来源回溯四件全 null 如实呈「—」',
+    (await gridValue(drawer, '来源项目名')) === '—' &&
+      (await gridValue(drawer, '来源版本')) === '—' &&
+      (await gridValue(drawer, '来源提交')) === '—' &&
+      (await gridValue(drawer, '来源原句')) === '—'
+  );
   // findings 两条：七键全＋缺键跳过（缺键断言收窄到第二张卡片——「类别」与基本信息列名同文）
   const findingCards = drawer.locator('.rounded-8px.border');
   h.check('findings 卡片数＝2', (await findingCards.count()) === 2, `实际 ${await findingCards.count()} 张`);
@@ -298,23 +328,20 @@ async function main() {
   await settle();
   h.check('拒绝后待办清单刷新（9 行）', (await page.locator(ROW).count()) === 9, `实际 ${await page.locator(ROW).count()} 行`);
 
-  /* ================= 10. 改标签失败链（b4 MODULE→CASE 自然满 3）：409 KNW_012 判码提示＋留窗可修正 ================= */
+  /* ================= 10. 改标签跨类别无名额上限（b4 MODULE→CASE 直接成功——KNW_012 已拆） ================= */
   await page.locator(ROW).filter({ hasText: '积分商城功能模块' }).getByRole('button', { name: /^改\s*标\s*签$/ }).click();
   await modal.getByText('改标签').first().waitFor({ timeout: 5000 });
   await modal.locator('.n-base-selection').click();
   await page.locator('.n-base-select-option', { hasText: '需求案例' }).first().click();
   await sleep(300);
   await modal.getByRole('button', { name: /^改\s*标\s*签$/ }).click();
-  const fullToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('KNW_012')));
-  const relabelFullCall = calls.filter(c => c.method === 'POST' && c.path === `/aiplatform/sediment-drafts/${RELABEL_FULL_ID}/relabel`).at(-1);
-  h.check('目标类别满 3：b4 → CASE 寻址正确（RELABEL_FULL_ID）', Boolean(relabelFullCall), relabelFullCall?.path);
-  h.check('目标类别满 3：透传 toast（KNW_012）', Boolean(fullToast), JSON.stringify(fullToast));
-  h.check('判码提示落地：「目标类别在途已满，先审结该类别草稿」', (await modal.getByText('目标类别在途已满，先审结该类别草稿').count()) > 0);
-  h.check('失败留窗可修正（不关不吞）', await modal.isVisible());
-  await modal.getByRole('button', { name: /取\s*消/ }).click();
-  await sleep(400);
+  const b4RelabelToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('已改标签为')));
+  h.check('无在途名额上限：b4 MODULE→CASE 直接成功（零 KNW_012）', Boolean(b4RelabelToast), JSON.stringify(b4RelabelToast));
+  await settle();
+  h.check('b4 行类别翻「需求案例」', (await page.locator(ROW).filter({ hasText: '积分商城功能模块' }).getByText('需求案例').count()) > 0);
 
-  /* ================= 10b. 改标签注入链（failNext 注入 409 KNW_012）：判码提示同路径落地 ================= */
+  /* ================= 10b. 改标签失败链（failNext 注入 409 KNW_009）：透传 toast＋留窗＋无条件刷新 ================= */
+  const listGetsBeforeRelabel = listCount(calls);
   state.failNextSedimentRelabel = true;
   await clickRowButton(page.locator(ROW).filter({ hasText: '消息中心功能模块' }), '改标签');
   await modal.getByText('改标签').first().waitFor({ timeout: 5000 });
@@ -322,8 +349,11 @@ async function main() {
   await page.locator('.n-base-select-option', { hasText: '业务规则' }).first().click();
   await sleep(300);
   await modal.getByRole('button', { name: /^改\s*标\s*签$/ }).click();
-  const injectedToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('KNW_012')));
-  h.check('注入链同路径：KNW_012 toast＋判码提示（旗标非死重）', Boolean(injectedToast) && (await modal.getByText('目标类别在途已满，先审结该类别草稿').count()) > 0);
+  const injectedToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('KNW_009')));
+  h.check('改标签失败透传 provider message（KNW_009）且无 KNW_012 满额提示', Boolean(injectedToast) && (await modal.getByText('目标类别在途已满').count()) === 0, JSON.stringify(injectedToast));
+  h.check('失败留窗可修正（不关不吞）', await modal.isVisible());
+  await settle();
+  h.check('改标签失败后无条件刷新队列（GET +1）', listCount(calls) === listGetsBeforeRelabel + 1, `before ${listGetsBeforeRelabel} after ${listCount(calls)}`);
   await modal.getByRole('button', { name: /取\s*消/ }).click();
   await sleep(400);
 
