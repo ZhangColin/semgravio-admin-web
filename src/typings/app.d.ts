@@ -2038,6 +2038,43 @@ declare namespace App {
               no: string;
             };
           };
+          /** 知识观测（#117——BFF #145 镜像 aiplatform #639：向量健康卡＋命中留痕清单合一页）。 */
+          knowledge: {
+            noPermission: string;
+            health: {
+              title: string;
+              reprobe: string;
+              status: string;
+              available: string;
+              unavailable: string;
+              unavailableTip: string;
+              checkedAt: string;
+              elapsedMs: string;
+              loadError: string;
+            };
+            filter: {
+              title: string;
+              projectId: string;
+              projectIdPlaceholder: string;
+              timeRange: string;
+            };
+            table: {
+              title: string;
+              id: string;
+              projectId: string;
+              recordedAt: string;
+              state: string;
+              hits: string;
+              sourceProject: string;
+              emptyNoHits: string;
+              emptyDegraded: string;
+            };
+            stateEnum: {
+              hit: string;
+              noHits: string;
+              degraded: string;
+            };
+          };
           /** 账号档案嵌件（#56 有码无页——订单/项目详情抽屉共用，externalId 筛选驱动）。 */
           account: {
             title: string;

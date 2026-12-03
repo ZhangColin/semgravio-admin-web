@@ -1,0 +1,331 @@
+/**
+ * AI 平台知识观测域 E2E（#117 验收）——headless Chrome（playwright-core 系统 channel，免下载浏览器）
+ * + page.route 全量 mock（fixtures 派生自 /v3/api-docs，见 support/knowledge-fixtures.mjs）。
+ *
+ * 覆盖验收（#117，BFF #145 镜像 aiplatform #639）：
+ * - 菜单叶 330（V29 种子「知识观测」，icon carbon:radar）侧栏可见、路由 `/aiplatform/knowledge` 可达
+ * - 置顶向量健康卡三件（available / checkedAt / elapsedMs〔JSON string〕），探活失败 200 呈现「不可用」而非报错页
+ * - 下方命中留痕表行内 tag 区分三态（已命中 / 无命中「真没有」/ 已降级「服务挂了」），命中条目四件全呈
+ * - 过滤：projectId 精确（查无返空 200）＋from/to 检索时间闭区间含两端（ISO-8601 Instant UTC 带 Z）＋组合与重置
+ * - 分页 1-based（total JSON string）、表格不开排序（零 sorter、全程零 sort 查询参数）
+ * - 错误透传 toast 无重试死循环；权限码 `admin:aiplatform:knowledge:read` 门控（无码零请求＋403 无权提示）
+ *
+ * 前置：dev server 跑在 :3001（`pnpm dev`）。运行：`node e2e/knowledge.e2e.mjs`。
+ */
+import { chromium } from 'playwright-core';
+import { createHarness, installAiplatformMocks, sleep, waitForMessage } from './support/harness.mjs';
+import * as orderFixtures from './support/order-fixtures.mjs';
+import * as knowledgeFixtures from './support/knowledge-fixtures.mjs';
+
+const BASE = 'http://localhost:3001';
+const HEALTH_CARD = '.knowledge-health-card';
+
+const h = createHarness();
+let browser = null;
+
+/** ISO UTC Instant → 本地时区 'YYYY-MM-DD HH:mm:ss'（镜像页侧 formatDateTime）。 */
+const pad = n => String(n).padStart(2, '0');
+function localFmt(text) {
+  const d = new Date(text);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+/** Naive datetimerange：fill 后 Tab 提交（Enter 不吃——material/cost 域先例）。 */
+async function fillRange(page, start, end) {
+  const rangeInputs = page.locator('.n-date-picker input');
+  await rangeInputs.nth(0).click();
+  await rangeInputs.nth(0).fill(start);
+  await rangeInputs.nth(0).press('Tab');
+  await rangeInputs.nth(1).click();
+  await rangeInputs.nth(1).fill(end);
+  await rangeInputs.nth(1).press('Tab');
+}
+
+async function main() {
+  try {
+    const res = await fetch(BASE);
+    h.check('dev server :3001 可访问', res.ok);
+  } catch {
+    h.check('dev server :3001 可访问', false, '先跑 pnpm dev（端口必须落 3001）');
+    return h.summary('aiplatform-knowledge E2E');
+  }
+
+  browser = await chromium.launch({ channel: 'chrome', headless: true });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  page.on('pageerror', err => console.log('  [pageerror]', err.message.split('\n')[0]));
+
+  const { calls, state } = await installAiplatformMocks(page, {
+    order: orderFixtures,
+    knowledge: knowledgeFixtures
+  });
+  const healthCalls = () => calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/knowledge-health');
+  const retrievalCalls = () => calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/knowledge-retrievals');
+  const queryOf = call => new URLSearchParams(call?.query ?? '');
+
+  /* ================= 1. 登录 → 侧栏「知识观测」菜单（V29 种子 330）→ 直达知识观测页 ================= */
+  await page.goto(`${BASE}/auth/login`);
+  await page.getByPlaceholder('请输入用户名').fill('admin');
+  await page.getByPlaceholder('请输入密码').fill('Hcy@2026');
+  await page.getByRole('button', { name: /确\s*认/ }).click();
+  await page.waitForURL(/aiplatform\/order/, { timeout: 15000 });
+  await page.locator('[role=menuitem], [role=treeitem]').first().waitFor({ timeout: 10000 });
+  const menuItemTexts = await page.locator('[role=menuitem], [role=treeitem]').allTextContents();
+  h.check('侧栏渲染「知识观测」叶子（V29 种子 330）', menuItemTexts.some(t => t.includes('知识观测')));
+
+  await page.goto(`${BASE}/aiplatform/knowledge`);
+  await page.locator(HEALTH_CARD).waitFor({ timeout: 10000 });
+  h.check('落 /aiplatform/knowledge 且向量健康卡渲染', page.url().includes('/aiplatform/knowledge'));
+
+  /* ================= 2. 向量健康卡三件（可用态 + 探活失败 200 不可用态而非报错页） ================= */
+  const healthCard = page.locator(HEALTH_CARD);
+  await healthCard.getByText('可用', { exact: true }).waitFor({ timeout: 10000 });
+  h.check(
+    '向量健康卡首屏三件：可用 tag / checkedAt / elapsedMs("18"→18 ms)',
+    healthCalls().length === 1 &&
+      (await healthCard.locator('.n-tag', { hasText: /^可用$/ }).count()) === 1 &&
+      (await healthCard.getByText(localFmt(knowledgeFixtures.HEALTH_AVAILABLE.checkedAt)).count()) > 0 &&
+      (await healthCard.getByText('18 ms').count()) > 0
+  );
+
+  // 探活失败（HTTP 200, available=false, elapsedMs="1503"）→ 呈现「不可用」而非报错页（无 NResult error）
+  state.vectorHealthUnavailable = true;
+  await healthCard.getByRole('button', { name: /重新探活/ }).click();
+  await healthCard.locator('.n-tag', { hasText: /^不可用$/ }).waitFor({ timeout: 10000 });
+  h.check(
+    '探活失败 200 呈现「不可用」＋ checkedAt ＋ elapsedMs("1503"→1,503 ms) 且非报错页',
+    (await healthCard.locator('.n-result').count()) === 0 &&
+      (await healthCard.locator('.n-tag', { hasText: /^不可用$/ }).count()) === 1 &&
+      (await healthCard.getByText(localFmt(knowledgeFixtures.HEALTH_UNAVAILABLE.checkedAt)).count()) > 0 &&
+      (await healthCard.getByText('1,503 ms').count()) > 0
+  );
+  state.vectorHealthUnavailable = false;
+
+  /* ================= 3. 命中留痕表：三态 tag 区分（已命中 / 无命中 / 已降级）＋命中条目四件＋分页 1-based＋不开排序 ================= */
+  await page.locator('tbody tr').first().waitFor({ timeout: 10000 });
+  const firstRetParams = queryOf(retrievalCalls()[0]);
+  h.check(
+    '初始一次 knowledge-retrievals GET（page=1, size=10, 无 filter/sort）',
+    retrievalCalls().length === 1 &&
+      firstRetParams.get('page') === '1' &&
+      firstRetParams.get('size') === '10' &&
+      firstRetParams.get('projectId') === null &&
+      firstRetParams.get('from') === null &&
+      firstRetParams.get('to') === null &&
+      firstRetParams.get('sort') === null,
+    `actual=${JSON.stringify(retrievalCalls().map(c => c.query))}`
+  );
+
+  // 不开排序：表头零 sorter 控件
+  h.check('表格不开排序（表头零 .n-data-table-sorter）', (await page.locator('.n-data-table-sorter').count()) === 0);
+
+  // total JSON string "12" 正确喂入分页器，首屏 10 行
+  const paginationText = (await page.locator('.n-pagination').textContent()) ?? '';
+  h.check('total JSON string "12" 正确喂入分页器且首屏 10 行',
+    paginationText.includes('12') && (await page.locator('tbody tr').count()) === 10,
+    `pagination=${paginationText}, rows=${await page.locator('tbody tr').count()}`);
+
+  // Row 0（正常命中，2 条命中条目：CASE + RULE 四件全呈）
+  const row0 = page.locator('tbody tr').nth(0);
+  const row0Text = (await row0.textContent()) ?? '';
+  h.check(
+    '首行（已命中）：时间 / projectId / id /「已命中」tag / 双命中条目四件（kind·sourceProjectName·title·chunk）',
+    row0Text.includes(localFmt('2026-11-20T10:00:00Z')) &&
+      row0Text.includes(knowledgeFixtures.FILTER_PROJECT_ID) &&
+      row0Text.includes('7410010000000000012') &&
+      (await row0.locator('.n-tag', { hasText: /^已命中$/ }).count()) === 1 &&
+      (await row0.locator('.n-tag', { hasText: /^已降级$/ }).count()) === 0 &&
+      row0Text.includes('CASE') &&
+      row0Text.includes('智慧园区一期') &&
+      row0Text.includes('多租户权限隔离方案') &&
+      row0Text.includes('租户 ID 与角色权限码双闸校验') &&
+      row0Text.includes('RULE') &&
+      row0Text.includes('财务报销审批流') &&
+      row0Text.includes('金额字段长整型规范') &&
+      row0Text.includes('ToStringSerializer'),
+    row0Text
+  );
+
+  // Row 1（真没有：degraded=false 且 hits 空 → 「无命中」tag，区别于「已降级」）
+  const row1 = page.locator('tbody tr').nth(1);
+  h.check(
+    '次行（真没有：degraded=false＋hits 空）：行内「无命中」tag（非已降级）',
+    (await row1.locator('.n-tag', { hasText: /^无命中$/ }).count()) === 1 &&
+      (await row1.locator('.n-tag', { hasText: /^已降级$/ }).count()) === 0 &&
+      (await row1.getByText('检索正常，无匹配条目').count()) > 0
+  );
+
+  // Row 2（服务挂了：degraded=true → 「已降级」tag，区别于「无命中」）
+  const row2 = page.locator('tbody tr').nth(2);
+  h.check(
+    '第三行（服务挂了：degraded=true）：行内「已降级」tag（非无命中）',
+    (await row2.locator('.n-tag', { hasText: /^已降级$/ }).count()) === 1 &&
+      (await row2.locator('.n-tag', { hasText: /^无命中$/ }).count()) === 0 &&
+      (await row2.getByText('向量服务不可用或检索异常').count()) > 0
+  );
+
+  // 翻至第 2 页（page=2, size=10 → 2 行）
+  await page.locator('.n-pagination-item', { hasText: /^2$/ }).click();
+  await page.locator('tbody').getByText('积分兑换幂等扣减案例').waitFor({ timeout: 10000 });
+  const p2Params = queryOf(retrievalCalls().at(-1));
+  h.check(
+    '翻第 2 页发送 page=2&size=10（1-based，无 sort）且呈现 2 行',
+    p2Params.get('page') === '2' &&
+      p2Params.get('size') === '10' &&
+      p2Params.get('sort') === null &&
+      (await page.locator('tbody tr').count()) === 2
+  );
+
+  // 改页大小为 20 条/页 → 归第 1 页发送 page=1&size=20，呈现全部 12 行
+  await page.locator('.n-pagination .n-base-selection').click();
+  await page.locator('.n-base-select-option', { hasText: '20' }).first().click();
+  await page.locator('tbody').getByText('多租户权限隔离方案').waitFor({ timeout: 10000 });
+  const size20Params = queryOf(retrievalCalls().at(-1));
+  h.check(
+    '改页大小 20 发送 page=1&size=20 且呈现全部 12 行',
+    size20Params.get('page') === '1' &&
+      size20Params.get('size') === '20' &&
+      (await page.locator('tbody tr').count()) === 12
+  );
+
+  /* ================= 4. 筛选：projectId 精确（含查无空 200）＋from/to 闭区间含两端＋组合＋重置 ================= */
+  // 4.1 projectId 精确过滤 → 命中 3 行
+  await page.getByPlaceholder('项目 ID 精确匹配').fill(knowledgeFixtures.FILTER_PROJECT_ID);
+  await page.getByRole('button', { name: /搜\s*索/ }).click();
+  await sleep(500);
+  let q = queryOf(retrievalCalls().at(-1));
+  h.check(
+    'projectId 精确筛选绑定且归第 1 页，命中 3 行',
+    q.get('projectId') === knowledgeFixtures.FILTER_PROJECT_ID &&
+      q.get('page') === '1' &&
+      q.get('from') === null &&
+      q.get('to') === null &&
+      (await page.locator('tbody tr').count()) === 3,
+    `query=${retrievalCalls().at(-1)?.query}, rows=${await page.locator('tbody tr').count()}`
+  );
+
+  // 4.2 查无 projectId → 空清单 200 不报错
+  await page.getByPlaceholder('项目 ID 精确匹配').fill(knowledgeFixtures.NONEXISTENT_PROJECT_ID);
+  await page.getByRole('button', { name: /搜\s*索/ }).click();
+  await page.locator('.n-data-table-empty').waitFor({ timeout: 10000 });
+  q = queryOf(retrievalCalls().at(-1));
+  h.check(
+    'projectId 查无返回空清单 200 不报错',
+    q.get('projectId') === knowledgeFixtures.NONEXISTENT_PROJECT_ID &&
+      (await page.locator('.n-data-table-empty').count()) === 1
+  );
+
+  // 4.3 重置后清参数恢复全量
+  await page.getByRole('button', { name: /重\s*置/ }).click();
+  await page.locator('tbody').getByText('多租户权限隔离方案').waitFor({ timeout: 10000 });
+  q = queryOf(retrievalCalls().at(-1));
+  h.check(
+    '重置后不带 projectId/from/to 且恢复全量',
+    q.get('projectId') === null &&
+      q.get('from') === null &&
+      q.get('to') === null &&
+      (await page.locator('tbody tr').count()) === 12
+  );
+
+  // 4.4 from/to 闭区间过滤：精确落在 BOUNDARY_FROM 与 BOUNDARY_TO 两端，命中 4 行（含两端）
+  await fillRange(
+    page,
+    localFmt(knowledgeFixtures.BOUNDARY_FROM),
+    localFmt(knowledgeFixtures.BOUNDARY_TO)
+  );
+  await page.getByRole('button', { name: /搜\s*索/ }).click();
+  await sleep(500);
+  q = queryOf(retrievalCalls().at(-1));
+  const rangeBodyText = (await page.locator('tbody').textContent()) ?? '';
+  h.check(
+    'from/to 闭区间发 ISO-8601 Instant UTC 带 Z 且精确包含上下界（共 4 行：含 007 上界与 004 下界）',
+    q.get('from') === knowledgeFixtures.BOUNDARY_FROM &&
+      q.get('to') === knowledgeFixtures.BOUNDARY_TO &&
+      (await page.locator('tbody tr').count()) === 4 &&
+      rangeBodyText.includes('7410010000000000007') &&
+      rangeBodyText.includes('7410010000000000004'),
+    `query=${retrievalCalls().at(-1)?.query}, rows=${await page.locator('tbody tr').count()}`
+  );
+
+  // 4.5 projectId + from/to 组合过滤 → 命中 1 行（007）
+  await page.getByPlaceholder('项目 ID 精确匹配').fill(knowledgeFixtures.FILTER_PROJECT_ID);
+  await page.getByRole('button', { name: /搜\s*索/ }).click();
+  await sleep(500);
+  q = queryOf(retrievalCalls().at(-1));
+  h.check(
+    'projectId ＋ from/to 组合筛选命中 1 行（7410010000000000007）',
+    q.get('projectId') === knowledgeFixtures.FILTER_PROJECT_ID &&
+      q.get('from') === knowledgeFixtures.BOUNDARY_FROM &&
+      q.get('to') === knowledgeFixtures.BOUNDARY_TO &&
+      (await page.locator('tbody tr').count()) === 1 &&
+      ((await page.locator('tbody tr').first().textContent()) ?? '').includes('7410010000000000007'),
+    `query=${retrievalCalls().at(-1)?.query}, rows=${await page.locator('tbody tr').count()}`
+  );
+
+  // 重置恢复
+  await page.getByRole('button', { name: /重\s*置/ }).click();
+  await page.locator('tbody').getByText('多租户权限隔离方案').waitFor({ timeout: 10000 });
+
+  // 全程零 sort 参数
+  h.check('全程零 sort 查询参数', retrievalCalls().every(c => queryOf(c).get('sort') === null));
+
+  /* ================= 5. 错误透传（留痕 400 无重试死循环；探活 HTTP 502 走报错态，区别于 200 不可用） ================= */
+  const retCountBeforeErr = retrievalCalls().length;
+  state.failNextKnowledgeRetrievals = true;
+  await page.getByRole('button', { name: /刷\s*新/ }).click();
+  const retErrMsgs = await waitForMessage(page, msgs => msgs.some(m => m.includes('Parameter validation failed')));
+  await sleep(400);
+  h.check('留痕 400 错误透传 toast 原文「Parameter validation failed」', Boolean(retErrMsgs));
+  h.check(
+    '留痕失败后仅发 1 次请求（无重试死循环）',
+    retrievalCalls().length === retCountBeforeErr + 1,
+    `before=${retCountBeforeErr}, after=${retrievalCalls().length}`
+  );
+
+  state.failNextKnowledgeHealth = true;
+  await healthCard.getByRole('button', { name: /重新探活/ }).click();
+  const healthErrMsgs = await waitForMessage(page, msgs => msgs.some(m => m.includes('上游向量探活网关超时')));
+  h.check(
+    '探活 HTTP 502 透传 toast 且健康卡切错误态（与 200 available=false 不可用态区分）',
+    Boolean(healthErrMsgs) && (await healthCard.locator('.n-result').count()) === 1
+  );
+
+  /* ================= 6. 权限门控（缺 admin:aiplatform:knowledge:read：零请求＋403 无权提示） ================= */
+  const noPermContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const noPermPage = await noPermContext.newPage();
+  const noPermMock = await installAiplatformMocks(noPermPage, {
+    order: orderFixtures,
+    knowledge: knowledgeFixtures,
+    authOverride: {
+      roleCodes: ['OPERATOR'],
+      permissions: [{ code: 'admin:aiplatform:order:read', name: 'AI 平台 / 订单查看' }]
+    }
+  });
+  await noPermPage.goto(`${BASE}/auth/login`);
+  await noPermPage.getByPlaceholder('请输入用户名').fill('operator');
+  await noPermPage.getByPlaceholder('请输入密码').fill('Hcy@2026');
+  await noPermPage.getByRole('button', { name: /确\s*认/ }).click();
+  await noPermPage.waitForURL(/aiplatform\/order/, { timeout: 15000 });
+  await noPermPage.goto(`${BASE}/aiplatform/knowledge`);
+  await noPermPage.getByText(/admin:aiplatform:knowledge:read/).waitFor({ timeout: 10000 });
+  await sleep(400);
+  const noPermKnowledgeCalls = noPermMock.calls.filter(
+    c => c.path === '/aiplatform/knowledge-health' || c.path === '/aiplatform/knowledge-retrievals'
+  );
+  h.check(
+    '无 knowledge:read 码：零 knowledge-health/knowledge-retrievals 请求且呈现 403 无权提示',
+    noPermKnowledgeCalls.length === 0 && (await noPermPage.locator(HEALTH_CARD).count()) === 0,
+    `calls=${JSON.stringify(noPermKnowledgeCalls.map(c => c.path))}`
+  );
+  await noPermContext.close();
+
+  return h.summary('aiplatform-knowledge E2E');
+}
+
+main()
+  .catch(err => {
+    console.error(err);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    if (browser) await browser.close();
+  });

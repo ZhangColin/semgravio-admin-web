@@ -264,7 +264,8 @@ const local: App.I18n.Schema = {
     aiplatform_time_band: '时段',
     aiplatform_time_band_rule: '时段规则',
     aiplatform_resource: '资源面',
-    aiplatform_flywheel: '飞轮三个数'
+    aiplatform_flywheel: '飞轮三个数',
+    aiplatform_knowledge: '知识观测'
   },
   page: {
     login: {
@@ -1837,6 +1838,43 @@ const local: App.I18n.Schema = {
         hitEnum: {
           yes: '有命中',
           no: '无命中'
+        }
+      },
+      /** 知识观测（#117——BFF #145 镜像 aiplatform #639：向量健康卡＋命中留痕清单合一页）。 */
+      knowledge: {
+        noPermission: '当前账号无权查看知识观测（缺少 admin:aiplatform:knowledge:read 权限）',
+        health: {
+          title: '向量服务健康',
+          reprobe: '重新探活',
+          status: '服务状态',
+          available: '可用',
+          unavailable: '不可用',
+          unavailableTip: '探活失败仅反映服务当前不可用，不影响主流程；下方命中为空时可据此区分服务异常与无命中',
+          checkedAt: '检查时间',
+          elapsedMs: '探活耗时',
+          loadError: '向量服务健康探活请求失败'
+        },
+        filter: {
+          title: '命中留痕筛选',
+          projectId: '项目 ID',
+          projectIdPlaceholder: '项目 ID 精确匹配',
+          timeRange: '检索时间（闭区间）'
+        },
+        table: {
+          title: '命中留痕',
+          id: '留痕 ID',
+          projectId: '项目 ID',
+          recordedAt: '检索时间',
+          state: '检索状态',
+          hits: '命中条目',
+          sourceProject: '来源项目',
+          emptyNoHits: '检索正常，无匹配条目',
+          emptyDegraded: '向量服务不可用或检索异常，未返回命中'
+        },
+        stateEnum: {
+          hit: '已命中',
+          noHits: '无命中',
+          degraded: '已降级'
         }
       },
       /** 账号档案嵌件（#56 有码无页——订单/项目详情抽屉共用，externalId 筛选驱动）。 */

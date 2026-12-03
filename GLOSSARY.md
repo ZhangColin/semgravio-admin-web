@@ -94,6 +94,7 @@
 | **候选队列 (candidate queue)** | 模型配置的子资源（挂 `/model-configs/{configKey}/candidates`，不立菜单叶、行操作「候选」开抽屉）：候选＝通道×实际模型名（队列内唯一 409 PRJ_091）；priority 升序＝队列序（小者先、主备＝前两名；配置行现列恒＝队列头）；行级 enabled（false＝装配剔除不参队）；增缺省＝追加队尾、改缺省＝原地不动；最后一个候选不可删（409 PRJ_092——整队下线走配置停用）；**增/改/删回执同形＝整队列**（抽屉内直接替换本地队列）。写码 `candidate:{create,update,delete}` 三码，读复用 `model-config:read` |
 | **边缘调用点 (edge point)** | 一次性轻调用的四个点位（naming=项目取名/compaction=上下文压缩/classification=入口分类/precheck=技能预检），值面仅模型配置一件（提示词是编排内建，不属运营配置）。_Avoid_: 与「智能体配置座」混称——座三把（main/executor/designer）全值面、边缘点四把仅配置 |
 | **飞轮三个数 (flywheel stats)** | aiplatform 知识飞轮的纯观测统计面（#116，菜单叶 320，权限码 `admin:aiplatform:flywheel:read`，`GET /aiplatform/flywheel-stats`）：按项目分页呈现修改轮数（v2/v3…条数）／没做对轮数（同一轮多条只算一轮）／命中次数＋最近命中时间／是否有命中（检索 0 条与降级均算无命中），上方 `summary` 给有命中／无命中两组项目数与两组平均（**全量项目口径，不随分页变化**，组内零项目平均值为 0）；只看趋势、不打分不设目标。响应为自定义分页对象 `{items, total(JSON string), page, size, summary}`（非 cartisan `PageResponse`），行序服务端定死＝项目 id 倒序（表格不开排序） |
+| **知识观测 (knowledge observation)** | aiplatform 知识检索的纯观测合一页（#117，菜单叶 330，sort=18，`carbon:radar`，两读口共用权限码 `admin:aiplatform:knowledge:read`）：置顶向量服务健康卡（`GET /aiplatform/knowledge-health` 当次探活三件：`available` / `checkedAt` / `elapsedMs`〔JSON string〕，探活失败只报 `available=false` 照常 200、不报错页）＋下方命中留痕分页表（`GET /aiplatform/knowledge-retrievals`，cartisan `PageResponse`，1-based，服务端定死检索时间倒序不开排序；行内 tag 区分「已命中」／「无命中（真没有：`degraded=false` 且 `hits` 空）」／「已降级（服务挂了：`degraded=true`）」，命中条目呈现 `kind`/`sourceProjectName`/`title`/`chunk` 四件；筛选支持 `projectId` 精确＋`from`/`to` 检索时间**闭区间** ISO-8601 Instant UTC，均可缺省） |
 
 ---
 

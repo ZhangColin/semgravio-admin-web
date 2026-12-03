@@ -2294,5 +2294,61 @@ declare namespace Api {
       /** 有命中／无命中分组汇总（全量项目口径，不随分页变化） */
       summary: FlywheelGroupSummary;
     }
+
+    /* ---- 知识观测域（#117——BFF #145 镜像 aiplatform #639；向量健康探活＋命中留痕清单合一页）---- */
+
+    /**
+     * 向量服务健康响应（GET /knowledge-health，`AiplatformVectorHealthResponse` 三件）：
+     * 当次探活结果——探活失败只报 `available: false` 照常 200，不影响检索或入库；
+     * `elapsedMs` 由 cartisan-web ToStringSerializer 出 JSON string。
+     */
+    interface VectorHealth {
+      available: boolean;
+      /** 检查时间（ISO-8601 Instant UTC） */
+      checkedAt: string;
+      /** 探活耗时（毫秒；long 序列化为 JSON string） */
+      elapsedMs: string;
+    }
+
+    /** 命中留痕条目（`AiplatformKnowledgeRetrievalResponse.HitItem` 四件）。 */
+    interface KnowledgeRetrievalHit {
+      /** 素材类别（provider 入库时的 kind 原值透出，如 CASE/MODULE/RULE） */
+      kind: string;
+      /** 来源项目展示名 */
+      sourceProjectName: string;
+      /** 素材标题 */
+      title: string;
+      /** 命中片段 */
+      chunk: string;
+    }
+
+    /**
+     * 命中留痕行响应（GET /knowledge-retrievals items 元素，`AiplatformKnowledgeRetrievalResponse` 五件）：
+     * 每次主智能体开场检索一条；检索成功但 0 条也记（hits 空、degraded=false）；
+     * 向量服务不可用或检索异常时 degraded=true——「真没有」与「服务挂了」由此可区分。
+     */
+    interface KnowledgeRetrieval {
+      /** 留痕记录 id（TSID 十进制串） */
+      id: string;
+      /** 检索所属项目（TSID 十进制串） */
+      projectId: string;
+      /** 检索时间（ISO-8601 Instant UTC） */
+      recordedAt: string;
+      /** 是否降级（true＝服务异常；false 且 hits 空＝真没有） */
+      degraded: boolean;
+      /** 命中条目（类别／来源项目展示名／标题／片段）；检索 0 条或降级时为空 */
+      hits: KnowledgeRetrievalHit[];
+    }
+
+    /** GET /knowledge-retrievals 查询参数：projectId 精确＋from/to 检索时间闭区间（ISO-8601 Instant UTC，均可缺省）；分页 1-based，无 sort。 */
+    interface KnowledgeRetrievalSearchParams {
+      page: number;
+      size: number;
+      projectId?: string;
+      from?: string;
+      to?: string;
+    }
+
+    type KnowledgeRetrievalFilter = Omit<KnowledgeRetrievalSearchParams, 'page' | 'size'>;
   }
 }

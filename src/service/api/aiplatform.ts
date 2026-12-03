@@ -863,3 +863,25 @@ export function fetchGetAiplatformFlywheelStats(params: Api.Aiplatform.FlywheelS
     params
   });
 }
+
+/* ---- 知识观测域（#117，BFF #145 镜像 aiplatform #639）：向量服务健康探活＋命中留痕清单两读口
+ * 共用权限码 knowledge:read；探活失败只报 available=false 照常 200，elapsedMs 出 JSON string；
+ * 命中留痕走 cartisan PageResponse（1-based），projectId 精确＋from/to 闭区间 ISO Instant UTC，
+ * 行序服务端定死＝检索时间倒序（无 sort 参数）。---- */
+
+/** GET /aiplatform/knowledge-health——向量服务健康探活（当次结果三件）。 */
+export function fetchGetAiplatformKnowledgeHealth() {
+  return request<Api.Aiplatform.VectorHealth>({
+    url: '/aiplatform/knowledge-health',
+    method: 'get'
+  });
+}
+
+/** GET /aiplatform/knowledge-retrievals——命中留痕清单（按项目/时间闭区间过滤，分页 1-based）。 */
+export function fetchGetAiplatformKnowledgeRetrievals(params: Api.Aiplatform.KnowledgeRetrievalSearchParams) {
+  return request<Api.Common.PageResponse<Api.Aiplatform.KnowledgeRetrieval>>({
+    url: '/aiplatform/knowledge-retrievals',
+    method: 'get',
+    params
+  });
+}

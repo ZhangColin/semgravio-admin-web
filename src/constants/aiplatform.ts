@@ -667,3 +667,8 @@ export type ResourceDockerFaceKey = (typeof RESOURCE_DOCKER_FACES)[number]['key'
 
 /** 飞轮三个数读权限码（hasAuth 门控用；纯读面不设写码，与菜单叶 320 RBAC 口径同源）。 */
 export const FLYWHEEL_READ_AUTH = 'admin:aiplatform:flywheel:read';
+
+/* ---- 知识观测域（#117——BFF #145 镜像 aiplatform #639；向量健康探活＋命中留痕清单合一页）---- */
+
+/** 知识观测读权限码（hasAuth 门控用；向量健康与命中留痕两读口共用一码，与菜单叶 330 RBAC 口径同源）。 */
+export const KNOWLEDGE_READ_AUTH = 'admin:aiplatform:knowledge:read';

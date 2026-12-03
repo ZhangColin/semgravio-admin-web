@@ -268,7 +268,8 @@ const local: App.I18n.Schema = {
     aiplatform_time_band: 'Time',
     aiplatform_time_band_rule: 'Time Band Rules',
     aiplatform_resource: 'Resources',
-    aiplatform_flywheel: 'Flywheel Stats'
+    aiplatform_flywheel: 'Flywheel Stats',
+    aiplatform_knowledge: 'Knowledge Observation'
   },
   page: {
     login: {
@@ -1840,6 +1841,43 @@ const local: App.I18n.Schema = {
         hitEnum: {
           yes: 'Hit',
           no: 'No Hit'
+        }
+      },
+      /** Knowledge Observation (#117 — BFF #145 mirroring aiplatform #639: vector health card + retrieval logs). */
+      knowledge: {
+        noPermission: 'Missing permission admin:aiplatform:knowledge:read to view knowledge observation',
+        health: {
+          title: 'Vector Service Health',
+          reprobe: 'Re-probe',
+          status: 'Status',
+          available: 'Available',
+          unavailable: 'Unavailable',
+          unavailableTip: 'Probe failure reports unavailability only and does not block main workflows; use it to distinguish service outage from empty hits below',
+          checkedAt: 'Checked At',
+          elapsedMs: 'Elapsed',
+          loadError: 'Failed to request vector service health probe'
+        },
+        filter: {
+          title: 'Retrieval Log Filters',
+          projectId: 'Project ID',
+          projectIdPlaceholder: 'Exact Project ID',
+          timeRange: 'Recorded At (Closed Interval)'
+        },
+        table: {
+          title: 'Retrieval Logs',
+          id: 'Log ID',
+          projectId: 'Project ID',
+          recordedAt: 'Recorded At',
+          state: 'Result',
+          hits: 'Hits',
+          sourceProject: 'Source Project',
+          emptyNoHits: 'Search succeeded with no matching items',
+          emptyDegraded: 'Vector service unavailable or retrieval degraded'
+        },
+        stateEnum: {
+          hit: 'Hit',
+          noHits: 'No Hits',
+          degraded: 'Degraded'
         }
       },
       /** Account profile widget (#56 code-without-page — shared by order/project detail drawers, driven by externalId filter). */

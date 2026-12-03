@@ -183,6 +183,15 @@ e2e/
   flywheel-fixtures.mjs    飞轮三个数 fixtures（AiplatformFlywheelStatsResponse 自定义分页形状——
                            25 项目行按 projectId 倒序含 10 有命中＋15 无命中、total JSON string "25"、
                            全量 summary 六件独立字面量、空数据零值与 400 错误信封靶）
+  knowledge.e2e.mjs        知识观测域验收流（#117：V29 菜单叶 330 侧栏可见＋直达 /aiplatform/knowledge/
+                           置顶向量健康卡三件（available/checkedAt/elapsedMs JSON string，探活失败 200
+                           呈不可用而非报错页、HTTP 502 走报错态与 toast）/下方命中留痕表行内 tag 区分三态
+                           （已命中＋四件/无命中「真没有」/已降级「服务挂了」）/projectId 精确（含查无空 200）＋
+                           from·to 检索时间闭区间含两端（ISO Instant UTC）＋组合与重置/1-based 分页与改页大小/
+                           零 sorter＋零 sort 参数/留痕 400 透传 toast 无重试死循环/缺 knowledge:read 零请求＋403）
+  knowledge-fixtures.mjs   知识观测 fixtures（AiplatformVectorHealthResponse 可用/不可用两态＋
+                           PageResponse<AiplatformKnowledgeRetrievalResponse> 12 行含三态与精确闭区间
+                           上下界靶＋400/502 错误信封靶）
 ```
 
 技能域 fixtures 一并承载指派态（`SKILL_ASSIGNMENTS` 两槽初始指派——PUT 由 harness 就地整包替换，

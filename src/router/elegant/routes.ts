@@ -115,6 +115,15 @@ export const generatedRoutes: GeneratedRoute[] = [
         }
       },
       {
+        name: 'aiplatform_knowledge',
+        path: '/aiplatform/knowledge',
+        component: 'view.aiplatform_knowledge',
+        meta: {
+          title: 'aiplatform_knowledge',
+          i18nKey: 'route.aiplatform_knowledge'
+        }
+      },
+      {
         name: 'aiplatform_material',
         path: '/aiplatform/material',
         component: 'view.aiplatform_material',

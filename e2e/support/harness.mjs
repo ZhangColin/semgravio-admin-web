@@ -106,7 +106,7 @@ export function gridVersions(scope) {
  * 安装 /proxy-default/** 全量 mock（auth / menus.my / aiplatform 各域）。
  *
  * @param page playwright page
- * @param fixtures { order?, project?, workspace?, cost?, priceEntry?, material?, skill?, contract?, modelProvider?, modelConfig?, payment?, sedimentDraft?, timeBandRule?, resource?, flywheel?, authOverride? } 各域 fixtures（见 support/*-fixtures.mjs；域缺省＝不挂该域路由）
+ * @param fixtures { order?, project?, workspace?, cost?, priceEntry?, material?, skill?, contract?, modelProvider?, modelConfig?, payment?, sedimentDraft?, timeBandRule?, resource?, flywheel?, knowledge?, authOverride? } 各域 fixtures（见 support/*-fixtures.mjs；域缺省＝不挂该域路由）
  * @returns {{calls: Array, state: {failNextQuote: boolean, failNextWorkspaceWrite: boolean, failNextReprice: boolean, failNextMaterialWrite: boolean, failNextSkillInstall: boolean, failNextSkillWrite: boolean, failNextSkillUninstall: boolean, failNextSkillUpdate: boolean, failNextSkillAssign: boolean, failNextAgentConfigUpdate: boolean, failNextAgentConfigErrorStreak: boolean, failNextAgentConfigStackCap: boolean, failNextAgentConfigDisabledKey: boolean, failNextAgentToolToggle: boolean, failNextContractWrite: boolean, failNextProviderDelete: boolean, failNextRemotePull: boolean, failNextConfigCreate: boolean, failNextConfigDelete: boolean, delayNextConfigList: boolean, failNextPaymentNodes: boolean, failNextPaymentVerify: boolean, failNextSweep: boolean, sweepRegistryUnreachable: boolean, dockerUnreachable: boolean, neverSampled: boolean, lastSweepNone: boolean }}}
  *          calls=拦截到的请求流水（断言查询参数用）；state.failNext*＝下一次对应写抛业务错误信封
  *          （quote/workspaceWrite/reprice 抛 409，material 抛 400/404，skill 按动作族抛 502/400/409/409/400，
@@ -159,7 +159,10 @@ export async function installAiplatformMocks(page, fixtures) {
     neverSampled: false,
     lastSweepNone: false,
     emptyFlywheelStats: false,
-    failNextFlywheelStats: false
+    failNextFlywheelStats: false,
+    vectorHealthUnavailable: false,
+    failNextKnowledgeHealth: false,
+    failNextKnowledgeRetrievals: false
   };
 
   const json = (route, status, body) =>
@@ -1489,7 +1492,8 @@ export async function installAiplatformMocks(page, fixtures) {
             { code: 'admin:aiplatform:production:supplement', name: 'AI 平台 / 需用户补充置位' },
             { code: 'admin:aiplatform:resource:read', name: 'AI 平台 / 资源面查看' },
             { code: 'admin:aiplatform:resource:sweep', name: 'AI 平台 / 资源手动清扫' },
-            { code: 'admin:aiplatform:flywheel:read', name: 'AI 平台 / 飞轮三个数查看' }
+            { code: 'admin:aiplatform:flywheel:read', name: 'AI 平台 / 飞轮三个数查看' },
+            { code: 'admin:aiplatform:knowledge:read', name: 'AI 平台 / 知识观测查看' }
           ],
           menus: []
         },
@@ -1746,6 +1750,21 @@ export async function installAiplatformMocks(page, fixtures) {
                   i18nKey: 'route.aiplatform_flywheel',
                   parentId: '82',
                   sortOrder: 17,
+                  menuType: 2,
+                  status: 1
+                },
+                {
+                  // V29 种子 330：知识观测叶、path 正典 /aiplatform/knowledge、carbon:radar
+                  id: '330',
+                  menuName: '知识观测',
+                  routeName: 'aiplatform_knowledge',
+                  routePath: '/aiplatform/knowledge',
+                  component: 'view.aiplatform_knowledge',
+                  icon: 'carbon:radar',
+                  iconType: 1,
+                  i18nKey: 'route.aiplatform_knowledge',
+                  parentId: '82',
+                  sortOrder: 18,
                   menuType: 2,
                   status: 1
                 }
@@ -2208,6 +2227,36 @@ export async function installAiplatformMocks(page, fixtures) {
         requestId: 'e2e-mock',
         errors: null
       });
+    }
+
+    // ---- 知识观测域（#117；BFF #145 镜像 aiplatform #639）：向量健康探活＋命中留痕清单两读口
+    // 共用 knowledge:read；探活失败只报 available=false 照常 200，elapsedMs 出 JSON string；
+    // 命中留痕走 cartisan PageResponse，projectId 精确＋from/to 检索时间闭区间含两端（ISO Instant UTC）----
+    if (fixtures.knowledge && path === '/aiplatform/knowledge-health' && method === 'GET') {
+      if (state.failNextKnowledgeHealth) {
+        state.failNextKnowledgeHealth = false;
+        const e = fixtures.knowledge.KNOWLEDGE_HEALTH_UPSTREAM_ERROR;
+        return json(route, 502, { code: e.code, message: e.message, data: null, requestId: 'e2e-mock', errors: null });
+      }
+      const health = state.vectorHealthUnavailable
+        ? fixtures.knowledge.HEALTH_UNAVAILABLE
+        : fixtures.knowledge.HEALTH_AVAILABLE;
+      return json(route, 200, { code: 200, message: 'ok', data: { ...health }, requestId: 'e2e-mock', errors: null });
+    }
+    if (fixtures.knowledge && path === '/aiplatform/knowledge-retrievals' && method === 'GET') {
+      if (state.failNextKnowledgeRetrievals) {
+        state.failNextKnowledgeRetrievals = false;
+        const e = fixtures.knowledge.KNOWLEDGE_BAD_REQUEST_ERROR;
+        return json(route, 400, { code: e.code, message: e.message, data: null, requestId: 'e2e-mock', errors: null });
+      }
+      let rows = [...fixtures.knowledge.KNOWLEDGE_RETRIEVAL_ROWS];
+      const projectId = url.searchParams.get('projectId');
+      if (projectId) rows = rows.filter(r => r.projectId === projectId);
+      const from = url.searchParams.get('from');
+      if (from) rows = rows.filter(r => Date.parse(r.recordedAt) >= Date.parse(from));
+      const to = url.searchParams.get('to');
+      if (to) rows = rows.filter(r => Date.parse(r.recordedAt) <= Date.parse(to));
+      return json(route, 200, paginate(rows, url.searchParams));
     }
     if (fixtures.resource && path === '/aiplatform/resources/sweep' && method === 'POST') {
       if (state.failNextSweep) {
