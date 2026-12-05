@@ -47,6 +47,7 @@ const columns: DataTableColumns<Api.Aiplatform.VersionSummary> = [
     key: 'subject',
     title: $t('page.aiplatform.project.drawer.versionSubject'),
     minWidth: 160,
+    ellipsis: { tooltip: true },
     render: row => row.subject
   },
   {

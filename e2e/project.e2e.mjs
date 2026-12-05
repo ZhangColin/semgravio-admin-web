@@ -220,6 +220,35 @@ async function main() {
   h.check('版本列表三列：首行 v2 + 当前版', subjects[0].includes('v2') && subjects[0].includes('当前版'), subjects[0]);
   h.check('版本列表三列：次行 v1 + 已确认', subjects[1].includes('v1') && subjects[1].includes('已确认'), subjects[1]);
   h.check('版本列表三列：回滚行 versionNo null（无 vN）', !/v\d+/.test(subjects[2]), subjects[2]);
+  // #120：长提交主题单行省略——行高不撑、单元格截断、悬浮全文、详情区完整
+  const firstVersionRow = versionRows.nth(0);
+  const rowHeight = await firstVersionRow.evaluate(el => Math.round(el.getBoundingClientRect().height));
+  h.check('版本列表：长提交主题不撑高行', rowHeight < 80, `rowHeight=${rowHeight}`);
+  const subjectCell = firstVersionRow.locator('td').nth(2);
+  const clipped = await subjectCell.evaluate(el => {
+    const inner = el.querySelector('.n-ellipsis');
+    return Boolean(inner) && inner.scrollWidth > inner.clientWidth;
+  });
+  h.check('版本列表：主题单元格单行截断', clipped);
+  // 进签后头几百毫秒布局还在变，过早悬浮会丢触发——照真实用户的微动：先挪开再悬浮，未出现就再试
+  const tip = page
+    .locator('.n-popover')
+    .filter({ hasText: '范围四：合并导出' })
+    .first();
+  let tipShown = false;
+  for (let attempt = 0; attempt < 3 && !tipShown; attempt++) {
+    await page.mouse.move(0, 0);
+    await sleep(200);
+    await subjectCell.hover();
+    tipShown = await tip
+      .waitFor({ state: 'visible', timeout: 2000 })
+      .then(
+        () => true,
+        () => false
+      );
+  }
+  h.check('版本列表：悬浮主题单元格显示全文', tipShown, `popovers=${await page.locator('.n-popover').count()}`);
+  h.check('版本详情：长主题完整显示（不省略）', (await drawer.locator('.desc-value').getByText(/范围四：合并导出/).count()) > 0);
   h.check('版本详情：commitHash 渲染（全 hash，详情独有）', (await drawer.getByText('9f31c02a7d4e8b6a0c1f23456789abcdef01234').count()) > 0);
   h.check('版本详情：runId 渲染', (await drawer.getByText('run-20260912-b2').count()) > 0);
   h.check('版本详情：closing 恒 null（收尾卡缺位兜底）', (await drawer.getByText('收尾卡缺位').count()) > 0);

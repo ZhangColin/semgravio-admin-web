@@ -534,12 +534,20 @@ export const PRDS = {
   }
 };
 
+/** #120：长提交信息样本（多行）——钉「主题」列单行省略、详情区完整显示。 */
+const LONG_COMMIT_SUBJECT =
+  '收口：协同批注功能落地——需求说明一句话：我们每季度要把几十份教案收上来、检查、排序、合并成一本目录，请做一页后台系统，把这四件事搬到线上。\n' +
+  '范围一：填报。项目经理按模板录入教案，字段含学科、年级、章节、来源渠道。\n' +
+  '范围二：检查。系统自动校验必填项与格式，缺项退回补录。\n' +
+  '范围三：排序。按学科、年级、录入时间排，支持手动拖拽。\n' +
+  '范围四：合并导出。选定项目后一键导出带目录、页码的 PDF。';
+
 /** 版本列表（按项目 id；git log 新→旧；含 versionNo/current/confirmed 三件套，旧回滚版本 versionNo null）。 */
 export const VERSIONS = {
   '7392120209100200009': [
     {
       commitHash: '9f31c02a7d4e8b6a0c1f23456789abcdef01234',
-      subject: '收口：协同批注功能落地',
+      subject: LONG_COMMIT_SUBJECT,
       versionNo: 2,
       runId: 'run-20260912-b2',
       rollbackFrom: null,
@@ -586,7 +594,7 @@ export const VERSIONS = {
 export const VERSION_DETAILS = {
   '7392120209100200009:9f31c02a7d4e8b6a0c1f23456789abcdef01234': {
     commitHash: '9f31c02a7d4e8b6a0c1f23456789abcdef01234',
-    subject: '收口：协同批注功能落地',
+    subject: LONG_COMMIT_SUBJECT,
     runId: 'run-20260912-b2',
     rollbackFrom: null,
     committedAt: '2026-09-12T11:28:00',

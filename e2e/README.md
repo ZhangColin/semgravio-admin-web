@@ -27,7 +27,8 @@ e2e/
   project.e2e.mjs          项目域验收流（列表/筛选/分页/抽屉五 tab：基本信息/对话史（#64 四载荷 +
                            报价卡 orderId 复制；#114 无会话来源标注＋kind=3「第 N 问」＋kind=8
                            failure 不渲染）/PRD/版本（#114 三列 versionNo·current·confirmed＋回滚行
-                           无 vN＋详情 closing 恒 null 占位）/交付文件；#92 第六签「生产承接」见
+                           无 vN＋详情 closing 恒 null 占位；#120 长提交主题单行省略——行高不撑／单元格
+                           截断／悬浮全文／详情区完整）/交付文件；#92 第六签「生产承接」见
                            production-handoff.e2e.mjs；#114「计费运营」签五写口挂本文件尾部——逐口
                            触达＋回执六件渲染与更新＋扣减源不动账三件显「-」）
   workspace.e2e.mjs        沙箱域验收流（列表/期望态·实态过滤（漂移组合）/抽屉全字段/四写门控/直填+失败 toast）
@@ -55,7 +56,8 @@ e2e/
                            三态靶——null/false/true 三档铺开，#97）/ Conversation（#64 四载荷 + kind=7；
                            #114 questionOrdinal「第 N 问」＋kind=8 failure 靶，无 sessionSource）/
                            Prd / Version（#114 versionNo·current·confirmed 三件套：当前版 v2／已确认 v1／
-                           回滚行 versionNo null；详情 closing 恒 null）/ Files / FileContent 形状 +
+                           回滚行 versionNo null；详情 closing 恒 null；首行主题＝多行长文本样本
+                           #120）/ Files / FileContent 形状 +
                            文件拒读响应；账户运营五写口回执由 harness 就地构造，不在 fixtures）
     workspace-fixtures.mjs 沙箱 fixtures（WorkspaceSummary / Detail 形状——期望态/实态全状态矩阵；
                            harness applyWorkspaceAction 按 action 变异基档回「动作后观测详情」）
