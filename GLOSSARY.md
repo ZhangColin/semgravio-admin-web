@@ -89,6 +89,7 @@
 | **合同 (Contract)** | aiplatform 交易的人工承接件，六态机：1=准备中→2=待核对与签署→3=签署进行中→4=签署完成（末边须双方均签）；旁落 5=签署失败或过期（自 2/3 可达）；旁支终态 6=已撤回或作废（守卫去向同撤回、留痕 action 分立可审计）。撤回/作废后重建＝新号新合同、旧合同终态保留。needsUpdate＝改价/改范围后草稿合同的「需重录」派生标志（record 重录即清零）。_Avoid_: 把撤回/作废当同义——守卫同但留痕分立 |
 | **付款核验 (payment verification)** | 嵌订单详情的线下转账到账核验面：节点五态（1=待支付 2=支付处理中 3=支付失败或关闭 4=线下转账待核验 5=已到账）；附言码＝`合同号-K序`；开工门节点；全额判定归 provider（累计核到账≥节点额自动转已到账、不足留痕回待支付）；节点录入整组替换且支付活动未开始是唯一重录窗口 |
 | **生产承接 (production handoff)** | 嵌项目详情的两态承接面（1=待安排生产→2=生产中，生产中是稳态、无终态概念）；开工判定系统建档（operatorId=system）非管理员创建；信息整组替换（未录入段传 null 即清空）；需用户补充＝前台交付六态盖帽置位/清零 |
+| **账户运营 (billing ops)** | 嵌项目详情抽屉「计费运营」签的五个写操作（#114，admin #144；**零读面、不立菜单叶**，入口挂项目抽屉的决策见 [ADR-0003](docs/adr/0003-billing-ops-in-project-drawer.md)）：赠送／手动充值录入（对公转账：实到金额·到账时间·依据三项必填）／余额调整（目标池须已存在、调整额非零带符号、原因必填）／扣减源调整（1=账户余额须填账户 ID、2=项目余额；不动账，回执流水·池·余额三件 null）／计费运营参数调整（如全局折算率，回执 data null）。前三个操作各选账户池或项目池；赠送入项目池即同时把该项目的扣减源选为项目余额。五写口各一码 `admin:aiplatform:billing:{grant,manual-topup,adjust,deduction-source,param}`，按码逐卡显隐、有任一码才出签；必填与取值域校验全归平台裁决（表单无前置校验规则，失败经 `onError` 原文 toast）。回执六件 `actionId/actionType/actionTypeName/entryId/poolId/balanceAfter`（Long 出 JSON string）。_Avoid_: 为它单开账户页——后台没有账户读面可成页 |
 | **模型供应商 / 通道 (provider channel)** | **菜单词「模型供应商」**，**领域实体「通道」**（providerKey＝协议路由前缀如 volcengine/deepseek）；**vendor＝归一供应商**（#119 增，计量按模型统计与单价/峰谷匹配的维度腿；同供应商多账号行同填如 `deepseek`/`deepseek-2` 同填 `deepseek`，**≠providerKey**；创建缺省＝`providerKey` 同值、更新缺省＝保持现值，留痕含 `oldVendor`/`newVendor`）；apiKey 掩码尾 4 位、只写不读明文（换 key 表单留空＝保持现值）；换 key/baseUrl 不重启、下轮命令构建即生效；远端清单对照新命名 `trackedConfigKeys`/`staleConfigs`/`configKey`，删除被引用通道透传 4072（`PRJ_072`）。_Avoid_: 「渠道」——与支付域 paymentChannel 混淆 |
 | **模型配置 (model config)** | 语义键层（configKey 如 flash/pro/doubao-flagship）＝智能体配置绑定引用的寻址键（#111 由「模型档位 tier/tierKey」改名，菜单叶 280 id 不变、路由 `/aiplatform/model/config`，无兼容期）；升模型版本/换供应商＝改配置行指向、全部绑定自动跟上；停用＝不可作新绑定（写口 400 拦）但既有引用保留（临时下线用停用不用删除）；enabled=true 键集即配置下拉放行值域；**深度思考开关 thinkingEnabled**（Boolean 装箱：创建缺省 false＝显式关、更新缺省＝保持现值、null＝provider 缺省）。_Avoid_: 与单价表 tokenKind 六档「档位」（输入/输出/缓存命中等计费档位）混称——那是另一概念，不在改名范围 |
 | **候选队列 (candidate queue)** | 模型配置的子资源（挂 `/model-configs/{configKey}/candidates`，不立菜单叶、行操作「候选」开抽屉）：候选＝通道×实际模型名（队列内唯一 409 PRJ_091）；priority 升序＝队列序（小者先、主备＝前两名；配置行现列恒＝队列头）；行级 enabled（false＝装配剔除不参队）；增缺省＝追加队尾、改缺省＝原地不动；最后一个候选不可删（409 PRJ_092——整队下线走配置停用）；**增/改/删回执同形＝整队列**（抽屉内直接替换本地队列）。写码 `candidate:{create,update,delete}` 三码，读复用 `model-config:read` |
@@ -170,6 +171,16 @@
 - **五档 JSON string 兼容**：实测本地 BFF（develop）`TokenUsage` 五档经 `ToStringSerializer` 下发为 JSON string（非早期文档的 JSON number）；`TokenUsage` 类型放宽为 `number | string`，`sumTokenUsage` 与柱状图 `breakdown-chart.vue` 显式转 `Number()`，防止字符串拼接。
 - **E2E**：`e2e/cost.e2e.mjs` 73/73（总览乱序 `[2,1]` 重排、DOM 五档与币种直加回 `total`/`cost` 核对、两桶 tag 色分化、窄窗空态、单桶未配价总览窗＋string 五档；项目表无展开子表、行内双桶直加、多币种双桶、缺桶 A/B、单桶未配价混合行、全未配价行、`bucketName` 直读探针与 string 五档求和）。
 - **真链（本地 BFF :8081）**：overview（8 键）与 projects（5 键）均触达 200，`byBucket` 在场且各桶五档与币种直加严格等于 `total`/`cost`；无 mock UI 走查零 pageerror、零失败请求。本地数据面全部 35 个项目目前均为未翻转已配价项目（仅 `1=获客成本` 桶、无 `2=用户费用` 桶与未配价行），缺桶 1／双桶／未配价桶由 mock E2E 覆盖。
+
+### 2026-12-02 项目域追平：版本三件套＋对话史改版＋账户运营五操作（#114——#110 阶段三「项目版本／对话史增量」＋阶段四「账户运营」切片，admin #143/#144；真链版本读面与五写口实写待补测）
+
+平台「从零重设」追平的项目域切片，无兼容期：
+
+- **版本列表三列**（`GET /projects/{id}/versions` 行 5→8 键）：增 `versionNo`（`vN`，旧回滚版本 null 显 `-`）/`current`（序列首条＝最新交付，tag「当前版」）/`confirmed`（确认指针所指、已用于签约，tag「已确认」）。版本详情形态不变，`closing` 恒 null——收尾卡内容只看对话史 kind=5 条目，详情面出「收尾卡缺位」占位。
+- **对话史改版**（`GET /projects/{id}/conversation` 条目 13 键）：无 `sessionSource`/`sessionSourceName`，时间线不设会话来源标注；kind=3 问答卡在 kindName 右邻带「第 N 问」序号（`questionOrdinal` 直读，其余 kind 为 null 不渲染）；kind=8 失败留账的 `failure` 载荷仅供平台侧分析，前端不渲染（既不出正文也不出 `-` 占位）。
+- **账户运营五写口挂项目详情抽屉**：新增「计费运营」签与 `billing-ops-pane.vue`——五张卡各按自己的 `billing:*` 写码显隐，有任一码才出签；最近一次动作的回执六件置顶，成功后 toast＋更新回执、不回读（本域零读面）。入口决策见 [ADR-0003](docs/adr/0003-billing-ops-in-project-drawer.md)，词条见「账户运营」。五个命令体字段名与 BFF `/v3/api-docs` 逐字一致（赠送 `accountId/projectId/amountFen/note`；充值录入 `accountId/projectId/receivedAmountFen/receivedAt/evidence/note`；余额调整 `accountId/projectId/delta/reason`；扣减源 `source/accountId`；参数 `value`）。
+- **E2E**（沿 mock E2E 接缝，用例挂 `project.e2e.mjs` 尾部）：111/111——版本三列三条（首行 v2＋当前版／次行 v1＋已确认／回滚行无 vN）＋详情 `closing` 恒 null 占位一条；对话史三条（无会话来源标注／「第 1 问」「第 2 问」／kind=8 failure 载荷不渲染）；计费运营八条（五写口逐口触达＋回执六件渲染与更新＋扣减源不动账三件显 `-`）。回执由 harness 就地构造、不在 fixtures。**未覆盖**：五写口的请求体字段断言、BILL 域错误码透传、无 billing 码不出签——这三项目前只有代码与 swagger 层的静态核对。
+- **真链**（本地 BFF :8081，develop 构建，2026-12-05 复核）：对话史读面已实证（13 键、无 `sessionSource`、kind=3 条目 `questionOrdinal=1`）。**两项未实证**：① 版本读面——`GET /projects/{id}/versions` 对本地全部 33 个项目回 500（平台 WSP_002「环境后端操作失败」，BFF 透传为 `code=1002`）；同读工作区的 `files` 同症状、不读工作区的端点正常，属本地工作区环境问题（当时工作区期望态为「封存」）而非前端缺陷，现有依据＝api-docs（`AiplatformVersionResponse` 8 键）＋mock E2E。② 五写口实写——未在真链发起。按 #113 先例关票，两项留待本地工作区可读后补测。
 
 ### 2026-12-02 订单＋合同域追平：撤设计资产包＋confirmedVersionNo＋deliverableType 收窄（#113——#110 阶段一下线包·订单切片＋阶段三增量包·订单/合同切片，admin #143 镜像 aiplatform #611/#629；真链写口回执待补测）
 

@@ -4,16 +4,16 @@
  *
  * 头部四字段 text/kind/answered/at：kind 用响应 kindName 直读（ADR-0009）+ 语义色 tag；
  * answered 仅问答卡（kind=3）有语义——true=已答 / false=待答（挂起）双态 tag，其余 kind 恒 false 不渲染。
- * 会话来源标注（#77，admin#98）：sessionSource=2（设计会话）条目在 kindName 右邻加灰阶小 tag
- * 显 sessionSourceName 直读；null=主会话**缺省**不渲染任何标注（勿当未知值补归属）——时间线保持
- * 平铺不分组、无来源过滤器（作用域改稿发言 null 与主会话无法区分，分组即误归属）。
+ * 问答卡（kind=3）在 kindName 右邻带「第 N 问」序号（questionOrdinal 直读，null 不渲染）——时间线保持
+ * 平铺不分组、无来源过滤器。
  * 四载荷按 admin#75 文档化结构渲染（question/closing/attachments/quote——载荷缺失/形状不符走空态不报错）：
  * - kind=3 问答卡：summary + data.questions 投影（header/question/options/可多选）——toolCalls 为
  *   服务侧续跑重建最小面，不呈现；
  * - kind=5 收尾卡：ClosingCard 结构化呈现（与版本详情 #88 同载荷共组件）；
  * - kind=7 报价卡：事件（quoted=首次报价 / repriced=改价）+ orderId 可复制——**不含金额**
  *   （视镜语义 ADR-0017，金额/状态须取订单当前态，v1 不取）；repriced 带运营提示（改价即刻对用户可见）；
- * - kind=1 用户发言可随带圈注附件 chip（select 点选 / circle 圈选 / comment 历史兼容，#97）。
+ * - kind=1 用户发言可随带圈注附件 chip（select 点选 / circle 圈选 / comment 历史兼容，#97）；
+ * - kind=8 失败留账：failure 载荷仅供平台侧分析，前端不渲染（不出正文也不出「-」占位）。
  */
 import { NTag } from 'naive-ui';
 import { onMounted, ref } from 'vue';

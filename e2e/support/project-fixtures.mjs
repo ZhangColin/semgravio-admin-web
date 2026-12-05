@@ -4,12 +4,15 @@
  *   status·statusName/archived/createdAt/updatedAt）
  * - `AiplatformProjectDetailResponse`（详情：+ workspaceId/prdProducedAt/generatedAt/
  *   activeOrder·latestOrder 订单引用/costSummary 成本指针【cost 币种桶 + unpriced】）
- * - `AiplatformConversationEntryResponse`（对话史：text/kind·kindName/answered/at +
- *   sessionSource·sessionSourceName（#77：2=设计会话 / null=主会话缺省在场）+
- *   四载荷 question/closing/attachments/quote——admin#75 @Schema 文档化结构，#64 前端渲染）
+ * - `AiplatformConversationEntryResponse`（对话史 13 键：text/kind·kindName/answered/at +
+ *   questionOrdinal〔kind=3 问答卡携带「第 N 问」序号，其余 kind null〕+ failure〔kind=8 失败
+ *   留账携带，其余 kind null；前端不渲染〕+ 四载荷 question/closing/attachments/quote——
+ *   admin#75 @Schema 文档化结构，#64 前端渲染）
  * - `AiplatformPrdResponse`（PRD 全文：projectId/content/updatedAt）
- * - `AiplatformVersionResponse` / `AiplatformVersionDetailResponse`（版本列表新→旧 /
- *   详情锚定收尾卡 closing——run-finish 收口扩载结构，回滚版本 runId 空 + closing 可空）
+ * - `AiplatformVersionResponse`（版本列表 8 键新→旧：versionNo〔vN，旧回滚版本 null〕/
+ *   current〔序列首条〕/confirmed〔确认指针所指〕+ commitHash/subject/runId/rollbackFrom/
+ *   committedAt）/ `AiplatformVersionDetailResponse`（closing 恒 null——收尾卡看对话史
+ *   kind=5；回滚版本 runId 空 + rollbackFrom 带）
  *
  * 契约要点（api-docs 实测 + admin#75 @Schema 文档化）：id 为 TSID 字符串；项目状态
  * 1=进行中 3=已归档（archived 同派生）；清单新项目在前（TSID 倒序）——fixtures 按 id 降序；
@@ -244,16 +247,15 @@ export const PROJECT_DETAILS = {
 };
 
 /**
- * 对话史（按项目 id；全量同序 id 升序 = 对话序；kind 1–7 全覆盖，载荷按 admin#75 文档化结构）。
- * #77 会话来源：每条目 sessionSource/sessionSourceName **在场**（null=主会话缺省，非字段缺省——
- * 降级口径下作用域改稿发言不标注，勿当未知值补归属）；2=设计会话（每设计物独立会话流）。
+ * 对话史（按项目 id；全量同序 id 升序 = 对话序；kind 1–8 全覆盖，载荷按 admin#75 文档化结构）。
+ * questionOrdinal：kind=3 问答卡携带序号（其余 kind null）；failure：kind=8 失败留账携带
+ * （其余 kind null，前端不渲染）。
  */
 export const CONVERSATIONS = {
   /**
    * 教研备课知识库：开场（随带双圈注附件）→ 问答（已答）→ 收尾卡（#88 全字段）→ 首次报价卡 →
    * 迭代意见 → 挂起问答卡（answered=false，可多选）→ 改价卡（repriced 运营提示）。
-   * 第二轮「协同批注」走设计会话流（批注面板设计物）：挂起问答卡与改价卡 =2 标注；
-   * 迭代意见/平台引导为主会话 null（混排靶——同一条时间线上两态并存）。
+   * 第二轮「协同批注」：挂起问答卡与改价卡；末尾一条 kind=8 失败留账（failure 靶，前端不渲染）。
    */
   '7392120209100200009': [
     {

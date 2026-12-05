@@ -25,8 +25,11 @@ e2e/
                            design-package 请求）＋confirmedVersionNo 读面（新单有值／遗留单 null 如实·
                            双版本照读）＋四写口回执同带版本三件（wire 层逐口核））
   project.e2e.mjs          项目域验收流（列表/筛选/分页/抽屉五 tab：基本信息/对话史（#64 四载荷 +
-                           报价卡 orderId 复制）/PRD/版本（#64 ClosingCard 结构化）/交付文件；
-                           #92 第六签「生产承接」见 production-handoff.e2e.mjs）
+                           报价卡 orderId 复制；#114 无会话来源标注＋kind=3「第 N 问」＋kind=8
+                           failure 不渲染）/PRD/版本（#114 三列 versionNo·current·confirmed＋回滚行
+                           无 vN＋详情 closing 恒 null 占位）/交付文件；#92 第六签「生产承接」见
+                           production-handoff.e2e.mjs；#114「计费运营」签五写口挂本文件尾部——逐口
+                           触达＋回执六件渲染与更新＋扣减源不动账三件显「-」）
   workspace.e2e.mjs        沙箱域验收流（列表/期望态·实态过滤（漂移组合）/抽屉全字段/四写门控/直填+失败 toast）
   cost.e2e.mjs             成本域验收流（时间窗必填/五档 tile/双柱状（「—」桶 tooltip 锚定）/unpriced 卡
                            高亮⇄收起/项目成本表分页/行点击下钻/清窗停查/#64 币种桶四面（含空对象空态）/
@@ -43,13 +46,17 @@ e2e/
                            ＋断言小工具：waitForMessage（toast 轮询）/ gridValue·gridVersions（抽屉栅格
                            label 右邻取值、版本三行取值）/ collectReceipts＋hasVersions（订单/合同写回执
                            按 path 收集、版本三件核对——回执不渲染，只能 wire 层核；钉的是 mock 回执投影
-                           与 schema 的对齐，对前端无回归捕获力）
+                           与 schema 的对齐，对前端无回归捕获力）＋项目域账户运营五写口 mock（#114：
+                           回执六件就地构造，扣减源三件 null、参数 data null）
     order-fixtures.mjs     订单 fixtures（AiplatformOrderSummaryResponse / DetailResponse / OrderResponse
                            形状——清单行 13 件不带 confirmedVersionNo；deliverableType 系统单值；详情版本
                            三件新单（009/008/006）／遗留单（010/005）两态；writeAck＝四写口回执 21 件投影）
     project-fixtures.mjs   项目 fixtures（ProjectSummary / Detail（costSummary 币种桶 + needsUserSupplement
-                           三态靶——null/false/true 三档铺开，#97）/ Conversation
-                           （#64 四载荷 + kind=7）/ Prd / Version / Files / FileContent 形状 + 文件拒读响应）
+                           三态靶——null/false/true 三档铺开，#97）/ Conversation（#64 四载荷 + kind=7；
+                           #114 questionOrdinal「第 N 问」＋kind=8 failure 靶，无 sessionSource）/
+                           Prd / Version（#114 versionNo·current·confirmed 三件套：当前版 v2／已确认 v1／
+                           回滚行 versionNo null；详情 closing 恒 null）/ Files / FileContent 形状 +
+                           文件拒读响应；账户运营五写口回执由 harness 就地构造，不在 fixtures）
     workspace-fixtures.mjs 沙箱 fixtures（WorkspaceSummary / Detail 形状——期望态/实态全状态矩阵；
                            harness applyWorkspaceAction 按 action 变异基档回「动作后观测详情」）
     cost-fixtures.mjs      成本 fixtures（Overview / Unpriced / ProjectCost / Detail 形状——五档
