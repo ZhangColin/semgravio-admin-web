@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 一键发布 admin-web 到 semgravio-eu-1：远端前置检查 → 打包（记录 HEAD revision）→ 上传 →
-# 服务器解包（不覆盖现网 env 与证书）→ 镜像构建启动 → 共享 nginx 配置/证书经门禁安装 → HTTPS 冒烟。
+# 服务器清场解包（清掉上一版残留文件，不覆盖现网 env 与证书）→ 镜像构建启动 → 共享 nginx 配置/证书经门禁安装 → HTTPS 冒烟。
 # 仓库根执行：deploy/release.sh（PowerShell 里：bash deploy/release.sh）
 # 平台是 infra 的普通接入方（#93）：发布前置检查共享基础设施（semgravio-nginx 健康＋webnet 在），
 # 自己的 conf 经门禁 install-nginx-conf.sh 安装（撞车即拒/语法门禁/失败回滚）；不触碰
@@ -95,14 +95,33 @@ BASENAME=$(basename "$BUNDLE")
 echo "== 4/6 上传（$(du -h "$BUNDLE" | cut -f1) → $REMOTE） =="
 scp -i "$SSH_KEY" "$BUNDLE" "$REMOTE:"
 
-echo "== 5/6 服务器：解包 → 构建启动 → 门禁安装 → 冒烟 =="
+echo "== 5/6 服务器：清场解包 → 构建启动 → 门禁安装 → 冒烟 =="
 ssh -i "$SSH_KEY" -o BatchMode=yes "$REMOTE" \
   "BUNDLE_FN=$BASENAME REMOTE_DIR=$REMOTE_DIR INFRA_DIR=$INFRA_DIR bash -s" <<'REMOTE'
 set -euo pipefail
 if [ "${REMOTE_DIR:0:1}" = "/" ]; then cd "$REMOTE_DIR"; else cd "$HOME/$REMOTE_DIR"; fi
 if [ "${INFRA_DIR:0:1}" = "/" ]; then INFRA_PATH="$INFRA_DIR"; else INFRA_PATH="$HOME/$INFRA_DIR"; fi
 
-echo "-- 解包 $BUNDLE_FN（git archive 产物，不含 .env.production/certs——现网 env 与证书不被覆盖）"
+echo "-- 清场解包 $BUNDLE_FN（git archive 产物，不含 .env.production/certs——现网 env 与证书不被覆盖）"
+# 清场：应用目录里不在新包清单上的文件是上一版已删除或改名的残留——路由插件按目录扫页面，
+# 旧页面留着会被一并编译、引用已退役的导出而构建失败。清单取自新包在临时目录的解包结果（与 find 同口径）。
+WORK=$(mktemp -d)
+mkdir "$WORK/new"
+tar -xzf "$HOME/$BUNDLE_FN" -C "$WORK/new"
+TOP="${BUNDLE_FN%.tar.gz}"
+( cd "$WORK/new/$TOP" && find . \( -type f -o -type l \) | sed 's|^\./||' | LC_ALL=C sort -u ) > "$WORK/manifest"
+for a in package.json deploy/web.compose.yml REVISION; do
+  grep -qxF "$a" "$WORK/manifest" || { echo "   ✗ 部署包清单异常（缺 $a）——中止，未改动应用目录"; rm -rf "$WORK" "$HOME/$BUNDLE_FN"; exit 1; }
+done
+find . \( -type f -o -type l \) -not -path './deploy/certs/*' -not -name '.env.production' | sed 's|^\./||' | LC_ALL=C sort -u > "$WORK/present"
+stale=$(comm -23 "$WORK/present" "$WORK/manifest")
+rm -rf "$WORK"
+if [ -n "$stale" ]; then
+  echo "   清理上一版残留 $(printf '%s\n' "$stale" | wc -l) 个文件："
+  printf '%s\n' "$stale" | sed 's/^/     - /'
+  printf '%s\n' "$stale" | while IFS= read -r f; do rm -f -- "$f"; done
+  find . -depth -type d -empty -not -path '.' -not -path './deploy/certs' -not -path './deploy/certs/*' -delete
+fi
 tar -xzf "$HOME/$BUNDLE_FN" --strip-components=1
 rm "$HOME/$BUNDLE_FN"
 echo "   REVISION: $(cat REVISION)"

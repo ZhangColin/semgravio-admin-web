@@ -113,6 +113,9 @@ check '前置检查含私钥 admin.semgravio.com.key' "$REL" 'admin\.semgravio\.
 check '发布脚本含上传步骤（scp）' "$REL" 'scp -i'
 check 'SKIP_BUILD=1 复用现有包开关' "$REL" 'SKIP_BUILD'
 check '解包不覆盖现网 env 与证书（git archive 产物＋解包后现网输入复核）' "$REL" '解包后 .* 丢失'
+check '解包前清场：删上一版残留（应用目录 − 包内清单）' "$REL" 'comm -23 "\$WORK/present" "\$WORK/manifest"'
+check '清场先验包清单锚点（防坏包清空应用目录）' "$REL" 'grep -qxF "\$a" "\$WORK/manifest"'
+check '清场不动现网输入（排除 deploy/certs/ 与 .env.production）' "$REL" "-not -path './deploy/certs/\*' -not -name '.env\.production'"
 check 'conf 与证书只经门禁安装' "$REL" 'install-nginx-conf\.sh'
 # 冒烟三断言（301/200/401）在 K 节对共用脚本 deploy/smoke-remote.sh 统一检查，此处不重复
 check '不触碰 PG/Redis/预览网络（无相关命令）' "$REL" 'pg_dump|semgravio-pg|semgravio-redis|previewnet' invert=1
