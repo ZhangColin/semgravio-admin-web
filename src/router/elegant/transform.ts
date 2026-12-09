@@ -184,6 +184,8 @@ const routeMap: RouteMap = {
   "aiplatform_price_entry": "/aiplatform/price/entry",
   "aiplatform_project": "/aiplatform/project",
   "aiplatform_resource": "/aiplatform/resource",
+  "aiplatform_run": "/aiplatform/run",
+  "aiplatform_run_records": "/aiplatform/run/records",
   "aiplatform_sediment": "/aiplatform/sediment",
   "aiplatform_sediment_draft": "/aiplatform/sediment/draft",
   "aiplatform_skill": "/aiplatform/skill",

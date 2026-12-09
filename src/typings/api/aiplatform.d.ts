@@ -2278,5 +2278,150 @@ declare namespace Api {
     }
 
     type KnowledgeRetrievalFilter = Omit<KnowledgeRetrievalSearchParams, 'page' | 'size'>;
+
+    /* ---- 生成过程统计域（#121——BFF #147 镜像 aiplatform #677/#682/#683；六读口一页一码）---- */
+
+    /**
+     * 聚合读口公共查询参数：`from`/`to` 为 yyyy-MM-dd **闭区间**、均可缺省
+     * （缺省＝近 7 天——to 缺省＝今天、from 缺省＝to 往前 6 天，窗口解析归 provider、
+     * 回执 from/to 回显实际生效窗口）；`runType`＝生成种类（generate 首建含「接着做」
+     * 续场 / fix 迭代修改）；`version`＝平台版本戳精确匹配（优化前后分段对比归因用）。
+     * 三筛选键均取自 stats——不携该键的老场只在未筛选时进聚合（provider 裁决，前端不预校验）。
+     */
+    interface RunRecordsWindowParams {
+      from?: string;
+      to?: string;
+      runType?: string;
+      version?: string;
+    }
+
+    /** GET /errors 专属追加参数：projectId 弱引用（无记录＝空 rows 200）＋runKind（5=工作总结 8=失败留账）。 */
+    interface RunRecordsErrorParams extends RunRecordsWindowParams {
+      projectId?: string;
+      runKind?: number;
+    }
+
+    /** 错误类别按项目分布行（projectId 为 Long→JSON string，归 admin 侧按 id 互查）。 */
+    interface RunRecordsErrorProjectCount {
+      projectId: string;
+      count: string;
+    }
+
+    /**
+     * 错误类别聚合行（`AiplatformErrorSummaryResponse.CategoryRow` 五件＋分布）：九类机制码
+     * 跨场次同名同义；`wastedMsApprox`＝「该类别次数×本场平均一轮耗时」合计的白烧时间近似；
+     * count/recovered/wastedMsApprox 为 long→JSON string，projects 为 int→number。
+     */
+    interface RunRecordsErrorCategoryRow {
+      category: string;
+      count: string;
+      projects: number;
+      recovered: string;
+      wastedMsApprox: string;
+      byProject: RunRecordsErrorProjectCount[];
+    }
+
+    /** 未归类排前文案（结果文本首行截 80——与 stats.errors 同口径）。 */
+    interface RunRecordsErrorTopReason {
+      tool: string;
+      reason: string;
+      count: string;
+    }
+
+    /** GET /errors 响应（from/to 回显生效窗口）。 */
+    interface RunRecordsErrorSummary {
+      from: string;
+      to: string;
+      rows: RunRecordsErrorCategoryRow[];
+      unclassifiedTopReasons: RunRecordsErrorTopReason[];
+    }
+
+    /** 单信号触发率：triggered/runs 为 long→JSON string；rate＝triggered÷runs（0–1），分母 0＝null 不伪装 0。 */
+    interface RunRecordsSignalRate {
+      triggered: string;
+      runs: string;
+      rate: number | null;
+    }
+
+    /** GET /signals 响应：三失控苗头（重复提醒＞0 / 最长连错＞3 / 清单单项卡＞30 分钟）。 */
+    interface RunRecordsSignals {
+      from: string;
+      to: string;
+      repeatReminders: RunRecordsSignalRate;
+      errorStreak: RunRecordsSignalRate;
+      todoStuck: RunRecordsSignalRate;
+    }
+
+    /**
+     * GET /time-breakdown 响应：四桶毫秒合计（long→JSON string）＋占比（0–1，合计 0→空对象）
+     * ＋命令按动作类型分布（键 install/build/typecheck/dev/test/db/http/script/other）＋交回次数。
+     */
+    interface RunRecordsTimeBreakdown {
+      from: string;
+      to: string;
+      runs: string;
+      modelMs: string;
+      commandMs: string;
+      toolMs: string;
+      platformMs: string;
+      totalMs: string;
+      proportions: Record<string, number>;
+      commandByAction: Record<string, string>;
+      handbacks: string;
+    }
+
+    /** 时长分位对（最近秩法＝升序取第 ceil(p×n) 个、1 基；窗口无场＝整个对象 null 不伪装）。 */
+    interface RunRecordsQuantile {
+      medianMs: string;
+      p90Ms: string;
+    }
+
+    /** 单币种费用分位对（median/p90 为明文小数 number 直读不折算；runs＝该币种进分位的场数）。 */
+    interface RunRecordsCostQuantile {
+      runs: string;
+      median: number;
+      p90: number;
+    }
+
+    /** GET /distributions 响应：费用按币种各算（键＝ISO 4217 币种码；全窗无费用＝空对象）。 */
+    interface RunRecordsDistributions {
+      from: string;
+      to: string;
+      runs: string;
+      durationMs: RunRecordsQuantile | null;
+      cost: Record<string, RunRecordsCostQuantile>;
+    }
+
+    /** 单日汇总：byEnding 键＝结束方式原值（无 ending 老档归 unknown 桶）、值为 long→JSON string。 */
+    interface RunRecordsDaySummary {
+      date: string;
+      runs: string;
+      byEnding: Record<string, string>;
+      durationMs: string;
+      cost: Record<string, number>;
+    }
+
+    /** GET /daily 响应（日期升序；无场次的日期不出现——用量驱动不伪装 0）。 */
+    interface RunRecordsDailySummary {
+      from: string;
+      to: string;
+      days: RunRecordsDaySummary[];
+    }
+
+    /**
+     * 逐场记录行（GET /projects/{projectId} items 元素）：一场生成/迭代的终态记录——
+     * kind 5=工作总结 8=失败留账；ending/continued 为载荷顶层原值（老档可能缺席 null）；
+     * stats＝每场统计载荷**原样**（内层 long 亦 JSON string，含 runType/platformVersion/
+     * errorCategories/recoveredByCategory 等），#677 之前的老档为 null 不伪装。
+     */
+    interface RunRecordRow {
+      runId: string;
+      kind: number;
+      kindName: string;
+      createdAt: string;
+      ending: string | null;
+      continued: boolean | null;
+      stats: Record<string, unknown> | null;
+    }
   }
 }

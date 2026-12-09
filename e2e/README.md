@@ -217,6 +217,20 @@ e2e/
   knowledge-fixtures.mjs   知识观测 fixtures（AiplatformVectorHealthResponse 可用/不可用两态＋
                            PageResponse<AiplatformKnowledgeRetrievalResponse> 12 行含三态与精确闭区间
                            上下界靶＋400/502 错误信封靶）
+  run-records.e2e.mjs      生成过程统计域验收流（#121：V30 菜单叶 340 侧栏可见＋直达
+                           /aiplatform/run/records/一页五聚合口同发且缺省窗口零参数＋生效窗口
+                           回显/错误类别行五件＋按项目分布 tag 点击下钻＋未归类排前文案/三信号
+                           三态（17.00% 有率·0.00% 真 0%·分母 0「-」不伪装）/耗时四桶 HTML 条形
+                           ＋命令动作降序＋交回/分位中位·p90＋双币种费用/按日升序含 unknown 老档桶
+                           与无费用日如实空/窗口·runType·version 五口同绑＋projectId·runKind 仅
+                           errors 携带/version 查无六口空形不伪装/下钻抽屉 stats 摘要 chips＋错误
+                           类别 tag＋#677 前老档行 stats null「老档无统计」/500 透传 toast 无重试
+                           死循环/缺 run-records:read 零请求＋403 提示；daterange pair input 宽
+                           随内容自适应——空 input 宽 0，键盘输入 Tab 跳止日再输）
+  run-records-fixtures.mjs 生成过程统计 fixtures（六 Response 形状——errors 三行变体两筛靶＋
+                           signals 三态＋time 四桶九动作＋dist 双币种＋daily 两日含空费用日＋
+                           PROJECT_RUNS 3 行含 #677 前老档 stats null；version 查无＝六口空形
+                           靶＋500 错误信封靶）
 ```
 
 技能域 fixtures 一并承载指派态（`SKILL_ASSIGNMENTS` 两槽初始指派——PUT 由 harness 就地整包替换，

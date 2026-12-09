@@ -207,6 +207,25 @@ export const generatedRoutes: GeneratedRoute[] = [
         }
       },
       {
+        name: 'aiplatform_run',
+        path: '/aiplatform/run',
+        meta: {
+          title: 'aiplatform_run',
+          i18nKey: 'route.aiplatform_run'
+        },
+        children: [
+          {
+            name: 'aiplatform_run_records',
+            path: '/aiplatform/run/records',
+            component: 'view.aiplatform_run_records',
+            meta: {
+              title: 'aiplatform_run_records',
+              i18nKey: 'route.aiplatform_run_records'
+            }
+          }
+        ]
+      },
+      {
         name: 'aiplatform_sediment',
         path: '/aiplatform/sediment',
         meta: {

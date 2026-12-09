@@ -655,3 +655,66 @@ export const FLYWHEEL_READ_AUTH = 'admin:aiplatform:flywheel:read';
 
 /** 知识观测读权限码（hasAuth 门控用；向量健康与命中留痕两读口共用一码，与菜单叶 330 RBAC 口径同源）。 */
 export const KNOWLEDGE_READ_AUTH = 'admin:aiplatform:knowledge:read';
+
+/* ---- 生成过程统计域（#121——BFF #147 镜像 aiplatform #677/#682/#683；六读口一页一码）----
+ * 本域后端不回枚举中文名（错误类别码/动作键/结束方式原值均为裸码）——code→I18nKey 记录
+ * ＋渲染时 $t（account 域 paymentStatusRecord 先例），未收录码原样呈现码。 */
+
+/** 生成过程统计读权限码（hasAuth 门控用；五聚合口＋逐场下钻六口共用一码，与菜单叶 340 RBAC 口径同源）。 */
+export const RUN_RECORDS_READ_AUTH = 'admin:aiplatform:run-records:read';
+
+/** 错误类别机制码 → 文案键（九类，码跨场次同名同义、新机制加新类别而老记录保持原码）。 */
+export const RUN_RECORD_ERROR_CATEGORY_RECORD: Record<string, App.I18n.I18nKey> = {
+  timeout: 'page.aiplatform.runRecords.enums.category.timeout',
+  guard_rejected: 'page.aiplatform.runRecords.enums.category.guardRejected',
+  invalid_params: 'page.aiplatform.runRecords.enums.category.invalidParams',
+  replacement_not_found: 'page.aiplatform.runRecords.enums.category.replacementNotFound',
+  read_out_of_range: 'page.aiplatform.runRecords.enums.category.readOutOfRange',
+  file_not_found: 'page.aiplatform.runRecords.enums.category.fileNotFound',
+  non_utf8: 'page.aiplatform.runRecords.enums.category.nonUtf8',
+  env_failure: 'page.aiplatform.runRecords.enums.category.envFailure',
+  unclassified: 'page.aiplatform.runRecords.enums.category.unclassified'
+};
+
+/** 耗时四桶键 → 文案键（modelMs 模型等待 / commandMs 命令执行 / toolMs 其余工具 / platformMs 平台开销）。 */
+export const RUN_RECORD_BUCKET_RECORD: Record<string, App.I18n.I18nKey> = {
+  modelMs: 'page.aiplatform.runRecords.enums.bucket.model',
+  commandMs: 'page.aiplatform.runRecords.enums.bucket.command',
+  toolMs: 'page.aiplatform.runRecords.enums.bucket.tool',
+  platformMs: 'page.aiplatform.runRecords.enums.bucket.platform'
+};
+
+/** 命令动作类型键 → 文案键（归组口径同 stats.time.commandMs）。 */
+export const RUN_RECORD_ACTION_RECORD: Record<string, App.I18n.I18nKey> = {
+  install: 'page.aiplatform.runRecords.enums.action.install',
+  build: 'page.aiplatform.runRecords.enums.action.build',
+  typecheck: 'page.aiplatform.runRecords.enums.action.typecheck',
+  dev: 'page.aiplatform.runRecords.enums.action.dev',
+  test: 'page.aiplatform.runRecords.enums.action.test',
+  db: 'page.aiplatform.runRecords.enums.action.db',
+  http: 'page.aiplatform.runRecords.enums.action.http',
+  script: 'page.aiplatform.runRecords.enums.action.script',
+  other: 'page.aiplatform.runRecords.enums.action.other'
+};
+
+/** 结束方式原值 → 文案键（无 ending 的老档归 unknown 桶；未知名原样呈现码）。 */
+export const RUN_RECORD_ENDING_RECORD: Record<string, App.I18n.I18nKey> = {
+  natural: 'page.aiplatform.runRecords.enums.ending.natural',
+  platform_interrupted: 'page.aiplatform.runRecords.enums.ending.platformInterrupted',
+  unknown: 'page.aiplatform.runRecords.enums.ending.unknown'
+};
+
+/** 生成种类（stats.runType）→ 文案键：generate 首建（含「接着做」续场）/ fix 迭代修改。 */
+export const RUN_RECORD_RUN_TYPE_RECORD: Record<string, App.I18n.I18nKey> = {
+  generate: 'page.aiplatform.runRecords.enums.runType.generate',
+  fix: 'page.aiplatform.runRecords.enums.runType.fix'
+};
+
+/** 记录种类码（kind）：5=工作总结 8=失败留账（errors 过滤参数与逐场行同值）。 */
+export const RUN_RECORD_KINDS = { summary: 5, failureLedger: 8 } as const;
+
+/** 记录种类码 → 文案键（行内已携 kindName 中文名直读——此记录服务筛选下拉）。 */
+export const RUN_RECORD_KIND_RECORD: Record<number, App.I18n.I18nKey> = {
+  5: 'page.aiplatform.runRecords.enums.kind.summary',
+  8: 'page.aiplatform.runRecords.enums.kind.failureLedger'
+};

@@ -883,3 +883,63 @@ export function fetchGetAiplatformKnowledgeRetrievals(params: Api.Aiplatform.Kno
     params
   });
 }
+
+/* ---- 生成过程统计域（#121——BFF #147 镜像 aiplatform #677/#682/#683）：六读口一页一码
+ * run-records:read；窗口 from/to 为 yyyy-MM-dd 闭区间、均可缺省（缺省＝近 7 天，回执回显
+ * 生效窗口）；runType（generate 首建含「接着做」续场 / fix 迭代）/version（平台版本戳精确
+ * 匹配）筛选键取自 stats——不携键的老场只在未筛选时进聚合；long 一律 JSON string、int
+ * （projects）为 number、费用为明文小数；行序服务端定死（逐场 id 倒序，无 sort 参数）。---- */
+
+/** GET /aiplatform/run-records/errors——错误类别聚合（九类机制码行五件＋按项目分布＋未归类排前文案）。 */
+export function fetchGetAiplatformRunRecordErrors(params: Api.Aiplatform.RunRecordsErrorParams) {
+  return request<Api.Aiplatform.RunRecordsErrorSummary>({
+    url: '/aiplatform/run-records/errors',
+    method: 'get',
+    params
+  });
+}
+
+/** GET /aiplatform/run-records/signals——失控苗头触发率（三信号各携 triggered/runs/rate，分母 0＝null）。 */
+export function fetchGetAiplatformRunRecordSignals(params: Api.Aiplatform.RunRecordsWindowParams) {
+  return request<Api.Aiplatform.RunRecordsSignals>({
+    url: '/aiplatform/run-records/signals',
+    method: 'get',
+    params
+  });
+}
+
+/** GET /aiplatform/run-records/time-breakdown——耗时结构聚合（四桶合计与占比＋命令动作分布＋交回次数）。 */
+export function fetchGetAiplatformRunRecordTimeBreakdown(params: Api.Aiplatform.RunRecordsWindowParams) {
+  return request<Api.Aiplatform.RunRecordsTimeBreakdown>({
+    url: '/aiplatform/run-records/time-breakdown',
+    method: 'get',
+    params
+  });
+}
+
+/** GET /aiplatform/run-records/distributions——时长与费用分位数（中位数＋90 分位最近秩法，费用按币种各算）。 */
+export function fetchGetAiplatformRunRecordDistributions(params: Api.Aiplatform.RunRecordsWindowParams) {
+  return request<Api.Aiplatform.RunRecordsDistributions>({
+    url: '/aiplatform/run-records/distributions',
+    method: 'get',
+    params
+  });
+}
+
+/** GET /aiplatform/run-records/daily——按日汇总（场数/各结束方式场数/总用时/总费用，日期升序）。 */
+export function fetchGetAiplatformRunRecordDailySummary(params: Api.Aiplatform.RunRecordsWindowParams) {
+  return request<Api.Aiplatform.RunRecordsDailySummary>({
+    url: '/aiplatform/run-records/daily',
+    method: 'get',
+    params
+  });
+}
+
+/** GET /aiplatform/run-records/projects/{projectId}——按项目逐场记录（kind=5/8，stats 原样；分页 1-based，缺省 size=20）。 */
+export function fetchGetAiplatformProjectRunRecords(projectId: string, params: { page: number; size: number }) {
+  return request<Api.Common.PageResponse<Api.Aiplatform.RunRecordRow>>({
+    url: `/aiplatform/run-records/projects/${projectId}`,
+    method: 'get',
+    params
+  });
+}

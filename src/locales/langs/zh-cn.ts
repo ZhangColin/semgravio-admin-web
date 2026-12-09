@@ -265,7 +265,9 @@ const local: App.I18n.Schema = {
     aiplatform_time_band_rule: '时段规则',
     aiplatform_resource: '资源面',
     aiplatform_flywheel: '飞轮三个数',
-    aiplatform_knowledge: '知识观测'
+    aiplatform_knowledge: '知识观测',
+    aiplatform_run: '生成过程',
+    aiplatform_run_records: '生成过程统计'
   },
   page: {
     login: {
@@ -1821,6 +1823,143 @@ const local: App.I18n.Schema = {
           hit: '已命中',
           noHits: '无命中',
           degraded: '已降级'
+        }
+      },
+      /** 生成过程统计（#121——BFF #147 镜像 aiplatform #677/#682/#683：六读口一页一码）。 */
+      runRecords: {
+        noPermission: '当前账号无权查看生成过程统计（缺少 admin:aiplatform:run-records:read 权限）',
+        enums: {
+          category: {
+            timeout: 'bash 执行超时',
+            guardRejected: '平台守卫拒命',
+            invalidParams: '工具参数校验失败',
+            replacementNotFound: '替换目标未找到或不唯一',
+            readOutOfRange: '读取越界',
+            fileNotFound: '目标文件不存在',
+            nonUtf8: '非 UTF-8 文本',
+            envFailure: '环境故障',
+            unclassified: '未归类'
+          },
+          bucket: {
+            model: '模型等待',
+            command: '命令执行',
+            tool: '其余工具',
+            platform: '平台开销'
+          },
+          action: {
+            install: '安装',
+            build: '构建',
+            typecheck: '类型检查',
+            dev: '开发服务',
+            test: '测试',
+            db: '数据库',
+            http: 'HTTP',
+            script: '脚本',
+            other: '其它'
+          },
+          ending: {
+            natural: '自然完成',
+            platformInterrupted: '平台中断',
+            unknown: '未记录'
+          },
+          runType: {
+            generate: '首建',
+            fix: '迭代'
+          },
+          kind: {
+            summary: '工作总结',
+            failureLedger: '失败留账'
+          }
+        },
+        effectiveWindow: '服务端生效窗口（闭区间）：',
+        effectiveWindowSuffix: '（窗口缺省＝近 7 天，由服务端解析并回显）',
+        filter: {
+          title: '统计筛选',
+          timeRange: '统计窗口（闭区间）',
+          runType: '生成种类',
+          runTypePlaceholder: '全部（首建＋迭代）',
+          version: '平台版本戳',
+          versionPlaceholder: '版本戳精确匹配',
+          projectId: '项目 ID',
+          projectIdPlaceholder: '项目 ID（仅错误视图）',
+          runKind: '记录种类',
+          runKindPlaceholder: '全部（仅错误视图）'
+        },
+        errors: {
+          title: '错误类别聚合',
+          empty: '窗口内无错误类别数据',
+          category: '错误类别',
+          count: '总次数',
+          projects: '涉及项目数',
+          recovered: '恢复次数',
+          wasted: '白烧时间近似',
+          byProject: '按项目分布（点击下钻）',
+          unclassifiedTitle: '未归类排前文案（前 10）',
+          unclassifiedEmpty: '没有未归类错误'
+        },
+        signals: {
+          title: '失控苗头触发率',
+          repeatReminders: '重复提醒',
+          errorStreak: '最长连错＞3',
+          todoStuck: '清单单项卡＞30 分钟',
+          triggered: '触发',
+          runsDivider: '/',
+          runs: '可判定',
+          runsUnit: '场'
+        },
+        time: {
+          title: '耗时结构',
+          empty: '窗口内无耗时数据',
+          runs: '进聚合',
+          runsUnit: '场',
+          total: '四桶合计',
+          handbacks: '完成检查交回',
+          handbacksUnit: '次',
+          buckets: '四桶合计与占比',
+          commandByAction: '命令按动作类型分布',
+          noCommands: '窗口内无命令执行'
+        },
+        dist: {
+          title: '时长与费用分位数',
+          empty: '窗口内无分位数据',
+          runs: '进分位窗口',
+          runsUnit: '场',
+          durationMedian: '时长中位数',
+          medianNote: '最近秩法·不取平均',
+          durationP90: '时长 90 分位',
+          p90Note: '最近秩法·不取平均',
+          costTitle: '费用分位（按币种各算）',
+          costEmpty: '窗口内无费用（未配价等）',
+          medianShort: '中位',
+          p90Short: 'p90',
+          costRuns: '该币种'
+        },
+        daily: {
+          title: '按日汇总',
+          empty: '窗口内无场次',
+          date: '日期',
+          runs: '场数',
+          byEnding: '各结束方式场数',
+          duration: '总用时',
+          cost: '总费用'
+        },
+        drawer: {
+          title: '项目逐场记录',
+          projectId: '项目 ID',
+          empty: '该项目无逐场记录',
+          createdAt: '落库时间',
+          runId: '场次',
+          kind: '种类',
+          ending: '结束方式',
+          continued: '接着做',
+          continuedYes: '接着做',
+          continuedNo: '未接着做',
+          stats: '每场统计（原样摘要）',
+          legacyNoStats: '老档无统计（#677 前）',
+          modelCalls: '调用 {n} 次',
+          handbacks: '交回 {n} 次',
+          repeatReminders: '重复提醒 {n} 次',
+          rawStats: '查看原始 stats'
         }
       },
       /** 账号档案嵌件（#56 有码无页——订单/项目详情抽屉共用，externalId 筛选驱动）。 */

@@ -106,7 +106,7 @@ export function gridVersions(scope) {
  * 安装 /proxy-default/** 全量 mock（auth / menus.my / aiplatform 各域）。
  *
  * @param page playwright page
- * @param fixtures { order?, project?, workspace?, cost?, priceEntry?, material?, skill?, contract?, modelProvider?, modelConfig?, payment?, sedimentDraft?, timeBandRule?, resource?, flywheel?, knowledge?, authOverride? } 各域 fixtures（见 support/*-fixtures.mjs；域缺省＝不挂该域路由）
+ * @param fixtures { order?, project?, workspace?, cost?, priceEntry?, material?, skill?, contract?, modelProvider?, modelConfig?, payment?, sedimentDraft?, timeBandRule?, resource?, flywheel?, knowledge?, runRecords?, authOverride? } 各域 fixtures（见 support/*-fixtures.mjs；域缺省＝不挂该域路由）
  * @returns {{calls: Array, state: {failNextQuote: boolean, failNextWorkspaceWrite: boolean, failNextReprice: boolean, failNextMaterialWrite: boolean, failNextSkillInstall: boolean, failNextSkillWrite: boolean, failNextSkillUninstall: boolean, failNextSkillUpdate: boolean, failNextSkillAssign: boolean, failNextAgentConfigUpdate: boolean, failNextAgentConfigMissingConfig: boolean, failNextAgentConfigDisabledConfig: boolean, failNextAgentToolToggle: boolean, failNextContractWrite: boolean, failNextProviderDelete: boolean, failNextRemotePull: boolean, failNextConfigCreate: boolean, failNextConfigDelete: boolean, delayNextConfigList: boolean, failNextPaymentNodes: boolean, failNextPaymentVerify: boolean, failNextSweep: boolean, sweepRegistryUnreachable: boolean, dockerUnreachable: boolean, neverSampled: boolean, lastSweepNone: boolean }}}
  *          calls=拦截到的请求流水（断言查询参数用）；state.failNext*＝下一次对应写抛业务错误信封
  *          （quote/workspaceWrite/reprice 抛 409，material 抛 400/404，skill 按动作族抛 502/400/409/409/400，
@@ -161,7 +161,8 @@ export async function installAiplatformMocks(page, fixtures) {
     failNextFlywheelStats: false,
     vectorHealthUnavailable: false,
     failNextKnowledgeHealth: false,
-    failNextKnowledgeRetrievals: false
+    failNextKnowledgeRetrievals: false,
+    failNextRunRecordsStats: false
   };
 
   const json = (route, status, body) =>
@@ -1455,7 +1456,8 @@ export async function installAiplatformMocks(page, fixtures) {
             { code: 'admin:aiplatform:resource:read', name: 'AI 平台 / 资源面查看' },
             { code: 'admin:aiplatform:resource:sweep', name: 'AI 平台 / 资源手动清扫' },
             { code: 'admin:aiplatform:flywheel:read', name: 'AI 平台 / 飞轮三个数查看' },
-            { code: 'admin:aiplatform:knowledge:read', name: 'AI 平台 / 知识观测查看' }
+            { code: 'admin:aiplatform:knowledge:read', name: 'AI 平台 / 知识观测查看' },
+            { code: 'admin:aiplatform:run-records:read', name: 'AI 平台 / 生成过程统计查看' }
           ],
           menus: []
         },
@@ -1727,6 +1729,21 @@ export async function installAiplatformMocks(page, fixtures) {
                   i18nKey: 'route.aiplatform_knowledge',
                   parentId: '82',
                   sortOrder: 18,
+                  menuType: 2,
+                  status: 1
+                },
+                {
+                  // V30 种子 340：生成过程统计叶、path 正典 /aiplatform/run/records、carbon:analytics
+                  id: '340',
+                  menuName: '生成过程统计',
+                  routeName: 'aiplatform_run_records',
+                  routePath: '/aiplatform/run/records',
+                  component: 'view.aiplatform_run_records',
+                  icon: 'carbon:analytics',
+                  iconType: 1,
+                  i18nKey: 'route.aiplatform_run_records',
+                  parentId: '82',
+                  sortOrder: 19,
                   menuType: 2,
                   status: 1
                 }
@@ -2219,6 +2236,71 @@ export async function installAiplatformMocks(page, fixtures) {
       const to = url.searchParams.get('to');
       if (to) rows = rows.filter(r => Date.parse(r.recordedAt) <= Date.parse(to));
       return json(route, 200, paginate(rows, url.searchParams));
+    }
+
+    // ---- 生成过程统计域（#121；BFF #147 镜像 aiplatform #677/#682/#683）：五聚合读口＋逐场下钻共一码
+    // run-records:read；from/to 为 yyyy-MM-dd 闭区间、均可缺省（缺省＝近 7 天，回执回显生效窗口）；
+    // version=VERSION_NO_MATCH → 六口空形（「不伪装」口径靶）；runType=fix / projectId＋runKind=8 →
+    // errors 筛选变体（参数绑定靶）；long 一律 JSON string、int（projects）为 number、费用为明文小数。----
+    if (fixtures.runRecords && path.startsWith('/aiplatform/run-records')) {
+      const RR = fixtures.runRecords;
+      const query = url.searchParams;
+      // 缺省窗口推导（镜像 provider：to 缺省＝今天〔UTC 切日〕、from 缺省＝to 往前 6 天）——回执回显
+      const effectiveTo = query.get('to') ?? new Date().toISOString().slice(0, 10);
+      const effectiveFrom =
+        query.get('from') ?? new Date(Date.parse(`${effectiveTo}T00:00:00Z`) - 6 * 86400_000).toISOString().slice(0, 10);
+      const emptyWindow = query.get('version') === RR.VERSION_NO_MATCH;
+      const echo = body =>
+        json(route, 200, {
+          code: 200,
+          message: 'ok',
+          data: { ...body, from: effectiveFrom, to: effectiveTo },
+          requestId: 'e2e-mock',
+          errors: null
+        });
+      const failIfAsked = () => {
+        if (!state.failNextRunRecordsStats) return false;
+        state.failNextRunRecordsStats = false;
+        const e = RR.RUN_RECORDS_UPSTREAM_ERROR;
+        json(route, 500, { code: e.code, message: e.message, data: null, requestId: 'e2e-mock', errors: null });
+        return true;
+      };
+
+      const projectRunsMatch = path.match(/^\/aiplatform\/run-records\/projects\/([^/]+)$/);
+      if (projectRunsMatch && method === 'GET') {
+        const projectId = projectRunsMatch[1];
+        const rows =
+          projectId === RR.DRILL_PROJECT_ID
+            ? RR.PROJECT_RUNS
+            : projectId === RR.SECOND_PROJECT_ID
+              ? RR.SECOND_PROJECT_RUNS
+              : [];
+        return json(route, 200, paginate(rows, query));
+      }
+
+      if (method === 'GET' && path === '/aiplatform/run-records/errors') {
+        if (failIfAsked()) return;
+        if (emptyWindow) return echo(RR.ERRORS_EMPTY);
+        if (query.get('projectId') || query.get('runKind')) return echo(RR.ERRORS_PROJECT_FILTERED);
+        if (query.get('runType')) return echo(RR.ERRORS_FIX);
+        return echo(RR.ERRORS);
+      }
+      if (method === 'GET' && path === '/aiplatform/run-records/signals') {
+        if (failIfAsked()) return;
+        return echo(emptyWindow ? RR.SIGNALS_EMPTY : RR.SIGNALS);
+      }
+      if (method === 'GET' && path === '/aiplatform/run-records/time-breakdown') {
+        if (failIfAsked()) return;
+        return echo(emptyWindow ? RR.TIME_BREAKDOWN_EMPTY : RR.TIME_BREAKDOWN);
+      }
+      if (method === 'GET' && path === '/aiplatform/run-records/distributions') {
+        if (failIfAsked()) return;
+        return echo(emptyWindow ? RR.DISTRIBUTIONS_EMPTY : RR.DISTRIBUTIONS);
+      }
+      if (method === 'GET' && path === '/aiplatform/run-records/daily') {
+        if (failIfAsked()) return;
+        return echo(emptyWindow ? RR.DAILY_EMPTY : RR.DAILY);
+      }
     }
     if (fixtures.resource && path === '/aiplatform/resources/sweep' && method === 'POST') {
       if (state.failNextSweep) {

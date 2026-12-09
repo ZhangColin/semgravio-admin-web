@@ -269,7 +269,9 @@ const local: App.I18n.Schema = {
     aiplatform_time_band_rule: 'Time Band Rules',
     aiplatform_resource: 'Resources',
     aiplatform_flywheel: 'Flywheel Stats',
-    aiplatform_knowledge: 'Knowledge Observation'
+    aiplatform_knowledge: 'Knowledge Observation',
+    aiplatform_run: 'Generation',
+    aiplatform_run_records: 'Generation Stats'
   },
   page: {
     login: {
@@ -1823,6 +1825,143 @@ const local: App.I18n.Schema = {
           hit: 'Hit',
           noHits: 'No Hits',
           degraded: 'Degraded'
+        }
+      },
+      /** Generation run stats (#121 — BFF #147 mirroring aiplatform #677/#682/#683: six read endpoints, one page, one code). */
+      runRecords: {
+        noPermission: 'Missing permission admin:aiplatform:run-records:read to view generation stats',
+        enums: {
+          category: {
+            timeout: 'bash execution timeout',
+            guardRejected: 'Platform guard rejected',
+            invalidParams: 'Tool parameter validation failed',
+            replacementNotFound: 'Replacement target not found or not unique',
+            readOutOfRange: 'Read out of range',
+            fileNotFound: 'Target file not found',
+            nonUtf8: 'Non UTF-8 text',
+            envFailure: 'Environment failure',
+            unclassified: 'Unclassified'
+          },
+          bucket: {
+            model: 'Model wait',
+            command: 'Command exec',
+            tool: 'Other tools',
+            platform: 'Platform overhead'
+          },
+          action: {
+            install: 'Install',
+            build: 'Build',
+            typecheck: 'Typecheck',
+            dev: 'Dev server',
+            test: 'Test',
+            db: 'Database',
+            http: 'HTTP',
+            script: 'Script',
+            other: 'Other'
+          },
+          ending: {
+            natural: 'Natural completion',
+            platformInterrupted: 'Platform interrupted',
+            unknown: 'Unrecorded'
+          },
+          runType: {
+            generate: 'Generate (initial)',
+            fix: 'Fix (iteration)'
+          },
+          kind: {
+            summary: 'Work summary',
+            failureLedger: 'Failure ledger'
+          }
+        },
+        effectiveWindow: 'Server-effective window (inclusive):',
+        effectiveWindowSuffix: '(window defaults to last 7 days, resolved and echoed by the server)',
+        filter: {
+          title: 'Filters',
+          timeRange: 'Window (inclusive)',
+          runType: 'Run Type',
+          runTypePlaceholder: 'All (generate + fix)',
+          version: 'Platform Version',
+          versionPlaceholder: 'Exact version match',
+          projectId: 'Project ID',
+          projectIdPlaceholder: 'Project ID (errors only)',
+          runKind: 'Record Kind',
+          runKindPlaceholder: 'All (errors only)'
+        },
+        errors: {
+          title: 'Error Categories',
+          empty: 'No error category data in window',
+          category: 'Category',
+          count: 'Count',
+          projects: 'Projects',
+          recovered: 'Recovered',
+          wasted: 'Wasted Time (approx)',
+          byProject: 'By Project (click to drill down)',
+          unclassifiedTitle: 'Top Unclassified Reasons (top 10)',
+          unclassifiedEmpty: 'No unclassified errors'
+        },
+        signals: {
+          title: 'Runaway Signals',
+          repeatReminders: 'Repeat Reminders',
+          errorStreak: 'Error Streak >3',
+          todoStuck: 'Todo Item Stuck >30min',
+          triggered: 'triggered',
+          runsDivider: '/',
+          runs: 'judgeable',
+          runsUnit: 'runs'
+        },
+        time: {
+          title: 'Time Breakdown',
+          empty: 'No time data in window',
+          runs: 'Aggregated',
+          runsUnit: 'runs',
+          total: 'Four-bucket total',
+          handbacks: 'Handbacks',
+          handbacksUnit: 'times',
+          buckets: 'Four Buckets (total & share)',
+          commandByAction: 'Commands by Action',
+          noCommands: 'No commands in window'
+        },
+        dist: {
+          title: 'Duration & Cost Quantiles',
+          empty: 'No quantile data in window',
+          runs: 'In quantile window',
+          runsUnit: 'runs',
+          durationMedian: 'Duration Median',
+          medianNote: 'Nearest-rank, not average',
+          durationP90: 'Duration P90',
+          p90Note: 'Nearest-rank, not average',
+          costTitle: 'Cost Quantiles (per currency)',
+          costEmpty: 'No cost in window (unpriced etc.)',
+          medianShort: 'median',
+          p90Short: 'p90',
+          costRuns: 'currency runs'
+        },
+        daily: {
+          title: 'Daily Summary',
+          empty: 'No runs in window',
+          date: 'Date',
+          runs: 'Runs',
+          byEnding: 'Runs by Ending',
+          duration: 'Total Duration',
+          cost: 'Total Cost'
+        },
+        drawer: {
+          title: 'Project Run Records',
+          projectId: 'Project ID',
+          empty: 'No run records for this project',
+          createdAt: 'Recorded At',
+          runId: 'Run',
+          kind: 'Kind',
+          ending: 'Ending',
+          continued: 'Continued',
+          continuedYes: 'Continued',
+          continuedNo: 'Not continued',
+          stats: 'Per-run Stats (raw digest)',
+          legacyNoStats: 'Legacy record without stats (pre-#677)',
+          modelCalls: '{n} calls',
+          handbacks: '{n} handbacks',
+          repeatReminders: '{n} reminders',
+          rawStats: 'View raw stats'
         }
       },
       /** Account profile widget (#56 code-without-page — shared by order/project detail drawers, driven by externalId filter). */

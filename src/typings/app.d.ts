@@ -2029,6 +2029,143 @@ declare namespace App {
               degraded: string;
             };
           };
+          /** 生成过程统计（#121——BFF #147 镜像 aiplatform #677/#682/#683：六读口一页一码）。 */
+          runRecords: {
+            noPermission: string;
+            enums: {
+              category: {
+                timeout: string;
+                guardRejected: string;
+                invalidParams: string;
+                replacementNotFound: string;
+                readOutOfRange: string;
+                fileNotFound: string;
+                nonUtf8: string;
+                envFailure: string;
+                unclassified: string;
+              };
+              bucket: {
+                model: string;
+                command: string;
+                tool: string;
+                platform: string;
+              };
+              action: {
+                install: string;
+                build: string;
+                typecheck: string;
+                dev: string;
+                test: string;
+                db: string;
+                http: string;
+                script: string;
+                other: string;
+              };
+              ending: {
+                natural: string;
+                platformInterrupted: string;
+                unknown: string;
+              };
+              runType: {
+                generate: string;
+                fix: string;
+              };
+              kind: {
+                summary: string;
+                failureLedger: string;
+              };
+            };
+            effectiveWindow: string;
+            effectiveWindowSuffix: string;
+            filter: {
+              title: string;
+              timeRange: string;
+              runType: string;
+              runTypePlaceholder: string;
+              version: string;
+              versionPlaceholder: string;
+              projectId: string;
+              projectIdPlaceholder: string;
+              runKind: string;
+              runKindPlaceholder: string;
+            };
+            errors: {
+              title: string;
+              empty: string;
+              category: string;
+              count: string;
+              projects: string;
+              recovered: string;
+              wasted: string;
+              byProject: string;
+              unclassifiedTitle: string;
+              unclassifiedEmpty: string;
+            };
+            signals: {
+              title: string;
+              repeatReminders: string;
+              errorStreak: string;
+              todoStuck: string;
+              triggered: string;
+              runsDivider: string;
+              runs: string;
+              runsUnit: string;
+            };
+            time: {
+              title: string;
+              empty: string;
+              runs: string;
+              runsUnit: string;
+              total: string;
+              handbacks: string;
+              handbacksUnit: string;
+              buckets: string;
+              commandByAction: string;
+              noCommands: string;
+            };
+            dist: {
+              title: string;
+              empty: string;
+              runs: string;
+              runsUnit: string;
+              durationMedian: string;
+              medianNote: string;
+              durationP90: string;
+              p90Note: string;
+              costTitle: string;
+              costEmpty: string;
+              medianShort: string;
+              p90Short: string;
+              costRuns: string;
+            };
+            daily: {
+              title: string;
+              empty: string;
+              date: string;
+              runs: string;
+              byEnding: string;
+              duration: string;
+              cost: string;
+            };
+            drawer: {
+              title: string;
+              projectId: string;
+              empty: string;
+              createdAt: string;
+              runId: string;
+              kind: string;
+              ending: string;
+              continued: string;
+              continuedYes: string;
+              continuedNo: string;
+              stats: string;
+              legacyNoStats: string;
+              modelCalls: string;
+              handbacks: string;
+              repeatReminders: string;
+              rawStats: string;
+            };
+          };
           /** 账号档案嵌件（#56 有码无页——订单/项目详情抽屉共用，externalId 筛选驱动）。 */
           account: {
             title: string;
