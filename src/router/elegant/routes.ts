@@ -88,6 +88,25 @@ export const generatedRoutes: GeneratedRoute[] = [
         ]
       },
       {
+        name: 'aiplatform_capability',
+        path: '/aiplatform/capability',
+        meta: {
+          title: 'aiplatform_capability',
+          i18nKey: 'route.aiplatform_capability'
+        },
+        children: [
+          {
+            name: 'aiplatform_capability_config',
+            path: '/aiplatform/capability/config',
+            component: 'view.aiplatform_capability_config',
+            meta: {
+              title: 'aiplatform_capability_config',
+              i18nKey: 'route.aiplatform_capability_config'
+            }
+          }
+        ]
+      },
+      {
         name: 'aiplatform_contract',
         path: '/aiplatform/contract',
         component: 'view.aiplatform_contract',

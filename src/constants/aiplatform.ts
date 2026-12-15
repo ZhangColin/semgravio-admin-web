@@ -725,3 +725,19 @@ export const RUN_RECORD_KIND_RECORD: Record<number, App.I18n.I18nKey> = {
   5: 'page.aiplatform.runRecords.enums.kind.summary',
   8: 'page.aiplatform.runRecords.enums.kind.failureLedger'
 };
+
+/* ---- 能力配置域（#125——BFF #149 镜像 aiplatform #708；六端点挂 /capability-configs；
+ * 三读（能力清单/候选队列/留痕）共用 read 一码，三写口各一码）---- */
+
+/** 能力配置读权限码（hasAuth 门控用；清单/候选队列/留痕三读共用一码，与菜单叶 350 RBAC 口径同源）。 */
+export const CAPABILITY_CONFIG_READ_AUTH = 'admin:aiplatform:capability-config:read';
+
+/** 能力配置三写动作（权限码 Record 的键约束）。 */
+export type CapabilityConfigAction = 'create' | 'update' | 'delete';
+
+/** 能力配置三写权限码（hasAuth 门控——新增候选／编辑／删除各按一码，误操作面分权）。 */
+export const capabilityConfigWriteAuth: Record<CapabilityConfigAction, string> = {
+  create: 'admin:aiplatform:capability-config:create',
+  update: 'admin:aiplatform:capability-config:update',
+  delete: 'admin:aiplatform:capability-config:delete'
+};

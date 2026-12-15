@@ -106,7 +106,7 @@ export function gridVersions(scope) {
  * 安装 /proxy-default/** 全量 mock（auth / menus.my / aiplatform 各域）。
  *
  * @param page playwright page
- * @param fixtures { order?, project?, workspace?, cost?, priceEntry?, material?, skill?, contract?, providerAccount?, modelConfig?, payment?, sedimentDraft?, timeBandRule?, resource?, flywheel?, knowledge?, runRecords?, authOverride? } 各域 fixtures（见 support/*-fixtures.mjs；域缺省＝不挂该域路由）
+ * @param fixtures { order?, project?, workspace?, cost?, priceEntry?, material?, skill?, contract?, providerAccount?, modelConfig?, capabilityConfig?, payment?, sedimentDraft?, timeBandRule?, resource?, flywheel?, knowledge?, runRecords?, authOverride? } 各域 fixtures（见 support/*-fixtures.mjs；域缺省＝不挂该域路由）
  * @returns {{calls: Array, state: {failNextQuote: boolean, failNextWorkspaceWrite: boolean, failNextReprice: boolean, failNextMaterialWrite: boolean, failNextSkillInstall: boolean, failNextSkillWrite: boolean, failNextSkillUninstall: boolean, failNextSkillUpdate: boolean, failNextSkillAssign: boolean, failNextAgentConfigUpdate: boolean, failNextAgentConfigMissingConfig: boolean, failNextAgentConfigDisabledConfig: boolean, failNextAgentToolToggle: boolean, failNextContractWrite: boolean, failNextProviderDelete: boolean, failNextRemotePull: boolean, failNextConfigCreate: boolean, failNextConfigDelete: boolean, delayNextConfigList: boolean, failNextPaymentNodes: boolean, failNextPaymentVerify: boolean, failNextSweep: boolean, sweepRegistryUnreachable: boolean, dockerUnreachable: boolean, neverSampled: boolean, lastSweepNone: boolean }}}
  *          calls=拦截到的请求流水（断言查询参数用）；state.failNext*＝下一次对应写抛业务错误信封
  *          （quote/workspaceWrite/reprice 抛 409，material 抛 400/404，skill 按动作族抛 502/400/409/409/400，
@@ -166,7 +166,8 @@ export async function installAiplatformMocks(page, fixtures) {
     failNextBalanceThresholdError: null,
     failNextBalanceAlertSettingsError: null,
     failNextBalanceAlerts: false,
-    emptyBalanceAlerts: false
+    emptyBalanceAlerts: false,
+    failNextCapabilityError: null
   };
 
   const json = (route, status, body) =>
@@ -1386,6 +1387,154 @@ export async function installAiplatformMocks(page, fixtures) {
     return { receipt: queue.map(r => ({ ...r })).sort((a, b) => a.priority - b.priority) };
   }
 
+  /* ---- 能力配置域变异（#125——BFF #149 镜像 aiplatform #708；两固定能力键 web_search/web_fetch；
+   * 候选身份＝供应商账号 providerKey 队列内唯一 PRJ_099；priority 升序、增缺省追加队尾/显式插位；
+   * 改缺省保持现值、priority 显式值移动（区间顺移）；删允许删空；增/改/删回执同形＝整队列；
+   * 候选 vendor/baseUrl/apiKeyMasked 从供应商账号行快照派生（apiKey 恒掩码、零明文）---- */
+
+  const capabilityStore = () => fixtures.capabilityConfig;
+  const findCapability = key => capabilityStore().CAPABILITY_CONFIGS.find(c => c.capabilityKey === key);
+  const capabilitySort = queue => queue.sort((a, b) => a.priority - b.priority);
+  const capabilitySnapshot = queue => {
+    capabilitySort(queue);
+    return queue.map(r => ({ ...r }));
+  };
+  const capabilityFacets = row => ({ priority: row.priority, providerKey: row.providerKey, enabled: row.enabled });
+  const capabilityOldPart = f => ({ oldPriority: f.priority, oldProviderKey: f.providerKey, oldEnabled: f.enabled });
+  const capabilityNewPart = f => ({ newPriority: f.priority, newProviderKey: f.providerKey, newEnabled: f.enabled });
+  const findCapabilityAccount = key => fixtures.providerAccount?.PROVIDER_ACCOUNT_ROWS.find(r => r.providerKey === key);
+  const capabilityProviderExists = key => !fixtures.providerAccount || Boolean(findCapabilityAccount(key));
+  const capabilityAccountFields = (providerKey, fallback = {}) => {
+    const account = findCapabilityAccount(providerKey);
+    if (!account) {
+      return {
+        vendor: fallback.vendor ?? providerKey,
+        baseUrl: fallback.baseUrl ?? '',
+        apiKeyMasked: fallback.apiKeyMasked ?? null
+      };
+    }
+    return { vendor: account.vendor, baseUrl: account.baseUrl, apiKeyMasked: account.apiKeyMasked };
+  };
+
+  /** 编排留痕 unshift（新增痕 old 三件全 null、删除痕 new 三件全 null；时间倒序）。 */
+  function pushCapabilityTrace(capabilityKey, oldPart, newPart) {
+    const traces = (capabilityStore().CAPABILITY_TRACES[capabilityKey] ??= []);
+    traces.unshift({
+      id: `7402280000000009${String(traces.length).padStart(2, '0')}`,
+      oldPriority: null,
+      oldProviderKey: null,
+      oldEnabled: null,
+      newPriority: null,
+      newProviderKey: null,
+      newEnabled: null,
+      ...oldPart,
+      ...newPart,
+      ...capabilityStore().CAPABILITY_WRITE_OPERATOR,
+      operatedAt: capabilityStore().CAPABILITY_WRITE_AT
+    });
+  }
+
+  /** 增：能力键 PRJ_095／缺 providerKey PRJ_096／账号不存在 PRJ_071／重复 PRJ_099／越界 PRJ_098；
+   * 缺省 priority＝追加队尾、enabled 缺省 true；回执＝整队列。 */
+  function applyCapabilityCreate(capabilityKey, command) {
+    const cap = findCapability(capabilityKey);
+    if (!cap) return { error: prj(404, 4095, '能力配置不存在（PRJ_095）') };
+    const providerKey = String(command.providerKey ?? '').trim();
+    if (!providerKey) return { error: prj(400, 4096, '候选供应商账号键必填（PRJ_096）') };
+    if (!capabilityProviderExists(providerKey)) {
+      return { error: prj(400, 4071, '候选供应商账号不存在，先建供应商账号行（PRJ_071）') };
+    }
+    const queue = cap.candidates;
+    if (queue.some(r => r.providerKey === providerKey)) {
+      return { error: prj(409, 4099, '同一能力队列内候选供应商账号不可重复（PRJ_099）') };
+    }
+    const priority = command.priority ?? queue.length + 1;
+    if (!Number.isInteger(priority) || priority < 1 || priority > queue.length + 1) {
+      return { error: prj(400, 4098, '队列序越界——须为 1..队尾+1（PRJ_098）') };
+    }
+    queue.forEach(r => {
+      if (r.priority >= priority) r.priority += 1;
+    });
+    const row = {
+      priority,
+      providerKey,
+      ...capabilityAccountFields(providerKey),
+      enabled: command.enabled == null ? true : Boolean(command.enabled),
+      ...capabilityStore().CAPABILITY_WRITE_OPERATOR,
+      updatedAt: capabilityStore().CAPABILITY_WRITE_AT
+    };
+    queue.push(row);
+    capabilitySort(queue);
+    pushCapabilityTrace(capabilityKey, {}, capabilityNewPart(row));
+    return { receipt: capabilitySnapshot(queue) };
+  }
+
+  /** 改：能力键 PRJ_095／队列序无行 PRJ_097／换账号不存在 PRJ_071／重复 PRJ_099／移动越界 PRJ_098；
+   * 三肢缺省保持现值/原地；同值幂等零写入零留痕；回执＝整队列。 */
+  function applyCapabilityUpdate(capabilityKey, priority, command) {
+    const cap = findCapability(capabilityKey);
+    if (!cap) return { error: prj(404, 4095, '能力配置不存在（PRJ_095）') };
+    const queue = cap.candidates;
+    const row = queue.find(r => r.priority === priority);
+    if (!row) return { error: prj(404, 4097, '该队列序无候选（PRJ_097）') };
+    const oldFacets = capabilityFacets(row);
+    let nextProviderKey = row.providerKey;
+    if (command.providerKey !== null && command.providerKey !== undefined) {
+      nextProviderKey = String(command.providerKey).trim();
+      if (!nextProviderKey) return { error: prj(400, 4096, '候选供应商账号键必填（PRJ_096）') };
+    }
+    const providerChanged = nextProviderKey !== row.providerKey;
+    if (providerChanged) {
+      if (!capabilityProviderExists(nextProviderKey)) {
+        return { error: prj(400, 4071, '候选供应商账号不存在，先建供应商账号行（PRJ_071）') };
+      }
+      if (queue.some(r => r !== row && r.providerKey === nextProviderKey)) {
+        return { error: prj(409, 4099, '同一能力队列内候选供应商账号不可重复（PRJ_099）') };
+      }
+    }
+    const nextEnabled = command.enabled == null ? row.enabled : Boolean(command.enabled);
+    const target = command.priority == null ? priority : command.priority;
+    if (!Number.isInteger(target) || target < 1 || target > queue.length) {
+      return { error: prj(400, 4098, '移动目标队列序越界（PRJ_098）') };
+    }
+    const nextFacets = { priority: target, providerKey: nextProviderKey, enabled: nextEnabled };
+    if (JSON.stringify(oldFacets) === JSON.stringify(nextFacets)) {
+      return { receipt: capabilitySnapshot(queue) };
+    }
+    row.providerKey = nextProviderKey;
+    if (providerChanged) Object.assign(row, capabilityAccountFields(nextProviderKey, row));
+    row.enabled = nextEnabled;
+    Object.assign(row, capabilityStore().CAPABILITY_WRITE_OPERATOR, { updatedAt: capabilityStore().CAPABILITY_WRITE_AT });
+    if (target !== priority) {
+      queue.forEach(r => {
+        if (r === row) return;
+        if (target < priority && r.priority >= target && r.priority < priority) r.priority += 1;
+        if (target > priority && r.priority <= target && r.priority > priority) r.priority -= 1;
+      });
+      row.priority = target;
+    }
+    capabilitySort(queue);
+    pushCapabilityTrace(capabilityKey, capabilityOldPart(oldFacets), capabilityNewPart(nextFacets));
+    return { receipt: capabilitySnapshot(queue) };
+  }
+
+  /** 删：能力键 PRJ_095／队列序无行 PRJ_097；后续候选顺移补位；允许删空；回执＝整队列。 */
+  function applyCapabilityDelete(capabilityKey, priority) {
+    const cap = findCapability(capabilityKey);
+    if (!cap) return { error: prj(404, 4095, '能力配置不存在（PRJ_095）') };
+    const queue = cap.candidates;
+    const row = queue.find(r => r.priority === priority);
+    if (!row) return { error: prj(404, 4097, '该队列序无候选（PRJ_097）') };
+    const oldFacets = capabilityFacets(row);
+    queue.splice(queue.indexOf(row), 1);
+    queue.forEach((r, i) => {
+      r.priority = i + 1;
+    });
+    capabilitySort(queue);
+    pushCapabilityTrace(capabilityKey, capabilityOldPart(oldFacets), {});
+    return { receipt: capabilitySnapshot(queue) };
+  }
+
   await page.route('**/proxy-default/**', async route => {
     const url = new URL(route.request().url());
     const path = url.pathname.replace('/proxy-default', '');
@@ -1489,7 +1638,11 @@ export async function installAiplatformMocks(page, fixtures) {
             { code: 'admin:aiplatform:resource:sweep', name: 'AI 平台 / 资源手动清扫' },
             { code: 'admin:aiplatform:flywheel:read', name: 'AI 平台 / 飞轮三个数查看' },
             { code: 'admin:aiplatform:knowledge:read', name: 'AI 平台 / 知识观测查看' },
-            { code: 'admin:aiplatform:run-records:read', name: 'AI 平台 / 生成过程统计查看' }
+            { code: 'admin:aiplatform:run-records:read', name: 'AI 平台 / 生成过程统计查看' },
+            { code: 'admin:aiplatform:capability-config:read', name: 'AI 平台 / 能力配置查看' },
+            { code: 'admin:aiplatform:capability-config:create', name: 'AI 平台 / 能力配置新增候选' },
+            { code: 'admin:aiplatform:capability-config:update', name: 'AI 平台 / 能力配置修改候选' },
+            { code: 'admin:aiplatform:capability-config:delete', name: 'AI 平台 / 能力配置删除候选' }
           ],
           menus: []
         },
@@ -1776,6 +1929,21 @@ export async function installAiplatformMocks(page, fixtures) {
                   i18nKey: 'route.aiplatform_run_records',
                   parentId: '82',
                   sortOrder: 19,
+                  menuType: 2,
+                  status: 1
+                },
+                {
+                  // V32 种子 350：能力配置叶、path 正典 /aiplatform/capability/config、carbon:connect
+                  id: '350',
+                  menuName: '能力配置',
+                  routeName: 'aiplatform_capability_config',
+                  routePath: '/aiplatform/capability/config',
+                  component: 'view.aiplatform_capability_config',
+                  icon: 'carbon:connect',
+                  iconType: 1,
+                  i18nKey: 'route.aiplatform_capability_config',
+                  parentId: '82',
+                  sortOrder: 20,
                   menuType: 2,
                   status: 1
                 }
@@ -2825,6 +2993,82 @@ export async function installAiplatformMocks(page, fixtures) {
           return prjErr(409, 4068, '配置语义键已存在（PRJ_068）');
         }
         const result = applyConfigCreate(JSON.parse(route.request().postData() ?? '{}'));
+        if (result.error) return prjErr(...result.error);
+        return json(route, 200, { code: 200, message: 'ok', data: result.receipt, requestId: 'e2e-mock', errors: null });
+      }
+    }
+
+    // ---- 能力配置域（#125——BFF #149 镜像 aiplatform #708；两固定能力键 web_search/web_fetch，
+    // 6 端点挂 /capability-configs：清单／候选队列／增／改／删／留痕；增/改/删回执＝整队列；
+    // 守卫 PRJ_095/096/097/098/099/071 自然裁决＋failNextCapabilityError 注入（PRJ_034/095/096/097 透传靶）----
+    if (fixtures.capabilityConfig) {
+      const prjErr = (status, code, message) =>
+        json(route, status, { code, message, data: null, requestId: 'e2e-mock', errors: null });
+      const capabilityErrorMessages = {
+        PRJ_034: [400, 4034, '缺少操作者请求头（PRJ_034）'],
+        PRJ_071: [400, 4071, '候选供应商账号不存在，先建供应商账号行（PRJ_071）'],
+        PRJ_095: [404, 4095, '能力配置不存在（PRJ_095）'],
+        PRJ_096: [400, 4096, '候选供应商账号键必填（PRJ_096）'],
+        PRJ_097: [404, 4097, '该队列序无候选（PRJ_097）'],
+        PRJ_098: [400, 4098, '队列序越界——须为 1..队尾+1（PRJ_098）'],
+        PRJ_099: [409, 4099, '同一能力队列内候选供应商账号不可重复（PRJ_099）']
+      };
+      if (state.failNextCapabilityError) {
+        const injected = capabilityErrorMessages[state.failNextCapabilityError];
+        state.failNextCapabilityError = null;
+        if (injected) return prjErr(...injected);
+      }
+      if (path === '/aiplatform/capability-configs' && method === 'GET') {
+        return json(route, 200, {
+          code: 200,
+          message: 'ok',
+          data: fixtures.capabilityConfig.CAPABILITY_CONFIGS.map(cap => ({
+            capabilityKey: cap.capabilityKey,
+            displayName: cap.displayName,
+            candidates: capabilitySnapshot(cap.candidates)
+          })),
+          requestId: 'e2e-mock',
+          errors: null
+        });
+      }
+      const capTracesMatch = path.match(/^\/aiplatform\/capability-configs\/([^/]+)\/traces$/);
+      if (capTracesMatch && method === 'GET') {
+        const cap = findCapability(capTracesMatch[1]);
+        if (!cap) return prjErr(404, 4095, '能力配置不存在（PRJ_095）');
+        const traces = fixtures.capabilityConfig.CAPABILITY_TRACES[capTracesMatch[1]] ?? [];
+        return json(route, 200, {
+          code: 200,
+          message: 'ok',
+          data: traces.map(t => ({ ...t })),
+          requestId: 'e2e-mock',
+          errors: null
+        });
+      }
+      const capRowMatch = path.match(/^\/aiplatform\/capability-configs\/([^/]+)\/candidates\/(\d+)$/);
+      if (capRowMatch && method === 'PUT') {
+        const result = applyCapabilityUpdate(capRowMatch[1], Number(capRowMatch[2]), JSON.parse(route.request().postData() ?? '{}'));
+        if (result.error) return prjErr(...result.error);
+        return json(route, 200, { code: 200, message: 'ok', data: result.receipt, requestId: 'e2e-mock', errors: null });
+      }
+      if (capRowMatch && method === 'DELETE') {
+        const result = applyCapabilityDelete(capRowMatch[1], Number(capRowMatch[2]));
+        if (result.error) return prjErr(...result.error);
+        return json(route, 200, { code: 200, message: 'ok', data: result.receipt, requestId: 'e2e-mock', errors: null });
+      }
+      const capCandidatesMatch = path.match(/^\/aiplatform\/capability-configs\/([^/]+)\/candidates$/);
+      if (capCandidatesMatch && method === 'GET') {
+        const cap = findCapability(capCandidatesMatch[1]);
+        if (!cap) return prjErr(404, 4095, '能力配置不存在（PRJ_095）');
+        return json(route, 200, {
+          code: 200,
+          message: 'ok',
+          data: capabilitySnapshot(cap.candidates),
+          requestId: 'e2e-mock',
+          errors: null
+        });
+      }
+      if (capCandidatesMatch && method === 'POST') {
+        const result = applyCapabilityCreate(capCandidatesMatch[1], JSON.parse(route.request().postData() ?? '{}'));
         if (result.error) return prjErr(...result.error);
         return json(route, 200, { code: 200, message: 'ok', data: result.receipt, requestId: 'e2e-mock', errors: null });
       }

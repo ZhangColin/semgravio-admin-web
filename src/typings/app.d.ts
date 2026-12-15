@@ -2399,6 +2399,70 @@ declare namespace App {
               };
             };
           };
+          /** 能力配置域（#125——BFF #149 镜像 aiplatform #708：两能力卡片＋候选队列编排＋留痕抽屉）。 */
+          capabilityConfig: {
+            noPermission: string;
+            queueHint: string;
+            refresh: string;
+            refreshSuccess: string;
+            traces: string;
+            create: string;
+            columns: {
+              priority: string;
+              providerKey: string;
+              vendor: string;
+              baseUrl: string;
+              apiKeyMasked: string;
+              enabled: string;
+              lastWrite: string;
+              updatedAt: string;
+            };
+            enabledOn: string;
+            enabledOff: string;
+            primaryTag: string;
+            edit: string;
+            remove: string;
+            empty: string;
+            confirm: {
+              delete: string;
+              deleteTip: string;
+            };
+            form: {
+              createTitle: string;
+              updateTitle: string;
+              createConfirm: string;
+              updateConfirm: string;
+              providerKey: string;
+              providerKeyPlaceholder: string;
+              providerKeyUpdatePlaceholder: string;
+              priority: string;
+              priorityCreatePlaceholder: string;
+              priorityUpdatePlaceholder: string;
+              priorityCreateTip: string;
+              priorityUpdateTip: string;
+              enabled: string;
+              enabledCreateTip: string;
+              enabledUpdateTip: string;
+            };
+            success: {
+              create: string;
+              update: string;
+              delete: string;
+            };
+            tracesDrawer: {
+              title: string;
+              capabilityLine: string;
+              empty: string;
+              nullValue: string;
+              createTag: string;
+              deleteTag: string;
+              field: {
+                priority: string;
+                providerKey: string;
+                enabled: string;
+              };
+            };
+          };
           /** 模型配置域（#111——#554 改名替换模型档位域：配置 CRUD/深度思考开关/留痕＋per-trace 回滚＋候选队列抽屉）。 */
           modelConfig: {
             title: string;

@@ -977,3 +977,61 @@ export function fetchGetAiplatformProjectRunRecords(projectId: string, params: {
     params
   });
 }
+
+/* ---- 能力配置域（#125——BFF #149 镜像 aiplatform #708：六端点挂 /capability-configs；
+ * 三读（能力清单/候选队列/留痕）共用 capability-config:read，三写口各一码且彼此分权；
+ * 候选身份＝供应商账号 providerKey（同队列内唯一 409 PRJ_099）；priority 升序＝队列序
+ * （首位即首选、含停用行）；增缺省＝追加队尾且启用、改缺省＝保持现值/原地；
+ * 增/改/删回执同形＝整队列（直接替换本地队列）；删允许删空（增/改越界 400 PRJ_098、
+ * 寻址无行 404 PRJ_097、能力键不存在 404 PRJ_095）；apiKey 读面恒掩码。 ---- */
+
+/** GET /aiplatform/capability-configs——能力清单（固定能力键 web_search/web_fetch；内嵌各能力候选队列）。 */
+export function fetchGetAiplatformCapabilityConfigList() {
+  return request<Api.Aiplatform.CapabilityConfig[]>({ url: '/aiplatform/capability-configs', method: 'get' });
+}
+
+/** GET /aiplatform/capability-configs/{capabilityKey}/candidates——候选队列（priority 升序，首位首选，含停用行）。 */
+export function fetchGetAiplatformCapabilityCandidates(capabilityKey: string) {
+  return request<Api.Aiplatform.CapabilityCandidate[]>({
+    url: `/aiplatform/capability-configs/${capabilityKey}/candidates`,
+    method: 'get'
+  });
+}
+
+/** POST /aiplatform/capability-configs/{capabilityKey}/candidates——新增候选（priority null＝追加队尾、显式插位；enabled 缺省 true）；回执＝整队列。 */
+export function fetchCreateAiplatformCapabilityCandidate(capabilityKey: string, data: Api.Aiplatform.CapabilityCandidateCreateCommand) {
+  return request<Api.Aiplatform.CapabilityCandidate[]>({
+    url: `/aiplatform/capability-configs/${capabilityKey}/candidates`,
+    method: 'post',
+    data
+  });
+}
+
+/** PUT /aiplatform/capability-configs/{capabilityKey}/candidates/{priority}——编辑候选（换账号/启停/移动优先级；三肢缺省保持现值/原地）；回执＝整队列。 */
+export function fetchUpdateAiplatformCapabilityCandidate(
+  capabilityKey: string,
+  priority: number,
+  data: Api.Aiplatform.CapabilityCandidateUpdateCommand
+) {
+  return request<Api.Aiplatform.CapabilityCandidate[]>({
+    url: `/aiplatform/capability-configs/${capabilityKey}/candidates/${priority}`,
+    method: 'put',
+    data
+  });
+}
+
+/** DELETE /aiplatform/capability-configs/{capabilityKey}/candidates/{priority}——删除候选（后续顺移补位，允许删空）；回执＝整队列。 */
+export function fetchDeleteAiplatformCapabilityCandidate(capabilityKey: string, priority: number) {
+  return request<Api.Aiplatform.CapabilityCandidate[]>({
+    url: `/aiplatform/capability-configs/${capabilityKey}/candidates/${priority}`,
+    method: 'delete'
+  });
+}
+
+/** GET /aiplatform/capability-configs/{capabilityKey}/traces——编排留痕（最近先；新增痕 old 全 null、删除痕 new 全 null）。 */
+export function fetchGetAiplatformCapabilityTraces(capabilityKey: string) {
+  return request<Api.Aiplatform.CapabilityCandidateTrace[]>({
+    url: `/aiplatform/capability-configs/${capabilityKey}/traces`,
+    method: 'get'
+  });
+}

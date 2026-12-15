@@ -254,6 +254,8 @@ const local: App.I18n.Schema = {
     aiplatform_skill_assignment: '指派配置',
     aiplatform_agent: '智能体',
     aiplatform_agent_config: '智能体配置',
+    aiplatform_capability: '能力',
+    aiplatform_capability_config: '能力配置',
     aiplatform_contract: '合同管理',
     aiplatform_model: '模型',
     aiplatform_provider: '供应商账号',
@@ -2192,6 +2194,70 @@ const local: App.I18n.Schema = {
             empty: '暂无设置变更留痕',
             providerKey: '账号',
             change: '变更'
+          }
+        }
+      },
+      /** 能力配置域（#125——BFF #149 镜像 aiplatform #708：两能力卡片＋候选队列编排＋编排留痕）。 */
+      capabilityConfig: {
+        noPermission: '当前账号无权查看能力配置（缺少 admin:aiplatform:capability-config:read 权限）',
+        queueHint: '优先级升序，小者先；首位即首选；含停用行。',
+        refresh: '刷新队列',
+        refreshSuccess: '队列已刷新',
+        traces: '编排留痕',
+        create: '新增候选',
+        columns: {
+          priority: '优先级',
+          providerKey: '账号键',
+          vendor: '归一供应商',
+          baseUrl: '接入地址',
+          apiKeyMasked: '掩码 key',
+          enabled: '启停',
+          lastWrite: '写者',
+          updatedAt: '更新时间'
+        },
+        enabledOn: '启用',
+        enabledOff: '停用',
+        primaryTag: '首选',
+        edit: '编辑',
+        remove: '删除',
+        empty: '暂无候选，新增候选后按优先级升序生效。',
+        confirm: {
+          delete: '删除候选',
+          deleteTip: '确认删除「{displayName}」队列中的候选 {providerKey}（优先级 {priority}）？后续候选将顺移补位。'
+        },
+        form: {
+          createTitle: '新增候选',
+          updateTitle: '编辑候选',
+          createConfirm: '确认新增',
+          updateConfirm: '确认保存',
+          providerKey: '账号键',
+          providerKeyPlaceholder: '必填，供应商账号键，如 deepseek（先建供应商账号行）',
+          providerKeyUpdatePlaceholder: '留空＝保持当前账号键（{providerKey}）',
+          priority: '优先级',
+          priorityCreatePlaceholder: '留空＝追加队尾',
+          priorityUpdatePlaceholder: '留空＝保持当前队列序（{priority}）',
+          priorityCreateTip: '留空＝追加队尾；填 1..队尾+1＝插位（既有候选顺移）。',
+          priorityUpdateTip: '留空＝保持当前队列序；填目标队列序＝移动（区间候选顺移补位）。',
+          enabled: '启停',
+          enabledCreateTip: '缺省启用；停用行保留在队列中如实呈现。',
+          enabledUpdateTip: '预填现值；按开关值提交（启用/停用）。'
+        },
+        success: {
+          create: '候选已新增',
+          update: '候选已保存',
+          delete: '候选已删除'
+        },
+        tracesDrawer: {
+          title: '编排留痕',
+          capabilityLine: '{displayName}（{capabilityKey}）',
+          empty: '暂无编排留痕',
+          nullValue: '—',
+          createTag: '新增',
+          deleteTag: '删除',
+          field: {
+            priority: '优先级',
+            providerKey: '账号键',
+            enabled: '启停'
           }
         }
       },

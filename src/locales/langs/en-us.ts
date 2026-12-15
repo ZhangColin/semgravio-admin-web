@@ -258,6 +258,8 @@ const local: App.I18n.Schema = {
     aiplatform_skill_assignment: 'Skill Assignment',
     aiplatform_agent: 'Agent',
     aiplatform_agent_config: 'Agent Config',
+    aiplatform_capability: 'Capability',
+    aiplatform_capability_config: 'Capability Config',
     aiplatform_contract: 'Contracts',
     aiplatform_model: 'Models',
     aiplatform_provider: 'Provider Accounts',
@@ -2194,6 +2196,70 @@ const local: App.I18n.Schema = {
             empty: 'No settings traces yet',
             providerKey: 'Account',
             change: 'Change'
+          }
+        }
+      },
+      /** Capability config domain (#125 — BFF #149 mirror of aiplatform #708: two capability cards + candidate queue orchestration + traces). */
+      capabilityConfig: {
+        noPermission: 'You do not have permission to view capability config (missing admin:aiplatform:capability-config:read)',
+        queueHint: 'Lower priority first; the first candidate is primary; disabled rows are kept in the queue.',
+        refresh: 'Refresh Queue',
+        refreshSuccess: 'Queue refreshed',
+        traces: 'Traces',
+        create: 'Add Candidate',
+        columns: {
+          priority: 'Priority',
+          providerKey: 'Account Key',
+          vendor: 'Normalized Vendor',
+          baseUrl: 'Endpoint',
+          apiKeyMasked: 'Masked Key',
+          enabled: 'Status',
+          lastWrite: 'Writer',
+          updatedAt: 'Updated At'
+        },
+        enabledOn: 'Enabled',
+        enabledOff: 'Disabled',
+        primaryTag: 'Primary',
+        edit: 'Edit',
+        remove: 'Delete',
+        empty: 'No candidates yet; add one to take effect in ascending priority order.',
+        confirm: {
+          delete: 'Delete Candidate',
+          deleteTip: 'Delete candidate {providerKey} (priority {priority}) from the "{displayName}" queue? Later candidates will shift up.'
+        },
+        form: {
+          createTitle: 'Add Candidate',
+          updateTitle: 'Edit Candidate',
+          createConfirm: 'Add',
+          updateConfirm: 'Save',
+          providerKey: 'Account Key',
+          providerKeyPlaceholder: 'Required, provider account key, e.g. deepseek (create the provider account row first)',
+          providerKeyUpdatePlaceholder: 'Blank = keep current account key ({providerKey})',
+          priority: 'Priority',
+          priorityCreatePlaceholder: 'Blank = append to tail',
+          priorityUpdatePlaceholder: 'Blank = keep current priority ({priority})',
+          priorityCreateTip: 'Blank = append to tail; 1..tail+1 = insert (existing candidates shift).',
+          priorityUpdateTip: 'Blank = keep current priority; a target priority = move (candidates in between shift).',
+          enabled: 'Status',
+          enabledCreateTip: 'Enabled by default; disabled rows stay in the queue and are shown as-is.',
+          enabledUpdateTip: 'Prefilled with the current value; submitted as the switch value.'
+        },
+        success: {
+          create: 'Candidate added',
+          update: 'Candidate saved',
+          delete: 'Candidate deleted'
+        },
+        tracesDrawer: {
+          title: 'Orchestration Traces',
+          capabilityLine: '{displayName} ({capabilityKey})',
+          empty: 'No orchestration traces yet',
+          nullValue: '—',
+          createTag: 'Added',
+          deleteTag: 'Deleted',
+          field: {
+            priority: 'Priority',
+            providerKey: 'Account Key',
+            enabled: 'Status'
           }
         }
       },

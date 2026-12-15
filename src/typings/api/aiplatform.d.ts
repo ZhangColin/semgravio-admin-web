@@ -2146,6 +2146,79 @@ declare namespace Api {
       operatedAt: string;
     }
 
+    /* ---- 能力配置域（#125——BFF #149 镜像 aiplatform #708：六端点挂 /capability-configs）---- */
+
+    /**
+     * 能力候选行（9 件：GET /capability-configs 内嵌 candidates 元素＝GET /{capabilityKey}/candidates
+     * 元素＝增/改/删三写口回执成员——回执同形＝整队列）。候选身份＝供应商账号 providerKey（同队列
+     * 内唯一，409 PRJ_099）；priority 升序＝队列序（首位即首选，含停用行）；vendor/baseUrl/
+     * apiKeyMasked 从供应商账号行快照派生（apiKey 一律掩码——读面/留痕零明文）。
+     */
+    interface CapabilityCandidate {
+      /** 队列序（从 1 起、小者先；首位即首选） */
+      priority: number;
+      /** 供应商账号键（同队列内唯一） */
+      providerKey: string;
+      /** 归一供应商（供应商账号行快照） */
+      vendor: string;
+      /** 接入地址（供应商账号行快照） */
+      baseUrl: string;
+      /** apiKey 掩码形（尾 4 位；null＝未配置） */
+      apiKeyMasked: string | null;
+      /** 行级启停（false＝停用行保留在队列中如实呈现） */
+      enabled: boolean;
+      /** 最近写者（null＝种子/迁移写入） */
+      operatorId: string | null;
+      operatorName: string | null;
+      updatedAt: string;
+    }
+
+    /** 能力配置卡（GET /capability-configs 元素）：固定能力键 web_search/web_fetch；displayName 直读不硬编码映射。 */
+    interface CapabilityConfig {
+      capabilityKey: string;
+      displayName: string;
+      candidates: CapabilityCandidate[];
+    }
+
+    /**
+     * POST /capability-configs/{capabilityKey}/candidates body：providerKey 必填（缺 400 PRJ_096、
+     * 账号不存在 400 PRJ_071、重复 409 PRJ_099）；priority 装箱缺省 null＝追加队尾、显式
+     * 1..队尾+1＝插位（越界 400 PRJ_098）；enabled 装箱缺省 null＝provider true。回执＝整队列。
+     */
+    interface CapabilityCandidateCreateCommand {
+      providerKey: string;
+      priority: number | null;
+      enabled: boolean | null;
+    }
+
+    /**
+     * PUT /capability-configs/{capabilityKey}/candidates/{priority} body：三肢缺省＝保持现值/
+     * 原地不动（priority 显式值＝移动目标队列序，区间顺移补位）；寻址无行 404 PRJ_097；
+     * 换账号不存在 400 PRJ_071、撞队 409 PRJ_099、越界 400 PRJ_098。回执＝整队列。
+     */
+    interface CapabilityCandidateUpdateCommand {
+      providerKey: string | null;
+      enabled: boolean | null;
+      priority: number | null;
+    }
+
+    /**
+     * 能力候选编排留痕行（GET /capability-configs/{capabilityKey}/traces，最近先）：
+     * 新增痕 old 三件全 null、删除痕 new 三件全 null；同值幂等零留痕。
+     */
+    interface CapabilityCandidateTrace {
+      id: string;
+      oldPriority: number | null;
+      oldProviderKey: string | null;
+      oldEnabled: boolean | null;
+      newPriority: number | null;
+      newProviderKey: string | null;
+      newEnabled: boolean | null;
+      operatorId: string | null;
+      operatorName: string | null;
+      operatedAt: string;
+    }
+
     /* ---- 时段规则域（#106 时段规则——峰谷运营位 time-band-rules 4 端点；admin #130 镜像 aiplatform #497／ADR-0044）---- */
 
     /** 时段带 code（Integer）：1=峰 2=谷（bandName 中文名随行直读）。 */
