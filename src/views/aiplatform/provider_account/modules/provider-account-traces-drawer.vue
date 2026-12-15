@@ -1,6 +1,6 @@
 <script setup lang="tsx">
 /**
- * 通道变更留痕抽屉（#88）——GET /{providerKey}/traces 时间倒序（服务端定死 operatedAt 倒序
+ * 供应商账号变更留痕抽屉（#88）——GET /{providerKey}/traces 时间倒序（服务端定死 operatedAt 倒序
  * ＝最近先，如实渲染）：一次实际变更的前后全量值快照，条目**只渲染变化项**（agent-config
  * 时间线先例）；**apiKey 快照恒掩码**（尾 4 位——留痕不是密钥找回面，铁律）。
  *
@@ -11,22 +11,22 @@
  */
 import { ref, watch } from 'vue';
 import { NSpin, NDrawer, NDrawerContent, NTag, NTimeline, NTimelineItem } from 'naive-ui';
-import { modelProviderWriteAuth } from '@/constants/aiplatform';
-import { fetchGetAiplatformModelProviderTraces } from '@/service/api';
+import { providerAccountWriteAuth } from '@/constants/aiplatform';
+import { fetchGetAiplatformProviderAccountTraces } from '@/service/api';
 import { useAuth } from '@/hooks/business/auth';
 import { $t } from '@/locales';
 import { formatDateTime } from '@/utils/common';
 
-defineOptions({ name: 'ProviderTracesDrawer' });
+defineOptions({ name: 'ProviderAccountTracesDrawer' });
 
 const props = defineProps<{
-  /** 留痕主体通道（providerKey 寻址；回滚预填需行在场——入口挂行天然保证）。 */
-  provider: Api.Aiplatform.ModelProvider | null;
+  /** 留痕主体供应商账号（providerKey 寻址；回滚预填需行在场——入口挂行天然保证）。 */
+  provider: Api.Aiplatform.ProviderAccount | null;
 }>();
 
 const emit = defineEmits<{
   /** 按该痕旧值打开更新表单（父页收口 openUpdate 预填；apiKey 恒不预填）。 */
-  rollback: [trace: Api.Aiplatform.ModelProviderTrace];
+  rollback: [trace: Api.Aiplatform.ProviderAccountTrace];
 }>();
 
 const visible = defineModel<boolean>('visible', { default: false });
@@ -34,12 +34,12 @@ const visible = defineModel<boolean>('visible', { default: false });
 const { hasAuth } = useAuth();
 
 const loading = ref(false);
-const traces = ref<Api.Aiplatform.ModelProviderTrace[]>([]);
+const traces = ref<Api.Aiplatform.ProviderAccountTrace[]>([]);
 
 async function load() {
   if (!props.provider) return;
   loading.value = true;
-  const { data, error } = await fetchGetAiplatformModelProviderTraces(props.provider.providerKey);
+  const { data, error } = await fetchGetAiplatformProviderAccountTraces(props.provider.providerKey);
   loading.value = false;
   if (!error) traces.value = data ?? [];
 }
@@ -64,13 +64,13 @@ interface TraceFieldChange {
 
 /** 变化项 label（i18n key 单点）。 */
 const FIELD_LABEL: Record<TraceFieldKey, App.I18n.I18nKey> = {
-  vendor: 'page.aiplatform.modelProvider.tracesDrawer.field.vendor',
-  baseUrl: 'page.aiplatform.modelProvider.tracesDrawer.field.baseUrl',
-  apiKeyMasked: 'page.aiplatform.modelProvider.tracesDrawer.field.apiKey',
-  enabled: 'page.aiplatform.modelProvider.tracesDrawer.field.enabled'
+  vendor: 'page.aiplatform.providerAccount.tracesDrawer.field.vendor',
+  baseUrl: 'page.aiplatform.providerAccount.tracesDrawer.field.baseUrl',
+  apiKeyMasked: 'page.aiplatform.providerAccount.tracesDrawer.field.apiKey',
+  enabled: 'page.aiplatform.providerAccount.tracesDrawer.field.enabled'
 };
 
-function changedFields(trace: Api.Aiplatform.ModelProviderTrace): TraceFieldChange[] {
+function changedFields(trace: Api.Aiplatform.ProviderAccountTrace): TraceFieldChange[] {
   const pairs: TraceFieldChange[] = [
     { key: 'vendor', from: trace.oldVendor, to: trace.newVendor },
     { key: 'baseUrl', from: trace.oldBaseUrl, to: trace.newBaseUrl },
@@ -83,31 +83,31 @@ function changedFields(trace: Api.Aiplatform.ModelProviderTrace): TraceFieldChan
 /** 变化值呈现：null＝痕侧缺位（掩码列另显「未配置」义）；boolean＝启用/停用；字符串原样。 */
 function formatField(key: TraceFieldKey, value: string | boolean | null): string {
   if (value === null) {
-    return key === 'apiKeyMasked' ? $t('page.aiplatform.modelProvider.tracesDrawer.notConfigured') : '—';
+    return key === 'apiKeyMasked' ? $t('page.aiplatform.providerAccount.tracesDrawer.notConfigured') : '—';
   }
   if (typeof value === 'boolean') {
-    return $t(value ? 'page.aiplatform.modelProvider.enabledOn' : 'page.aiplatform.modelProvider.enabledOff');
+    return $t(value ? 'page.aiplatform.providerAccount.enabledOn' : 'page.aiplatform.providerAccount.enabledOff');
   }
   return value;
 }
 
 /** 创建痕＝old 四件全 null（行此前不存在）；删除痕＝new 四件全 null（行已不存在）。 */
-function isCreateTrace(trace: Api.Aiplatform.ModelProviderTrace): boolean {
+function isCreateTrace(trace: Api.Aiplatform.ProviderAccountTrace): boolean {
   return trace.oldVendor === null && trace.oldBaseUrl === null && trace.oldApiKeyMasked === null && trace.oldEnabled === null;
 }
-function isDeleteTrace(trace: Api.Aiplatform.ModelProviderTrace): boolean {
+function isDeleteTrace(trace: Api.Aiplatform.ProviderAccountTrace): boolean {
   return trace.newVendor === null && trace.newBaseUrl === null && trace.newApiKeyMasked === null && trace.newEnabled === null;
 }
 
 /** 回滚可达＝更新痕（有旧态可回）；创建痕无旧态、删除痕行已不在——均不给。 */
-function canRollback(trace: Api.Aiplatform.ModelProviderTrace): boolean {
+function canRollback(trace: Api.Aiplatform.ProviderAccountTrace): boolean {
   return !isCreateTrace(trace) && !isDeleteTrace(trace) && trace.oldBaseUrl !== null;
 }
 </script>
 
 <template>
   <NDrawer v-model:show="visible" :width="620">
-    <NDrawerContent :title="$t('page.aiplatform.modelProvider.tracesDrawer.title')" closable>
+    <NDrawerContent :title="$t('page.aiplatform.providerAccount.tracesDrawer.title')" closable>
       <div v-if="loading" class="flex-center min-h-300px">
         <NSpin />
       </div>
@@ -117,10 +117,10 @@ function canRollback(trace: Api.Aiplatform.ModelProviderTrace): boolean {
           <NTimelineItem v-for="trace in traces" :key="trace.id" type="info" :time="formatDateTime(trace.operatedAt)">
             <div class="flex items-center gap-8px">
               <NTag v-if="isCreateTrace(trace)" size="small" type="success">
-                {{ $t('page.aiplatform.modelProvider.tracesDrawer.createTag') }}
+                {{ $t('page.aiplatform.providerAccount.tracesDrawer.createTag') }}
               </NTag>
               <NTag v-else-if="isDeleteTrace(trace)" size="small" type="error">
-                {{ $t('page.aiplatform.modelProvider.tracesDrawer.deleteTag') }}
+                {{ $t('page.aiplatform.providerAccount.tracesDrawer.deleteTag') }}
               </NTag>
               <span v-for="field in changedFields(trace)" :key="field.key" class="mt-2px text-13px">
                 <span class="text-[var(--n-text-color-3)]">{{ $t(FIELD_LABEL[field.key]) }}：</span>
@@ -133,21 +133,21 @@ function canRollback(trace: Api.Aiplatform.ModelProviderTrace): boolean {
               <span class="text-12px text-[var(--n-text-color-3)]">{{ trace.operatorName }}</span>
               <!-- 回滚＝按旧值快照打开预填表单（update 码门控；apiKey 须重输全量） -->
               <NButton
-                v-if="canRollback(trace) && hasAuth(modelProviderWriteAuth.update)"
+                v-if="canRollback(trace) && hasAuth(providerAccountWriteAuth.update)"
                 size="tiny"
                 quaternary
                 type="warning"
-                :title="$t('page.aiplatform.modelProvider.tracesDrawer.rollbackTip')"
+                :title="$t('page.aiplatform.providerAccount.tracesDrawer.rollbackTip')"
                 @click="emit('rollback', trace)"
               >
-                {{ $t('page.aiplatform.modelProvider.tracesDrawer.rollback') }}
+                {{ $t('page.aiplatform.providerAccount.tracesDrawer.rollback') }}
               </NButton>
             </div>
           </NTimelineItem>
         </NTimeline>
       </div>
       <div v-else class="flex-center min-h-300px text-14px text-gray-400">
-        {{ $t('page.aiplatform.modelProvider.tracesDrawer.empty') }}
+        {{ $t('page.aiplatform.providerAccount.tracesDrawer.empty') }}
       </div>
     </NDrawerContent>
   </NDrawer>

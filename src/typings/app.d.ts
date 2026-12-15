@@ -2258,8 +2258,8 @@ declare namespace App {
               record: string;
             };
           };
-          /** 模型供应商域（#88 B 批 T1——通道 CRUD/掩码口径/远端清单拉取对照＋内嵌入库/留痕）。 */
-          modelProvider: {
+          /** 供应商账号域（#88 初建／#123 全链改名——供应商账号 CRUD/掩码口径/远端清单拉取对照＋内嵌入库/留痕）。 */
+          providerAccount: {
             title: string;
             providerKey: string;
             vendor: string;

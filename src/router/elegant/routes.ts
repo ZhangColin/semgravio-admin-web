@@ -148,15 +148,6 @@ export const generatedRoutes: GeneratedRoute[] = [
               title: 'aiplatform_model_config',
               i18nKey: 'route.aiplatform_model_config'
             }
-          },
-          {
-            name: 'aiplatform_model_provider',
-            path: '/aiplatform/model/provider',
-            component: 'view.aiplatform_model_provider',
-            meta: {
-              title: 'aiplatform_model_provider',
-              i18nKey: 'route.aiplatform_model_provider'
-            }
           }
         ]
       },
@@ -196,6 +187,25 @@ export const generatedRoutes: GeneratedRoute[] = [
           title: 'aiplatform_project',
           i18nKey: 'route.aiplatform_project'
         }
+      },
+      {
+        name: 'aiplatform_provider',
+        path: '/aiplatform/provider',
+        meta: {
+          title: 'aiplatform_provider',
+          i18nKey: 'route.aiplatform_provider'
+        },
+        children: [
+          {
+            name: 'aiplatform_provider_account',
+            path: '/aiplatform/provider/account',
+            component: 'view.aiplatform_provider_account',
+            meta: {
+              title: 'aiplatform_provider_account',
+              i18nKey: 'route.aiplatform_provider_account'
+            }
+          }
+        ]
       },
       {
         name: 'aiplatform_resource',

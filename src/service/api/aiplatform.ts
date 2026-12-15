@@ -62,7 +62,7 @@
  *   新→旧。七写守卫全在 provider（ORD_02x 透传不判码）；七写回执均＝单段合同体（非三段
  *   detail）——前端不消费：toast＋详情回读＋列表刷新。创建重建无请求体（冻结集取现值）。
  *
- * 模型供应商域（#88 B 批 T1，通道 6＋档位入库 1 端点）：通道（providerKey＝协议路由前缀）
+ * 供应商账号域（#88 初建／#123 全链改名，provider-accounts 6＋配置入库 1 端点）：供应商账号（providerKey＝协议路由前缀）
  *   CRUD/远端清单拉取对照/变更留痕——清单无分页全量直灌（技能页先例）；apiKey 全链只写
  *   不读明文（读面/留痕恒掩码尾 4 位，null＝未配置）；更新缺省肢＝保持现值（apiKey 留空＝
  *   保持的 round-trip 安全语义）；远端拉取每次全量真拉无缓存、对照目录驱动「勾选入库」
@@ -71,14 +71,14 @@
  * 模型配置域（#111——model-configs 6 端点，#554 档位域整体改名、旧路径不留双写）：
  *   configKey＝语义键（绑定引用腿——升模型版本/换供应商＝改配置行指向而全部绑定自动跟上）；
  *   清单按语义键序无分页；更新三肢终态替换＋enabled/thinkingEnabled 缺省＝保持（displayName
- *   空＝清空回落语义键，与通道 apiKey「留空＝保持」有意不同）；深度思考开关 Boolean 装箱
+ *   空＝清空回落语义键，与供应商账号 apiKey「留空＝保持」有意不同）；深度思考开关 Boolean 装箱
  *   （创建缺省 false＝显式关、更新缺省＝保持现值、留痕 old/newThinkingEnabled）；删除被绑定
  *   引用拒 409 PRJ_073（临时下线用停用不删行）；留痕 append-only 跨行存活，回滚＝旧值快照
  *   写回（行在＝PUT、行已删＝按旧值重建——前端形态＝预填表单非直接 PUT）。单行 GET 与清单行
- *   同形且清单即全量，不另设调用面（供应商页同口径）。
+ *   同形且清单即全量，不另设调用面（供应商账号页同口径）。
  *
  * 候选队列域（#111／BFF #139，candidates 5 端点）——模型配置子资源挂
- *   /model-configs/{configKey}/candidates：候选身份＝通道×实际模型名（队列内唯一 409
+ *   /model-configs/{configKey}/candidates：候选身份＝供应商账号×实际模型名（队列内唯一 409
  *   PRJ_091）；priority 升序＝队列序（小者先、主备＝前两名；增缺省＝追加队尾、改缺省＝
  *   原地不动）；最后一个候选不可删（409 PRJ_092——整队下线走配置停用）；**增/改/删回执
  *   同形＝整队列**（编排结果一次可见，抽屉内直接替换本地队列）。写码 candidate:* 三码，
@@ -668,46 +668,46 @@ export function fetchRecordAiplatformContract(id: string, data: Api.Aiplatform.C
   return request<Api.Aiplatform.Contract>({ url: `/aiplatform/contracts/${id}/record`, method: 'post', data });
 }
 
-/* ---- 模型供应商域（#88 B 批 T1，通道 6 端点＋档位入库 1 跨域写口）：providerKey＝协议路由
+/* ---- 供应商账号域（#88 初建／#123 全链改名，provider-accounts 6 端点＋配置入库 1 跨域写口）：providerKey＝协议路由
  * 前缀路径段寻址（无 id）；清单无分页全量直灌（技能页先例）。apiKey 全链只写不读明文（铁律）
  * ——读面/留痕一律掩码（尾 4 位，null＝未配置），写面唯一明文口＝创建/更新表单。单行 GET 与
  * 清单行同形（清单即全量）故不另设调用面；换 key/baseUrl 即时生效不重启（模型实例缓存键含
- * 通道指纹）。写回执＝通道行（apiKeyMasked，不消费：toast＋刷新）；DELETE 回 data=null。---- */
+ * 供应商账号指纹）。写回执＝供应商账号行（apiKeyMasked，不消费：toast＋刷新）；DELETE 回 data=null。---- */
 
-/** GET /aiplatform/model-providers——通道清单（无分页全量、按键序；apiKey 只出掩码形）。 */
-export function fetchGetAiplatformModelProviderList() {
-  return request<Api.Aiplatform.ModelProvider[]>({ url: '/aiplatform/model-providers', method: 'get' });
+/** GET /aiplatform/provider-accounts——供应商账号清单（无分页全量、按键序；apiKey 只出掩码形）。 */
+export function fetchGetAiplatformProviderAccountList() {
+  return request<Api.Aiplatform.ProviderAccount[]>({ url: '/aiplatform/provider-accounts', method: 'get' });
 }
 
-/** POST /aiplatform/model-providers——创建通道（apiKey 收全量值＝写面唯一明文口；null/空白＝暂不配置）。键撞 409 PRJ_067、baseUrl 缺 400 PRJ_069。回执＝新通道行（掩码形，不消费）。 */
-export function fetchCreateAiplatformModelProvider(data: Api.Aiplatform.ModelProviderCreateCommand) {
-  return request<Api.Aiplatform.ModelProvider>({ url: '/aiplatform/model-providers', method: 'post', data });
+/** POST /aiplatform/provider-accounts——创建供应商账号（apiKey 收全量值＝写面唯一明文口；null/空白＝暂不配置）。键撞 409 PRJ_067、baseUrl 缺 400 PRJ_069。回执＝新供应商账号行（掩码形，不消费）。 */
+export function fetchCreateAiplatformProviderAccount(data: Api.Aiplatform.ProviderAccountCreateCommand) {
+  return request<Api.Aiplatform.ProviderAccount>({ url: '/aiplatform/provider-accounts', method: 'post', data });
 }
 
-/** PUT /aiplatform/model-providers/{providerKey}——通道更新（baseUrl 终态替换；apiKey/enabled 缺省＝保持现值——留空＝保持的表单语义对应命令体 null）。回执＝更新后行（不消费）。 */
-export function fetchUpdateAiplatformModelProvider(providerKey: string, data: Api.Aiplatform.ModelProviderUpdateCommand) {
-  return request<Api.Aiplatform.ModelProvider>({ url: `/aiplatform/model-providers/${providerKey}`, method: 'put', data });
+/** PUT /aiplatform/provider-accounts/{providerKey}——供应商账号更新（baseUrl 终态替换；apiKey/enabled 缺省＝保持现值——留空＝保持的表单语义对应命令体 null）。回执＝更新后行（不消费）。 */
+export function fetchUpdateAiplatformProviderAccount(providerKey: string, data: Api.Aiplatform.ProviderAccountUpdateCommand) {
+  return request<Api.Aiplatform.ProviderAccount>({ url: `/aiplatform/provider-accounts/${providerKey}`, method: 'put', data });
 }
 
-/** DELETE /aiplatform/model-providers/{providerKey}——删除通道（仍被模型配置或候选行引用 409 PRJ_072 透传；删成落删除痕、留痕跨行存活）。回执 data＝null（信封即回执）。 */
-export function fetchDeleteAiplatformModelProvider(providerKey: string) {
-  return request<null>({ url: `/aiplatform/model-providers/${providerKey}`, method: 'delete' });
+/** DELETE /aiplatform/provider-accounts/{providerKey}——删除供应商账号（仍被模型配置或候选行引用 409 PRJ_072 透传；删成落删除痕、留痕跨行存活）。回执 data＝null（信封即回执）。 */
+export function fetchDeleteAiplatformProviderAccount(providerKey: string) {
+  return request<null>({ url: `/aiplatform/provider-accounts/${providerKey}`, method: 'delete' });
 }
 
-/** POST /aiplatform/model-providers/{providerKey}/remote-models——远端模型清单手动拉取（每次全量真拉无缓存；对照库内配置：trackedConfigKeys 空＝建议入库、staleConfigs＝已过时）。上游不可用 502 PRJ_077 明确报错不静默；key 空 400 PRJ_076。 */
-export function fetchPullAiplatformRemoteModels(providerKey: string) {
+/** POST /aiplatform/provider-accounts/{providerKey}/remote-models——远端模型清单手动拉取（每次全量真拉无缓存；对照库内配置：trackedConfigKeys 空＝建议入库、staleConfigs＝已过时）。上游不可用 502 PRJ_077 明确报错不静默；key 空 400 PRJ_076。 */
+export function fetchPullAiplatformProviderAccountRemoteModels(providerKey: string) {
   return request<Api.Aiplatform.RemoteModelCatalog>({
-    url: `/aiplatform/model-providers/${providerKey}/remote-models`,
+    url: `/aiplatform/provider-accounts/${providerKey}/remote-models`,
     method: 'post'
   });
 }
 
-/** GET /aiplatform/model-providers/{providerKey}/traces——通道变更留痕（operatedAt 倒序＝最近先；apiKey 快照恒掩码；append-only 跨行存活）。 */
-export function fetchGetAiplatformModelProviderTraces(providerKey: string) {
-  return request<Api.Aiplatform.ModelProviderTrace[]>({ url: `/aiplatform/model-providers/${providerKey}/traces`, method: 'get' });
+/** GET /aiplatform/provider-accounts/{providerKey}/traces——供应商账号变更留痕（operatedAt 倒序＝最近先；apiKey 快照恒掩码；append-only 跨行存活）。 */
+export function fetchGetAiplatformProviderAccountTraces(providerKey: string) {
+  return request<Api.Aiplatform.ProviderAccountTrace[]>({ url: `/aiplatform/provider-accounts/${providerKey}/traces`, method: 'get' });
 }
 
-/** POST /aiplatform/model-configs——配置创建（创建即可被绑定；对照 drawer 内嵌入库复用此写口：providerKey＝本通道、modelName＝所选条目 modelId）。撞名 409 PRJ_068、通道不存在 400 PRJ_071（先建通道再挂配置）、模型名缺失 400 PRJ_070。回执＝配置行（不消费：toast＋刷新）。 */
+/** POST /aiplatform/model-configs——配置创建（创建即可被绑定；对照 drawer 内嵌入库复用此写口：providerKey＝本供应商账号、modelName＝所选条目 modelId）。撞名 409 PRJ_068、供应商账号不存在 400 PRJ_071（先建供应商账号再挂配置）、模型名缺失 400 PRJ_070。回执＝配置行（不消费：toast＋刷新）。 */
 export function fetchCreateAiplatformModelConfig(data: Api.Aiplatform.ModelConfigCreateCommand) {
   return request<Api.Aiplatform.ModelConfig>({ url: '/aiplatform/model-configs', method: 'post', data });
 }
@@ -740,7 +740,7 @@ export function fetchGetAiplatformModelConfigCandidates(configKey: string) {
   return request<Api.Aiplatform.ModelConfigCandidate[]>({ url: `/aiplatform/model-configs/${configKey}/candidates`, method: 'get' });
 }
 
-/** POST /aiplatform/model-configs/{configKey}/candidates——候选增（priority 缺省＝追加队尾、显式＝插位；身份＝通道×实际模型名队列内唯一 409 PRJ_091、通道不存在 400 PRJ_071、必填缺省 400 PRJ_088、插位越界 400 PRJ_090）。回执＝整队列（直接替换本地队列）。 */
+/** POST /aiplatform/model-configs/{configKey}/candidates——候选增（priority 缺省＝追加队尾、显式＝插位；身份＝供应商账号×实际模型名队列内唯一 409 PRJ_091、供应商账号不存在 400 PRJ_071、必填缺省 400 PRJ_088、插位越界 400 PRJ_090）。回执＝整队列（直接替换本地队列）。 */
 export function fetchCreateAiplatformModelConfigCandidate(configKey: string, data: Api.Aiplatform.ModelConfigCandidateCreateCommand) {
   return request<Api.Aiplatform.ModelConfigCandidate[]>({ url: `/aiplatform/model-configs/${configKey}/candidates`, method: 'post', data });
 }

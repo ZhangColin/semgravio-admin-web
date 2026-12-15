@@ -260,7 +260,8 @@ const local: App.I18n.Schema = {
     aiplatform_agent_config: 'Agent Config',
     aiplatform_contract: 'Contracts',
     aiplatform_model: 'Models',
-    aiplatform_model_provider: 'Model Providers',
+    aiplatform_provider: 'Provider Accounts',
+    aiplatform_provider_account: 'Provider Accounts',
     aiplatform_model_config: 'Model Configs',
     aiplatform_sediment: 'Sediment',
     aiplatform_sediment_draft: 'Data Annotation',
@@ -2056,9 +2057,9 @@ const local: App.I18n.Schema = {
           record: 'Draft re-recorded'
         }
       },
-      modelProvider: {
-        title: 'Model Providers',
-        providerKey: 'Provider Key',
+      providerAccount: {
+        title: 'Provider Accounts',
+        providerKey: 'Provider Account Key',
         vendor: 'Vendor',
         baseUrl: 'Base URL',
         apiKeyMasked: 'apiKey (masked)',
@@ -2071,7 +2072,7 @@ const local: App.I18n.Schema = {
         remove: 'Delete',
         traces: 'Traces',
         tracesDrawer: {
-          title: 'Provider Traces',
+          title: 'Provider Account Traces',
           empty: 'No traces yet',
           notConfigured: 'Not configured',
           createTag: 'Created',
@@ -2085,11 +2086,11 @@ const local: App.I18n.Schema = {
             enabled: 'Enabled'
           }
         },
-        create: 'Create Provider',
+        create: 'Create Provider Account',
         pull: 'Pull Remote',
         catalogDrawer: {
           title: 'Remote Model Catalog',
-          providerLine: 'Provider {providerKey}',
+          providerLine: 'Provider Account {providerKey}',
           pulledAt: 'Pulled at',
           modelId: 'Model ID',
           name: 'Name',
@@ -2109,18 +2110,18 @@ const local: App.I18n.Schema = {
           empty: 'No remote models'
         },
         confirm: {
-          delete: 'Delete Provider',
-          deleteTip: 'Provider {providerKey} will be deleted (traces survive); rejection occurs if still referenced by model configs or candidate rows — delete or re-point them first.'
+          delete: 'Delete Provider Account',
+          deleteTip: 'Provider account {providerKey} will be deleted (traces survive); rejection occurs if still referenced by model configs or candidate rows — delete or re-point them first.'
         },
         form: {
-          createTitle: 'Create Provider',
-          updateTitle: 'Edit Provider',
+          createTitle: 'Create Provider Account',
+          updateTitle: 'Edit Provider Account',
           createConfirm: 'Create',
           updateConfirm: 'Save',
-          providerKey: 'Provider Key',
+          providerKey: 'Provider Account Key',
           providerKeyPlaceholder: 'Protocol route prefix, e.g. volcengine',
           vendor: 'Vendor',
-          vendorCreatePlaceholder: 'Optional; leave blank = same as provider key (e.g. deepseek)',
+          vendorCreatePlaceholder: 'Optional; leave blank = same as provider account key (e.g. deepseek)',
           vendorUpdatePlaceholder: 'Leave blank = keep current ({vendor}); enter new value to change',
           baseUrl: 'Base URL',
           baseUrlPlaceholder: 'Required, e.g. https://ark.cn-beijing.volces.com/api/v3',
@@ -2131,15 +2132,15 @@ const local: App.I18n.Schema = {
           effectTip: 'Key/URL changes take effect immediately, no restart; read side shows mask (last 4) only.'
         },
         success: {
-          create: 'Provider created',
-          update: 'Provider saved',
-          delete: 'Provider deleted'
+          create: 'Provider account created',
+          update: 'Provider account saved',
+          delete: 'Provider account deleted'
         }
       },
       modelConfig: {
         title: 'Model Configs',
         configKey: 'Config Key',
-        providerKey: 'Provider',
+        providerKey: 'Provider Account',
         modelName: 'Model Name',
         displayName: 'Display Name',
         displayNameFallback: 'No display name; falls back to config key',
@@ -2164,7 +2165,7 @@ const local: App.I18n.Schema = {
           rollback: 'Rollback',
           rollbackTip: 'Opens a prefilled form with pre-change values: edit if the row exists, recreate if deleted; submitting creates a new change',
           field: {
-            providerKey: 'Provider',
+            providerKey: 'Provider Account',
             modelName: 'Model Name',
             displayName: 'Display Name',
             enabled: 'Enabled',
@@ -2180,7 +2181,7 @@ const local: App.I18n.Schema = {
           priority: 'Priority',
           primaryTag: 'Primary',
           backupTag: 'Backup',
-          providerKey: 'Provider',
+          providerKey: 'Provider Account',
           modelName: 'Model Name',
           enabled: 'Status',
           enabledOn: 'Enabled',
@@ -2198,10 +2199,10 @@ const local: App.I18n.Schema = {
             updateTitle: 'Edit Candidate',
             createConfirm: 'Add',
             updateConfirm: 'Save',
-            providerKey: 'Provider',
-            providerKeyPlaceholder: 'Required, provider key, e.g. deepseek-2 (create the provider row first)',
+            providerKey: 'Provider Account',
+            providerKeyPlaceholder: 'Required, provider account key, e.g. deepseek-2 (create the provider account row first)',
             modelName: 'Model Name',
-            modelNamePlaceholder: 'Required, provider Model ID; provider × model name is unique within the queue',
+            modelNamePlaceholder: 'Required, provider account Model ID; provider account × model name is unique within the queue',
             priority: 'Priority',
             priorityPlaceholder: 'Optional, positive integer',
             priorityCreateTip: 'Blank = append to queue tail; 1..tail+1 = insert (existing candidates shift).',
@@ -2216,7 +2217,7 @@ const local: App.I18n.Schema = {
             deleteTag: 'Removed',
             field: {
               priority: 'Priority',
-              providerKey: 'Provider',
+              providerKey: 'Provider Account',
               modelName: 'Model Name',
               enabled: 'Enabled'
             }
@@ -2239,11 +2240,11 @@ const local: App.I18n.Schema = {
           updateConfirm: 'Save',
           configKey: 'Config Key',
           configKeyPlaceholder: 'Required, short operator name, e.g. flash / pro',
-          providerKey: 'Provider Key',
-          providerKeyPlaceholder: 'Required, e.g. volcengine (create provider first)',
-          providerKeyTip: 'Create the provider before its configs; changing provider re-points every binding automatically.',
+          providerKey: 'Provider Account Key',
+          providerKeyPlaceholder: 'Required, e.g. volcengine (create the provider account first)',
+          providerKeyTip: 'Create the provider account before its configs; changing provider account re-points every binding automatically.',
           modelName: 'Model Name',
-          modelNamePlaceholder: 'Required, provider Model ID, e.g. doubao-seed-1-6-250615',
+          modelNamePlaceholder: 'Required, provider account Model ID, e.g. doubao-seed-1-6-250615',
           displayName: 'Display Name',
           displayNamePlaceholder: 'Optional; blank = clear and fall back to config key',
           displayNameTip: 'Blank clears the value (not keep current); upgrade model versions without changing config key or bindings.',

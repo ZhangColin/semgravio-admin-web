@@ -10,7 +10,7 @@
 import { chromium } from 'playwright-core';
 import { createHarness, installAiplatformMocks, sleep, waitForMessage } from './support/harness.mjs';
 import * as orderFixtures from './support/order-fixtures.mjs';
-import * as modelProviderFixtures from './support/model-provider-fixtures.mjs';
+import * as providerAccountFixtures from './support/provider-account-fixtures.mjs';
 import * as modelConfigFixtures from './support/model-config-fixtures.mjs';
 
 const BASE = 'http://localhost:3001';
@@ -39,7 +39,7 @@ async function main() {
 
   const { calls, state } = await installAiplatformMocks(page, {
     order: orderFixtures,
-    modelProvider: modelProviderFixtures,
+    providerAccount: providerAccountFixtures,
     modelConfig: modelConfigFixtures
   });
 
@@ -77,25 +77,25 @@ async function main() {
   const disabledRow = rowByKey(page, 'legacy-pro');
   h.check('停用配置如实呈现（停用 tag）', (await disabledRow.locator('.n-tag', { hasText: '停用' }).count()) > 0);
 
-  /* ================= 3. 创建配置：先建通道再挂配置（400 PRJ_071 透传）→ 成功刷新 ================= */
+  /* ================= 3. 创建配置：先建供应商账号再挂配置（400 PRJ_071 透传）→ 成功刷新 ================= */
   await page.getByRole('button', { name: /创建配置/ }).click();
   const modal = page.locator('.n-modal');
   await modal.getByText('创建配置').first().waitFor({ timeout: 5000 });
   h.check('空表单确认禁用', await modal.getByRole('button', { name: /确认创建/ }).isDisabled());
   await modal.getByPlaceholder('必填，运营短名，如 flash / pro').fill('lite');
-  await modal.getByPlaceholder('必填，如 volcengine（先建通道再挂配置）').fill('missing-provider');
-  await modal.getByPlaceholder('必填，通道侧 Model ID，如 doubao-seed-1-6-250615').fill('deepseek-v4-lite');
+  await modal.getByPlaceholder('必填，如 volcengine（先建供应商账号再挂配置）').fill('missing-provider');
+  await modal.getByPlaceholder('必填，供应商账号侧 Model ID，如 doubao-seed-1-6-250615').fill('deepseek-v4-lite');
   await modal.getByPlaceholder('选填；留空＝清空显示名，回落语义键展示').fill('轻量档');
   h.check('创建表单停用语义随注', (await modal.getByText('停用配置不可作新绑定，既有引用保留').count()) > 0);
   h.check('创建表单深度思考语义随注（缺省关）', (await modal.getByText('缺省关＝不拖慢首 token').count()) > 0);
   await modal.getByRole('button', { name: /确认创建/ }).click();
   const missingProviderToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('PRJ_071')));
-  h.check('通道不存在 400 PRJ_071 透传 toast', Boolean(missingProviderToast));
+  h.check('供应商账号不存在 400 PRJ_071 透传 toast', Boolean(missingProviderToast));
   h.check('失败保持创建弹窗可修正', (await modal.getByText('创建配置').count()) > 0);
   const failedCreate = calls.filter(c => c.method === 'POST' && c.path === '/aiplatform/model-configs').at(-1);
-  h.check('失败命令体原样发出（前端不预校验通道存在性）', failedCreate?.body?.includes('missing-provider'), failedCreate?.body);
+  h.check('失败命令体原样发出（前端不预校验供应商账号存在性）', failedCreate?.body?.includes('missing-provider'), failedCreate?.body);
 
-  await modal.getByPlaceholder('必填，如 volcengine（先建通道再挂配置）').fill('deepseek');
+  await modal.getByPlaceholder('必填，如 volcengine（先建供应商账号再挂配置）').fill('deepseek');
   await modal.getByRole('button', { name: /确认创建/ }).click();
   const createdToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('配置已创建')));
   h.check('创建成功 toast（回执不消费）', Boolean(createdToast));
@@ -115,14 +115,14 @@ async function main() {
   await modal.getByText('编辑配置').first().waitFor({ timeout: 5000 });
   h.check('更新 configKey 固定显（无输入框）', (await modal.getByText('doubao-flagship').count()) > 0 && (await modal.getByPlaceholder('必填，运营短名，如 flash / pro').count()) === 0);
   h.check('providerKey/modelName/displayName 预填现值',
-    (await modal.getByPlaceholder('必填，如 volcengine（先建通道再挂配置）').inputValue()) === 'volcengine' &&
-      (await modal.getByPlaceholder('必填，通道侧 Model ID，如 doubao-seed-1-6-250615').inputValue()) === 'doubao-seed-1-6-250615' &&
+    (await modal.getByPlaceholder('必填，如 volcengine（先建供应商账号再挂配置）').inputValue()) === 'volcengine' &&
+      (await modal.getByPlaceholder('必填，供应商账号侧 Model ID，如 doubao-seed-1-6-250615').inputValue()) === 'doubao-seed-1-6-250615' &&
       (await modal.getByPlaceholder('选填；留空＝清空显示名，回落语义键展示').inputValue()) === '豆包旗舰'
   );
   h.check('enabled 开关预填（开）＋thinkingEnabled 预填（关）', (await modal.locator('.n-switch.n-switch--active').count()) === 1);
   h.check('displayName 空＝清空回落表单明示', (await modal.getByText('留空即清空（非保持现值）').count()) > 0);
-  await modal.getByPlaceholder('必填，如 volcengine（先建通道再挂配置）').fill('deepseek');
-  await modal.getByPlaceholder('必填，通道侧 Model ID，如 doubao-seed-1-6-250615').fill('deepseek-v4-pro');
+  await modal.getByPlaceholder('必填，如 volcengine（先建供应商账号再挂配置）').fill('deepseek');
+  await modal.getByPlaceholder('必填，供应商账号侧 Model ID，如 doubao-seed-1-6-250615').fill('deepseek-v4-pro');
   await modal.getByPlaceholder('选填；留空＝清空显示名，回落语义键展示').fill('');
   // 两开关各点一次：enabled 开→关、thinkingEnabled 关→开（显式翻转才入体）
   const switches = modal.locator('.n-switch');
@@ -196,8 +196,8 @@ async function main() {
   await upgradeTrace.getByRole('button', { name: /回\s*滚/ }).click();
   await modal.getByText('编辑配置').first().waitFor({ timeout: 5000 });
   h.check('回滚预填旧值 providerKey/modelName/displayName',
-    (await modal.getByPlaceholder('必填，如 volcengine（先建通道再挂配置）').inputValue()) === 'deepseek' &&
-      (await modal.getByPlaceholder('必填，通道侧 Model ID，如 doubao-seed-1-6-250615').inputValue()) === 'deepseek-v3-flash-250101' &&
+    (await modal.getByPlaceholder('必填，如 volcengine（先建供应商账号再挂配置）').inputValue()) === 'deepseek' &&
+      (await modal.getByPlaceholder('必填，供应商账号侧 Model ID，如 doubao-seed-1-6-250615').inputValue()) === 'deepseek-v3-flash-250101' &&
       (await modal.getByPlaceholder('选填；留空＝清空显示名，回落语义键展示').inputValue()) === '旧快模型'
   );
   h.check('回滚双开关按旧值预填（enabled 开＋thinkingEnabled 关）', (await modal.locator('.n-switch.n-switch--active').count()) === 1);
@@ -247,8 +247,8 @@ async function main() {
   h.check('行已删回滚走创建而非 PUT', calls.filter(c => c.method === 'PUT' && c.path === '/aiplatform/model-configs/legacy-pro').length === 0);
   h.check('重建 configKey 固定显（痕主体定格）', (await modal.getByText('legacy-pro').count()) > 0 && (await modal.getByPlaceholder('必填，运营短名，如 flash / pro').count()) === 0);
   h.check('重建按旧值预填三肢',
-    (await modal.getByPlaceholder('必填，如 volcengine（先建通道再挂配置）').inputValue()) === 'volcengine' &&
-      (await modal.getByPlaceholder('必填，通道侧 Model ID，如 doubao-seed-1-6-250615').inputValue()) === 'doubao-pro-1-250k-230615' &&
+    (await modal.getByPlaceholder('必填，如 volcengine（先建供应商账号再挂配置）').inputValue()) === 'volcengine' &&
+      (await modal.getByPlaceholder('必填，供应商账号侧 Model ID，如 doubao-seed-1-6-250615').inputValue()) === 'doubao-pro-1-250k-230615' &&
       (await modal.getByPlaceholder('选填；留空＝清空显示名，回落语义键展示').inputValue()) === '旧 Pro 档'
   );
   h.check('重建 enabled 按旧值预填（停用）', (await modal.locator('.n-switch.n-switch--active').count()) === 0);
@@ -285,8 +285,8 @@ async function main() {
   await modal.getByText('新增候选').first().waitFor({ timeout: 5000 });
   h.check('增表单空确认禁用', await modal.getByRole('button', { name: /确认新增/ }).isDisabled());
   h.check('增缺省＝追加队尾随注', (await modal.getByText('留空＝追加队尾').count()) > 0);
-  await modal.getByPlaceholder('必填，通道键，如 deepseek-2（先建通道行）').fill('moonshot');
-  await modal.getByPlaceholder('必填，通道侧 Model ID；通道×模型名在队列内唯一').fill('moonshot-v1-8k');
+  await modal.getByPlaceholder('必填，供应商账号键，如 deepseek-2（先建供应商账号行）').fill('moonshot');
+  await modal.getByPlaceholder('必填，供应商账号侧 Model ID；供应商账号×模型名在队列内唯一').fill('moonshot-v1-8k');
   await modal.getByRole('button', { name: /确认新增/ }).click();
   const addToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('候选已入队')));
   h.check('增成功 toast', Boolean(addToast));
@@ -306,8 +306,8 @@ async function main() {
   await modal.getByText('编辑候选').first().waitFor({ timeout: 5000 });
   h.check('改缺省＝原地不动随注', (await modal.getByText('留空＝原地不动').count()) > 0);
   h.check('改表单预填现值（providerKey/modelName）',
-    (await modal.getByPlaceholder('必填，通道键，如 deepseek-2（先建通道行）').inputValue()) === 'volcengine' &&
-      (await modal.getByPlaceholder('必填，通道侧 Model ID；通道×模型名在队列内唯一').inputValue()) === 'deepseek-v4-flash-ga-260731'
+    (await modal.getByPlaceholder('必填，供应商账号键，如 deepseek-2（先建供应商账号行）').inputValue()) === 'volcengine' &&
+      (await modal.getByPlaceholder('必填，供应商账号侧 Model ID；供应商账号×模型名在队列内唯一').inputValue()) === 'deepseek-v4-flash-ga-260731'
   );
   await modal.locator('.n-switch').click();
   await modal.getByRole('button', { name: /确认保存/ }).click();

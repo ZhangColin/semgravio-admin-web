@@ -256,7 +256,8 @@ const local: App.I18n.Schema = {
     aiplatform_agent_config: '智能体配置',
     aiplatform_contract: '合同管理',
     aiplatform_model: '模型',
-    aiplatform_model_provider: '模型供应商',
+    aiplatform_provider: '供应商账号',
+    aiplatform_provider_account: '供应商账号',
     aiplatform_model_config: '模型配置',
     aiplatform_sediment: '沉淀',
     aiplatform_sediment_draft: '数据标注',
@@ -2054,9 +2055,9 @@ const local: App.I18n.Schema = {
           record: '草稿已重录'
         }
       },
-      modelProvider: {
-        title: '模型供应商',
-        providerKey: '通道键',
+      providerAccount: {
+        title: '供应商账号',
+        providerKey: '供应商账号键',
         vendor: '归一供应商',
         baseUrl: '接入地址',
         apiKeyMasked: 'apiKey（掩码）',
@@ -2069,7 +2070,7 @@ const local: App.I18n.Schema = {
         remove: '删除',
         traces: '留痕',
         tracesDrawer: {
-          title: '通道变更留痕',
+          title: '供应商账号变更留痕',
           empty: '暂无变更留痕',
           notConfigured: '未配置',
           createTag: '创建',
@@ -2083,11 +2084,11 @@ const local: App.I18n.Schema = {
             enabled: '启用态'
           }
         },
-        create: '创建通道',
+        create: '创建供应商账号',
         pull: '拉取清单',
         catalogDrawer: {
           title: '远端模型清单对照',
-          providerLine: '通道 {providerKey}',
+          providerLine: '供应商账号 {providerKey}',
           pulledAt: '拉取时刻',
           modelId: '模型 ID',
           name: '展示名',
@@ -2107,37 +2108,37 @@ const local: App.I18n.Schema = {
           empty: '远端无模型条目'
         },
         confirm: {
-          delete: '删除通道',
-          deleteTip: '通道 {providerKey} 将被删除（留痕跨行存活）；仍被模型配置或候选行引用时将被拒绝，先删除或改挂其下配置。'
+          delete: '删除供应商账号',
+          deleteTip: '供应商账号 {providerKey} 将被删除（留痕跨行存活）；仍被模型配置或候选行引用时将被拒绝，先删除或改挂其下配置。'
         },
         form: {
-          createTitle: '创建通道',
-          updateTitle: '编辑通道',
+          createTitle: '创建供应商账号',
+          updateTitle: '编辑供应商账号',
           createConfirm: '确认创建',
           updateConfirm: '确认保存',
-          providerKey: '通道键',
+          providerKey: '供应商账号键',
           providerKeyPlaceholder: '协议路由前缀，如 volcengine',
           vendor: '归一供应商',
-          vendorCreatePlaceholder: '选填；留空＝同通道键（同供应商多账号同填，如 deepseek）',
+          vendorCreatePlaceholder: '选填；留空＝同供应商账号键（同供应商多账号同填，如 deepseek）',
           vendorUpdatePlaceholder: '留空＝保持现值（当前：{vendor}）；填新值＝切换归一',
           baseUrl: '接入地址',
           baseUrlPlaceholder: '必填，如 https://ark.cn-beijing.volces.com/api/v3',
           apiKey: 'apiKey',
           apiKeyCreatePlaceholder: '选填全量值；留空＝暂不配置',
           apiKeyUpdatePlaceholder: '留空＝保持现值；填全量新值＝换 key',
-          enabled: '启用通道',
+          enabled: '启用供应商账号',
           effectTip: '换 key / 换地址即时生效，无需重启；读面只出掩码（尾 4 位）。'
         },
         success: {
-          create: '通道已创建',
-          update: '通道已保存',
-          delete: '通道已删除'
+          create: '供应商账号已创建',
+          update: '供应商账号已保存',
+          delete: '供应商账号已删除'
         }
       },
       modelConfig: {
         title: '模型配置',
         configKey: '语义键',
-        providerKey: '所属通道',
+        providerKey: '所属供应商账号',
         modelName: '实际模型名',
         displayName: '显示名',
         displayNameFallback: '未设显示名，回落语义键展示',
@@ -2162,7 +2163,7 @@ const local: App.I18n.Schema = {
           rollback: '回滚',
           rollbackTip: '按该次变更前旧值打开预填表单：行在＝编辑保存，行已删＝按旧值重建；提交即一次新变更',
           field: {
-            providerKey: '所属通道',
+            providerKey: '所属供应商账号',
             modelName: '实际模型名',
             displayName: '显示名',
             enabled: '启用态',
@@ -2178,7 +2179,7 @@ const local: App.I18n.Schema = {
           priority: '队列序',
           primaryTag: '主',
           backupTag: '备',
-          providerKey: '通道',
+          providerKey: '供应商账号',
           modelName: '实际模型名',
           enabled: '状态',
           enabledOn: '启用',
@@ -2196,10 +2197,10 @@ const local: App.I18n.Schema = {
             updateTitle: '编辑候选',
             createConfirm: '确认新增',
             updateConfirm: '确认保存',
-            providerKey: '通道',
-            providerKeyPlaceholder: '必填，通道键，如 deepseek-2（先建通道行）',
+            providerKey: '供应商账号',
+            providerKeyPlaceholder: '必填，供应商账号键，如 deepseek-2（先建供应商账号行）',
             modelName: '实际模型名',
-            modelNamePlaceholder: '必填，通道侧 Model ID；通道×模型名在队列内唯一',
+            modelNamePlaceholder: '必填，供应商账号侧 Model ID；供应商账号×模型名在队列内唯一',
             priority: '队列序',
             priorityPlaceholder: '选填，正整数',
             priorityCreateTip: '留空＝追加队尾；填 1..队尾+1＝插位（既有候选顺移）。',
@@ -2214,7 +2215,7 @@ const local: App.I18n.Schema = {
             deleteTag: '删除',
             field: {
               priority: '队列序',
-              providerKey: '通道',
+              providerKey: '供应商账号',
               modelName: '实际模型名',
               enabled: '启用态'
             }
@@ -2237,11 +2238,11 @@ const local: App.I18n.Schema = {
           updateConfirm: '确认保存',
           configKey: '语义键',
           configKeyPlaceholder: '必填，运营短名，如 flash / pro',
-          providerKey: '所属通道',
-          providerKeyPlaceholder: '必填，如 volcengine（先建通道再挂配置）',
-          providerKeyTip: '先建通道再挂配置；换供应商只改此处指向，全部绑定自动跟上。',
+          providerKey: '所属供应商账号',
+          providerKeyPlaceholder: '必填，如 volcengine（先建供应商账号再挂配置）',
+          providerKeyTip: '先建供应商账号再挂配置；换供应商账号只改此处指向，全部绑定自动跟上。',
           modelName: '实际模型名',
-          modelNamePlaceholder: '必填，通道侧 Model ID，如 doubao-seed-1-6-250615',
+          modelNamePlaceholder: '必填，供应商账号侧 Model ID，如 doubao-seed-1-6-250615',
           displayName: '显示名',
           displayNamePlaceholder: '选填；留空＝清空显示名，回落语义键展示',
           displayNameTip: '留空即清空（非保持现值）；升模型版本只改实际模型名，语义键与绑定不动。',

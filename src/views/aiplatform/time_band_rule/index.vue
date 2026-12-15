@@ -215,7 +215,7 @@ function handleDeactivate(row: Api.Aiplatform.TimeBandRuleRow) {
     <NCard :title="$t('page.aiplatform.timeBandRule.title')" :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
       <template #header-extra>
         <div class="flex items-center gap-8px">
-          <!-- 开行入口（hasAuth open 门控；模型供应商页创建钮先例） -->
+          <!-- 开行入口（hasAuth open 门控；供应商账号页创建钮先例） -->
           <NButton v-if="hasAuth(timeBandRuleWriteAuth.open)" type="primary" size="small" @click="openVisible = true">
             {{ $t('page.aiplatform.timeBandRule.action.open') }}
           </NButton>

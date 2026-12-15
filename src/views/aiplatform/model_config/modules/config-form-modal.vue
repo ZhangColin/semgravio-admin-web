@@ -2,10 +2,10 @@
 /**
  * 配置创建/更新共用弹窗（#111）——升模型版本/换供应商＝改指向而绑定自动跟上的维护入口。
  *
- * 创建：configKey＋providerKey（**先建通道再挂配置**——通道不存在 400 PRJ_071 透传）＋modelName
+ * 创建：configKey＋providerKey（**先建供应商账号再挂配置**——供应商账号不存在 400 PRJ_071 透传）＋modelName
  * ＋displayName（可空＝回落语义键）＋enabled（缺省开）＋thinkingEnabled（缺省 false＝显式关）。
  * 更新三肢**不同语义**：configKey 固定显（寻址键不可改）、providerKey/modelName **终态替换预填**、
- * displayName **空＝清空回落**（表单明示——与通道 apiKey「留空＝保持」有意不同：清空无副作用）、
+ * displayName **空＝清空回落**（表单明示——与供应商账号 apiKey「留空＝保持」有意不同：清空无副作用）、
  * enabled/thinkingEnabled 开关**预填显式传**（停用配置换指向不被意外复启、开思考配置换模型名
  * 不被意外关）。回滚入口＝按留痕旧值快照预填（行在＝本表单编辑、行已删＝本表单创建按旧值
  * 重建——配置域无 apiKey 肢，旧值五件全可恢复）。回执不消费：成功关窗 emit 回父页

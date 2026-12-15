@@ -1799,22 +1799,22 @@ declare namespace Api {
       basis: string;
     }
 
-    /* ---- 模型供应商域（#88 B 批 T1——model-providers 7 端点：清单/单行读＋CRUD 三写＋远端
+    /* ---- 供应商账号域（#88 初建／#123 全链改名——provider-accounts 7 端点：清单/单行读＋CRUD 三写＋远端
      * 清单拉取＋留痕；providerKey＝协议路由前缀路径段寻址（无 id），清单按键序无分页。
      * apiKey 全链只写不读明文（铁律）：读面/留痕一律 apiKeyMasked 尾 4 位（null＝未配置）。
      * 模型配置域（#111——model-configs 6 端点，#554 改名替换 model-tiers）：configKey＝语义键
      * 路径段寻址（绑定引用腿），清单按语义键序无分页；删除被绑定引用拒 409 PRJ_073；单行 GET
-     * 与清单行同形且清单即全量故前端不另设调用面（供应商页同口径）。候选队列（#139）＝模型
+     * 与清单行同形且清单即全量故前端不另设调用面（供应商账号页同口径）。候选队列（#139）＝模型
      * 配置子资源挂 /model-configs/{configKey}/candidates 5 端点，增/改/删回执同形＝整队列。---- */
 
     /**
-     * 通道行（8 件：GET 清单/单行、POST 创建、PUT 更新回执同形）——vendor＝归一供应商（计量按模型
+     * 供应商账号行（8 件：GET 清单/单行、POST 创建、PUT 更新回执同形）——vendor＝归一供应商（计量按模型
      * 统计与单价/峰谷匹配的维度腿，同供应商多账号行同填，≠providerKey）；apiKeyMasked 尾 4 位掩码
-     * （null＝未配置——读面零明文 key）；enabled 停用＝引用该通道的装配明确报错不静默换道。
+     * （null＝未配置——读面零明文 key）；enabled 停用＝引用该供应商账号的装配明确报错不静默换道。
      * 换 key/baseUrl 不重启：下一轮命令构建即生效（文案可注「即时生效」）。
      */
-    interface ModelProvider {
-      /** 通道键名＝协议路由前缀（模型串「前缀:实际模型名」的前缀腿） */
+    interface ProviderAccount {
+      /** 供应商账号键名＝协议路由前缀（模型串「前缀:实际模型名」的前缀腿） */
       providerKey: string;
       /** 归一供应商（计量按模型统计与单价/峰谷匹配的维度腿；同供应商多账号行同填如 deepseek/deepseek-2 同填 deepseek） */
       vendor: string;
@@ -1828,8 +1828,8 @@ declare namespace Api {
       updatedAt: string;
     }
 
-    /** POST /model-providers body（5 件）——vendor 缺省＝providerKey 同值（非法 400 PRJ_087）；apiKey 写收全量值（写面唯一明文口；null/空白＝暂不配置）；enabled 装箱缺省＝provider true。 */
-    interface ModelProviderCreateCommand {
+    /** POST /provider-accounts body（5 件）——vendor 缺省＝providerKey 同值（非法 400 PRJ_087）；apiKey 写收全量值（写面唯一明文口；null/空白＝暂不配置）；enabled 装箱缺省＝provider true。 */
+    interface ProviderAccountCreateCommand {
       providerKey: string;
       /** 归一供应商（受控值：小写字母/数字/连字符 1-50 位；null/空白＝缺省同 providerKey） */
       vendor: string | null;
@@ -1840,12 +1840,12 @@ declare namespace Api {
     }
 
     /**
-     * PUT /model-providers/{providerKey} body（4 件）——PUT 全量语义＋缺省肢保持特例：vendor null/空白
+     * PUT /provider-accounts/{providerKey} body（4 件）——PUT 全量语义＋缺省肢保持特例：vendor null/空白
      * ＝保持现值（非法 400 PRJ_087）；baseUrl 终态替换必填；apiKey null/空白/等于现值掩码形＝保持现值
-     * （round-trip 安全），全量新值才换；enabled null＝保持（显式 true/false 才翻转——停用通道换 key
+     * （round-trip 安全），全量新值才换；enabled null＝保持（显式 true/false 才翻转——停用供应商账号换 key
      * 不被意外复启）。
      */
-    interface ModelProviderUpdateCommand {
+    interface ProviderAccountUpdateCommand {
       /** 归一供应商（null/空白＝保持现值；换归一＝计量/单价匹配维度随之切换） */
       vendor: string | null;
       baseUrl: string;
@@ -1854,12 +1854,12 @@ declare namespace Api {
     }
 
     /**
-     * 通道变更留痕行（12 件：GET /{providerKey}/traces，服务端 operatedAt 倒序＝最近先）：一次实际
+     * 供应商账号变更留痕行（12 件：GET /provider-accounts/{providerKey}/traces，服务端 operatedAt 倒序＝最近先）：一次实际
      * 变更的前后全量值快照（值面无动＝幂等回执不落痕）；创建痕 old 四件全 null、删除痕 new 四件全 null
      * （V80 前历史痕 oldVendor/newVendor 可双 null）；append-only 跨行存活。apiKey 快照恒掩码（不作
      * 密钥找回面——回滚换 key＝操作者重输全量值）。回滚＝打开更新表单预填 old 值（非直接 PUT）。
      */
-    interface ModelProviderTrace {
+    interface ProviderAccountTrace {
       id: string;
       /** 变更前归一供应商（null＝创建痕或 V80 前历史痕） */
       oldVendor: string | null;
@@ -1900,9 +1900,9 @@ declare namespace Api {
     }
 
     /**
-     * 远端清单拉取回执（POST /{providerKey}/remote-models）——每次全量真拉无缓存（手动同步）；
+     * 远端清单拉取回执（POST /provider-accounts/{providerKey}/remote-models）——每次全量真拉无缓存（手动同步）；
      * 纯读探测不动库：勾选入库复用配置创建写口（POST /model-configs），不经此响应回写。
-     * 上游不可用 502 PRJ_077 明确报错不静默；通道 key 空 400 PRJ_076 不打上游。
+     * 上游不可用 502 PRJ_077 明确报错不静默；供应商账号 key 空 400 PRJ_076 不打上游。
      */
     interface RemoteModelCatalog {
       providerKey: string;
@@ -1933,9 +1933,9 @@ declare namespace Api {
     }
 
     /**
-     * POST /model-configs body——创建即可被绑定（先建通道再挂配置）；displayName 可空＝回落
+     * POST /model-configs body——创建即可被绑定（先建供应商账号再挂配置）；displayName 可空＝回落
      * 语义键；enabled 装箱缺省＝provider true、thinkingEnabled 装箱缺省＝false 显式关。
-     * 守卫 provider 裁决：撞名 409 PRJ_068 / 通道不存在 400 PRJ_071 / 模型名缺失 400 PRJ_070。
+     * 守卫 provider 裁决：撞名 409 PRJ_068 / 供应商账号不存在 400 PRJ_071 / 模型名缺失 400 PRJ_070。
      */
     interface ModelConfigCreateCommand {
       configKey: string;
@@ -1949,7 +1949,7 @@ declare namespace Api {
 
     /**
      * PUT /model-configs/{configKey} body——PUT 全量语义＋开关缺省保持特例：providerKey/
-     * modelName/displayName **终态替换**（displayName null/空白＝清显示名回落语义键——与通道
+     * modelName/displayName **终态替换**（displayName null/空白＝清显示名回落语义键——与供应商账号
      * apiKey「null＝保持」有意不同，清空无副作用）；enabled/thinkingEnabled null＝保持现值
      * （停用档换指向不被意外复启、开思考档换模型名不被意外关，显式 true/false 才翻转）。
      * 升模型版本/换供应商＝改 providerKey/modelName 指向而全部绑定引用自动跟上（语义键与
@@ -1966,7 +1966,7 @@ declare namespace Api {
 
     /**
      * 配置变更留痕行（GET /{configKey}/traces，服务端 operatedAt 倒序＝最近先）：一次实际变更
-     * 的前后全量值快照（五件对：通道/实际模型名/显示名/启用态/深度思考开关）；创建痕 old 五件
+     * 的前后全量值快照（五件对：供应商账号/实际模型名/显示名/启用态/深度思考开关）；创建痕 old 五件
      * 全 null、删除痕 new 五件全 null、newDisplayName null＝本次清空回落语义键；append-only
      * 跨行存活——留痕读面不要求行存在（未知键空清单 200 非 404）。回滚＝把某痕旧值快照写回
      * （行在＝PUT、行已删＝按旧值重建——皆一次新变更留新痕，无专用回滚端点；前端形态＝打开
@@ -1997,14 +1997,14 @@ declare namespace Api {
 
     /**
      * 候选行（GET /model-configs/{configKey}/candidates 清单元素＝增/改/删三写口回执成员——
-     * 回执同形＝整队列）。候选身份＝通道×实际模型名（队列内唯一）；priority 升序＝队列序
+     * 回执同形＝整队列）。候选身份＝供应商账号×实际模型名（队列内唯一）；priority 升序＝队列序
      * （小者先，主备＝前两名；配置行现列恒＝队列头）；enabled 原生 boolean（行级启停，
      * false＝读面剔除不参队——清单含停用行如实呈现）。
      */
     interface ModelConfigCandidate {
       /** 队列序（小者先；主备＝队列前两名；配置行现列恒＝队列头） */
       priority: number;
-      /** 通道键（切换单元＝故障物理单元：endpoint×账号 key） */
+      /** 供应商账号键（切换单元＝故障物理单元：endpoint×账号 key） */
       providerKey: string;
       /** 实际模型名（计量/单价行匹配腿） */
       modelName: string;
@@ -2020,7 +2020,7 @@ declare namespace Api {
      * POST /model-configs/{configKey}/candidates body——新候选入队：priority 装箱缺省 null＝
      * 追加队尾、显式 1..队尾+1＝插位（越界 400 PRJ_090）；enabled 装箱缺省 null＝provider true。
      * 守卫 provider 裁决：providerKey/modelName 必填 400 PRJ_088、身份撞队 409 PRJ_091、
-     * 通道不存在 400 PRJ_071。回执＝整队列。
+     * 供应商账号不存在 400 PRJ_071。回执＝整队列。
      */
     interface ModelConfigCandidateCreateCommand {
       providerKey: string;

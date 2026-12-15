@@ -1,5 +1,5 @@
 /**
- * E2E 公共 harness（#57 落地、#58 泛化，#60/#61/#62/#63 扩沙箱/成本/单价表/素材域，#67 扩技能域（#68 指派、#69 智能体配置；#71 草稿域已随 #112 下线），#87 扩合同域，#88 扩模型供应商域，#89 扩付款核验域，#90 扩模型档位域（#111 改名模型配置域＋候选队列），#106 扩时段规则域，#108 扩资源面域，共用 seam）——page.route mock + 断言汇总。
+ * E2E 公共 harness（#57 落地、#58 泛化，#60/#61/#62/#63 扩沙箱/成本/单价表/素材域，#67 扩技能域（#68 指派、#69 智能体配置；#71 草稿域已随 #112 下线），#87 扩合同域，#88 扩供应商账号域（#123 全链改名），#89 扩付款核验域，#90 扩模型档位域（#111 改名模型配置域＋候选队列），#106 扩时段规则域，#108 扩资源面域，共用 seam）——page.route mock + 断言汇总。
  *
  * mock 派生自 admin :8081 `/v3/api-docs`（fixtures 见各域 support/*-fixtures.mjs）；
  * 错误信封按 AiplatformUpstreamErrorAdvice 形状：HTTP 状态照抄 provider、
@@ -106,7 +106,7 @@ export function gridVersions(scope) {
  * 安装 /proxy-default/** 全量 mock（auth / menus.my / aiplatform 各域）。
  *
  * @param page playwright page
- * @param fixtures { order?, project?, workspace?, cost?, priceEntry?, material?, skill?, contract?, modelProvider?, modelConfig?, payment?, sedimentDraft?, timeBandRule?, resource?, flywheel?, knowledge?, runRecords?, authOverride? } 各域 fixtures（见 support/*-fixtures.mjs；域缺省＝不挂该域路由）
+ * @param fixtures { order?, project?, workspace?, cost?, priceEntry?, material?, skill?, contract?, providerAccount?, modelConfig?, payment?, sedimentDraft?, timeBandRule?, resource?, flywheel?, knowledge?, runRecords?, authOverride? } 各域 fixtures（见 support/*-fixtures.mjs；域缺省＝不挂该域路由）
  * @returns {{calls: Array, state: {failNextQuote: boolean, failNextWorkspaceWrite: boolean, failNextReprice: boolean, failNextMaterialWrite: boolean, failNextSkillInstall: boolean, failNextSkillWrite: boolean, failNextSkillUninstall: boolean, failNextSkillUpdate: boolean, failNextSkillAssign: boolean, failNextAgentConfigUpdate: boolean, failNextAgentConfigMissingConfig: boolean, failNextAgentConfigDisabledConfig: boolean, failNextAgentToolToggle: boolean, failNextContractWrite: boolean, failNextProviderDelete: boolean, failNextRemotePull: boolean, failNextConfigCreate: boolean, failNextConfigDelete: boolean, delayNextConfigList: boolean, failNextPaymentNodes: boolean, failNextPaymentVerify: boolean, failNextSweep: boolean, sweepRegistryUnreachable: boolean, dockerUnreachable: boolean, neverSampled: boolean, lastSweepNone: boolean }}}
  *          calls=拦截到的请求流水（断言查询参数用）；state.failNext*＝下一次对应写抛业务错误信封
  *          （quote/workspaceWrite/reprice 抛 409，material 抛 400/404，skill 按动作族抛 502/400/409/409/400，
@@ -982,7 +982,7 @@ export async function installAiplatformMocks(page, fixtures) {
     return { receipt: { ...recalcPaymentPlan(plan) } };
   }
 
-  /* ---- 模型供应商域变异（#88；provider 通道聚合镜像——行·留痕双端就地变异，apiKey 即入即掩
+  /* ---- 供应商账号域变异（#88；provider 供应商账号聚合镜像——行·留痕双端就地变异，apiKey 即入即掩
    * （铁律：明文只经写命令入、掩码出，fixture 永不存明文）；值面无动＝幂等回执零写入零落痕；
    * 删除痕 new 全 null、留痕 append-only 跨行存活（行删留痕仍可读）。配置入库挂 CONFIG_ROWS＋
    * 对照目录 trackedConfigKeys 双端同步（再拉目录即见新配置）---- */
@@ -991,10 +991,10 @@ export async function installAiplatformMocks(page, fixtures) {
   /** 归一供应商受控值正则（小写字母/数字/连字符 1-50 位，字母数字起止——非法 400 PRJ_087＝4087）。 */
   const VENDOR_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,48}[a-z0-9])?$/;
 
-  /** 通道留痕 unshift（12 件，时间倒序最近先；操作者 E2E Mock 模拟 X-User 头落痕）。 */
-  function pushProviderTrace(providerKey, oldPart, newPart) {
-    (fixtures.modelProvider.PROVIDER_TRACES[providerKey] ??= []).unshift({
-      id: `7402250000000002${String(fixtures.modelProvider.PROVIDER_TRACES[providerKey]?.length ?? 0).padStart(3, '0')}`,
+  /** 供应商账号留痕 unshift（12 件，时间倒序最近先；操作者 E2E Mock 模拟 X-User 头落痕）。 */
+  function pushProviderAccountTrace(providerKey, oldPart, newPart) {
+    (fixtures.providerAccount.PROVIDER_ACCOUNT_TRACES[providerKey] ??= []).unshift({
+      id: `7402250000000002${String(fixtures.providerAccount.PROVIDER_ACCOUNT_TRACES[providerKey]?.length ?? 0).padStart(3, '0')}`,
       oldVendor: null,
       oldBaseUrl: null,
       oldApiKeyMasked: null,
@@ -1005,15 +1005,15 @@ export async function installAiplatformMocks(page, fixtures) {
       newEnabled: null,
       ...oldPart,
       ...newPart,
-      ...fixtures.modelProvider.PROVIDER_WRITE_OPERATOR,
-      operatedAt: fixtures.modelProvider.PROVIDER_WRITE_AT
+      ...fixtures.providerAccount.PROVIDER_ACCOUNT_WRITE_OPERATOR,
+      operatedAt: fixtures.providerAccount.PROVIDER_ACCOUNT_WRITE_AT
     });
   }
 
   /** 创建：键唯一（PRJ_067）、baseUrl 必填（PRJ_069）、vendor 受控值（PRJ_087，缺省＝providerKey 同值）——apiKey 即入即掩；创建即落痕（old 全 null）。 */
-  function applyProviderCreate(command) {
-    if (fixtures.modelProvider.PROVIDER_ROWS.some(r => r.providerKey === command.providerKey)) {
-      return { error: prj(409, 4067, '通道键已存在（PRJ_067）') };
+  function applyProviderAccountCreate(command) {
+    if (fixtures.providerAccount.PROVIDER_ACCOUNT_ROWS.some(r => r.providerKey === command.providerKey)) {
+      return { error: prj(409, 4067, '供应商账号键已存在（PRJ_067）') };
     }
     if (!command.baseUrl || String(command.baseUrl).trim() === '') {
       return { error: prj(400, 4069, 'baseUrl 不能为空（PRJ_069）') };
@@ -1028,14 +1028,14 @@ export async function installAiplatformMocks(page, fixtures) {
       providerKey: command.providerKey,
       vendor,
       baseUrl: String(command.baseUrl).trim(),
-      apiKeyMasked: apiKey === '' ? null : fixtures.modelProvider.maskApiKey(apiKey),
+      apiKeyMasked: apiKey === '' ? null : fixtures.providerAccount.maskApiKey(apiKey),
       enabled: command.enabled ?? true,
-      ...fixtures.modelProvider.PROVIDER_WRITE_OPERATOR,
-      updatedAt: fixtures.modelProvider.PROVIDER_WRITE_AT
+      ...fixtures.providerAccount.PROVIDER_ACCOUNT_WRITE_OPERATOR,
+      updatedAt: fixtures.providerAccount.PROVIDER_ACCOUNT_WRITE_AT
     };
-    fixtures.modelProvider.PROVIDER_ROWS.push(row);
-    fixtures.modelProvider.PROVIDER_ROWS.sort((a, b) => a.providerKey.localeCompare(b.providerKey));
-    pushProviderTrace(row.providerKey, {}, {
+    fixtures.providerAccount.PROVIDER_ACCOUNT_ROWS.push(row);
+    fixtures.providerAccount.PROVIDER_ACCOUNT_ROWS.sort((a, b) => a.providerKey.localeCompare(b.providerKey));
+    pushProviderAccountTrace(row.providerKey, {}, {
       newVendor: row.vendor,
       newBaseUrl: row.baseUrl,
       newApiKeyMasked: row.apiKeyMasked,
@@ -1049,7 +1049,7 @@ export async function installAiplatformMocks(page, fixtures) {
    * PRJ_087）；apiKey null/空白/等于现值掩码形＝保持现值（round-trip 安全），携全量新值才换（即入即掩）；
    * enabled null＝保持、显式才翻转；四肢全无动＝幂等回执零落痕。
    */
-  function applyProviderUpdate(row, command) {
+  function applyProviderAccountUpdate(row, command) {
     if (!command.baseUrl || String(command.baseUrl).trim() === '') {
       return { error: prj(400, 4069, 'baseUrl 不能为空（PRJ_069）') };
     }
@@ -1063,12 +1063,12 @@ export async function installAiplatformMocks(page, fixtures) {
       vendor: vendorRaw === '' ? row.vendor : vendorRaw,
       baseUrl: String(command.baseUrl).trim(),
       apiKeyMasked:
-        apiKeyRaw === '' || apiKeyRaw === row.apiKeyMasked ? row.apiKeyMasked : fixtures.modelProvider.maskApiKey(apiKeyRaw),
+        apiKeyRaw === '' || apiKeyRaw === row.apiKeyMasked ? row.apiKeyMasked : fixtures.providerAccount.maskApiKey(apiKeyRaw),
       enabled: command.enabled == null ? row.enabled : command.enabled
     };
     if (JSON.stringify(oldFacets) !== JSON.stringify(next)) {
-      Object.assign(row, next, fixtures.modelProvider.PROVIDER_WRITE_OPERATOR, { updatedAt: fixtures.modelProvider.PROVIDER_WRITE_AT });
-      pushProviderTrace(
+      Object.assign(row, next, fixtures.providerAccount.PROVIDER_ACCOUNT_WRITE_OPERATOR, { updatedAt: fixtures.providerAccount.PROVIDER_ACCOUNT_WRITE_AT });
+      pushProviderAccountTrace(
         row.providerKey,
         {
           oldVendor: oldFacets.vendor,
@@ -1088,14 +1088,14 @@ export async function installAiplatformMocks(page, fixtures) {
   }
 
   /** 删除：仍被模型配置或候选行引用即拒（PRJ_072——CONFIG_ROWS 自然裁决）；删成落删除痕（new 全 null、留痕跨行存活）。 */
-  function applyProviderDelete(row) {
-    if (fixtures.modelProvider.CONFIG_ROWS.some(t => t.providerKey === row.providerKey)) {
-      return { error: prj(409, 4072, '该通道仍被模型配置或候选行引用，先删除或改挂其下配置（PRJ_072）') };
+  function applyProviderAccountDelete(row) {
+    if (fixtures.providerAccount.CONFIG_ROWS.some(t => t.providerKey === row.providerKey)) {
+      return { error: prj(409, 4072, '该供应商账号仍被模型配置或候选行引用，先删除或改挂其下配置（PRJ_072）') };
     }
     const receipt = { ...row };
-    const idx = fixtures.modelProvider.PROVIDER_ROWS.indexOf(row);
-    if (idx >= 0) fixtures.modelProvider.PROVIDER_ROWS.splice(idx, 1);
-    pushProviderTrace(
+    const idx = fixtures.providerAccount.PROVIDER_ACCOUNT_ROWS.indexOf(row);
+    if (idx >= 0) fixtures.providerAccount.PROVIDER_ACCOUNT_ROWS.splice(idx, 1);
+    pushProviderAccountTrace(
       row.providerKey,
       { oldVendor: row.vendor, oldBaseUrl: row.baseUrl, oldApiKeyMasked: row.apiKeyMasked, oldEnabled: row.enabled },
       {}
@@ -1103,13 +1103,13 @@ export async function installAiplatformMocks(page, fixtures) {
     return { receipt };
   }
 
-  /* ---- 模型配置域变异（#111——#554 改名替换档位域；与供应商页共用 POST 创建写口——目标行集
-   * 按测试域选择：供应商页＝modelProvider.CONFIG_ROWS（对照目录同步），配置页＝modelConfig.CONFIG_ROWS
+  /* ---- 模型配置域变异（#111——#554 改名替换档位域；与供应商账号页共用 POST 创建写口——目标行集
+   * 按测试域选择：供应商页＝providerAccount.CONFIG_ROWS（对照目录同步），配置页＝modelConfig.CONFIG_ROWS
    * （页面回读）；配置留痕 unshift 时间倒序，append-only 跨行存活；五件对含深度思考开关）---- */
 
-  const configStore = fixtures.modelConfig ?? fixtures.modelProvider;
-  const configWriteOperator = fixtures.modelConfig?.CONFIG_WRITE_OPERATOR ?? fixtures.modelProvider?.PROVIDER_WRITE_OPERATOR;
-  const configWriteAt = fixtures.modelConfig?.CONFIG_WRITE_AT ?? fixtures.modelProvider?.PROVIDER_WRITE_AT;
+  const configStore = fixtures.modelConfig ?? fixtures.providerAccount;
+  const configWriteOperator = fixtures.modelConfig?.CONFIG_WRITE_OPERATOR ?? fixtures.providerAccount?.PROVIDER_ACCOUNT_WRITE_OPERATOR;
+  const configWriteAt = fixtures.modelConfig?.CONFIG_WRITE_AT ?? fixtures.providerAccount?.PROVIDER_ACCOUNT_WRITE_AT;
 
   /** 配置留痕 unshift（操作者 E2E Mock 模拟 X-User 头；创建 old 五件全 null、删除 new 五件全 null）。 */
   function pushConfigTrace(configKey, oldPart, newPart) {
@@ -1134,13 +1134,13 @@ export async function installAiplatformMocks(page, fixtures) {
     });
   }
 
-  /** 创建：撞名 PRJ_068 / 通道不存在 PRJ_071 / 模型名缺失 PRJ_070；创建即落痕、清单按键序。 */
+  /** 创建：撞名 PRJ_068 / 供应商账号不存在 PRJ_071 / 模型名缺失 PRJ_070；创建即落痕、清单按键序。 */
   function applyConfigCreate(command) {
     if (configStore.CONFIG_ROWS.some(t => t.configKey === command.configKey)) {
       return { error: prj(409, 4068, '配置语义键已存在（PRJ_068）') };
     }
-    if (!fixtures.modelProvider.PROVIDER_ROWS.some(r => r.providerKey === command.providerKey)) {
-      return { error: prj(400, 4071, '所属通道不存在，先建通道再挂配置（PRJ_071）') };
+    if (!fixtures.providerAccount.PROVIDER_ACCOUNT_ROWS.some(r => r.providerKey === command.providerKey)) {
+      return { error: prj(400, 4071, '所属供应商账号不存在，先建供应商账号再挂配置（PRJ_071）') };
     }
     if (!command.modelName || String(command.modelName).trim() === '') {
       return { error: prj(400, 4070, '实际模型名不能为空（PRJ_070）') };
@@ -1165,15 +1165,15 @@ export async function installAiplatformMocks(page, fixtures) {
       newThinkingEnabled: row.thinkingEnabled
     });
     // 对照目录同步（trackedConfigKeys 单一事实源对齐——再拉目录即见新配置）
-    const entry = fixtures.modelProvider.REMOTE_CATALOGS[row.providerKey]?.remoteModels.find(m => m.modelId === row.modelName);
+    const entry = fixtures.providerAccount.REMOTE_CATALOGS[row.providerKey]?.remoteModels.find(m => m.modelId === row.modelName);
     if (entry && !entry.trackedConfigKeys.includes(row.configKey)) entry.trackedConfigKeys.push(row.configKey);
     return { receipt: { ...row } };
   }
 
   /** 更新：providerKey/modelName/displayName 终态替换（displayName 空＝清空）；enabled/thinkingEnabled 缺省保持；无动幂等零落痕。 */
   function applyConfigUpdate(row, command) {
-    if (!fixtures.modelProvider.PROVIDER_ROWS.some(r => r.providerKey === command.providerKey)) {
-      return { error: prj(400, 4071, '所属通道不存在，先建通道再挂配置（PRJ_071）') };
+    if (!fixtures.providerAccount.PROVIDER_ACCOUNT_ROWS.some(r => r.providerKey === command.providerKey)) {
+      return { error: prj(400, 4071, '所属供应商账号不存在，先建供应商账号再挂配置（PRJ_071）') };
     }
     if (!command.modelName || String(command.modelName).trim() === '') {
       return { error: prj(400, 4070, '实际模型名不能为空（PRJ_070）') };
@@ -1233,7 +1233,7 @@ export async function installAiplatformMocks(page, fixtures) {
     return { receipt: null };
   }
 
-  /* ---- 候选队列变异（#111／BFF #139——模型配置子资源；身份＝通道×实际模型名队列内唯一；
+  /* ---- 候选队列变异（#111／BFF #139——模型配置子资源；身份＝供应商账号×实际模型名队列内唯一；
    * priority 升序＝队列序、增缺省队尾/改缺省原地；最后一个候选不可删 PRJ_092；
    * 增/改/删回执同形＝整队列；编排留痕身份轴快照 unshift 时间倒序）---- */
 
@@ -1272,19 +1272,19 @@ export async function installAiplatformMocks(page, fixtures) {
   const candidateOldPart = f => ({ oldPriority: f.priority, oldProviderKey: f.providerKey, oldModelName: f.modelName, oldEnabled: f.enabled });
   const candidateNewPart = f => ({ newPriority: f.priority, newProviderKey: f.providerKey, newModelName: f.modelName, newEnabled: f.enabled });
 
-  /** 增：必填 PRJ_088 / 通道不存在 PRJ_071 / 身份撞队 PRJ_091 / 插位越界 PRJ_090；缺省＝追加队尾；回执＝整队列。 */
+  /** 增：必填 PRJ_088 / 供应商账号不存在 PRJ_071 / 身份撞队 PRJ_091 / 插位越界 PRJ_090；缺省＝追加队尾；回执＝整队列。 */
   function applyCandidateCreate(configKey, command) {
     if (!command.providerKey || String(command.providerKey).trim() === '' || !command.modelName || String(command.modelName).trim() === '') {
-      return { error: prj(400, 4088, '候选通道与实际模型名必填（PRJ_088）') };
+      return { error: prj(400, 4088, '候选供应商账号与实际模型名必填（PRJ_088）') };
     }
-    if (!fixtures.modelProvider.PROVIDER_ROWS.some(r => r.providerKey === command.providerKey)) {
-      return { error: prj(400, 4071, '候选通道不存在，先建通道行（PRJ_071）') };
+    if (!fixtures.providerAccount.PROVIDER_ACCOUNT_ROWS.some(r => r.providerKey === command.providerKey)) {
+      return { error: prj(400, 4071, '候选供应商账号不存在，先建供应商账号行（PRJ_071）') };
     }
     const queue = candidateQueue(configKey);
     const providerKey = String(command.providerKey).trim();
     const modelName = String(command.modelName).trim();
     if (queue.some(r => r.providerKey === providerKey && r.modelName === modelName)) {
-      return { error: prj(409, 4091, '候选身份（通道×实际模型名）队列内已存在（PRJ_091）') };
+      return { error: prj(409, 4091, '候选身份（供应商账号×实际模型名）队列内已存在（PRJ_091）') };
     }
     const priority = command.priority ?? queue.length + 1;
     if (!Number.isInteger(priority) || priority < 1 || priority > queue.length + 1) {
@@ -1307,11 +1307,11 @@ export async function installAiplatformMocks(page, fixtures) {
     if (!row) return { error: prj(404, 4089, '该队列序无候选行（PRJ_089）') };
     const nextProviderKey = command.providerKey == null ? row.providerKey : String(command.providerKey).trim();
     const nextModelName = command.modelName == null ? row.modelName : String(command.modelName).trim();
-    if (nextProviderKey !== row.providerKey && !fixtures.modelProvider.PROVIDER_ROWS.some(r => r.providerKey === nextProviderKey)) {
-      return { error: prj(400, 4071, '候选通道不存在，先建通道行（PRJ_071）') };
+    if (nextProviderKey !== row.providerKey && !fixtures.providerAccount.PROVIDER_ACCOUNT_ROWS.some(r => r.providerKey === nextProviderKey)) {
+      return { error: prj(400, 4071, '候选供应商账号不存在，先建供应商账号行（PRJ_071）') };
     }
     if (queue.some(r => r !== row && r.providerKey === nextProviderKey && r.modelName === nextModelName)) {
-      return { error: prj(409, 4091, '候选身份（通道×实际模型名）队列内已存在（PRJ_091）') };
+      return { error: prj(409, 4091, '候选身份（供应商账号×实际模型名）队列内已存在（PRJ_091）') };
     }
     const target = command.priority ?? priority;
     if (!Number.isInteger(target) || target < 1 || target > queue.length) {
@@ -1434,10 +1434,10 @@ export async function installAiplatformMocks(page, fixtures) {
             { code: 'admin:aiplatform:contract:void', name: 'AI 平台 / 合同作废' },
             { code: 'admin:aiplatform:contract:sign', name: 'AI 平台 / 合同签署标记' },
             { code: 'admin:aiplatform:contract:record', name: 'AI 平台 / 合同草稿重录' },
-            { code: 'admin:aiplatform:model-provider:read', name: 'AI 平台 / 模型供应商查看' },
-            { code: 'admin:aiplatform:model-provider:create', name: 'AI 平台 / 模型供应商创建' },
-            { code: 'admin:aiplatform:model-provider:update', name: 'AI 平台 / 模型供应商维护' },
-            { code: 'admin:aiplatform:model-provider:delete', name: 'AI 平台 / 模型供应商删除' },
+            { code: 'admin:aiplatform:provider-account:read', name: 'AI 平台 / 供应商账号查看' },
+            { code: 'admin:aiplatform:provider-account:create', name: 'AI 平台 / 供应商账号创建' },
+            { code: 'admin:aiplatform:provider-account:update', name: 'AI 平台 / 供应商账号维护' },
+            { code: 'admin:aiplatform:provider-account:delete', name: 'AI 平台 / 供应商账号删除' },
             { code: 'admin:aiplatform:model-config:read', name: 'AI 平台 / 模型配置查看' },
             { code: 'admin:aiplatform:model-config:create', name: 'AI 平台 / 模型配置创建' },
             { code: 'admin:aiplatform:model-config:update', name: 'AI 平台 / 模型配置维护' },
@@ -1628,15 +1628,15 @@ export async function installAiplatformMocks(page, fixtures) {
                   status: 1
                 },
                 {
-                  // V23 种子 270（B 批两叶之一）：三段键 aiplatform_model_provider、path 正典 /aiplatform/model/provider
+                  // V31 原地改名 270（id 不变）：三段键 aiplatform_provider_account、path 正典 /aiplatform/provider/account
                   id: '270',
-                  menuName: '模型供应商',
-                  routeName: 'aiplatform_model_provider',
-                  routePath: '/aiplatform/model/provider',
-                  component: 'view.aiplatform_model_provider',
+                  menuName: '供应商账号',
+                  routeName: 'aiplatform_provider_account',
+                  routePath: '/aiplatform/provider/account',
+                  component: 'view.aiplatform_provider_account',
                   icon: 'carbon:gateway',
                   iconType: 1,
-                  i18nKey: 'route.aiplatform_model_provider',
+                  i18nKey: 'route.aiplatform_provider_account',
                   parentId: '82',
                   sortOrder: 12,
                   menuType: 2,
@@ -2614,68 +2614,68 @@ export async function installAiplatformMocks(page, fixtures) {
       }
     }
 
-    // ---- 模型供应商域（#88；7 端点——清单无分页全量直出、providerKey 路径段寻址；守卫族
+    // ---- 供应商账号域（#88 初建／#123 改名；7 端点——清单无分页全量直出、providerKey 路径段寻址；守卫族
     // PRJ_065/067/069/072/076/077 自然裁决＋failNext 注入；对照 drawer 入库复用 POST /model-configs）----
-    if (fixtures.modelProvider) {
+    if (fixtures.providerAccount) {
       const prjErr = (status, code, message) =>
         json(route, status, { code, message, data: null, requestId: 'e2e-mock', errors: null });
-      const prj404 = () => prjErr(404, 4065, '通道不存在（PRJ_065）');
-      const findProvider = key => fixtures.modelProvider.PROVIDER_ROWS.find(r => r.providerKey === key);
-      if (path === '/aiplatform/model-providers' && method === 'GET') {
-        return json(route, 200, { code: 200, message: 'ok', data: fixtures.modelProvider.PROVIDER_ROWS.map(r => ({ ...r })), requestId: 'e2e-mock', errors: null });
+      const prj404 = () => prjErr(404, 4065, '供应商账号不存在（PRJ_065）');
+      const findProviderAccount = key => fixtures.providerAccount.PROVIDER_ACCOUNT_ROWS.find(r => r.providerKey === key);
+      if (path === '/aiplatform/provider-accounts' && method === 'GET') {
+        return json(route, 200, { code: 200, message: 'ok', data: fixtures.providerAccount.PROVIDER_ACCOUNT_ROWS.map(r => ({ ...r })), requestId: 'e2e-mock', errors: null });
       }
-      if (path === '/aiplatform/model-providers' && method === 'POST') {
-        const result = applyProviderCreate(JSON.parse(route.request().postData() ?? '{}'));
+      if (path === '/aiplatform/provider-accounts' && method === 'POST') {
+        const result = applyProviderAccountCreate(JSON.parse(route.request().postData() ?? '{}'));
         if (result.error) return prjErr(...result.error);
         return json(route, 200, { code: 200, message: 'ok', data: result.receipt, requestId: 'e2e-mock', errors: null });
       }
-      const remoteMatch = path.match(/^\/aiplatform\/model-providers\/([^/]+)\/remote-models$/);
+      const remoteMatch = path.match(/^\/aiplatform\/provider-accounts\/([^/]+)\/remote-models$/);
       if (remoteMatch && method === 'POST') {
-        const row = findProvider(remoteMatch[1]);
+        const row = findProviderAccount(remoteMatch[1]);
         if (!row) return prj404();
         if (state.failNextRemotePull) {
           state.failNextRemotePull = false;
           // 上游不可用明确报错不静默（PRJ_077）：HTTP 502 + 数字业务码 4077 + 原文 message（透传 toast 靶）
           return prjErr(502, 4077, '远端模型清单拉取失败：上游服务不可用（PRJ_077）');
         }
-        // 通道 key 空 400 PRJ_076——无凭证不打上游（moonshot 未配置 key 态的自然守卫）
-        if (!row.apiKeyMasked) return prjErr(400, 4076, '通道未配置 apiKey，无法拉取远端清单（PRJ_076）');
-        const catalog = fixtures.modelProvider.REMOTE_CATALOGS[row.providerKey];
+        // 供应商账号 key 空 400 PRJ_076——无凭证不打上游（moonshot 未配置 key 态的自然守卫）
+        if (!row.apiKeyMasked) return prjErr(400, 4076, '供应商账号未配置 apiKey，无法拉取远端清单（PRJ_076）');
+        const catalog = fixtures.providerAccount.REMOTE_CATALOGS[row.providerKey];
         if (!catalog) return prj404();
         return json(route, 200, { code: 200, message: 'ok', data: JSON.parse(JSON.stringify(catalog)), requestId: 'e2e-mock', errors: null });
       }
-      const tracesMatch = path.match(/^\/aiplatform\/model-providers\/([^/]+)\/traces$/);
+      const tracesMatch = path.match(/^\/aiplatform\/provider-accounts\/([^/]+)\/traces$/);
       if (tracesMatch && method === 'GET') {
         // 留痕 append-only 跨行存活：行删后留痕仍可读（有痕即回）；无痕且无行＝从未有行 404
-        const traces = fixtures.modelProvider.PROVIDER_TRACES[tracesMatch[1]];
+        const traces = fixtures.providerAccount.PROVIDER_ACCOUNT_TRACES[tracesMatch[1]];
         if (traces) return json(route, 200, { code: 200, message: 'ok', data: traces.map(t => ({ ...t })), requestId: 'e2e-mock', errors: null });
-        if (!findProvider(tracesMatch[1])) return prj404();
+        if (!findProviderAccount(tracesMatch[1])) return prj404();
         return json(route, 200, { code: 200, message: 'ok', data: [], requestId: 'e2e-mock', errors: null });
       }
-      const providerMatch = path.match(/^\/aiplatform\/model-providers\/([^/]+)$/);
-      if (providerMatch && method === 'PUT') {
-        const row = findProvider(providerMatch[1]);
+      const providerAccountMatch = path.match(/^\/aiplatform\/provider-accounts\/([^/]+)$/);
+      if (providerAccountMatch && method === 'PUT') {
+        const row = findProviderAccount(providerAccountMatch[1]);
         if (!row) return prj404();
-        const result = applyProviderUpdate(row, JSON.parse(route.request().postData() ?? '{}'));
+        const result = applyProviderAccountUpdate(row, JSON.parse(route.request().postData() ?? '{}'));
         if (result.error) return prjErr(...result.error);
         return json(route, 200, { code: 200, message: 'ok', data: result.receipt, requestId: 'e2e-mock', errors: null });
       }
-      if (providerMatch && method === 'DELETE') {
-        const row = findProvider(providerMatch[1]);
+      if (providerAccountMatch && method === 'DELETE') {
+        const row = findProviderAccount(providerAccountMatch[1]);
         if (!row) return prj404();
         if (state.failNextProviderDelete) {
           state.failNextProviderDelete = false;
           // 被配置/候选行引用（PRJ_072）：HTTP 409 + 数字业务码 4072 + 原文 message（注入竞态靶——
-          // CONFIG_ROWS 自然守卫之外，先删配置再删通道的时序窗）
-          return prjErr(409, 4072, '该通道仍被模型配置或候选行引用，先删除或改挂其下配置（PRJ_072）');
+          // CONFIG_ROWS 自然守卫之外，先删配置再删供应商账号的时序窗）
+          return prjErr(409, 4072, '该供应商账号仍被模型配置或候选行引用，先删除或改挂其下配置（PRJ_072）');
         }
-        const result = applyProviderDelete(row);
+        const result = applyProviderAccountDelete(row);
         if (result.error) return prjErr(...result.error);
         // DELETE 回执 data＝null（信封即回执）
         return json(route, 200, { code: 200, message: 'ok', data: null, requestId: 'e2e-mock', errors: null });
       }
-      if (providerMatch && method === 'GET') {
-        const row = findProvider(providerMatch[1]);
+      if (providerAccountMatch && method === 'GET') {
+        const row = findProviderAccount(providerAccountMatch[1]);
         if (!row) return prj404();
         return json(route, 200, { code: 200, message: 'ok', data: { ...row }, requestId: 'e2e-mock', errors: null });
       }

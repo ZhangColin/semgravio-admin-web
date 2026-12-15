@@ -1,30 +1,30 @@
 /**
- * AI 平台模型供应商域 E2E（#88 初建；#119 增量验收）——headless Chrome + page.route 全量 mock
- * （fixtures 派生自 admin :8081 `/v3/api-docs`，见 support/model-provider-fixtures.mjs）。
+ * AI 平台供应商账号域 E2E（#88 初建；#119 增量；#123 全链改名供应商账号域——叶 270 新路由键／路径／权限码／API 前缀）——headless Chrome + page.route 全量 mock
+ * （fixtures 派生自 admin :8081 `/v3/api-docs`，见 support/provider-account-fixtures.mjs）。
  *
  * 覆盖验收（#88/#119）：清单无分页全量直灌（含 vendor 归一供应商列＋同供应商多账号 vendor≠providerKey
  * ＋掩码/未配置两态列渲染）/ 创建 modal（5 件命令：vendor 缺省＝providerKey 同值、显式填 vendor、
  * 非法 vendor 400 PRJ_087 透传；apiKey 明文＝写面唯一明文口；回执不消费 toast＋刷新）/ 更新 modal
  * （4 件命令：vendor 缺省＝保持现值、显式改 vendor、baseUrl 预填终态替换、apiKey 留空＝保持 placeholder
- * 明示、enabled 预填显式传）/ 删除 $dialog（409 PRJ_072＝4072 新文案「该通道仍被模型配置或候选行引用」
+ * 明示、enabled 预填显式传）/ 删除 $dialog（409 PRJ_072＝4072 新文案「该供应商账号仍被模型配置或候选行引用」
  * 自然＋竞态双路透传）/ 远端清单拉取（行动作→POST 真拉、loading 诚实、502 PRJ_077 透传不静默→对照
  * drawer 条目表 trackedConfigKeys＋staleConfigs＋configKey 新命名在场、旧命名不在场、key 空 400 PRJ_076）/
- * 入库＝drawer 内嵌轻量表单（勾选＋行内语义键→POST /model-configs、providerKey＝本通道、modelName 预填；
+ * 入库＝drawer 内嵌轻量表单（勾选＋行内语义键→POST /model-configs、providerKey＝本供应商账号、modelName 预填；
  * 无跨页跳转）/ 留痕 drawer 时间倒序 12 件含 old/newVendor＋apiKey 快照恒掩码＋per-trace 回滚预填
  * oldVendor·oldBaseUrl / apiKey 明文不出现在任何读面/留痕/断言（铁律钉子）。
  *
- * 前置：dev server 跑在 :3001（`pnpm dev`）。运行：`node e2e/model-provider.e2e.mjs`。
+ * 前置：dev server 跑在 :3001（`pnpm dev`）。运行：`node e2e/provider-account.e2e.mjs`。
  */
 import { chromium } from 'playwright-core';
 import { createHarness, installAiplatformMocks, sleep, waitForMessage } from './support/harness.mjs';
 import * as orderFixtures from './support/order-fixtures.mjs';
-import * as modelProviderFixtures from './support/model-provider-fixtures.mjs';
+import * as providerAccountFixtures from './support/provider-account-fixtures.mjs';
 
 const BASE = 'http://localhost:3001';
 const ROW = '.n-data-table-tbody .n-data-table-tr';
 
 /** 锚行（fixtures 单一事实源——断言用具体样本值）。 */
-const VOLC = modelProviderFixtures.PROVIDER_ROWS[3]; // volcengine 主用（vendor=volcengine、掩码 ab12、启用、陈运营）
+const VOLC = providerAccountFixtures.PROVIDER_ACCOUNT_ROWS[3]; // volcengine 主用（vendor=volcengine、掩码 ab12、启用、陈运营）
 
 /** 创建/换 key 表单输入用的合成明文 key（测试输入侧专用——任何断言不锚其原文，铁律钉子）。 */
 const TYPED_KEY = 'sk-e2e-plain-9f2k';
@@ -32,9 +32,9 @@ const TYPED_KEY = 'sk-e2e-plain-9f2k';
 const h = createHarness();
 let browser = null;
 
-/** 取 calls 里最后一条通道清单请求。 */
+/** 取 calls 里最后一条供应商账号清单请求。 */
 function lastListCall(calls) {
-  return calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/model-providers').at(-1);
+  return calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/provider-accounts').at(-1);
 }
 
 /** 行定位器（按首列 providerKey 精确锚定——防 deepseek 与 deepseek-2 子串撞行）。 */
@@ -54,16 +54,16 @@ async function main() {
     h.check('dev server :3001 可访问', res.ok);
   } catch {
     h.check('dev server :3001 可访问', false, '先跑 pnpm dev（端口必须落 3001）');
-    return h.summary('aiplatform-model-provider E2E');
+    return h.summary('aiplatform-provider-account E2E');
   }
 
   browser = await chromium.launch({ channel: 'chrome', headless: true });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   page.on('pageerror', err => console.log('  [pageerror]', err.message.split('\n')[0]));
 
-  const { calls, state } = await installAiplatformMocks(page, { order: orderFixtures, modelProvider: modelProviderFixtures });
+  const { calls, state } = await installAiplatformMocks(page, { order: orderFixtures, providerAccount: providerAccountFixtures });
 
-  /* ================= 1. 登录 → 动态菜单「模型供应商」（V23 种子 270）→ 直达通道页 ================= */
+  /* ================= 1. 登录 → 动态菜单「供应商账号」（V31 改名叶 270）→ 直达供应商账号页 ================= */
   await page.goto(`${BASE}/auth/login`);
   await page.getByPlaceholder('请输入用户名').fill('admin');
   await page.getByPlaceholder('请输入密码').fill('Hcy@2026');
@@ -71,12 +71,13 @@ async function main() {
   await page.waitForURL(/aiplatform\/order/, { timeout: 15000 });
   await page.locator('[role=menuitem], [role=treeitem]').first().waitFor({ timeout: 10000 });
   const menuTexts = await page.locator('[role=menuitem], [role=treeitem]').allTextContents();
-  h.check('侧栏渲染「模型供应商」叶子（V23 种子 270）', menuTexts.some(t => t.includes('模型供应商')));
+  h.check('侧栏渲染「供应商账号」叶子（V31 改名叶 270）', menuTexts.some(t => t.includes('供应商账号')));
+  h.check('旧「模型供应商」菜单名不在场', menuTexts.every(t => !t.includes('模型供应商')));
 
   // 菜单→路由跳转与 addRoute 时序竞态（#58 坑与定案）——直达 URL 规避
-  await page.goto(`${BASE}/aiplatform/model/provider`);
+  await page.goto(`${BASE}/aiplatform/provider/account`);
   await page.locator(ROW).first().waitFor({ timeout: 15000 });
-  h.check('落 /aiplatform/model/provider 且列表渲染', page.url().includes('/aiplatform/model/provider'));
+  h.check('落 /aiplatform/provider/account 且列表渲染', page.url().includes('/aiplatform/provider/account'));
 
   /* ================= 2. 清单契约字段渲染（无分页全量直灌，8 件含 vendor 列） ================= */
   h.check('全量 4 行直灌（无分页）', (await page.locator(ROW).count()) === 4, `实际 ${await page.locator(ROW).count()} 行`);
@@ -106,24 +107,24 @@ async function main() {
   h.check('停用 tag（停用）', (await moonRow.locator('.n-tag', { hasText: '停用' }).count()) > 0);
   await assertNoPlaintextKeyAnywhere(page, '清单读面');
 
-  /* ================= 3. 创建通道（5 件）：vendor 缺省＝providerKey 同值＋显式填 vendor＋非法 400 PRJ_087 ================= */
-  await page.getByRole('button', { name: /创建通道/ }).click();
+  /* ================= 3. 创建供应商账号（5 件）：vendor 缺省＝providerKey 同值＋显式填 vendor＋非法 400 PRJ_087 ================= */
+  await page.getByRole('button', { name: /创建供应商账号/ }).click();
   const modal = page.locator('.n-modal');
-  await modal.getByText('创建通道').first().waitFor({ timeout: 5000 });
+  await modal.getByText('创建供应商账号').first().waitFor({ timeout: 5000 });
   // 空表单确认禁用（providerKey/baseUrl 必填先行拦截——PRJ_067/069 服务端兜底）
   h.check('空表单确认禁用', await modal.getByRole('button', { name: /确认创建/ }).isDisabled());
   await modal.getByPlaceholder('协议路由前缀，如 volcengine').fill('zhipu');
   await modal.getByPlaceholder('必填，如 https://ark.cn-beijing.volces.com/api/v3').fill('https://open.bigmodel.cn/api/paas/v4');
   await modal.getByPlaceholder('选填全量值；留空＝暂不配置').fill(TYPED_KEY);
   // 3a. 先测非法 vendor → 400 PRJ_087 透传、留窗可修正
-  await modal.getByPlaceholder(/留空＝同通道键/).fill('BAD_VENDOR');
+  await modal.getByPlaceholder(/留空＝同供应商账号键/).fill('BAD_VENDOR');
   await modal.getByRole('button', { name: /确认创建/ }).click();
   const badVendorToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('PRJ_087')));
   h.check('非法 vendor 400 PRJ_087 透传 toast＋留窗', Boolean(badVendorToast) && (await modal.isVisible()), JSON.stringify(badVendorToast));
   // 3b. 清空 vendor（缺省）→ POST vendor: null → 后端缺省＝providerKey 同值（zhipu）
-  await modal.getByPlaceholder(/留空＝同通道键/).fill('');
+  await modal.getByPlaceholder(/留空＝同供应商账号键/).fill('');
   await modal.getByRole('button', { name: /确认创建/ }).click();
-  const createCall = calls.filter(c => c.method === 'POST' && c.path === '/aiplatform/model-providers').at(-1);
+  const createCall = calls.filter(c => c.method === 'POST' && c.path === '/aiplatform/provider-accounts').at(-1);
   const createBody = createCall?.body ? JSON.parse(createCall.body) : null;
   h.check(
     'POST 5 件命令体（vendor 缺省 null）',
@@ -146,13 +147,13 @@ async function main() {
   await assertNoPlaintextKeyAnywhere(page, '创建后读面');
 
   // 3c. 创建显式填 vendor（同供应商多账号 volcengine-backup → vendor=volcengine）
-  await page.getByRole('button', { name: /创建通道/ }).click();
-  await modal.getByText('创建通道').first().waitFor({ timeout: 5000 });
+  await page.getByRole('button', { name: /创建供应商账号/ }).click();
+  await modal.getByText('创建供应商账号').first().waitFor({ timeout: 5000 });
   await modal.getByPlaceholder('协议路由前缀，如 volcengine').fill('volcengine-backup');
-  await modal.getByPlaceholder(/留空＝同通道键/).fill('volcengine');
+  await modal.getByPlaceholder(/留空＝同供应商账号键/).fill('volcengine');
   await modal.getByPlaceholder('必填，如 https://ark.cn-beijing.volces.com/api/v3').fill('https://ark-backup.cn-beijing.volces.com/api/v3');
   await modal.getByRole('button', { name: /确认创建/ }).click();
-  const createCall2 = calls.filter(c => c.method === 'POST' && c.path === '/aiplatform/model-providers').at(-1);
+  const createCall2 = calls.filter(c => c.method === 'POST' && c.path === '/aiplatform/provider-accounts').at(-1);
   const createBody2 = createCall2?.body ? JSON.parse(createCall2.body) : null;
   h.check('POST 显式填 vendor（volcengine-backup → volcengine）', createBody2?.providerKey === 'volcengine-backup' && createBody2?.vendor === 'volcengine', createCall2?.body);
   await waitForMessage(page, msgs => msgs.some(m => m.includes('已创建')));
@@ -160,10 +161,10 @@ async function main() {
   const volcBackupRow = rowByKey(page, 'volcengine-backup');
   h.check('显式 vendor 入列（volcengine-backup 行 vendor 列＝volcengine）', (await volcBackupRow.locator('td').nth(1).textContent())?.trim() === 'volcengine');
 
-  /* ================= 4. 更新通道（4 件）：vendor 缺省＝保持现值＋baseUrl 终态替换预填＋apiKey 留空＝保持＋enabled 显式传 ================= */
+  /* ================= 4. 更新供应商账号（4 件）：vendor 缺省＝保持现值＋baseUrl 终态替换预填＋apiKey 留空＝保持＋enabled 显式传 ================= */
   await rowByKey(page, 'volcengine').getByRole('button', { name: /操\s*作/ }).click();
   await page.locator('.n-dropdown-option', { hasText: '编辑' }).click();
-  await modal.getByText('编辑通道').first().waitFor({ timeout: 5000 });
+  await modal.getByText('编辑供应商账号').first().waitFor({ timeout: 5000 });
   // 寻址键不可改：固定显 mono 直读、无输入框
   h.check('更新 modal providerKey 固定显（无输入框）', (await modal.getByText('volcengine').count()) > 0 && (await modal.getByPlaceholder('协议路由前缀，如 volcengine').count()) === 0);
   h.check('更新 modal vendor 留空＝保持现值（placeholder 明示现值）', (await modal.getByPlaceholder(/留空＝保持现值.*volcengine/).count()) > 0);
@@ -173,7 +174,7 @@ async function main() {
   h.check('enabled 开关预填（开）显式传', (await modal.locator('.n-switch.n-switch--active').count()) > 0);
   await modal.getByPlaceholder('必填，如 https://ark.cn-beijing.volces.com/api/v3').fill('https://ark.cn-beijing.volces.com/api/v3-next');
   await modal.getByRole('button', { name: /确认保存/ }).click();
-  const putCall = calls.filter(c => c.method === 'PUT' && c.path === '/aiplatform/model-providers/volcengine').at(-1);
+  const putCall = calls.filter(c => c.method === 'PUT' && c.path === '/aiplatform/provider-accounts/volcengine').at(-1);
   const putBody = putCall?.body ? JSON.parse(putCall.body) : null;
   h.check(
     'PUT 4 件命令体：vendor null＝保持＋baseUrl 终态替换＋apiKey null＝保持＋enabled 显式 true',
@@ -190,11 +191,11 @@ async function main() {
   /* ================= 5. 换 key＋显式改 vendor：apiKey 全量新值＋vendor 变更留痕靶 ================= */
   await rowByKey(page, 'volcengine').getByRole('button', { name: /操\s*作/ }).click();
   await page.locator('.n-dropdown-option', { hasText: '编辑' }).click();
-  await modal.getByText('编辑通道').first().waitFor({ timeout: 5000 });
+  await modal.getByText('编辑供应商账号').first().waitFor({ timeout: 5000 });
   await modal.getByPlaceholder(/留空＝保持现值.*volcengine/).fill('volc-cn');
   await modal.getByPlaceholder('留空＝保持现值；填全量新值＝换 key').fill(TYPED_KEY);
   await modal.getByRole('button', { name: /确认保存/ }).click();
-  const rotateCall = calls.filter(c => c.method === 'PUT' && c.path === '/aiplatform/model-providers/volcengine').at(-1);
+  const rotateCall = calls.filter(c => c.method === 'PUT' && c.path === '/aiplatform/provider-accounts/volcengine').at(-1);
   const rotateBody = rotateCall?.body ? JSON.parse(rotateCall.body) : null;
   h.check('换 key＋改 vendor 命令体：vendor=volc-cn＋apiKey 全量明文（非掩码形）', rotateBody?.vendor === 'volc-cn' && typeof rotateBody?.apiKey === 'string' && rotateBody.apiKey.length > 0 && !rotateBody.apiKey.includes('****'));
   await waitForMessage(page, msgs => msgs.some(m => m.includes('已保存')));
@@ -203,28 +204,28 @@ async function main() {
   await assertNoPlaintextKeyAnywhere(page, '换 key 后读面');
 
   /* ================= 6. 删除：$dialog 确认＋被配置/候选行引用 409 PRJ_072（4072）新文案透传＋删成刷新 ================= */
-  // 6a. 被引用通道（volcengine 挂 volc-main-pro/volc-embed 两配置）→ 409 4072 新文案透传、行留列
+  // 6a. 被引用供应商账号（volcengine 挂 volc-main-pro/volc-embed 两配置）→ 409 4072 新文案透传、行留列
   await rowByKey(page, 'volcengine').getByRole('button', { name: /操\s*作/ }).click();
   await page.locator('.n-dropdown-option', { hasText: '删除' }).click();
   const dialog = page.locator('.n-dialog');
-  await dialog.getByText('删除通道').waitFor({ timeout: 5000 });
+  await dialog.getByText('删除供应商账号').waitFor({ timeout: 5000 });
   h.check('删除确认框：键名对账（volcengine）', (await dialog.getByText('volcengine').count()) > 0);
   h.check('删除确认框：引用拦截指路提示', (await dialog.getByText('先删除或改挂其下配置').count()) > 0);
   await dialog.getByRole('button', { name: /确\s*认/ }).click();
-  const refToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('该通道仍被模型配置或候选行引用') && m.includes('PRJ_072')));
-  h.check('被引用 409 4072 新文案透传 toast（含「该通道仍被模型配置或候选行引用」）', Boolean(refToast), JSON.stringify(refToast));
+  const refToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('该供应商账号仍被模型配置或候选行引用') && m.includes('PRJ_072')));
+  h.check('被引用 409 4072 新文案透传 toast（含「该供应商账号仍被模型配置或候选行引用」）', Boolean(refToast), JSON.stringify(refToast));
   await sleep(500);
   h.check('被拒后行留列（volcengine）', (await rowByKey(page, 'volcengine').count()) > 0);
   // 引用关系不在清单读面（前端无从前置观测）——DELETE 照发、provider 409 裁决透传
-  h.check('DELETE 已发出（守卫全在 provider）', calls.some(c => c.method === 'DELETE' && c.path === '/aiplatform/model-providers/volcengine'));
+  h.check('DELETE 已发出（守卫全在 provider）', calls.some(c => c.method === 'DELETE' && c.path === '/aiplatform/provider-accounts/volcengine'));
 
-  // 6b. 无引用通道（zhipu）＋竞态注入 409 4072 → 新文案透传、行留列
+  // 6b. 无引用供应商账号（zhipu）＋竞态注入 409 4072 → 新文案透传、行留列
   state.failNextProviderDelete = true;
   await rowByKey(page, 'zhipu').getByRole('button', { name: /操\s*作/ }).click();
   await page.locator('.n-dropdown-option', { hasText: '删除' }).click();
-  await dialog.getByText('删除通道').waitFor({ timeout: 5000 });
+  await dialog.getByText('删除供应商账号').waitFor({ timeout: 5000 });
   await dialog.getByRole('button', { name: /确\s*认/ }).click();
-  const raceToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('该通道仍被模型配置或候选行引用') && m.includes('PRJ_072')));
+  const raceToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('该供应商账号仍被模型配置或候选行引用') && m.includes('PRJ_072')));
   h.check('竞态注入 409 4072 新文案透传 toast', Boolean(raceToast), JSON.stringify(raceToast));
   await sleep(500);
   h.check('竞态被拒后行留列（zhipu）', (await rowByKey(page, 'zhipu').count()) > 0);
@@ -232,17 +233,17 @@ async function main() {
   // 6c. 删成：toast＋行消失＋清单刷新（DELETE 回 data=null 信封即回执）
   await rowByKey(page, 'zhipu').getByRole('button', { name: /操\s*作/ }).click();
   await page.locator('.n-dropdown-option', { hasText: '删除' }).click();
-  await dialog.getByText('删除通道').waitFor({ timeout: 5000 });
+  await dialog.getByText('删除供应商账号').waitFor({ timeout: 5000 });
   await dialog.getByRole('button', { name: /确\s*认/ }).click();
   const deletedToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('已删除')));
-  h.check('删成 toast＋DELETE 端点命中', Boolean(deletedToast) && calls.some(c => c.method === 'DELETE' && c.path === '/aiplatform/model-providers/zhipu'));
+  h.check('删成 toast＋DELETE 端点命中', Boolean(deletedToast) && calls.some(c => c.method === 'DELETE' && c.path === '/aiplatform/provider-accounts/zhipu'));
   await sleep(600);
   h.check('删后行消失、清单回 5 行（含 volcengine-backup）', (await rowByKey(page, 'zhipu').count()) === 0 && (await page.locator(ROW).count()) === 5);
 
   /* ================= 7. 远端清单拉取：行动作 POST 真拉 → 对照 drawer（trackedConfigKeys/staleConfigs/configKey 新命名） ================= */
   let lastCatalogWire = null;
   page.on('response', async resp => {
-    if (resp.request().method() === 'POST' && resp.url().includes('/aiplatform/model-providers/volcengine/remote-models') && resp.ok()) {
+    if (resp.request().method() === 'POST' && resp.url().includes('/aiplatform/provider-accounts/volcengine/remote-models') && resp.ok()) {
       lastCatalogWire = (await resp.json().catch(() => null))?.data ?? null;
     }
   });
@@ -250,7 +251,7 @@ async function main() {
   await rowByKey(page, 'volcengine').getByRole('button', { name: /拉取清单/ }).click();
   await drawer.getByText('远端模型清单对照').first().waitFor({ timeout: 10000 });
   await sleep(600);
-  h.check('拉取走 POST remote-models（真拉）', calls.some(c => c.method === 'POST' && c.path === '/aiplatform/model-providers/volcengine/remote-models'));
+  h.check('拉取走 POST remote-models（真拉）', calls.some(c => c.method === 'POST' && c.path === '/aiplatform/provider-accounts/volcengine/remote-models'));
   h.check(
     '远端清单 wire 新命名在场且旧命名不在场（trackedConfigKeys/staleConfigs/configKey）',
     Boolean(lastCatalogWire) &&
@@ -283,11 +284,11 @@ async function main() {
   await sleep(400);
 
   // 重开＝再拉一次（每次全量真拉无缓存——pull 计数递增）
-  const pullsBefore = calls.filter(c => c.method === 'POST' && c.path === '/aiplatform/model-providers/volcengine/remote-models').length;
+  const pullsBefore = calls.filter(c => c.method === 'POST' && c.path === '/aiplatform/provider-accounts/volcengine/remote-models').length;
   await rowByKey(page, 'volcengine').getByRole('button', { name: /拉取清单/ }).click();
   await drawer.getByText('远端模型清单对照').first().waitFor({ timeout: 10000 });
   await sleep(600);
-  h.check('重开再拉无缓存（POST 递增）', calls.filter(c => c.method === 'POST' && c.path === '/aiplatform/model-providers/volcengine/remote-models').length === pullsBefore + 1);
+  h.check('重开再拉无缓存（POST 递增）', calls.filter(c => c.method === 'POST' && c.path === '/aiplatform/provider-accounts/volcengine/remote-models').length === pullsBefore + 1);
   await drawer.locator('.n-base-close').first().click();
   await sleep(400);
 
@@ -302,7 +303,7 @@ async function main() {
   await drawer.locator('.n-base-close').first().click();
   await sleep(400);
 
-  // 通道 key 空（moonshot 未配置）→ 400 PRJ_076 不打上游
+  // 供应商账号 key 空（moonshot 未配置）→ 400 PRJ_076 不打上游
   await rowByKey(page, 'moonshot').getByRole('button', { name: /拉取清单/ }).click();
   const keylessToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('PRJ_076')));
   h.check('key 空 400 PRJ_076 透传 toast', Boolean(keylessToast));
@@ -325,7 +326,7 @@ async function main() {
   await drawer.getByRole('button', { name: /入库所选/ }).click();
   const ingestToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('已入库 2 个配置')));
   h.check('入库成功 toast（计数）', Boolean(ingestToast));
-  // 命令体：providerKey＝本通道、modelName 预填所选 modelId、displayName/enabled 留空走缺省
+  // 命令体：providerKey＝本供应商账号、modelName 预填所选 modelId、displayName/enabled 留空走缺省
   const configCalls = calls.filter(c => c.method === 'POST' && c.path === '/aiplatform/model-configs');
   const flashCall = configCalls.find(c => c.body && c.body.includes('volc-flash-new'));
   const flashBody = flashCall?.body ? JSON.parse(flashCall.body) : null;
@@ -362,9 +363,9 @@ async function main() {
   /* ================= 11. 留痕 drawer（12 件含 old/newVendor）：时间倒序＋apiKey 快照恒掩码＋创建痕标注 ================= */
   await rowByKey(page, 'volcengine').getByRole('button', { name: /操\s*作/ }).click();
   await page.locator('.n-dropdown-option', { hasText: '留痕' }).click();
-  await drawer.getByText('通道变更留痕').first().waitFor({ timeout: 10000 });
+  await drawer.getByText('供应商账号变更留痕').first().waitFor({ timeout: 10000 });
   await sleep(600);
-  h.check('留痕走 GET traces', calls.some(c => c.method === 'GET' && c.path === '/aiplatform/model-providers/volcengine/traces'));
+  h.check('留痕走 GET traces', calls.some(c => c.method === 'GET' && c.path === '/aiplatform/provider-accounts/volcengine/traces'));
   const timelineItems = drawer.locator('.n-timeline-item');
   // 本轮两写（换 key＋改 vendor → 换地址）＋fixture 两痕（换 key＋地址 → 创建）＝4 痕倒序
   h.check('留痕 4 痕全量（时间倒序）', (await timelineItems.count()) === 4, `实际 ${await timelineItems.count()} 痕`);
@@ -387,7 +388,7 @@ async function main() {
 
   /* ================= 12. 留痕回滚＝打开预填表单（含 oldVendor 预填；apiKey 须重输全量） ================= */
   await firstTrace.getByRole('button', { name: /回\s*滚/ }).click();
-  await modal.getByText('编辑通道').first().waitFor({ timeout: 5000 });
+  await modal.getByText('编辑供应商账号').first().waitFor({ timeout: 5000 });
   const rollbackVendor = await modal.getByPlaceholder(/留空＝保持现值.*切换归一/).inputValue();
   h.check('回滚预填旧值 vendor（volcengine）', rollbackVendor === 'volcengine', rollbackVendor);
   const rollbackKey = await modal.getByPlaceholder('留空＝保持现值；填全量新值＝换 key').inputValue();
@@ -395,7 +396,7 @@ async function main() {
   await modal.getByRole('button', { name: /取\s*消/ }).click();
   await sleep(400);
   await legacyTrace.getByRole('button', { name: /回\s*滚/ }).click();
-  await modal.getByText('编辑通道').first().waitFor({ timeout: 5000 });
+  await modal.getByText('编辑供应商账号').first().waitFor({ timeout: 5000 });
   const rollbackUrl = await modal.getByPlaceholder('必填，如 https://ark.cn-beijing.volces.com/api/v3').inputValue();
   h.check('历史痕回滚预填旧值 baseUrl（v3-beta）', rollbackUrl === 'https://ark.cn-beijing.volces.com/api/v3-beta', rollbackUrl);
   await modal.getByRole('button', { name: /取\s*消/ }).click();
@@ -406,11 +407,21 @@ async function main() {
   // V80 前历史痕（moonshot oldVendor/newVendor 双 null）：不渲染「归一供应商」脏变化行
   await rowByKey(page, 'moonshot').getByRole('button', { name: /操\s*作/ }).click();
   await page.locator('.n-dropdown-option', { hasText: '留痕' }).click();
-  await drawer.getByText('通道变更留痕').first().waitFor({ timeout: 10000 });
+  await drawer.getByText('供应商账号变更留痕').first().waitFor({ timeout: 10000 });
   await sleep(500);
   h.check('V80 前历史痕（vendor 双 null）不渲染归一供应商变化行', (await drawer.getByText('归一供应商').count()) === 0);
   await drawer.locator('.n-base-close').first().click();
   await sleep(400);
+
+  /* ================= 13. 改名清场负向：旧路径零请求＋旧路由不可达 ================= */
+  h.check(
+    '全程零请求旧 /aiplatform/model-providers/** 路径',
+    calls.every(c => !String(c.path ?? '').startsWith('/aiplatform/model-providers')),
+    JSON.stringify(calls.filter(c => String(c.path ?? '').startsWith('/aiplatform/model-providers')).map(c => c.path))
+  );
+  await page.goto(`${BASE}/aiplatform/model/provider`);
+  await sleep(800);
+  h.check('旧 /aiplatform/model/provider 不可达（无供应商账号清单渲染）', (await page.locator(ROW).count()) === 0);
 }
 
 main()
@@ -421,5 +432,5 @@ main()
   .finally(async () => {
     // 浏览器不关闭会挂住 node 事件循环（异常路径也要收口）
     if (browser) await browser.close();
-    h.summary('aiplatform-model-provider E2E');
+    h.summary('aiplatform-provider-account E2E');
   });

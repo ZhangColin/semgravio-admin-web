@@ -552,16 +552,16 @@ export const PRODUCTION_UPDATE_AUTH = 'admin:aiplatform:production:update';
 export const PRODUCTION_ADVANCE_AUTH = 'admin:aiplatform:production:advance';
 export const PRODUCTION_SUPPLEMENT_AUTH = 'admin:aiplatform:production:supplement';
 
-/* ---- 模型供应商域（#88 B 批 T1——通道 CRUD/远端清单拉取对照/留痕；读写分权、每写一码）---- */
+/* ---- 供应商账号域（#88 初建／#123 全链改名——供应商账号 CRUD/远端清单拉取对照/留痕；读写分权、每写一码）---- */
 
-/** 通道三写动作（权限码 Record 的键约束；读面四端点共用 read 一码不逐项门控）。 */
-export type ModelProviderAction = 'create' | 'update' | 'delete';
+/** 供应商账号三写动作（权限码 Record 的键约束；读面四端点共用 read 一码不逐项门控）。 */
+export type ProviderAccountAction = 'create' | 'update' | 'delete';
 
-/** 通道三写权限码（hasAuth 门控——创建钮/编辑·删除下拉项/留痕回滚钮（回滚＝打开更新表单，update 码同门控））。 */
-export const modelProviderWriteAuth: Record<ModelProviderAction, string> = {
-  create: 'admin:aiplatform:model-provider:create',
-  update: 'admin:aiplatform:model-provider:update',
-  delete: 'admin:aiplatform:model-provider:delete'
+/** 供应商账号三写权限码（hasAuth 门控——创建钮/编辑·删除下拉项/留痕回滚钮（回滚＝打开更新表单，update 码同门控））。 */
+export const providerAccountWriteAuth: Record<ProviderAccountAction, string> = {
+  create: 'admin:aiplatform:provider-account:create',
+  update: 'admin:aiplatform:provider-account:update',
+  delete: 'admin:aiplatform:provider-account:delete'
 };
 
 /* ---- 模型配置域（#111——#554 档位域整体改名、旧码族不留双写；CRUD/停用态/留痕回滚；
@@ -573,7 +573,7 @@ export type ModelConfigAction = 'create' | 'update' | 'delete';
 /**
  * 配置三写权限码（hasAuth 门控——创建钮/编辑·删除下拉项/留痕回滚钮（回滚＝打开预填表单，
  * 行在走 PUT/行已删走创建重建，两路均 update 或 create 码——按目标形态分别门控））。
- * 供应商页对照 drawer 内嵌「入库」复用 create 键（跨域写口自然拦截）。
+ * 供应商账号页对照 drawer 内嵌「入库」复用 create 键（跨域写口自然拦截）。
  */
 export const modelConfigWriteAuth: Record<ModelConfigAction, string> = {
   create: 'admin:aiplatform:model-config:create',

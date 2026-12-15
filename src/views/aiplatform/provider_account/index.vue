@@ -1,11 +1,11 @@
 <script setup lang="tsx">
 /**
- * AI 平台模型供应商页（#88 初建；#119 增量——通道行 8 件增 vendor、留痕 12 件含 old/newVendor、
- * 远端清单 trackedConfigKeys/staleConfigs/configKey、4072 新文案透传）——模型接入通道维护工作台。
+ * AI 平台供应商账号页（#88 初建；#119 增量——供应商账号行 8 件增 vendor、留痕 12 件含 old/newVendor、
+ * 远端清单 trackedConfigKeys/staleConfigs/configKey、4072 新文案透传）——供应商账号维护工作台。
  *
  * 列表 NDataTable **无分页**（有界目录全量直灌，技能页先例）——providerKey(mono)/vendor(mono)/
  * baseUrl/apiKeyMasked（掩码尾 4 位；null＝未配置「—」——读面零明文 key，铁律）/enabled tag/
- * 最近写者。通道 CRUD（创建 modal＝5 件、apiKey 明文唯一写口、vendor 缺省＝providerKey 同值；
+ * 最近写者。供应商账号 CRUD（创建 modal＝5 件、apiKey 明文唯一写口、vendor 缺省＝providerKey 同值；
  * 更新 modal＝4 件、vendor/apiKey 留空保持现值）＋远端清单拉取对照（勾选入库＝drawer 内嵌
  * 轻量表单，复用模型配置创建写口）＋变更留痕（12 件时间倒序、apiKey 快照恒掩码、per-trace
  * 回滚＝打开预填表单非直接 PUT）。写回执不消费——toast＋刷新；错误信封透传不判码。
@@ -13,30 +13,30 @@
 import { ref } from 'vue';
 import { NButton, NDropdown, NTag } from 'naive-ui';
 import type { DropdownOption } from 'naive-ui';
-import { modelProviderWriteAuth } from '@/constants/aiplatform';
-import { fetchDeleteAiplatformModelProvider, fetchGetAiplatformModelProviderList } from '@/service/api';
+import { providerAccountWriteAuth } from '@/constants/aiplatform';
+import { fetchDeleteAiplatformProviderAccount, fetchGetAiplatformProviderAccountList } from '@/service/api';
 import { useAppStore } from '@/store/modules/app';
 import { useAuth } from '@/hooks/business/auth';
 import { useNaiveTable } from '@/hooks/common/table';
 import { $t } from '@/locales';
-import ProviderFormModal from './modules/provider-form-modal.vue';
-import type { ProviderFormTarget } from './modules/provider-form-modal.vue';
+import ProviderAccountFormModal from './modules/provider-account-form-modal.vue';
+import type { ProviderAccountFormTarget } from './modules/provider-account-form-modal.vue';
 import RemoteCatalogDrawer from './modules/remote-catalog-drawer.vue';
-import ProviderTracesDrawer from './modules/provider-traces-drawer.vue';
+import ProviderAccountTracesDrawer from './modules/provider-account-traces-drawer.vue';
 
-defineOptions({ name: 'AiplatformModelProvider' });
+defineOptions({ name: 'AiplatformProviderAccount' });
 
 const appStore = useAppStore();
 const { hasAuth } = useAuth();
 
 /** 清单无分页（有界目录）——useNaiveTable 非分页形：全量数组直灌，flex-height + sm:h-full。 */
 const { columns, columnChecks, data, getData, loading, scrollX } = useNaiveTable({
-  api: () => fetchGetAiplatformModelProviderList(),
+  api: () => fetchGetAiplatformProviderAccountList(),
   transform: response => (response.error ? [] : response.data),
   columns: () => [
     {
       key: 'providerKey',
-      title: $t('page.aiplatform.modelProvider.providerKey'),
+      title: $t('page.aiplatform.providerAccount.providerKey'),
       align: 'center',
       width: 140,
       render: row => <span class="font-mono">{row.providerKey}</span>
@@ -44,14 +44,14 @@ const { columns, columnChecks, data, getData, loading, scrollX } = useNaiveTable
     {
       // 归一供应商（计量按模型统计与单价/峰谷匹配的维度腿；同供应商多账号同填，≠providerKey）
       key: 'vendor',
-      title: $t('page.aiplatform.modelProvider.vendor'),
+      title: $t('page.aiplatform.providerAccount.vendor'),
       align: 'center',
       width: 130,
       render: row => <span class="font-mono">{row.vendor}</span>
     },
     {
       key: 'baseUrl',
-      title: $t('page.aiplatform.modelProvider.baseUrl'),
+      title: $t('page.aiplatform.providerAccount.baseUrl'),
       align: 'center',
       minWidth: 260,
       ellipsis: { tooltip: true },
@@ -60,26 +60,26 @@ const { columns, columnChecks, data, getData, loading, scrollX } = useNaiveTable
     {
       // 掩码尾 4 位 mono；null＝未配置「—」（写面唯一明文口在创建/更新表单——读面零明文铁律）
       key: 'apiKeyMasked',
-      title: $t('page.aiplatform.modelProvider.apiKeyMasked'),
+      title: $t('page.aiplatform.providerAccount.apiKeyMasked'),
       align: 'center',
       width: 140,
       render: row => (row.apiKeyMasked ? <span class="font-mono">{row.apiKeyMasked}</span> : <span class="text-gray-400">—</span>)
     },
     {
       key: 'enabled',
-      title: $t('page.aiplatform.modelProvider.enabled'),
+      title: $t('page.aiplatform.providerAccount.enabled'),
       align: 'center',
       width: 90,
       render: row => (
         <NTag type={row.enabled ? 'success' : 'default'} size="small">
-          {row.enabled ? $t('page.aiplatform.modelProvider.enabledOn') : $t('page.aiplatform.modelProvider.enabledOff')}
+          {row.enabled ? $t('page.aiplatform.providerAccount.enabledOn') : $t('page.aiplatform.providerAccount.enabledOff')}
         </NTag>
       )
     },
     {
       // 种子/迁移写入 null → '-'（技能/单价表 operator 先例）
       key: 'operator',
-      title: $t('page.aiplatform.modelProvider.lastWrite'),
+      title: $t('page.aiplatform.providerAccount.lastWrite'),
       align: 'center',
       width: 120,
       render: row => row.operatorName ?? '-'
@@ -96,11 +96,11 @@ const { columns, columnChecks, data, getData, loading, scrollX } = useNaiveTable
           <div class="flex-center gap-8px whitespace-nowrap">
             {/* 拉取清单＝行动作（POST 真拉无缓存；读动作不逐码门控——页面已挂 read） */}
             <NButton type="primary" ghost size="small" onClick={() => openCatalog(row)}>
-              {$t('page.aiplatform.modelProvider.pull')}
+              {$t('page.aiplatform.providerAccount.pull')}
             </NButton>
             {opts.length > 0 && (
               <NDropdown trigger="click" options={opts} onSelect={key => onRowAction(row, key as RowAction)}>
-                <NButton size="small">{$t('page.aiplatform.modelProvider.more')}</NButton>
+                <NButton size="small">{$t('page.aiplatform.providerAccount.more')}</NButton>
               </NDropdown>
             )}
           </div>
@@ -113,7 +113,7 @@ const { columns, columnChecks, data, getData, loading, scrollX } = useNaiveTable
 /* ---- 创建/更新共用弹窗（apiKey 全量明文＝写面唯一明文口；回滚入口传留痕旧值预填） ---- */
 const formModalVisible = ref(false);
 const formMode = ref<'create' | 'update'>('create');
-const formTarget = ref<ProviderFormTarget | null>(null);
+const formTarget = ref<ProviderAccountFormTarget | null>(null);
 
 function openCreate() {
   formMode.value = 'create';
@@ -122,7 +122,7 @@ function openCreate() {
 }
 
 function openUpdate(
-  row: Api.Aiplatform.ModelProvider,
+  row: Api.Aiplatform.ProviderAccount,
   prefill?: { vendor?: string | null; baseUrl: string; enabled: boolean }
 ) {
   formMode.value = 'update';
@@ -139,19 +139,19 @@ function openUpdate(
 
 /* ---- 远端清单对照抽屉（行动作拉取→对照→勾选入库内嵌收口） ---- */
 const catalogVisible = ref(false);
-const catalogTarget = ref<Api.Aiplatform.ModelProvider | null>(null);
+const catalogTarget = ref<Api.Aiplatform.ProviderAccount | null>(null);
 
-function openCatalog(row: Api.Aiplatform.ModelProvider) {
+function openCatalog(row: Api.Aiplatform.ProviderAccount) {
   catalogTarget.value = row;
   catalogVisible.value = true;
 }
 
 /* ---- 变更留痕抽屉（时间倒序、掩码恒显；回滚＝按旧值开更新表单） ---- */
 const tracesVisible = ref(false);
-const tracesTarget = ref<Api.Aiplatform.ModelProvider | null>(null);
-const tracesDrawerRef = ref<InstanceType<typeof ProviderTracesDrawer> | null>(null);
+const tracesTarget = ref<Api.Aiplatform.ProviderAccount | null>(null);
+const tracesDrawerRef = ref<InstanceType<typeof ProviderAccountTracesDrawer> | null>(null);
 
-function openTraces(row: Api.Aiplatform.ModelProvider) {
+function openTraces(row: Api.Aiplatform.ProviderAccount) {
   tracesTarget.value = row;
   tracesVisible.value = true;
 }
@@ -160,7 +160,7 @@ function openTraces(row: Api.Aiplatform.ModelProvider) {
  * 留痕回滚＝打开预填表单（非直接 PUT）：vendor/baseUrl/enabled 按该痕 old* 快照预填、apiKey 恒空
  * （留痕只有掩码，须重输全量——表单 placeholder 明示）；提交即一次新变更、将留新痕。
  */
-function handleTraceRollback(trace: Api.Aiplatform.ModelProviderTrace) {
+function handleTraceRollback(trace: Api.Aiplatform.ProviderAccountTrace) {
   if (!tracesTarget.value) return;
   const current = data.value.find(r => r.providerKey === tracesTarget.value?.providerKey) ?? tracesTarget.value;
   openUpdate(current, {
@@ -175,21 +175,21 @@ type RowAction = 'edit' | 'delete' | 'traces';
 
 /**
  * 行下拉选项矩阵：编辑/删除逐码 hasAuth（读写分权）；留痕是读动作不门控——页面已挂
- * model-provider:read（技能页先例）。
+ * provider-account:read（技能页先例）。
  */
 function rowOptions(): DropdownOption[] {
   const opts: DropdownOption[] = [];
-  if (hasAuth(modelProviderWriteAuth.update)) {
-    opts.push({ key: 'edit', label: $t('page.aiplatform.modelProvider.edit') });
+  if (hasAuth(providerAccountWriteAuth.update)) {
+    opts.push({ key: 'edit', label: $t('page.aiplatform.providerAccount.edit') });
   }
-  if (hasAuth(modelProviderWriteAuth.delete)) {
-    opts.push({ key: 'delete', label: $t('page.aiplatform.modelProvider.remove') });
+  if (hasAuth(providerAccountWriteAuth.delete)) {
+    opts.push({ key: 'delete', label: $t('page.aiplatform.providerAccount.remove') });
   }
-  opts.push({ key: 'traces', label: $t('page.aiplatform.modelProvider.traces') });
+  opts.push({ key: 'traces', label: $t('page.aiplatform.providerAccount.traces') });
   return opts;
 }
 
-function onRowAction(row: Api.Aiplatform.ModelProvider, action: RowAction) {
+function onRowAction(row: Api.Aiplatform.ProviderAccount, action: RowAction) {
   if (action === 'edit') openUpdate(row);
   else if (action === 'traces') openTraces(row);
   else handleDelete(row);
@@ -200,16 +200,16 @@ function onRowAction(row: Api.Aiplatform.ModelProvider, action: RowAction) {
  * 透传 toast（先解除引用指路在 message 原文），行留列不吞；删成 toast＋刷新（DELETE 回执
  * data＝null，信封即回执）。删除痕 new 全 null、留痕 append-only 跨行存活。
  */
-function handleDelete(row: Api.Aiplatform.ModelProvider) {
+function handleDelete(row: Api.Aiplatform.ProviderAccount) {
   window.$dialog?.warning({
-    title: $t('page.aiplatform.modelProvider.confirm.delete'),
-    content: $t('page.aiplatform.modelProvider.confirm.deleteTip', { providerKey: row.providerKey }),
+    title: $t('page.aiplatform.providerAccount.confirm.delete'),
+    content: $t('page.aiplatform.providerAccount.confirm.deleteTip', { providerKey: row.providerKey }),
     positiveText: $t('common.confirm'),
     negativeText: $t('common.cancel'),
     onPositiveClick: async () => {
-      const { error } = await fetchDeleteAiplatformModelProvider(row.providerKey);
+      const { error } = await fetchDeleteAiplatformProviderAccount(row.providerKey);
       if (!error) {
-        window.$message?.success($t('page.aiplatform.modelProvider.success.delete'));
+        window.$message?.success($t('page.aiplatform.providerAccount.success.delete'));
         getData();
       }
     }
@@ -218,7 +218,7 @@ function handleDelete(row: Api.Aiplatform.ModelProvider) {
 
 /** 写成功统一收口：toast（回执掩码行不消费）＋清单刷新；留痕抽屉开着则同步回读（modal 叠 drawer）。 */
 function handleFormSuccess(mode: 'create' | 'update') {
-  window.$message?.success($t(`page.aiplatform.modelProvider.success.${mode}`));
+  window.$message?.success($t(`page.aiplatform.providerAccount.success.${mode}`));
   getData();
   if (tracesVisible.value) {
     tracesDrawerRef.value?.reload();
@@ -228,12 +228,12 @@ function handleFormSuccess(mode: 'create' | 'update') {
 
 <template>
   <div class="min-h-500px flex-col-stretch gap-16px overflow-hidden lt-sm:overflow-auto">
-    <NCard :title="$t('page.aiplatform.modelProvider.title')" :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
+    <NCard :title="$t('page.aiplatform.providerAccount.title')" :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
       <template #header-extra>
         <div class="flex items-center gap-8px">
           <!-- 创建入口（hasAuth create 门控；技能页安装钮先例） -->
-          <NButton v-if="hasAuth(modelProviderWriteAuth.create)" type="primary" size="small" @click="openCreate">
-            {{ $t('page.aiplatform.modelProvider.create') }}
+          <NButton v-if="hasAuth(providerAccountWriteAuth.create)" type="primary" size="small" @click="openCreate">
+            {{ $t('page.aiplatform.providerAccount.create') }}
           </NButton>
           <TableHeaderOperation
             v-model:columns="columnChecks"
@@ -256,13 +256,13 @@ function handleFormSuccess(mode: 'create' | 'update') {
     </NCard>
 
     <!-- 创建/更新共用弹窗（apiKey 明文唯一写口；更新/回滚按 target 预填） -->
-    <ProviderFormModal v-model:visible="formModalVisible" :mode="formMode" :target="formTarget" @success="handleFormSuccess" />
+    <ProviderAccountFormModal v-model:visible="formModalVisible" :mode="formMode" :target="formTarget" @success="handleFormSuccess" />
 
     <!-- 远端清单对照抽屉（每次真拉无缓存；勾选入库＝内嵌轻量表单） -->
     <RemoteCatalogDrawer v-model:visible="catalogVisible" :provider="catalogTarget" />
 
     <!-- 变更留痕抽屉（时间倒序、apiKey 快照恒掩码；回滚 emit 回本页开预填表单） -->
-    <ProviderTracesDrawer
+    <ProviderAccountTracesDrawer
       ref="tracesDrawerRef"
       v-model:visible="tracesVisible"
       :provider="tracesTarget"

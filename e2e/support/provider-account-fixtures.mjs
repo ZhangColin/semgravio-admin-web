@@ -1,10 +1,10 @@
 /**
- * 模型供应商域 E2E mock fixtures（#88 初建；#119 增量——通道行 7→8 增 vendor、留痕 10→12 增
+ * 供应商账号域 E2E mock fixtures（#88 初建；#119 增量——供应商账号行 7→8 增 vendor、留痕 10→12 增
  * oldVendor/newVendor、远端清单 trackedConfigKeys/staleConfigs/configKey、4072 新文案）——字段形状
  * 派生自 admin :8081 `/v3/api-docs`：
- * - `AiplatformModelProviderResponse`（通道行 8 件：providerKey/vendor/baseUrl/apiKeyMasked/enabled/
+ * - `AiplatformProviderAccountResponse`（供应商账号行 8 件：providerKey/vendor/baseUrl/apiKeyMasked/enabled/
  *   operatorId·operatorName/updatedAt——GET 清单·单行、POST 创建、PUT 更新回执同形）
- * - `AiplatformModelProviderTraceResponse`（留痕行 12 件：old/new vendor·baseUrl·apiKeyMasked·enabled
+ * - `AiplatformProviderAccountTraceResponse`（留痕行 12 件：old/new vendor·baseUrl·apiKeyMasked·enabled
  *   四件对＋操作者两肢＋operatedAt——创建痕 old 全 null、删除痕 new 全 null、V80 前历史痕 vendor 双 null）
  * - `AiplatformRemoteModelCatalogResponse`（对照目录：remoteModels[] modelId/name/status/domain/
  *   trackedConfigKeys＋staleConfigs[] configKey/modelName/displayName/enabled）
@@ -19,7 +19,7 @@
  */
 
 /**
- * 掩码单点（provider ModelProvider#maskApiKey 镜像）：尾 4 位；空白/过短全掩——
+ * 掩码单点（provider ProviderAccount#maskApiKey 镜像）：尾 4 位；空白/过短全掩——
  * harness 对写命令 apiKey **即入即掩**，明文不落任何 fixture（铁律钉子）。
  */
 export function maskApiKey(plain) {
@@ -27,8 +27,8 @@ export function maskApiKey(plain) {
   return s.length >= 4 ? `****${s.slice(-4)}` : '****';
 }
 
-/** 通道清单行（按键序；含同供应商多账号 deepseek/deepseek-2 同填 vendor=deepseek 靶、掩码/未配置、启停、种子行）。 */
-export const PROVIDER_ROWS = [
+/** 供应商账号清单行（按键序；含同供应商多账号 deepseek/deepseek-2 同填 vendor=deepseek 靶、掩码/未配置、启停、种子行）。 */
+export const PROVIDER_ACCOUNT_ROWS = [
   {
     providerKey: 'deepseek',
     vendor: 'deepseek',
@@ -92,13 +92,13 @@ function trace(id, oldPart, newPart, operatedAt, operatorName = '陈运营', ope
 }
 
 /**
- * 通道变更留痕（按 providerKey 索引，时间倒序；apiKey 快照恒掩码——铁律）：
+ * 供应商账号变更留痕（按 providerKey 索引，时间倒序；apiKey 快照恒掩码——铁律）：
  * - volcengine：换 key＋换地址痕（掩码尾 4 分化锚）→ 创建痕（old 四件全 null，newVendor='volcengine'）
- * - deepseek：创建痕单条（种子行 operator null 但留痕带操作者——种子脚本通道口径）
+ * - deepseek：创建痕单条（种子行 operator null 但留痕带操作者——种子脚本写入口径）
  * - deepseek-2：创建痕单条（providerKey='deepseek-2' 但 newVendor='deepseek' 归一靶）
  * - moonshot：停用痕（V80 前历史痕靶：oldVendor/newVendor 双 null，不渲染 vendor 变化行）
  */
-export const PROVIDER_TRACES = {
+export const PROVIDER_ACCOUNT_TRACES = {
   volcengine: [
     trace(
       '7402250000000000103',
@@ -243,5 +243,5 @@ export const CONFIG_ROWS = [
 ];
 
 /** 创建/更新成功回执的统一操作者与时刻（harness 变异落痕用——X-User 头 mock 等价）。 */
-export const PROVIDER_WRITE_AT = '2026-11-03T12:00:00';
-export const PROVIDER_WRITE_OPERATOR = { operatorId: '1', operatorName: 'E2E Mock' };
+export const PROVIDER_ACCOUNT_WRITE_AT = '2026-11-03T12:00:00';
+export const PROVIDER_ACCOUNT_WRITE_OPERATOR = { operatorId: '1', operatorName: 'E2E Mock' };

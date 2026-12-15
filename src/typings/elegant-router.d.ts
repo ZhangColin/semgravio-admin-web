@@ -32,11 +32,12 @@ declare module "@elegant-router/types" {
     "aiplatform_material": "/aiplatform/material";
     "aiplatform_model": "/aiplatform/model";
     "aiplatform_model_config": "/aiplatform/model/config";
-    "aiplatform_model_provider": "/aiplatform/model/provider";
     "aiplatform_order": "/aiplatform/order";
     "aiplatform_price": "/aiplatform/price";
     "aiplatform_price_entry": "/aiplatform/price/entry";
     "aiplatform_project": "/aiplatform/project";
+    "aiplatform_provider": "/aiplatform/provider";
+    "aiplatform_provider_account": "/aiplatform/provider/account";
     "aiplatform_resource": "/aiplatform/resource";
     "aiplatform_run": "/aiplatform/run";
     "aiplatform_run_records": "/aiplatform/run/records";
@@ -135,10 +136,10 @@ declare module "@elegant-router/types" {
     | "aiplatform_knowledge"
     | "aiplatform_material"
     | "aiplatform_model_config"
-    | "aiplatform_model_provider"
     | "aiplatform_order"
     | "aiplatform_price_entry"
     | "aiplatform_project"
+    | "aiplatform_provider_account"
     | "aiplatform_resource"
     | "aiplatform_run_records"
     | "aiplatform_sediment_draft"

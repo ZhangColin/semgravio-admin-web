@@ -9,7 +9,7 @@
  * 「已过时配置」区块（库内指向远端已无——过时判据 modelName 直读，升版/改指向前处置）。
  *
  * 入库＝**drawer 内嵌轻量表单**（勾选＋行内语义键输入 → 直接建配置，不跨页跳转）：复用配置
- * 创建写口 POST /model-configs（providerKey＝本通道、modelName 预填所选 modelId、displayName/
+ * 创建写口 POST /model-configs（providerKey＝本供应商账号、modelName 预填所选 modelId、displayName/
  * enabled/thinkingEnabled 留空走缺省——hasAuth model-config:create 跨域码门控）。逐条顺序创建：
  * 成功条目本地转「已入库」态（trackedConfigKeys 补键）、失败条目留勾选可修正重试；回执不消费——
  * toast＋本地对照态更新（重拉目录即服务端事实）。
@@ -18,7 +18,7 @@ import { computed, ref, watch } from 'vue';
 import { NAlert, NButton, NCheckbox, NInput, NSpin, NTag } from 'naive-ui';
 import type { DataTableColumn } from 'naive-ui';
 import { modelConfigWriteAuth } from '@/constants/aiplatform';
-import { fetchCreateAiplatformModelConfig, fetchPullAiplatformRemoteModels } from '@/service/api';
+import { fetchCreateAiplatformModelConfig, fetchPullAiplatformProviderAccountRemoteModels } from '@/service/api';
 import { useAuth } from '@/hooks/business/auth';
 import { $t } from '@/locales';
 import { formatDateTime } from '@/utils/common';
@@ -26,8 +26,8 @@ import { formatDateTime } from '@/utils/common';
 defineOptions({ name: 'RemoteCatalogDrawer' });
 
 const props = defineProps<{
-  /** 拉取目标通道（providerKey 寻址）。 */
-  provider: Api.Aiplatform.ModelProvider | null;
+  /** 拉取目标供应商账号（providerKey 寻址）。 */
+  provider: Api.Aiplatform.ProviderAccount | null;
 }>();
 
 const visible = defineModel<boolean>('visible', { default: false });
@@ -49,7 +49,7 @@ async function pull() {
   loading.value = true;
   pullFailed.value = false;
   catalog.value = null;
-  const { data, error } = await fetchPullAiplatformRemoteModels(props.provider.providerKey);
+  const { data, error } = await fetchPullAiplatformProviderAccountRemoteModels(props.provider.providerKey);
   loading.value = false;
   if (!error && data) catalog.value = data;
   else pullFailed.value = true;
@@ -103,7 +103,7 @@ async function handleIngest() {
   }
   ingesting.value = false;
   if (done > 0) {
-    window.$message?.success($t('page.aiplatform.modelProvider.catalogDrawer.ingestSuccess', { count: done }));
+    window.$message?.success($t('page.aiplatform.providerAccount.catalogDrawer.ingestSuccess', { count: done }));
   }
 }
 
@@ -119,14 +119,14 @@ function entryRowKey(row: Api.Aiplatform.RemoteModelEntry): string {
 
 const entryColumns = computed<DataTableColumn<Api.Aiplatform.RemoteModelEntry>[]>(() => [
   {
-    title: $t('page.aiplatform.modelProvider.catalogDrawer.modelId'),
+    title: $t('page.aiplatform.providerAccount.catalogDrawer.modelId'),
     key: 'modelId',
     align: 'center',
     width: 240,
     render: (row: Api.Aiplatform.RemoteModelEntry) => <span class="break-all font-mono">{row.modelId}</span>
   },
   {
-    title: $t('page.aiplatform.modelProvider.catalogDrawer.name'),
+    title: $t('page.aiplatform.providerAccount.catalogDrawer.name'),
     key: 'name',
     align: 'center',
     width: 150,
@@ -134,29 +134,29 @@ const entryColumns = computed<DataTableColumn<Api.Aiplatform.RemoteModelEntry>[]
   },
   {
     // status 如实转述：null/空＝活跃（方舟口径），其余原文直读不代拍
-    title: $t('page.aiplatform.modelProvider.catalogDrawer.status'),
+    title: $t('page.aiplatform.providerAccount.catalogDrawer.status'),
     key: 'status',
     align: 'center',
     width: 110,
     render: (row: Api.Aiplatform.RemoteModelEntry) =>
-      row.status ? <NTag size="small">{row.status}</NTag> : <NTag size="small" type="success">{$t('page.aiplatform.modelProvider.catalogDrawer.statusActive')}</NTag>
+      row.status ? <NTag size="small">{row.status}</NTag> : <NTag size="small" type="success">{$t('page.aiplatform.providerAccount.catalogDrawer.statusActive')}</NTag>
   },
   {
-    title: $t('page.aiplatform.modelProvider.catalogDrawer.domain'),
+    title: $t('page.aiplatform.providerAccount.catalogDrawer.domain'),
     key: 'domain',
     align: 'center',
     width: 100,
     render: (row: Api.Aiplatform.RemoteModelEntry) => row.domain ?? '—'
   },
   {
-    title: $t('page.aiplatform.modelProvider.catalogDrawer.tracked'),
+    title: $t('page.aiplatform.providerAccount.catalogDrawer.tracked'),
     key: 'trackedConfigKeys',
     align: 'center',
     minWidth: 150,
     render: (row: Api.Aiplatform.RemoteModelEntry) =>
       isSuggested(row) ? (
         <NTag size="small" type="info">
-          {$t('page.aiplatform.modelProvider.catalogDrawer.suggestTag')}
+          {$t('page.aiplatform.providerAccount.catalogDrawer.suggestTag')}
         </NTag>
       ) : (
         <span class="break-all font-mono">{row.trackedConfigKeys.join('、')}</span>
@@ -164,7 +164,7 @@ const entryColumns = computed<DataTableColumn<Api.Aiplatform.RemoteModelEntry>[]
   },
   {
     // 勾选＋行内语义键输入（建议行专用）——入库轻量表单本体；已入库行占位
-    title: $t('page.aiplatform.modelProvider.catalogDrawer.ingestColumn'),
+    title: $t('page.aiplatform.providerAccount.catalogDrawer.ingestColumn'),
     key: 'ingest',
     align: 'center',
     width: 220,
@@ -179,7 +179,7 @@ const entryColumns = computed<DataTableColumn<Api.Aiplatform.RemoteModelEntry>[]
             value={configKeyInputs.value[row.modelId] ?? ''}
             onUpdate:value={(v: string) => (configKeyInputs.value[row.modelId] = v)}
             size="small"
-            placeholder={$t('page.aiplatform.modelProvider.catalogDrawer.configKeyPlaceholder')}
+            placeholder={$t('page.aiplatform.providerAccount.catalogDrawer.configKeyPlaceholder')}
           />
         </div>
       ) : (
@@ -191,20 +191,20 @@ const entryColumns = computed<DataTableColumn<Api.Aiplatform.RemoteModelEntry>[]
 
 <template>
   <NDrawer v-model:show="visible" :width="980">
-    <NDrawerContent :title="$t('page.aiplatform.modelProvider.catalogDrawer.title')" closable>
+    <NDrawerContent :title="$t('page.aiplatform.providerAccount.catalogDrawer.title')" closable>
       <!-- 拉取中：loading 诚实（真拉走网络可慢） -->
       <div v-if="loading" class="flex-center min-h-300px">
         <NSpin />
       </div>
       <!-- 失败：错误态＋重试——不静默兜底空条目表（PRJ_077/076 已透传 toast） -->
       <div v-else-if="pullFailed" class="flex-col-center gap-12px min-h-300px">
-        <NAlert type="error" :show-icon="false">{{ $t('page.aiplatform.modelProvider.catalogDrawer.errorState') }}</NAlert>
-        <NButton size="small" @click="pull">{{ $t('page.aiplatform.modelProvider.catalogDrawer.retry') }}</NButton>
+        <NAlert type="error" :show-icon="false">{{ $t('page.aiplatform.providerAccount.catalogDrawer.errorState') }}</NAlert>
+        <NButton size="small" @click="pull">{{ $t('page.aiplatform.providerAccount.catalogDrawer.retry') }}</NButton>
       </div>
       <template v-else-if="catalog">
         <div class="pb-8px text-12px text-gray-400">
-          {{ $t('page.aiplatform.modelProvider.catalogDrawer.providerLine', { providerKey: catalog.providerKey }) }}
-          · {{ $t('page.aiplatform.modelProvider.catalogDrawer.pulledAt') }} {{ formatDateTime(catalog.pulledAt) }}
+          {{ $t('page.aiplatform.providerAccount.catalogDrawer.providerLine', { providerKey: catalog.providerKey }) }}
+          · {{ $t('page.aiplatform.providerAccount.catalogDrawer.pulledAt') }} {{ formatDateTime(catalog.pulledAt) }}
         </div>
         <NDataTable
           :columns="entryColumns"
@@ -216,8 +216,8 @@ const entryColumns = computed<DataTableColumn<Api.Aiplatform.RemoteModelEntry>[]
         <!-- staleConfigs「已过时」区块：库内指向远端已无（升模型版本/改配置指向后自然消除） -->
         <template v-if="catalog.staleConfigs.length">
           <div class="mt-16px mb-8px flex items-center gap-8px">
-            <span class="font-500">{{ $t('page.aiplatform.modelProvider.catalogDrawer.staleTitle') }}</span>
-            <span class="text-12px text-gray-400">{{ $t('page.aiplatform.modelProvider.catalogDrawer.staleHint') }}</span>
+            <span class="font-500">{{ $t('page.aiplatform.providerAccount.catalogDrawer.staleTitle') }}</span>
+            <span class="text-12px text-gray-400">{{ $t('page.aiplatform.providerAccount.catalogDrawer.staleHint') }}</span>
           </div>
           <div
             v-for="stale in catalog.staleConfigs"
@@ -227,13 +227,13 @@ const entryColumns = computed<DataTableColumn<Api.Aiplatform.RemoteModelEntry>[]
             <span class="font-mono">{{ stale.configKey }}</span>
             <span class="break-all font-mono text-12px text-gray-400">{{ stale.modelName }}</span>
             <NTag size="small" :type="stale.enabled ? 'success' : 'default'">
-              {{ stale.enabled ? $t('page.aiplatform.modelProvider.enabledOn') : $t('page.aiplatform.modelProvider.enabledOff') }}
+              {{ stale.enabled ? $t('page.aiplatform.providerAccount.enabledOn') : $t('page.aiplatform.providerAccount.enabledOff') }}
             </NTag>
           </div>
         </template>
       </template>
       <div v-else class="flex-center min-h-300px text-14px text-gray-400">
-        {{ $t('page.aiplatform.modelProvider.catalogDrawer.empty') }}
+        {{ $t('page.aiplatform.providerAccount.catalogDrawer.empty') }}
       </div>
       <template #footer>
         <!-- 入库＝drawer 内嵌轻量表单收口（跨域码门控；勾选全填语义键才放开）——不跨页跳转 -->
@@ -245,7 +245,7 @@ const entryColumns = computed<DataTableColumn<Api.Aiplatform.RemoteModelEntry>[]
           :loading="ingesting"
           @click="handleIngest"
         >
-          {{ $t('page.aiplatform.modelProvider.catalogDrawer.ingest', { count: checkedModelIds.length }) }}
+          {{ $t('page.aiplatform.providerAccount.catalogDrawer.ingest', { count: checkedModelIds.length }) }}
         </NButton>
       </template>
     </NDrawerContent>

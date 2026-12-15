@@ -1,4 +1,4 @@
-# E2E 测试 seam（#57 落地，#56 六域共用；#61 扩成本域、#62 扩单价表域、#63 扩素材域、#64 契约增量、#67 扩技能域（#68 指派）、#87 扩合同域、#88 扩模型供应商域、#89 扩付款核验域、#90 扩模型档位域、#91 扩智能体配置档位化、#92 扩生产承接域与订单范围录入）
+# E2E 测试 seam（#57 落地，#56 六域共用；#61 扩成本域、#62 扩单价表域、#63 扩素材域、#64 契约增量、#67 扩技能域（#68 指派）、#87 扩合同域、#88 扩供应商账号域（#123 改名：叶 270 新路由键／路径／权限码＋全链 /provider-accounts）、#89 扩付款核验域、#90 扩模型档位域、#91 扩智能体配置档位化、#92 扩生产承接域与订单范围录入）
 
 headless Chrome（`playwright-core` 系统 channel，**免下载浏览器**）+ `page.route` 全量 mock。
 mock fixtures 的字段形状**派生自 admin :8081 `/v3/api-docs`**（各域 `support/*-fixtures.mjs` 头注释标明
@@ -121,13 +121,13 @@ e2e/
                            Long id 恒 string；版本三件（#113）新合同（挂新单 009 的 0005/0006＋创建
                            新行）／遗留合同两态；六写与创建变异由 harness applyContract* 行·详情
                            双端就地改（守卫族自然裁决：ORD_020/021/022/024/025/027/028/031））
-  model-provider.e2e.mjs  模型供应商域验收流（#88 初建＋#119 增量：清单无分页全量直灌（含 vendor
+  provider-account.e2e.mjs 供应商账号域验收流（#88 初建＋#119 增量＋#123 全链改名：菜单「供应商账号」/aiplatform/provider/account＋全链 /provider-accounts 新路径与新权限码＋零旧路径零旧路由负向＋清单无分页全量直灌（含 vendor
                            归一供应商列＋多账号 vendor≠providerKey＋掩码/未配置「—」两态＋enabled tag＋
                            种子行 operator '-'）/创建 modal（5 件：vendor 缺省＝providerKey 同值、显式填
                            vendor、非法 400 PRJ_087 透传；apiKey 明文＝写面唯一明文口；POST 命令体验形状
                            不锚原文——铁律钉子）/更新 modal（4 件：vendor 留空＝保持现值、显式改 vendor、
                            baseUrl 终态替换预填、apiKey 留空＝保持、enabled 预填显式传）/换 key＋改 vendor
-                           回读/删除 $dialog（被引用 409 PRJ_072＝4072 新文案「该通道仍被模型配置或候选行
+                           回读/删除 $dialog（被引用 409 PRJ_072＝4072 新文案「该供应商账号仍被模型配置或候选行
                            引用」自然＋竞态注入双路透传）/远端清单拉取（POST 真拉重开再拉＋wire 校验
                            trackedConfigKeys/staleConfigs/configKey 新命名在场旧命名不在场＋502 PRJ_077
                            错误态不静默＋key 空 400 PRJ_076）/对照 drawer（建议入库 tag＋status 如实转述＋
@@ -135,11 +135,11 @@ e2e/
                            →POST /model-configs＋409 PRJ_068 留建议态）/留痕 drawer（12 件时间倒序含
                            old/newVendor＋V80 前双 null 不脏显＋掩码对＋创建痕标注＋回滚预填 oldVendor/
                            oldBaseUrl 且 apiKey 恒空）＋全链明文负向钉子（读面/留痕））
-  model-provider-fixtures.mjs 模型供应商 fixtures（AiplatformModelProvider/Trace/RemoteCatalog/
-                           ModelConfigResponse 形状——通道四行含 deepseek/deepseek-2 多账号 vendor 同填、
+  provider-account-fixtures.mjs 供应商账号 fixtures（AiplatformProviderAccount/Trace/RemoteCatalog/
+                           ModelConfigResponse 形状——账号四行含 deepseek/deepseek-2 多账号 vendor 同填、
                            掩码/未配置·启停·种子 operator 态矩阵＋留痕 12 件含 old/newVendor 与 V80 前历史痕
                            ＋对照目录样本（trackedConfigKeys/staleConfigs/configKey）＋最小配置集 CONFIG_ROWS；
-                           CRUD/入库变异由 harness applyProvider*/applyConfigCreate 就地改——
+                           CRUD/入库变异由 harness applyProviderAccount*/applyConfigCreate 就地改——
                            **apiKey 即入即掩（maskApiKey 单点），fixture 永不存明文**（铁律））
   sediment-draft.e2e.mjs  数据标注域验收流（#102 初建＋#119 增量：队列三过滤＋1-based 分页（缺省
                            status=1 待办优先、清空切全部看终态、重置回 1）/行 15 件含血统三件＋slot 三把
@@ -156,7 +156,7 @@ e2e/
                            菜单「模型配置」＋路由 /aiplatform/model/config＋端点 /model-configs
                            ＋载荷 configKey/清单无分页全量直灌（configKey/modelName mono＋
                            displayName null 回落灰显＋停用配置＋深度思考开关列＋种子行
-                           operator）/创建 modal（先建通道再挂配置 400 PRJ_071 透传留窗＋
+                           operator）/创建 modal（先建供应商账号再挂配置 400 PRJ_071 透传留窗＋
                            成功 POST 五肢全量 thinkingEnabled 缺省 false）/更新三肢终态替换
                            ＋displayName 空＝清空＋enabled/thinkingEnabled 显式传/删除 $dialog
                            （被绑定 409 PRJ_073 自然＋竞态注入）/留痕 drawer 时间倒序（五件对
