@@ -107,9 +107,10 @@ export function gridVersions(scope) {
  *
  * @param page playwright page
  * @param fixtures { order?, project?, workspace?, cost?, priceEntry?, material?, skill?, contract?, providerAccount?, modelConfig?, capabilityConfig?, payment?, sedimentDraft?, timeBandRule?, resource?, flywheel?, knowledge?, runRecords?, safetyRecord?, authOverride? } 各域 fixtures（见 support/*-fixtures.mjs；域缺省＝不挂该域路由）
- * @returns {{calls: Array, state: {failNextQuote: boolean, failNextWorkspaceWrite: boolean, failNextReprice: boolean, failNextMaterialWrite: boolean, failNextSkillInstall: boolean, failNextSkillWrite: boolean, failNextSkillUninstall: boolean, failNextSkillUpdate: boolean, failNextSkillAssign: boolean, failNextAgentConfigUpdate: boolean, failNextAgentConfigMissingConfig: boolean, failNextAgentConfigDisabledConfig: boolean, failNextAgentConfigDecimalLimit: boolean, failNextAgentToolToggle: boolean, failNextAgentToolError: string | null, delayNextAgentToolToggleMs: number, failNextContractWrite: boolean, failNextProviderDelete: boolean, failNextRemotePull: boolean, failNextConfigCreate: boolean, failNextConfigDelete: boolean, delayNextConfigList: boolean, failNextPaymentNodes: boolean, failNextPaymentVerify: boolean, failNextSweep: boolean, sweepRegistryUnreachable: boolean, dockerUnreachable: boolean, neverSampled: boolean, lastSweepNone: boolean, failNextSafetyRecordError: string | null }}}
+ * @returns {{calls: Array, state: {failNextQuote: boolean, failNextWorkspaceWrite: boolean, failNextReprice: boolean, failNextRepriceError: string | null, failNextMaterialWrite: boolean, failNextSkillInstall: boolean, failNextSkillWrite: boolean, failNextSkillUninstall: boolean, failNextSkillUpdate: boolean, failNextSkillAssign: boolean, failNextAgentConfigUpdate: boolean, failNextAgentConfigMissingConfig: boolean, failNextAgentConfigDisabledConfig: boolean, failNextAgentConfigDecimalLimit: boolean, failNextAgentToolToggle: boolean, failNextAgentToolError: string | null, delayNextAgentToolToggleMs: number, failNextContractWrite: boolean, failNextProviderDelete: boolean, failNextRemotePull: boolean, failNextConfigCreate: boolean, failNextConfigDelete: boolean, delayNextConfigList: boolean, failNextPaymentNodes: boolean, failNextPaymentVerify: boolean, failNextSweep: boolean, sweepRegistryUnreachable: boolean, dockerUnreachable: boolean, neverSampled: boolean, lastSweepNone: boolean, failNextSafetyRecordError: string | null }}}
  *          calls=拦截到的请求流水（断言查询参数用）；state.failNext*＝下一次对应写抛业务错误信封
  *          （quote/workspaceWrite/reprice 抛 409，material 抛 400/404，skill 按动作族抛 502/400/409/409/400，
+ *          reprice 另以 failNextRepriceError='METER_019'|'METER_020'|'METER_022' 抛 400 原文透传靶，
  *          agentConfigUpdate 抛 400、agentToolToggle 抛 403——透传 toast 断言用；
  *          contractWrite 抛 409 ORD_027 双签门禁竞态——advance 末边可观测门控的兜底透传靶；
  *          providerDelete 抛 409 PRJ_072 被档位引用、remotePull 抛 502 PRJ_077 上游不可用、
@@ -129,6 +130,7 @@ export async function installAiplatformMocks(page, fixtures) {
     failNextCancelSigned: false,
     failNextWorkspaceWrite: false,
     failNextReprice: false,
+    failNextRepriceError: null,
     failNextMaterialWrite: false,
     failNextSkillInstall: false,
     failNextSkillWrite: false,
@@ -317,28 +319,35 @@ export async function installAiplatformMocks(page, fixtures) {
     return paginate(rows, query);
   }
 
+  let repriceSeq = 0;
+
   /**
    * 原子改价（库内两步）——就地变异 fixture 行：被关行 effectiveTo=新起点（保留原开行操作者
    * 不被改写），新行敞口生效、落写头痕、unshift 清单首（生效起点倒序，刷新后如实呈现）。
    * #107：band/bandName 照抄被关行（带是匹配键成分不可漂移，命令体不含 band——provider 沿用语义）。
+   * #129：billingItem/billingItemName/meteringUnit 照抄被关行；unitSize 取命令、null／缺省沿用被关行
+   * （契约 RepricePriceEntryCommand）。每次改价产出唯一新行 id（openedRowId(seq)）。
    */
   function applyReprice(row, command) {
     row.effectiveTo = command.effectiveFrom;
     const opened = {
-      id: fixtures.priceEntry.OPENED_ROW_ID,
+      id: fixtures.priceEntry.openedRowId(repriceSeq),
       provider: row.provider,
       model: row.model,
-      tokenKind: row.tokenKind,
-      tokenKindName: row.tokenKindName,
+      billingItem: row.billingItem,
+      billingItemName: row.billingItemName,
+      meteringUnit: row.meteringUnit,
       band: row.band,
       bandName: row.bandName,
       unitPrice: String(command.unitPrice),
+      unitSize: command.unitSize == null ? row.unitSize : command.unitSize,
       currency: command.currency,
       effectiveFrom: command.effectiveFrom,
       effectiveTo: null,
       operatorId: '1',
       operatorName: 'E2E Mock'
     };
+    repriceSeq += 1;
     fixtures.priceEntry.PRICE_ENTRY_ROWS.unshift(opened);
     return { closed: { ...row }, opened };
   }
@@ -2675,6 +2684,20 @@ export async function installAiplatformMocks(page, fixtures) {
           state.failNextReprice = false;
           // 区间重叠（同键既有行交叠）：HTTP 409 + 数字业务码 3008（MET 域）+ 原文 message
           return json(route, 409, { code: 3008, message: '目标区间与既有单价行重叠（METER_008）', data: null, requestId: 'e2e-mock', errors: null });
+        }
+        if (state.failNextRepriceError) {
+          // #129：400 METER_019／020／022（业务码 3019／3020／3022）——BFF 透传 provider 原文 message
+          const code = state.failNextRepriceError;
+          state.failNextRepriceError = null;
+          const errors = {
+            METER_019: { code: 3019, message: '单价计量单位数（每 N 个单位）必须为正整数' },
+            METER_020: { code: 3020, message: '思考与安全审核 token 只记参考数，不单独定价' },
+            METER_022: { code: 3022, message: '按次/按张计费项不分时段，单价行时段带须为空' }
+          };
+          const envelope = errors[code];
+          if (envelope) {
+            return json(route, 400, { code: envelope.code, message: envelope.message, data: null, requestId: 'e2e-mock', errors: null });
+          }
         }
         const command = JSON.parse(route.request().postData() ?? '{}');
         return json(route, 200, { code: 200, message: 'ok', data: applyReprice(row, command), requestId: 'e2e-mock', errors: null });

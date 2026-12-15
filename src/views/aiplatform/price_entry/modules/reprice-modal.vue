@@ -10,6 +10,11 @@
  * #107（时段带维度）：命令体不变（{unitPrice, currency, effectiveFrom} 三字段）——band 是匹配键成分、
  * 不可漂移，改价新行由 provider 沿用被关行 band，表单**不露出带编辑**；带只作对账呈现（目标行＋回执）。
  *
+ * #129（计费项改造）：命令体加可空 `unitSize`（预填当前行 unitSize；留空提交 null＝沿被关行、
+ * 正整数覆盖；非正整数输入层拦截、零请求）——billingItem/meteringUnit 为匹配键与计量单位随行
+ * 沿用（不随改价漂移），目标对账与回执两行直读 billingItemName＋「每 unitSize meteringUnit」口径。
+ * 400 METER_019／020／022 由 onError 原文透传 toast，弹窗保持表单态可重试。
+ *
  * 成功后弹窗**不关**，切换回执视图呈现 closed/opened 两行（同事务库内事实——closed 保留原开行操作者、
  * effectiveTo=新起点；opened 敞口生效），完成即关。列表刷新由父页 success 钩子承担。
  */
@@ -34,6 +39,8 @@ const emit = defineEmits<{
 const visible = defineModel<boolean>('visible', { default: false });
 
 const unitPriceText = ref('');
+/** 单位数输入原文（可空：留空＝沿用被关行；非空须正整数） */
+const unitSizeText = ref('');
 const currency = ref('');
 const effectiveFromTs = ref<number | null>(null);
 const submitting = ref(false);
@@ -42,8 +49,9 @@ const receipt = ref<Api.Aiplatform.RepriceReceipt | null>(null);
 
 watch(visible, val => {
   if (!val || !props.entry) return;
-  // 预填：unitPrice 响应原串直灌（string→number 仅发生在提交时）
+  // 预填：unitPrice 响应原串直灌（string→number 仅发生在提交时）；unitSize 预填当前值
   unitPriceText.value = props.entry.unitPrice;
+  unitSizeText.value = String(props.entry.unitSize);
   currency.value = props.entry.currency;
   // effectiveFrom 必填（AC）：默认即时（Date.now），未来时点=预发布
   effectiveFromTs.value = Date.now();
@@ -58,8 +66,26 @@ const parsedUnitPrice = computed(() => {
   return n > 0 ? n : null;
 });
 
+/** 单位数可空：留空合法（null＝沿用被关行）；非空须正整数（非正/小数/非数字输入层拦截）。 */
+const unitSizeInvalid = computed(() => {
+  const text = unitSizeText.value.trim();
+  if (text === '') return false;
+  if (!/^[1-9]\d*$/.test(text)) return true;
+  return !Number.isSafeInteger(Number(text));
+});
+
+const parsedUnitSize = computed<number | null>(() => {
+  if (unitSizeInvalid.value) return null;
+  const text = unitSizeText.value.trim();
+  return text === '' ? null : Number(text);
+});
+
 const isValid = computed(
-  () => parsedUnitPrice.value !== null && currency.value.trim() !== '' && effectiveFromTs.value !== null
+  () =>
+    parsedUnitPrice.value !== null &&
+    !unitSizeInvalid.value &&
+    currency.value.trim() !== '' &&
+    effectiveFromTs.value !== null
 );
 
 /** 回执视图态：正按钮=完成（自动关）；表单态：确认改价（成功后 return false 留弹窗切回执）。 */
@@ -68,6 +94,7 @@ async function handlePositiveClick() {
   if (!isValid.value || effectiveFromTs.value === null || !props.entry) return false;
   const command: Api.Aiplatform.RepriceCommand = {
     unitPrice: parsedUnitPrice.value as number,
+    unitSize: parsedUnitSize.value,
     currency: currency.value.trim(),
     effectiveFrom: tsToUtcInstant(effectiveFromTs.value)
   };
@@ -83,12 +110,16 @@ async function handlePositiveClick() {
   return false;
 }
 
-/** 回执行摘要（closed/opened 同构；单次映射，模板直读）。带随行呈现（null＝不区分时段）。 */
+/** 回执行摘要（closed/opened 同构；单次映射，模板直读）。带/计费项与每 N 单位口径随行呈现。 */
 function toReceiptRowMeta(row: Api.Aiplatform.UnitPriceEntry) {
   const bandName = row.bandName ?? $t('page.aiplatform.priceEntry.bandNone');
   return {
-    key: `${row.provider} / ${row.model} · ${row.tokenKindName} · ${bandName}`,
+    key: `${row.provider} / ${row.model} · ${row.billingItemName} · ${bandName}`,
     price: `${row.unitPrice} ${row.currency}`,
+    unit: $t('page.aiplatform.priceEntry.perUnit', {
+      unitSize: row.unitSize,
+      meteringUnit: row.meteringUnit
+    }),
     range: row.effectiveTo ? `${formatDateTime(row.effectiveFrom)} → ${formatDateTime(row.effectiveTo)}` : formatDateTime(row.effectiveFrom),
     operator: row.operatorName ?? '-'
   };
@@ -125,7 +156,10 @@ const receiptRows = computed(() => (receipt.value ? [receipt.value.closed, recei
           <span class="ml-auto text-12px text-gray-400">{{ row.operator }}</span>
         </div>
         <div class="mt-4px flex items-center justify-between text-13px">
-          <span class="font-mono">{{ row.price }}</span>
+          <span class="flex items-center gap-8px">
+            <span class="font-mono">{{ row.price }}</span>
+            <span class="text-12px text-gray-400">{{ row.unit }}</span>
+          </span>
           <span class="flex items-center gap-8px">
             <span>{{ row.range }}</span>
             <NTag v-if="idx === 1" type="info" size="small">
@@ -142,7 +176,7 @@ const receiptRows = computed(() => (receipt.value ? [receipt.value.closed, recei
           $t('page.aiplatform.priceEntry.target', {
             provider: entry?.provider,
             model: entry?.model,
-            tokenKindName: entry?.tokenKindName,
+            billingItemName: entry?.billingItemName,
             bandName: entry?.bandName ?? $t('page.aiplatform.priceEntry.bandNone')
           })
         }}
@@ -154,6 +188,19 @@ const receiptRows = computed(() => (receipt.value ? [receipt.value.closed, recei
           :input-props="{ inputmode: 'decimal' }"
           clearable
           class="w-full"
+        />
+      </NFormItem>
+      <NFormItem
+        :label="$t('page.aiplatform.priceEntry.repriceModal.unitSize')"
+        :validation-status="unitSizeInvalid ? 'error' : undefined"
+        :feedback="unitSizeInvalid ? $t('page.aiplatform.priceEntry.repriceModal.unitSizeInvalid') : undefined"
+      >
+        <NInput
+          v-model:value="unitSizeText"
+          :placeholder="$t('page.aiplatform.priceEntry.repriceModal.unitSizePlaceholder')"
+          :input-props="{ inputmode: 'numeric' }"
+          clearable
+          class="w-200px"
         />
       </NFormItem>
       <NFormItem :label="$t('page.aiplatform.priceEntry.repriceModal.currency')">

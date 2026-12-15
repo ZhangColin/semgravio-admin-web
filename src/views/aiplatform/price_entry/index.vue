@@ -9,10 +9,12 @@
  * （$dialog 二次确认）。写身份经 admin 出站头自动注入，前端无感。分页全链 1-based 直传零 ±1。
  * #107：清单带列（band/bandName 随行，null＝不区分时段）；改价命令体不含 band——新行由 provider
  * 沿用被关行 band（带是匹配键成分不可漂移），表单不露出带编辑。
+ * #129：旧 token 档位列换计费项四件——billingItemName tag（billingItem 1–7 颜色映射，未知码默认色）、
+ * meteringUnit 计量单位、unitSize 单位数（mono），单价列口径＝每 unitSize 个计量单位的价格。
  */
 import { ref } from 'vue';
 import { NButton, NTag } from 'naive-ui';
-import { priceEntryWriteAuth, priceTokenKindTagColor, timeBandTagColor } from '@/constants/aiplatform';
+import { priceBillingItemTagColor, priceEntryWriteAuth, timeBandTagColor } from '@/constants/aiplatform';
 import { fetchDeactivateAiplatformPriceEntry, fetchGetAiplatformPriceEntryList } from '@/service/api';
 import { useAppStore } from '@/store/modules/app';
 import { useAuth } from '@/hooks/business/auth';
@@ -61,15 +63,31 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
         render: row => <span class="font-mono">{row.model}</span>
       },
       {
-        key: 'tokenKind',
-        title: $t('page.aiplatform.priceEntry.tokenKind'),
+        key: 'billingItem',
+        title: $t('page.aiplatform.priceEntry.billingItem'),
         align: 'center',
-        width: 90,
+        minWidth: 160,
+        // 计费项名直读（不端侧映射）；色按 billingItem 1–7 映射，未知码回退默认色（#129）。
         render: row => (
-          <NTag type={priceTokenKindTagColor[row.tokenKind]} size="small">
-            {row.tokenKindName}
+          <NTag type={priceBillingItemTagColor[row.billingItem] ?? 'default'} size="small">
+            {row.billingItemName}
           </NTag>
         )
+      },
+      {
+        key: 'meteringUnit',
+        title: $t('page.aiplatform.priceEntry.meteringUnit'),
+        align: 'center',
+        width: 100,
+        render: row => row.meteringUnit
+      },
+      {
+        key: 'unitSize',
+        title: $t('page.aiplatform.priceEntry.unitSize'),
+        align: 'center',
+        width: 100,
+        // int64 JSON number（存量行＝1）——每 N 个计量单位的 N
+        render: row => <span class="font-mono">{row.unitSize}</span>
       },
       {
         key: 'band',
@@ -91,9 +109,20 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
         key: 'unitPrice',
         title: $t('page.aiplatform.priceEntry.unitPrice'),
         align: 'right',
-        width: 140,
-        // BigDecimal 明文小数原样渲染（勿经 Number() 往返——微小价位会落科学计数法形）
-        render: row => <span class="font-mono">{row.unitPrice}</span>
+        width: 190,
+        // BigDecimal 明文小数原样渲染（勿经 Number() 往返——微小价位会落科学计数法形）；
+        // 语义＝每 unitSize 个计量单位的价格，列内随附口径注记。
+        render: row => (
+          <div class="flex flex-col items-end">
+            <span class="font-mono">{row.unitPrice}</span>
+            <span class="text-12px text-gray-400">
+              {$t('page.aiplatform.priceEntry.perUnit', {
+                unitSize: row.unitSize,
+                meteringUnit: row.meteringUnit
+              })}
+            </span>
+          </div>
+        )
       },
       {
         key: 'currency',
@@ -203,7 +232,7 @@ function handleDeactivate(row: Api.Aiplatform.UnitPriceEntry) {
     content: `${$t('page.aiplatform.priceEntry.target', {
       provider: row.provider,
       model: row.model,
-      tokenKindName: row.tokenKindName,
+      billingItemName: row.billingItemName,
       bandName: row.bandName ?? $t('page.aiplatform.priceEntry.bandNone')
     })}\n${$t('page.aiplatform.priceEntry.confirm.deactivateTip')}`,
     positiveText: $t('common.confirm'),

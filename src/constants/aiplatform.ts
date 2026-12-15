@@ -218,16 +218,18 @@ export const costSliceBucketTagColor: Record<Api.Aiplatform.CostBucketCode, Naiv
 /* ---- 单价表域（#62）---- */
 
 /**
- * token 档位标签色（语义：输入 info / 输出主色 / 缓存读成功 / 缓存写 warning / 推理红 /
- * 按张灰——#77 第 6 档：图片生成按张计价，1–5 五色已占满、「非 token 档」灰系自成一档）。
+ * 计费项标签色（#129：billingItem 1–7 映射；未知码由调用方回退默认色）：1=输入（缓存未命中）info /
+ * 2=输出 primary / 3=输入（缓存命中）success / 4=缓存写 warning / 5=思考 error / 6=按张 default /
+ * 7=网页搜索 info（NaiveUI 六色已占满，按次工具类复用 info，非默认灰档）。
  */
-export const priceTokenKindTagColor: Record<Api.Aiplatform.PriceTokenKind, NaiveUI.ThemeColor> = {
+export const priceBillingItemTagColor: Record<number, NaiveUI.ThemeColor> = {
   1: 'info',
   2: 'primary',
   3: 'success',
   4: 'warning',
   5: 'error',
-  6: 'default'
+  6: 'default',
+  7: 'info'
 };
 
 /** 单价表两写动作（改价/停用；权限码 Record 的键约束）。 */
@@ -243,7 +245,7 @@ export const priceEntryWriteAuth: Record<PriceEntryAction, string> = {
 
 /**
  * 时段带标签色（语义：峰＝高价时段 warning 警示 / 谷＝低价时段 success——bandName 中文名随行
- * 直读，此处只管色；单价表 token 档五色映射先例的峰谷语义版）。
+ * 直读，此处只管色；单价表计费项标签色映射先例的峰谷语义版）。
  */
 export const timeBandTagColor: Record<Api.Aiplatform.TimeBand, NaiveUI.ThemeColor> = {
   1: 'warning',

@@ -1,4 +1,4 @@
-# E2E 测试 seam（#57 落地，#56 六域共用；#61 扩成本域、#62 扩单价表域、#63 扩素材域、#64 契约增量、#67 扩技能域（#68 指派）、#87 扩合同域、#88 扩供应商账号域（#123 改名：叶 270 新路由键／路径／权限码＋全链 /provider-accounts；#124 余额提醒六操作＋账号行 8 余额字段）、#89 扩付款核验域、#90 扩模型档位域、#91 扩智能体配置档位化、#92 扩生产承接域与订单范围录入、#125 扩能力配置域（叶 350：两能力卡片＋候选队列编排＋留痕）、#126 扩审核计数域（叶 360：按周／类型聚合计数）、#127 扩智能体配置（23 件读面／8 件全量写／20 件留痕／工具双槽位＋槽位写口）、#128 扩模型配置输入模态＋远端清单预填）
+# E2E 测试 seam（#57 落地，#56 六域共用；#61 扩成本域、#62 扩单价表域、#63 扩素材域、#64 契约增量、#67 扩技能域（#68 指派）、#87 扩合同域、#88 扩供应商账号域（#123 改名：叶 270 新路由键／路径／权限码＋全链 /provider-accounts；#124 余额提醒六操作＋账号行 8 余额字段）、#89 扩付款核验域、#90 扩模型档位域、#91 扩智能体配置档位化、#92 扩生产承接域与订单范围录入、#125 扩能力配置域（叶 350：两能力卡片＋候选队列编排＋留痕）、#126 扩审核计数域（叶 360：按周／类型聚合计数）、#127 扩智能体配置（23 件读面／8 件全量写／20 件留痕／工具双槽位＋槽位写口）、#128 扩模型配置输入模态＋远端清单预填、#129 扩单价表计费项四件＋改价单位数）
 
 headless Chrome（`playwright-core` 系统 channel，**免下载浏览器**）+ `page.route` 全量 mock。
 mock fixtures 的字段形状**派生自 admin :8081 `/v3/api-docs`**（各域 `support/*-fixtures.mjs` 头注释标明
@@ -36,9 +36,13 @@ e2e/
                            高亮⇄收起/项目成本表分页/行点击下钻/清窗停查/#64 币种桶四面（含空对象空态）/
                            #109 分模型成本卡与时段带分组/#115 总览与项目行 byBucket 切片桶（双桶直加/缺桶
                            不出现/未配价显「未配价」/bucketName 直读/string 五档求和））
-  price-entry.e2e.mjs      单价表域验收流（清单契约字段（含历史行 + operator 两列）/provider·model 精确
+  price-entry.e2e.mjs      单价表域验收流（清单契约字段（含历史行 + operator 两列；#129 计费项标签
+                           billingItemName 直读＋1–7 色映射＋未知码默认色＋计量单位＋单位数 mono＋单价
+                           原串及每 unitSize 计量单位口径＋币种＋旧 tokenKind 零残留）/provider·model 精确
                            过滤/分页 1-based/原子改价（预填原串 REQ-20 + string→number + Instant UTC +
-                           回执 closed/opened 两行 + 刷新入列）/停用即时关行/失败透传 toast）
+                           unitSize 可空输入预填/留空传 null/显式正整数/非正整数输入层拦截 + 回执
+                           closed/opened 两行新形状 + 刷新入列）/停用即时关行（新形状字段照常呈现）/
+                           失败透传 toast（409 METER_008 与 400 METER_019·020·022 原文、弹窗保留可重试））
   support/
     harness.mjs            断言台账 + /proxy-default/** mock 安装器（auth / menus.my / 各域端点全量；
                            installAiplatformMocks(page, { order?, project?, workspace?, cost?, priceEntry?, ... })
@@ -65,9 +69,12 @@ e2e/
                            兼容 JSON string 与 number、cost 币种桶（admin#75 文档化——直读不折算 +
                            空对象空态）、agentKindName null、unpriced 事件时点窗敏感（UNPRICED_EVENT_AT）、
                            #115 byBucket 切片桶（含双桶倒序/缺桶/单桶与全未配价/直读 bucketName 样本））
-    price-entry-fixtures.mjs 单价表 fixtures（AiplatformUnitPriceEntryResponse 形状——unitPrice BigDecimal
-                           string 明文小数（请求侧 number，REQ-20）、历史行 + 种子行 operator null、
-                           改价/停写变异由 harness 就地改行（刷新后清单如实呈现））
+    price-entry-fixtures.mjs 单价表 fixtures（AiplatformUnitPriceEntryResponse 形状——#129 billingItem/
+                           billingItemName/meteringUnit/band·bandName/unitPrice/unitSize/currency/
+                           effectiveFrom/effectiveTo/operatorId/operatorName 15 行两页（含网页搜索
+                           billingItem 7 每 1000 次价、未知码 9 默认色靶、历史行 + 种子行 operator null）；
+                           unitPrice BigDecimal string 明文小数（请求侧 number，REQ-20）、unitSize
+                           留空沿用被关行；改价/停写变异由 harness 就地改行（刷新后清单如实呈现））
     material-fixtures.mjs  素材 fixtures（AiplatformMaterialSummary/DetailResponse 形状——kind string
                            裸值恒 "PRD"、status 1/2 两态矩阵、沉淀时间 9 月 ×10 vs 8 月 ×2（闭区间
                            过滤靶）、启停/删除变异由 harness 行·详情同步就地改）

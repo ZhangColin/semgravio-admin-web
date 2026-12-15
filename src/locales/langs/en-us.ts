@@ -1400,18 +1400,22 @@ const local: App.I18n.Schema = {
         id: 'Entry ID',
         provider: 'Provider',
         model: 'Model',
-        tokenKind: 'Tier',
+        billingItem: 'Billing Item',
+        meteringUnit: 'Metering Unit',
+        unitSize: 'Unit Size',
         band: 'Time Band',
-        /** Rendered when band/bandName are both null — the norm for legacy and per-image rows (not "unconfigured"). */
+        /** Rendered when band/bandName are both null — the norm for legacy, per-image and count-based rows (not "unconfigured"). */
         bandNone: 'No time band',
-        unitPrice: 'Unit Price (per token)',
+        unitPrice: 'Unit Price (per unitSize metering units)',
+        /** In-column note: unit price is per unitSize metering units. */
+        perUnit: 'per {unitSize} {meteringUnit}',
         currency: 'Currency',
         effectiveFrom: 'Effective From',
         effectiveTo: 'Effective To',
         operator: 'Operator',
         current: 'Current',
         /** Shared target reconciliation line for the reprice modal and deactivate confirm (matching-key quartet, band included). */
-        target: 'Target: {provider} / {model} · {tokenKindName} · {bandName}',
+        target: 'Target: {provider} / {model} · {billingItemName} · {bandName}',
         action: {
           reprice: 'Reprice',
           deactivate: 'Deactivate'
@@ -1422,8 +1426,11 @@ const local: App.I18n.Schema = {
         },
         repriceModal: {
           title: 'Atomic Reprice',
-          unitPrice: 'Unit Price (per token)',
+          unitPrice: 'Unit Price (per unitSize metering units)',
           unitPricePlaceholder: 'Plain decimal, e.g. 0.00000132',
+          unitSize: 'Unit Size',
+          unitSizePlaceholder: 'Leave blank to inherit; positive integer',
+          unitSizeInvalid: 'Must be a positive integer (leave blank to inherit)',
           currency: 'Currency (ISO 4217)',
           effectiveFrom: 'Effective From',
           confirm: 'Confirm Reprice',

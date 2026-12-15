@@ -1601,10 +1601,13 @@ declare namespace App {
             id: string;
             provider: string;
             model: string;
-            tokenKind: string;
+            billingItem: string;
+            meteringUnit: string;
+            unitSize: string;
             band: string;
             bandNone: string;
             unitPrice: string;
+            perUnit: string;
             currency: string;
             effectiveFrom: string;
             effectiveTo: string;
@@ -1623,6 +1626,9 @@ declare namespace App {
               title: string;
               unitPrice: string;
               unitPricePlaceholder: string;
+              unitSize: string;
+              unitSizePlaceholder: string;
+              unitSizeInvalid: string;
               currency: string;
               effectiveFrom: string;
               confirm: string;

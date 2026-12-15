@@ -961,8 +961,7 @@ declare namespace Api {
 
     /**
      * 全局 unpriced 档位项（tokenKind 1=输入…5=推理 6=按张 + tokenKindName 随行；tokens 只计无价
-     * 分量——按张行 tokens=张数，#77）。tokenKind 故意宽 number：档位枚举语义归单价表域
-     * PriceTokenKind 钉、本域只直读档位名。
+     * 分量——按张行 tokens=张数，#77）。tokenKind 故意宽 number：语义归单价表域计费项，本域只直读档位名。
      */
     interface UnpricedTierUsage {
       provider: string;
@@ -1036,18 +1035,24 @@ declare namespace Api {
       size: number;
     }
 
-    /* ---- 单价表域（#62）---- */
+    /* ---- 单价表域（#62；#129 计费项改造）---- */
 
-    /** token 档位（单价表）：1=输入 2=输出 3=缓存读 4=缓存写 5=推理 6=按张（tokenKindName 中文名随行直读）。 */
-    type PriceTokenKind = 1 | 2 | 3 | 4 | 5 | 6;
+    /**
+     * 计费项（单价表，Integer code 直通）：1=输入（缓存未命中） 2=输出 3=输入（缓存命中）
+     * 4=缓存写（存量） 5=思考（只记参考数，不可配价） 6=按张（存量） 7=网页搜索；
+     * billingItemName 中文名与 meteringUnit 计量单位（token／张／次）随行直读。
+     */
+    type PriceBillingItem = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
     /**
      * 单价行（清单行 = 改价回执 closed/opened 行 = 停用回执，同 schema `AiplatformUnitPriceEntryResponse`）。
      * 清单含历史行全量（价史全貌），排序服务端定死＝生效起点倒序（新段在前，同起点 id 倒序稳定）；
      * `effectiveTo` null 即当前行（改价/停用目标位，其余为已关历史行）。operator 两列为该行**最近
      * 管理动作**留痕（开行或停用；种子行 null）。
+     * #129 计费项：billingItem（1–7 code）+ billingItemName/meteringUnit 随行直读；unitSize int64
+     * JSON number＝每 N 个计量单位的 N（存量行＝1）；unitPrice 语义＝每 unitSize 个计量单位的价格。
      * band/bandName 两列（#107）：band Integer code（1=峰 2=谷）＋bandName「峰/谷」随行直读；
-     * **null＝不区分时段**（两列同 null 落空——存量行/按张行常态）。带是匹配键成分、不可漂移——
+     * **null＝不区分时段**（两列同 null 落空——存量行/按张/按次行常态）。带是匹配键成分、不可漂移——
      * 改价新行由 provider 沿用被关行 band（改价命令体不含 band；峰/谷价目行可同起点共存，
      * METER_008 只拒同键同带同起点）。
      */
@@ -1056,14 +1061,20 @@ declare namespace Api {
       id: string;
       provider: string;
       model: string;
-      tokenKind: PriceTokenKind;
-      tokenKindName: string;
+      /** 计费项 code（1=输入（缓存未命中） 2=输出 3=输入（缓存命中） 4=缓存写 5=思考 6=按张 7=网页搜索） */
+      billingItem: PriceBillingItem;
+      /** 计费项名（直读展示） */
+      billingItemName: string;
+      /** 计量单位（token／张／次） */
+      meteringUnit: string;
       /** 时段带（1=峰 2=谷）；null＝不区分时段（bandName 同 null 落空） */
       band: TimeBand | null;
       /** 「峰/谷」随行直读；null＝不区分时段 */
       bandName: string | null;
-      /** BigDecimal 明文小数 → JSON string（请求侧 number——REQ-20 #75）；按 token 计价，非每千 token */
+      /** BigDecimal 明文小数 → JSON string（请求侧 number——REQ-20 #75）；每 unitSize 个计量单位的价格 */
       unitPrice: string;
+      /** 每 N 个计量单位的 N（int64 JSON number；存量行＝1） */
+      unitSize: number;
       /** ISO 4217 */
       currency: string;
       /** ISO-8601 Instant UTC 带 Z */
@@ -1086,11 +1097,14 @@ declare namespace Api {
 
     /**
      * POST /price-entries/{id}/reprice body——unitPrice JSON **number**（BigDecimal 语义，区别于响应
-     * string）；currency ISO 4217（非 ISO 400 METER_010）；effectiveFrom ISO-8601 Instant UTC 带 Z
-     * （未来时点=预发布，重叠校验 provider 裁决 409 METER_008）。
+     * string）；unitSize 可空 JSON number（null／缺省＝沿用被关行；正整数，非正归 provider 400
+     * METER_019）；currency ISO 4217（非 ISO 400 METER_010）；effectiveFrom ISO-8601 Instant UTC 带 Z
+     * （未来时点=预发布，重叠校验 provider 裁决 409 METER_008；参考数计费项 400 METER_020；
+     * 按次/按张项带时段带 400 METER_022）。
      */
     interface RepriceCommand {
       unitPrice: number;
+      unitSize: number | null;
       currency: string;
       effectiveFrom: string;
     }

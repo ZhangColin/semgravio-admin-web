@@ -1396,18 +1396,22 @@ const local: App.I18n.Schema = {
         id: '行 ID',
         provider: 'Provider',
         model: '模型',
-        tokenKind: '档位',
+        billingItem: '计费项',
+        meteringUnit: '计量单位',
+        unitSize: '单位数',
         band: '时段带',
-        /** band/bandName 双 null 的呈现——存量行/按张行常态（非「未配置」）。 */
+        /** band/bandName 双 null 的呈现——存量行/按张/按次行常态（非「未配置」）。 */
         bandNone: '不区分时段',
-        unitPrice: '单价（每 token）',
+        unitPrice: '单价（每单位数个计量单位）',
+        /** 单价列内口径注记：单价＝每 unitSize 个计量单位的价格。 */
+        perUnit: '每 {unitSize} {meteringUnit}',
         currency: '币种',
         effectiveFrom: '生效起点',
         effectiveTo: '生效止点',
         operator: '操作者',
         current: '当前',
         /** 改价弹窗与停用确认共用的目标对账行（匹配键四件套插值——含时段带）。 */
-        target: '目标：{provider} / {model} · {tokenKindName} · {bandName}',
+        target: '目标：{provider} / {model} · {billingItemName} · {bandName}',
         action: {
           reprice: '改价',
           deactivate: '停用'
@@ -1418,8 +1422,11 @@ const local: App.I18n.Schema = {
         },
         repriceModal: {
           title: '原子改价',
-          unitPrice: '单价（每 token）',
+          unitPrice: '单价（每单位数个计量单位）',
           unitPricePlaceholder: '明文小数，如 0.00000132',
+          unitSize: '单位数',
+          unitSizePlaceholder: '留空沿用被关行，正整数',
+          unitSizeInvalid: '须为正整数（留空沿用被关行）',
           currency: '币种（ISO 4217）',
           effectiveFrom: '生效起点',
           confirm: '确认改价',
