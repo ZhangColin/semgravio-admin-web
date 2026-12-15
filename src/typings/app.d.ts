@@ -1554,6 +1554,11 @@ declare namespace App {
             byAgentKind: string;
             costBuckets: string;
             costBucketsEmpty: string;
+            byBillingItem: string;
+            byBillingItemEmpty: string;
+            billingItem: string;
+            meteringUnit: string;
+            quantity: string;
             byBucket: string;
             byBucketEmpty: string;
             bucket: string;
@@ -1575,8 +1580,8 @@ declare namespace App {
               tip: string;
               provider: string;
               model: string;
-              tier: string;
-              tokens: string;
+              billingItem: string;
+              quantity: string;
             };
             projects: {
               title: string;

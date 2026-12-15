@@ -1,12 +1,13 @@
 /**
- * 成本域 E2E mock fixtures（#61/#64/#109/#115）——字段形状派生自 admin :8081 `/v3/api-docs`：
+ * 成本域 E2E mock fixtures（#61/#64/#109/#115/#130）——字段形状派生自 admin :8081 `/v3/api-docs`：
  * - `AiplatformCostOverviewResponse`（from/to 回显 + total 五档 + cost 币种桶 + byModel + byAgentKind
- *   + byModelCost 分模型金额按带拆 + byBucket 成本观测切片桶【1=获客成本 2=用户费用】）
- * - `AiplatformUnpricedUsageResponse`（items 元素 `UnpricedTier`：provider/model/tokenKind·
- *   tokenKindName/tokens + band/bandName【#109】）
- * - `AiplatformProjectCostResponse`（清单行：projectId/total 五档/cost 币种桶/allUnpriced/byBucket）
- * - `AiplatformProjectCostDetailResponse`（下钻：+ unpriced 档位清单【无 tokens——bySubject 口径】
- *   + byModel + byAgentKind；不含 byBucket）
+ *   + byBillingItem 按计费项聚合 + byModelCost 分模型金额按带拆 + byBucket 成本观测切片桶）
+ * - `AiplatformUnpricedUsageResponse`（items 元素 `UnpricedTier`【#130 八件】：provider/model/
+ *   billingItem/billingItemName/meteringUnit/band/bandName/quantity）
+ * - `AiplatformProjectCostResponse`（清单行：projectId/total 五档/cost 币种桶/allUnpriced/byBucket
+ *   ——#130 字段不变，无 byBillingItem）
+ * - `AiplatformProjectCostDetailResponse`（下钻：+ unpriced 计费项清单【#130 八件，含 quantity】+
+ *   byModel + byAgentKind + byBillingItem；不含 byBucket）
  *
  * 契约要点（api-docs 实测 + admin#75 @Schema 文档化）：五档 token 经 BFF ToStringSerializer
  * 序列化为 JSON string（fixtures 混含 string 与 number 覆盖兼容路径）；`cost` 按币种分桶——键 = ISO 4217 币种码、值 = 金额 **swagger
@@ -14,6 +15,9 @@
  * `{}` 钉死「空态文案、不伪装 0」——下钻零档与全未配价行两处）；byAgentKind 的 agentKindName 可为
  * null（辅助标记——前端落「—」桶）；项目清单排序服务端定死成本降序（fixtures 行序即服务端序）；
  * 时间窗 from/to 必填（ISO-8601 Instant UTC 带 Z，半开 [from,to)）。
+ * #130：byBillingItem 每项 `{billingItem, billingItemName, meteringUnit, quantity（int64 JSON
+ * number）, cost}`——缺价项 cost 空对象不伪装 0；unpriced 八件 quantity 替代旧 tokens／
+ * tokenKindName（旧 tokenKind 字段清场）。
  *
  * 与订单/项目/沙箱域 fixtures 交叉一致：projectId 复用 project-fixtures 同批 TSID
  * （教研备课知识库/校园社团招新小程序/口算天天练……），跨域排查叙事连贯。
@@ -49,6 +53,15 @@ export const OVERVIEW = {
     // 辅助标记：agentKindName 为 null → 前端落「—」桶（aiplatform#186 口径）
     { agentKind: 'internal-review', agentKindName: null, tokens: { input: 334567, output: 287654, cacheRead: 106789, cacheWrite: 23456, reasoning: 54567 } }
   ],
+  // #130 按计费项聚合：billingItemName 直读＋计量单位＋quantity 数字＋按币种成本；
+  // 已配价两行币种桶直加回全局 cost（CNY 61.5+28=89.5 / USD 8.5+3.84=12.34）；
+  // 缺价两项 cost 空对象——显「未配价」不显 0（按张 2600 张／网页搜索 1500 次非 token 计量单位靶）。
+  byBillingItem: [
+    { billingItem: 1, billingItemName: '输入（缓存未命中）', meteringUnit: 'token', quantity: 1234567, cost: { USD: 8.5, CNY: 61.5 } },
+    { billingItem: 2, billingItemName: '输出', meteringUnit: 'token', quantity: 987654, cost: { CNY: 28, USD: 3.84 } },
+    { billingItem: 6, billingItemName: '按张', meteringUnit: '张', quantity: 2600, cost: {} },
+    { billingItem: 7, billingItemName: '网页搜索', meteringUnit: '次', quantity: 1500, cost: {} }
+  ],
   // 成本观测切片桶（#115；输入故意倒序 [2, 1]，验证前端稳定排为 1→2；各桶五档与币种直加严格等于 total/cost）
   byBucket: [
     {
@@ -77,6 +90,9 @@ export const OVERVIEW_UNPRICED_BUCKET = {
   cost: {},
   byModel: [],
   byAgentKind: [],
+  byBillingItem: [
+    { billingItem: 1, billingItemName: '输入（缓存未命中）', meteringUnit: 'token', quantity: 10000, cost: {} }
+  ],
   byModelCost: [],
   byBucket: [
     {
@@ -91,7 +107,7 @@ export const OVERVIEW_UNPRICED_BUCKET = {
 /** 窄窗无用量范围（落在此区间内且避开 UNPRICED_EVENT_AT 时返回 OVERVIEW_EMPTY）。 */
 export const NARROW_EMPTY_WINDOW = { from: '2026-09-13T00:00:00Z', to: '2026-09-16T00:00:00Z' };
 
-/** 总览无用量空态样本（窄窗避开全部事件时点：byBucket 空数组，不伪装 0）。 */
+/** 总览无用量空态样本（窄窗避开全部事件时点：byBucket/byBillingItem 空数组，不伪装 0）。 */
 export const OVERVIEW_EMPTY = {
   from: '2026-09-14T00:00:00Z',
   to: '2026-09-15T00:00:00Z',
@@ -99,6 +115,7 @@ export const OVERVIEW_EMPTY = {
   cost: {},
   byModel: [],
   byAgentKind: [],
+  byBillingItem: [],
   byModelCost: [],
   byBucket: []
 };
@@ -121,16 +138,17 @@ export const BY_MODEL_COST_ROWS = [
 ];
 
 /**
- * 全局 unpriced 档位清单（tokens 只计无价分量；tokenKind 1=输入 2=输出 3=缓存读 4=缓存写 5=推理
- * 6=按张——#77 契约钉子：按张行 tokens=张数，端侧 tokenKindName 直读 + formatCount 千分位零改自动正确）。
- * #109 带两列：峰行有谷行无时谷段分量按 band=2 单列（claude-opus-5 谷缺价——不伪装 0）、deepseek
- * 峰缺价、按张行不受带影响恒 null。**行序故意打乱**（null/谷/峰）——前端分组（峰→谷→不区分时段）
- * 正确性由 E2E 钉死。
+ * 全局 unpriced 计费项清单（#130 八件口径：provider/model/billingItem/billingItemName/
+ * meteringUnit/band/bandName/quantity——quantity 只计无价分量，单位随 meteringUnit：
+ * 按张行 quantity=张数 2600 张、token 行 88,000/12,000 token）。#109 带两列：峰行有谷行无时
+ * 谷段分量按 band=2 单列（claude-opus-5 谷缺价——不伪装 0）、deepseek 峰缺价、按张行不受带影响
+ * 恒 null。**行序故意打乱**（null/谷/峰）——前端分组（峰→谷→不区分时段）正确性由 E2E 钉死。
+ * 旧 tokenKind/tokenKindName/tokens 已清场。
  */
 export const UNPRICED_ROWS = [
-  { provider: 'openai', model: 'gpt-image-1', tokenKind: 6, tokenKindName: '按张', tokens: 2600, band: null, bandName: null },
-  { provider: 'anthropic', model: 'claude-opus-5', tokenKind: 2, tokenKindName: '输出', tokens: 88000, band: 2, bandName: '谷' },
-  { provider: 'deepseek', model: 'deepseek-v4', tokenKind: 5, tokenKindName: '推理', tokens: 12000, band: 1, bandName: '峰' }
+  { provider: 'openai', model: 'gpt-image-1', billingItem: 6, billingItemName: '按张', meteringUnit: '张', band: null, bandName: null, quantity: 2600 },
+  { provider: 'anthropic', model: 'claude-opus-5', billingItem: 2, billingItemName: '输出', meteringUnit: 'token', band: 2, bandName: '谷', quantity: 88000 },
+  { provider: 'deepseek', model: 'deepseek-v4', billingItem: 1, billingItemName: '输入（缓存未命中）', meteringUnit: 'token', band: 1, bandName: '峰', quantity: 12000 }
 ];
 
 /**
@@ -342,13 +360,14 @@ export const ZERO_DETAIL = projectId => ({
   cost: {},
   unpriced: [],
   byModel: [],
-  byAgentKind: []
+  byAgentKind: [],
+  byBillingItem: []
 });
 
 /**
- * 单项目下钻 fixtures（E2E 下钻两目标）：教研备课知识库（富分解 + 未配价档位）、
- * 校园社团招新小程序（零用量空态）。unpriced 元素**无 tokens**（bySubject 口径——
- * 与全局 unpriced 端点的 tokens 字段有意不同）。
+ * 单项目下钻 fixtures（E2E 下钻两目标）：教研备课知识库（富分解 + 按计费项 + 未配价计费项）、
+ * 校园社团招新小程序（零用量空态）。#130：unpriced 元素八件口径（含 quantity 与 meteringUnit，
+ * 与全局 unpriced 同形）；byBillingItem 缺价项 cost 空对象。
  */
 export const PROJECT_COST_DETAILS = {
   '7392120209100200009': {
@@ -358,10 +377,10 @@ export const PROJECT_COST_DETAILS = {
     total: { input: 500000, output: 420000, cacheRead: 210000, cacheWrite: 60000, reasoning: 130000 },
     cost: { USD: 12.34 },
     unpriced: [
-      // #109 带两列：谷缺价 tag 追加带名靶（非 null）＋推理/按张 null 不追加靶
-      { provider: 'anthropic', model: 'claude-opus-5', tokenKind: 2, tokenKindName: '输出', band: 2, bandName: '谷' },
-      { provider: 'deepseek', model: 'deepseek-v4', tokenKind: 5, tokenKindName: '推理', band: null, bandName: null },
-      { provider: 'openai', model: 'gpt-image-1', tokenKind: 6, tokenKindName: '按张', band: null, bandName: null }
+      // #130 八件口径＋#109 带两列：谷缺价 tag 追加带名靶（非 null）＋按次/按张 null 不追加靶
+      { provider: 'anthropic', model: 'claude-opus-5', billingItem: 2, billingItemName: '输出', meteringUnit: 'token', band: 2, bandName: '谷', quantity: 42000 },
+      { provider: 'deepseek', model: 'deepseek-v4', billingItem: 7, billingItemName: '网页搜索', meteringUnit: '次', band: null, bandName: null, quantity: 9 },
+      { provider: 'openai', model: 'gpt-image-1', billingItem: 6, billingItemName: '按张', meteringUnit: '张', band: null, bandName: null, quantity: 137 }
     ],
     byModel: [
       { provider: 'anthropic', model: 'claude-sonnet-5', tokens: { input: 400000, output: 350000, cacheRead: 180000, cacheWrite: 50000, reasoning: 110000 } },
@@ -370,6 +389,12 @@ export const PROJECT_COST_DETAILS = {
     byAgentKind: [
       { agentKind: 'naming', agentKindName: '命名', tokens: { input: 300000, output: 250000, cacheRead: 120000, cacheWrite: 35000, reasoning: 80000 } },
       { agentKind: 'internal-review', agentKindName: null, tokens: { input: 200000, output: 170000, cacheRead: 90000, cacheWrite: 25000, reasoning: 50000 } }
+    ],
+    // #130 按计费项（下钻）：已配价两行分桶直加回 detail.cost（USD 9.5+2.84=12.34）；按张缺价 cost {}
+    byBillingItem: [
+      { billingItem: 1, billingItemName: '输入（缓存未命中）', meteringUnit: 'token', quantity: 500000, cost: { USD: 9.5 } },
+      { billingItem: 2, billingItemName: '输出', meteringUnit: 'token', quantity: 420000, cost: { USD: 2.84 } },
+      { billingItem: 6, billingItemName: '按张', meteringUnit: '张', quantity: 137, cost: {} }
     ]
   },
   '7392120209100500010': ZERO_DETAIL('7392120209100500010')

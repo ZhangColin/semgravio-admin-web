@@ -14,6 +14,9 @@
  * #109 峰谷带维度：分模型成本卡（byModelCost 金额按带拆——服务端不承诺顺序，前端模型分组
  * 排序单点 breakdown.modelBandCostRows）插总览卡与双柱状之间；unpriced 警示加带列分组；
  * 下钻未配价 tag 带名非 null 追加。
+ * #130 计费项改造：总览卡内新增「按计费项」分解区块（byBillingItem 单点组件，与下钻共用；
+ * 缺价项 cost 空对象显「未配价」而非 0，无数据出空态）；unpriced 改八件口径（billingItemName/
+ * meteringUnit/quantity，数量旁显示计量单位）。
  */
 import { computed, onMounted, ref, watch } from 'vue';
 import dayjs from 'dayjs';
@@ -34,6 +37,7 @@ import {
 } from './modules/breakdown';
 import CostBuckets from './modules/cost-buckets.vue';
 import ByBucketSection from './modules/by-bucket-section.vue';
+import ByBillingItemSection from './modules/by-billing-item-section.vue';
 import TokenUsageTiles from './modules/token-usage-tiles.vue';
 import BreakdownChart from './modules/breakdown-chart.vue';
 import ModelBandCostCard from './modules/model-band-cost-card.vue';
@@ -291,6 +295,8 @@ const gap = computed(() => (appStore.isMobile ? 0 : 16));
             <CostBuckets :cost="overview?.cost ?? null" />
           </div>
           <ByBucketSection :by-bucket="overview?.byBucket ?? null" />
+          <!-- 按计费项分解（#130：billingItemName 直读＋计量单位＋数量＋按币种成本；缺价项显「未配价」） -->
+          <ByBillingItemSection class="mt-16px" :items="overview ? (overview.byBillingItem ?? []) : null" />
         </template>
       </NCard>
 

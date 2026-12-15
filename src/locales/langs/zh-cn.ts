@@ -1348,6 +1348,11 @@ const local: App.I18n.Schema = {
         byAgentKind: '按智能体分解',
         costBuckets: '按币种成本',
         costBucketsEmpty: '暂无已计价成本（无用量或全部未配价）',
+        byBillingItem: '按计费项',
+        byBillingItemEmpty: '暂无计费项用量',
+        billingItem: '计费项',
+        meteringUnit: '计量单位',
+        quantity: '数量',
         byBucket: '成本切片桶',
         byBucketEmpty: '暂无切片桶用量',
         bucket: '切片桶',
@@ -1367,11 +1372,11 @@ const local: App.I18n.Schema = {
         },
         unpriced: {
           title: '未配价用量警示',
-          tip: '窗口内存在无生效单价的用量（tokens 只计无价分量）——请到「单价表」补价；补价只影响此后事件，历史成本不漂移',
+          tip: '窗口内存在无生效单价的用量（数量只计无价分量，单位随计费项）——请到「单价表」补价；补价只影响此后事件，历史成本不漂移',
           provider: 'Provider',
           model: '模型',
-          tier: '档位',
-          tokens: '无价 tokens'
+          billingItem: '计费项',
+          quantity: '无价数量'
         },
         projects: {
           title: '项目成本（成本降序）',
@@ -1383,8 +1388,8 @@ const local: App.I18n.Schema = {
         },
         drawer: {
           detailTitle: '项目成本下钻',
-          unpricedTitle: '未配价档位',
-          unpricedEmpty: '成本构成完整（无未配价档位）'
+          unpricedTitle: '未配价计费项',
+          unpricedEmpty: '成本构成完整（无未配价计费项）'
         },
         states: {
           noData: '暂无数据',

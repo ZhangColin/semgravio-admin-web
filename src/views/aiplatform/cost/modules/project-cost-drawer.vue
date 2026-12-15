@@ -1,16 +1,18 @@
 <script setup lang="ts">
 /**
- * 项目成本下钻抽屉（#61，#64 币种桶点亮）——行点击打开，按当前时间窗拉单项目分解：
- * 五档 tile + 按币种成本 chips + byModel/byAgentKind 双柱状（复用总览同款组件）+ 未配价档位清单
- * （无 token 计数——bySubject 口径，档位用量汇总走全局 unpriced 端点）。查无此号/无用量 =
- * 全零 total + 空结构（明确空态非 404），如实渲染零值即「该窗口无此项目用量」。
+ * 项目成本下钻抽屉（#61，#64 币种桶点亮，#130 计费项改造）——行点击打开，按当前时间窗拉单项目分解：
+ * 五档 tile + 按币种成本 chips + 按计费项分解（byBillingItem，与总览共用单点组件，缺价项显「未配价」）
+ * + byModel/byAgentKind 双柱状（复用总览同款组件）+ 未配价计费项清单（#130 八件口径：
+ * billingItemName/meteringUnit/quantity，带名非 null 追加）。查无此号/无用量 = 全零 total +
+ * 空结构（明确空态非 404），如实渲染零值即「该窗口无此项目用量」。
  */
 import { computed, ref, watch } from 'vue';
 import { fetchGetAiplatformProjectCostDetail } from '@/service/api';
 import { $t } from '@/locales';
-import { formatDateTime } from '@/utils/common';
+import { formatCount, formatDateTime } from '@/utils/common';
 import { agentKindUsageRows, modelUsageRows } from './breakdown';
 import CostBuckets from './cost-buckets.vue';
+import ByBillingItemSection from './by-billing-item-section.vue';
 import TokenUsageTiles from './token-usage-tiles.vue';
 import BreakdownChart from './breakdown-chart.vue';
 
@@ -73,7 +75,10 @@ const byAgentKindRows = computed(() => agentKindUsageRows(detail.value?.byAgentK
           <CostBuckets :cost="detail?.cost ?? null" />
         </div>
 
-        <!-- 未配价档位（无 token 计数口径；空=构成完整） -->
+        <!-- 按计费项分解（#130：与总览共用单点组件；缺价项显「未配价」不显 0，无数据出空态） -->
+        <ByBillingItemSection :items="detail ? (detail.byBillingItem ?? []) : null" />
+
+        <!-- 未配价计费项（#130 八件口径：billingItemName＋数量旁显示计量单位；空=构成完整） -->
         <div>
           <div class="mb-8px font-600">{{ $t('page.aiplatform.cost.drawer.unpricedTitle') }}</div>
           <div v-if="loading" class="flex-center h-40px">
@@ -86,10 +91,12 @@ const byAgentKindRows = computed(() => agentKindUsageRows(detail.value?.byAgentK
             :description="$t('page.aiplatform.cost.drawer.unpricedEmpty')"
           />
           <div v-else class="flex flex-wrap gap-8px">
-            <!-- #109：带名以 band 判定、非 null 才追加（null＝不区分时段为常态——按张行/无规则通道恒 null，恒显噪音大） -->
+            <!-- #109：带名以 band 判定、非 null 才追加（null＝不区分时段为常态——按张·按次项/无规则通道恒 null，恒显噪音大） -->
             <NTag v-for="(item, i) in detail?.unpriced" :key="i" type="warning" size="small">
               <span class="font-mono">{{ item.provider }}/{{ item.model }}</span>
-              <span class="ml-4px">{{ item.tokenKindName }}</span>
+              <span class="ml-4px">{{ item.billingItemName }}</span>
+              <span class="ml-4px font-mono">{{ formatCount(item.quantity) }}</span>
+              <span class="ml-4px">{{ item.meteringUnit }}</span>
               <span v-if="item.band !== null" class="ml-4px">· {{ item.bandName }}</span>
             </NTag>
           </div>

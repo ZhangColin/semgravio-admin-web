@@ -2,14 +2,18 @@
  * AI 平台成本中心 E2E（#61 验收）——headless Chrome（playwright-core 系统 channel，免下载浏览器）
  * + page.route 全量 mock（fixtures 派生自 /v3/api-docs，见 support/cost-fixtures.mjs）。
  *
- * 覆盖验收（#61 七条 + #64 币种桶 + #109 峰谷带维度）：时间窗必填（缺任一不发起请求 + 变更即重查）/
- * token 五档 stat tile 数值 / byModel·byAgentKind 双柱状渲染（agentKindName null 落「—」桶——echarts
- * tooltip DOM 锚定）/ unpriced 警示卡（有则高亮、窄窗避开即收起）/ 项目成本表（成本降序行序 + 分页
- * 1-based）/ 行点击下钻抽屉（五档 + 双柱状 + 未配价档位复用）/ 按币种成本四面渲染
- * （#64：总览 chips + 表列 + 下钻 chips + 零用量空对象空态——金额直读不折算、不伪装 0）/
- * #109 峰谷带维度三面：分模型成本卡（byModelCost——服务端乱序 fixtures 钉前端模型分组排序：
- * 组间首币种桶降序＋组内峰→谷→不区分；带 tag 三态；窄窗空清单→卡片恒在出空态）＋ unpriced
- * 警示带列分组（峰→谷→不区分时段）＋ 下钻未配价 tag 带名（非 null 追加、null 不追加）。
+ * 覆盖验收（#61 七条 + #64 币种桶 + #109 峰谷带维度 + #130 计费项改造）：时间窗必填（缺任一不发起
+ * 请求 + 变更即重查）/ token 五档 stat tile 数值 / byModel·byAgentKind 双柱状渲染（agentKindName
+ * null 落「—」桶——echarts tooltip DOM 锚定）/ unpriced 警示卡（有则高亮、窄窗避开即收起）/
+ * 项目成本表（成本降序行序 + 分页 1-based）/ 行点击下钻抽屉（五档 + 双柱状 + 未配价计费项复用）/
+ * 按币种成本四面渲染（#64：总览 chips + 表列 + 下钻 chips + 零用量空对象空态——金额直读不折算、
+ * 不伪装 0）/ #109 峰谷带维度三面：分模型成本卡（byModelCost——服务端乱序 fixtures 钉前端模型
+ * 分组排序：组间首币种桶降序＋组内峰→谷→不区分；带 tag 三态；窄窗空清单→卡片恒在出空态）＋
+ * unpriced 警示带列分组（峰→谷→不区分时段）＋ 下钻未配价 tag 带名（非 null 追加、null 不追加）/
+ * #130 计费项改造：总览与下钻 byBillingItem 区块（billingItemName 直读＋计量单位＋数量数字＋
+ * 按币种成本；空 cost 显「未配价」不显 0；无数据空态）＋ 全局/下钻 unpriced 八件口径
+ * （billingItemName／meteringUnit／bandName／quantity，数量旁显示计量单位；旧 tokenKind 清场）＋
+ * 项目成本清单字段与呈现不变。
  *
  * 前置：dev server 跑在 :3001（`pnpm dev`）。运行：`node e2e/cost.e2e.mjs`。
  */
@@ -99,18 +103,51 @@ async function main() {
   h.check('默认窗约最近 30 天（29~31 天跨度）', to && from ? (new Date(to) - new Date(from)) / 86_400_000 > 28 && (new Date(to) - new Date(from)) / 86_400_000 < 32 : false);
   h.check('项目清单同窗 + page=1&size=10（1-based 直传）', (() => { const lq = lastQuery(calls, '/aiplatform/costs/projects'); return lq.get('from') === from && lq.get('page') === '1' && lq.get('size') === '10'; })(), lastQuery(calls, '/aiplatform/costs/projects').toString());
 
+  // #130 契约钉子：unpriced 八件口径（旧 tokenKind/tokenKindName/tokens 在成本域 fixtures 零残留）；
+  // byBillingItem 每项五字段（含缺价空 cost 项，数量为数字）
+  const unpricedEightKeys = ['provider', 'model', 'billingItem', 'billingItemName', 'meteringUnit', 'band', 'bandName', 'quantity'];
+  const unpricedWireRows = [...costFixtures.UNPRICED_ROWS, ...Object.values(costFixtures.PROJECT_COST_DETAILS).flatMap(d => d.unpriced)];
+  h.check(
+    '成本域 unpriced fixtures 八件口径（零旧 tokenKind/tokenKindName/tokens）',
+    unpricedWireRows.length >= 6 &&
+      unpricedWireRows.every(r =>
+        unpricedEightKeys.every(k => k in r) &&
+        Object.keys(r).length === unpricedEightKeys.length &&
+        typeof r.quantity === 'number' &&
+        !('tokenKind' in r) && !('tokenKindName' in r) && !('tokens' in r)
+      ),
+    JSON.stringify(unpricedWireRows[0])
+  );
+  const billingWireRows = [costFixtures.OVERVIEW, costFixtures.OVERVIEW_UNPRICED_BUCKET, ...Object.values(costFixtures.PROJECT_COST_DETAILS)].flatMap(
+    o => o.byBillingItem ?? []
+  );
+  h.check(
+    'byBillingItem fixtures 五字段口径（含缺价空 cost 项、quantity 数字）',
+    billingWireRows.length >= 8 &&
+      billingWireRows.every(r =>
+        ['billingItem', 'billingItemName', 'meteringUnit', 'quantity', 'cost'].every(k => k in r) &&
+        typeof r.quantity === 'number' &&
+        typeof r.cost === 'object' && r.cost !== null
+      ) &&
+      billingWireRows.some(r => Object.keys(r.cost).length === 0),
+    `rows=${billingWireRows.length}`
+  );
+
   /* ================= 3. token 五档 stat tile（primitive long 数字千分位） ================= */
   const overviewCard = page.locator('.n-card').filter({ hasText: '平台 token 用量总览' }).first();
-  await overviewCard.getByText('1,234,567').waitFor({ timeout: 10000 });
+  await overviewCard.getByText('1,234,567').first().waitFor({ timeout: 10000 });
   h.check('五档 tile 数值（输入 1,234,567 / 输出 987,654）', (await overviewCard.getByText('1,234,567').count()) > 0 && (await overviewCard.getByText('987,654').count()) > 0);
   h.check('五档 tile 数值（缓存读 456,789 / 缓存写 123,456 / 推理 234,567）', (await overviewCard.getByText('456,789').count()) > 0 && (await overviewCard.getByText('123,456').count()) > 0 && (await overviewCard.getByText('234,567').count()) > 0);
   h.check('五档档位名渲染（缓存读/缓存写/推理）', (await overviewCard.getByText('缓存读', { exact: true }).count()) > 0 && (await overviewCard.getByText('推理', { exact: true }).count()) > 0);
-  // #77 分解契约钉子：五档分解不含按张（张与 token 并列不混算——tiles 无第 6 档）
-  h.check('五档 tiles 不含按张（分解不含按张事件）', (await overviewCard.getByText('按张').count()) === 0);
+  // #77 分解契约钉子：五档分解不含按张（张与 token 并列不混算——tiles 无第 6 档；
+  // #130 起按张只在 byBillingItem/切片桶等计费项面出现，tile 区仍五档不变）
+  const tileTexts = await overviewCard.locator('.n-statistic').allTextContents();
+  h.check('五档 tiles 不含按张（分解不含按张事件）', tileTexts.length === 5 && tileTexts.every(t => !t.includes('按张')), tileTexts.join(' | '));
   // #64 币种桶（总览承载面①）：双币种 chips 直读不折算（CNY 89.5 / USD 12.34——金额降序 CNY 在前）
   h.check('总览按币种成本 chips（CNY 89.5 / USD 12.34 直读不折算）', (await overviewCard.getByText('按币种成本').count()) > 0 && (await overviewCard.getByText('CNY 89.5').count()) > 0 && (await overviewCard.getByText('USD 12.34').count()) > 0);
   // #115 总览 byBucket 切片桶：乱序 [2,1] 重排为 获客成本→用户费用 + 五档/成本直加对得上 + 两桶色分化
-  const overviewBucketRows = overviewCard.locator('tbody tr');
+  const overviewBucketTable = overviewCard.locator('table').filter({ hasText: '切片桶' });
+  const overviewBucketRows = overviewBucketTable.locator('tbody tr');
   h.check('总览切片桶区渲染 2 行（获客成本 + 用户费用）', (await overviewCard.getByText('成本切片桶').count()) > 0 && (await overviewBucketRows.count()) === 2, `实际 ${await overviewBucketRows.count()} 行`);
   const ovBucketTexts = await overviewBucketRows.allTextContents();
   h.check(
@@ -147,6 +184,38 @@ async function main() {
   const ovUserBg = (await overviewBucketRows.count()) >= 2 ? await tagBg(overviewBucketRows.nth(1).locator('.n-tag').first()) : '';
   h.check('总览切片桶 tag 色分化（获客成本 ≠ 用户费用）', Boolean(ovAcqBg && ovUserBg && ovAcqBg !== ovUserBg), `${ovAcqBg} vs ${ovUserBg}`);
 
+  /* ================= 3.5 按计费项分解（#130 总览）：billingItemName＋计量单位＋数量＋按币种成本 ================= */
+  const overviewBillingTable = overviewCard.locator('table').filter({ hasText: '计费项' });
+  const overviewBillingHeaders = await overviewBillingTable.locator('thead th').allTextContents();
+  h.check(
+    '总览按计费项区块四列列头（计费项／计量单位／数量／按币种成本）',
+    (await overviewCard.getByText('按计费项', { exact: true }).count()) > 0 &&
+      overviewBillingHeaders.join('|').includes('计费项') && overviewBillingHeaders.join('|').includes('计量单位') &&
+      overviewBillingHeaders.join('|').includes('数量') && overviewBillingHeaders.join('|').includes('按币种成本'),
+    overviewBillingHeaders.join(' | ')
+  );
+  const overviewBillingRows = overviewBillingTable.locator('tbody tr');
+  h.check('总览按计费项 4 行（含两项缺价）', (await overviewBillingRows.count()) === 4, `实际 ${await overviewBillingRows.count()} 行`);
+  const overviewBillingTexts = await overviewBillingRows.allTextContents();
+  h.check(
+    '按计费项行：计费项名直读＋计量单位＋数量数字＋币种成本（多币种堆叠）',
+    overviewBillingTexts[0]?.includes('输入（缓存未命中）') && overviewBillingTexts[0]?.includes('token') &&
+      overviewBillingTexts[0]?.includes('1,234,567') && overviewBillingTexts[0]?.includes('CNY 61.5') && overviewBillingTexts[0]?.includes('USD 8.5') &&
+      overviewBillingTexts[1]?.includes('输出') && overviewBillingTexts[1]?.includes('987,654') &&
+      overviewBillingTexts[1]?.includes('CNY 28') && overviewBillingTexts[1]?.includes('USD 3.84'),
+    overviewBillingTexts.slice(0, 2).join(' | ')
+  );
+  h.check(
+    '按计费项缺价项（按张／网页搜索）显「未配价」不显 0＋非 token 计量单位',
+    overviewBillingTexts[2]?.includes('按张') && overviewBillingTexts[2]?.includes('张') && overviewBillingTexts[2]?.includes('2,600') &&
+      (await overviewBillingRows.nth(2).getByText('未配价', { exact: true }).count()) > 0 &&
+      (await overviewBillingRows.nth(2).getByText('0', { exact: true }).count()) === 0 &&
+      overviewBillingTexts[3]?.includes('网页搜索') && overviewBillingTexts[3]?.includes('次') && overviewBillingTexts[3]?.includes('1,500') &&
+      (await overviewBillingRows.nth(3).getByText('未配价', { exact: true }).count()) > 0 &&
+      (await overviewBillingRows.nth(3).getByText('0', { exact: true }).count()) === 0,
+    overviewBillingTexts.slice(2).join(' | ')
+  );
+
   /* ================= 4. 双柱状：两卡渲染 canvas；byAgentKind null 落「—」桶（tooltip 锚定） ================= */
   const modelCard = page.locator('.n-card').filter({ hasText: '按模型分解' }).first();
   const agentCard = page.locator('.n-card').filter({ hasText: '按智能体分解' }).first();
@@ -171,9 +240,30 @@ async function main() {
   const alertBox = page.locator('.n-alert');
   await alertBox.getByText('未配价用量警示').waitFor({ timeout: 10000 });
   h.check('unpriced 卡高亮渲染（warning）', (await alertBox.count()) > 0);
-  h.check('unpriced 行（provider/model/档位名/无价 tokens）', (await alertBox.getByText('claude-opus-5').count()) > 0 && (await alertBox.getByText('输出', { exact: true }).count()) > 0 && (await alertBox.getByText('88,000').count()) > 0 && (await alertBox.getByText('推理', { exact: true }).count()) > 0);
-  // #77 零代码增量契约钉子：unpriced 按张行（tokenKind=6）——tier 名直读 + 张数千分位 formatCount 自动正确
-  h.check('unpriced 按张行（gpt-image-1 + 按张直读 + 张数 2,600）', (await alertBox.getByText('gpt-image-1').count()) > 0 && (await alertBox.getByText('按张', { exact: true }).count()) > 0 && (await alertBox.getByText('2,600').count()) > 0);
+  // #130 八件口径：表头计费项／无价数量（旧「档位」「无价 tokens」清场）
+  h.check(
+    'unpriced 表头新口径（计费项／无价数量，旧档位词清场）',
+    (await alertBox.locator('thead').getByText('计费项', { exact: true }).count()) > 0 &&
+      (await alertBox.locator('thead').getByText('无价数量', { exact: true }).count()) > 0 &&
+      (await alertBox.locator('thead').getByText('档位', { exact: true }).count()) === 0
+  );
+  h.check(
+    'unpriced 行（provider/model/计费项名/无价数量＋计量单位）',
+    (await alertBox.getByText('claude-opus-5').count()) > 0 &&
+      (await alertBox.getByText('输出', { exact: true }).count()) > 0 &&
+      (await alertBox.getByText('88,000').count()) > 0 &&
+      (await alertBox.getByText('输入（缓存未命中）', { exact: true }).count()) > 0 &&
+      (await alertBox.getByText('推理', { exact: true }).count()) === 0
+  );
+  // #130 按张行（billingItem=6）：计费项名直读 + 数量佐计量单位「张」+ 千分位
+  const gptImageQtyCell = await alertBox.locator('tbody tr').filter({ hasText: 'gpt-image-1' }).locator('td').last().innerText();
+  h.check(
+    'unpriced 按张行（gpt-image-1 + 按张直读 + 2,600 张）',
+    (await alertBox.getByText('gpt-image-1').count()) > 0 &&
+      (await alertBox.getByText('按张', { exact: true }).count()) > 0 &&
+      /2,600\s*张/.test(gptImageQtyCell),
+    gptImageQtyCell
+  );
   // #109 带列＋分组：fixtures 服务端序打乱（null/谷/峰）——呈现须峰→谷→不区分时段（组内稳定序）
   const alertRowTexts = await alertBox.locator('tbody tr').allTextContents();
   h.check(
@@ -181,6 +271,13 @@ async function main() {
     alertRowTexts[0]?.includes('deepseek-v4') && alertRowTexts[0]?.includes('峰') &&
       alertRowTexts[1]?.includes('claude-opus-5') && alertRowTexts[1]?.includes('谷') &&
       alertRowTexts[2]?.includes('gpt-image-1') && alertRowTexts[2]?.includes('不区分时段'),
+    alertRowTexts.join(' | ')
+  );
+  h.check(
+    'unpriced 各行数量旁显示计量单位（token／token／张）',
+    /12,000\s*token/.test(alertRowTexts[0] ?? '') &&
+      /88,000\s*token/.test(alertRowTexts[1] ?? '') &&
+      /2,600\s*张/.test(alertRowTexts[2] ?? ''),
     alertRowTexts.join(' | ')
   );
 
@@ -224,6 +321,16 @@ async function main() {
   const projectTableCard = page.locator('.n-card').filter({ hasText: '项目成本（成本降序）' }).first();
   const projectHeaders = await projectTableCard.locator('.n-data-table-thead th').allTextContents();
   const bucketColIdx = projectHeaders.findIndex(t => t.includes('成本切片桶'));
+  h.check(
+    '项目成本清单列不变（无按计费项列；/costs/projects 行字段不变）',
+    !projectHeaders.join('|').includes('按计费项') &&
+      costFixtures.PROJECT_COST_ROWS.every(r =>
+        ['projectId', 'total', 'cost', 'allUnpriced', 'byBucket'].every(k => k in r) &&
+        !('byBillingItem' in r) &&
+        !('tokenKind' in r) && !('tokenKindName' in r)
+      ),
+    projectHeaders.join(' | ')
+  );
   h.check(
     '项目成本表增「成本切片桶」列且无展开子表',
     bucketColIdx >= 0 && (await projectTableCard.locator('.n-data-table-expand-trigger').count()) === 0,
@@ -309,18 +416,58 @@ async function main() {
   const drawer = page.locator('.n-drawer');
   await drawer.getByText('项目成本下钻').waitFor({ timeout: 10000 });
   // 抽屉数据异步到达——先锚定数据驱动元素再断言（title/props 即渲染、五档 tile 等响应）
-  await drawer.getByText('500,000').waitFor({ timeout: 10000 });
+  await drawer.getByText('500,000').first().waitFor({ timeout: 10000 });
   h.check('下钻 GET /costs/projects/{id}（同窗直查）', detailCalls().length === callsBeforeDetail + 1 && detailCalls().at(-1)?.query.includes('from='));
   h.check('抽屉项目 ID + 窗口回显', (await drawer.getByText(RICH_PROJECT).count()) > 0 && (await drawer.getByText('~').count()) > 0);
   h.check('抽屉五档 tile（500,000 / 420,000）', (await drawer.getByText('500,000').count()) > 0 && (await drawer.getByText('420,000').count()) > 0);
   // canvas 初始化在数据后一拍（ResizeObserver→echarts init）——锚定第二张 canvas 再计数
   await drawer.locator('canvas').nth(1).waitFor({ timeout: 10000 });
   h.check('抽屉双柱状渲染（两 canvas）', (await drawer.locator('canvas').count()) === 2);
-  h.check('抽屉未配价档位 tag（anthropic/claude-opus-5 + 档位名；无 tokens 列）', (await drawer.getByText('anthropic/claude-opus-5').count()) > 0 && (await drawer.locator('.n-tag', { hasText: '推理' }).count()) > 0);
-  h.check('抽屉未配价按张档位 tag（#77：openai/gpt-image-1 + 按张直读）', (await drawer.getByText('openai/gpt-image-1').count()) > 0 && (await drawer.locator('.n-tag', { hasText: '按张' }).count()) > 0);
+  // #130 下钻未配价计费项（八件口径）：计费项名＋数量旁计量单位；旧「档位」词清场
+  const opusTag = drawer.locator('.n-tag', { hasText: 'anthropic/claude-opus-5' });
+  const searchTag = drawer.locator('.n-tag', { hasText: '网页搜索' });
+  const imageTag = drawer.locator('.n-tag', { hasText: 'openai/gpt-image-1' });
+  const opusTagText = (await opusTag.first().textContent()) ?? '';
+  const searchTagText = (await searchTag.first().textContent()) ?? '';
+  const imageTagText = (await imageTag.first().textContent()) ?? '';
+  h.check(
+    '抽屉未配价计费项标题＋八件 tag（anthropic/claude-opus-5 + 输出 + 42,000 token）',
+    (await drawer.getByText('未配价计费项', { exact: true }).count()) > 0 &&
+      opusTagText.includes('输出') && /42,000\s*token/.test(opusTagText),
+    opusTagText
+  );
+  h.check(
+    '抽屉未配价按次／按张 tag（网页搜索 9 次；openai/gpt-image-1 按张 137 张）',
+    searchTagText.includes('网页搜索') && /9\s*次/.test(searchTagText) &&
+      imageTagText.includes('按张') && /137\s*张/.test(imageTagText),
+    `${searchTagText} | ${imageTagText}`
+  );
   // #109 抽屉 tag 带名：非 null 追加「· 谷」；null（常态）不追加——不被「不区分时段」尾巴刷屏
-  h.check('抽屉未配价 tag 带名追加（claude-opus-5 · 谷）', ((await drawer.locator('.n-tag', { hasText: 'claude-opus-5' }).textContent()) ?? '').includes('谷'));
-  h.check('抽屉未配价 tag null 带不追加（推理 tag 无「不区分时段」）', !((await drawer.locator('.n-tag', { hasText: '推理' }).textContent()) ?? '').includes('不区分时段'));
+  h.check('抽屉未配价 tag 带名追加（claude-opus-5 · 谷）', opusTagText.includes('谷'));
+  h.check(
+    '抽屉未配价 tag null 带不追加（网页搜索/按张 tag 无「不区分时段」）',
+    !searchTagText.includes('不区分时段') && !imageTagText.includes('不区分时段')
+  );
+  // #130 下钻按计费项分解区块（与总览共用单点组件）
+  const drawerBillingTable = drawer.locator('table').filter({ hasText: '计量单位' });
+  const drawerBillingRows = drawerBillingTable.locator('tbody tr');
+  await drawerBillingRows.first().waitFor({ timeout: 10000 });
+  const drawerBillingTexts = await drawerBillingRows.allTextContents();
+  h.check(
+    '下钻按计费项区块渲染 3 行（计费项名＋计量单位＋数量＋币种成本）',
+    (await drawer.getByText('按计费项', { exact: true }).count()) > 0 && (await drawerBillingRows.count()) === 3 &&
+      drawerBillingTexts[0]?.includes('输入（缓存未命中）') && drawerBillingTexts[0]?.includes('token') &&
+      drawerBillingTexts[0]?.includes('500,000') && drawerBillingTexts[0]?.includes('USD 9.5') &&
+      drawerBillingTexts[1]?.includes('输出') && drawerBillingTexts[1]?.includes('420,000') && drawerBillingTexts[1]?.includes('USD 2.84'),
+    drawerBillingTexts.join(' | ')
+  );
+  h.check(
+    '下钻按计费项缺价项（按张 137 张）显「未配价」不显 0',
+    drawerBillingTexts[2]?.includes('按张') && drawerBillingTexts[2]?.includes('张') && drawerBillingTexts[2]?.includes('137') &&
+      (await drawerBillingRows.nth(2).getByText('未配价', { exact: true }).count()) > 0 &&
+      (await drawerBillingRows.nth(2).getByText('0', { exact: true }).count()) === 0,
+    drawerBillingTexts[2] ?? ''
+  );
   // #64 币种桶（下钻承载面③）：与总览同款 chips（教研 USD 12.34——与清单行同值锚定）
   h.check('抽屉按币种成本 chips（USD 12.34）', (await drawer.getByText('按币种成本').count()) > 0 && (await drawer.getByText('USD 12.34').count()) > 0);
 
@@ -330,11 +477,18 @@ async function main() {
   await page.locator(ROW).filter({ hasText: ZERO_PROJECT }).click();
   const zeroDrawer = page.locator('.n-drawer');
   await zeroDrawer.getByText('项目成本下钻').waitFor({ timeout: 10000 });
-  await zeroDrawer.getByText('成本构成完整（无未配价档位）').waitFor({ timeout: 10000 });
+  await zeroDrawer.getByText('成本构成完整（无未配价计费项）').waitFor({ timeout: 10000 });
   h.check('零用量下钻：五档 0 tile', (await zeroDrawer.getByText('0', { exact: true }).count()) > 0);
-  h.check('零用量下钻：未配价空态文案 + 双柱状空态', (await zeroDrawer.getByText('成本构成完整（无未配价档位）').count()) > 0 && (await zeroDrawer.getByText('暂无数据').count()) > 0);
+  h.check('零用量下钻：未配价空态文案 + 双柱状空态', (await zeroDrawer.getByText('成本构成完整（无未配价计费项）').count()) > 0 && (await zeroDrawer.getByText('暂无数据').count()) > 0);
   // #64 币种桶：零用量 cost={} 空对象——空态文案（不伪装 0）
   h.check('零用量下钻：币种桶空态文案（不伪装 0）', (await zeroDrawer.getByText('暂无已计价成本（无用量或全部未配价）').count()) > 0);
+  // #130 按计费项：无数据出空态（不渲染空表、不伪装 0）
+  h.check(
+    '零用量下钻：按计费项空态文案（无数据出空态）',
+    (await zeroDrawer.getByText('按计费项', { exact: true }).count()) > 0 &&
+      (await zeroDrawer.getByText('暂无计费项用量').count()) > 0 &&
+      (await zeroDrawer.locator('table').filter({ hasText: '计量单位' }).count()) === 0
+  );
   await page.keyboard.press('Escape');
   await sleep(600);
 
@@ -365,6 +519,12 @@ async function main() {
       (await overviewCard.getByText('用户费用').count()) === 0 &&
       (await overviewCard.getByText('暂无切片桶用量').count()) > 0
   );
+  // #130：窄窗无用量 → 总览 byBillingItem 空数组出空态（不渲染空表）
+  h.check(
+    '窄窗总览按计费项空态（无数据出空态文案、不伪装 0）',
+    (await overviewCard.getByText('暂无计费项用量').count()) > 0 &&
+      (await overviewCard.locator('table').filter({ hasText: '计量单位' }).count()) === 0
+  );
 
   /* ================= 11. 清空时间窗：缺任一不发起请求 + 整页提示态 ================= */
   const allCostBefore = calls.filter(c => c.path.startsWith('/aiplatform/costs')).length;
@@ -385,7 +545,7 @@ async function main() {
   /* ================= 13. 总览单桶未配价窗（#115：缺桶不出现 + 未配价桶显「未配价」不显 0 + string token） ================= */
   await fillRange(page, '2026-08-01 00:00:00', '2026-08-05 00:00:00');
   await sleep(1000);
-  const singleBucketRows = overviewCard.locator('tbody tr');
+  const singleBucketRows = overviewBucketTable.locator('tbody tr');
   h.check('单桶总览仅渲染 1 行（无用量「用户费用」桶不出现）', (await singleBucketRows.count()) === 1 && (await overviewCard.getByText('用户费用').count()) === 0, `行数 ${await singleBucketRows.count()}`);
   const singleBucketText = (await singleBucketRows.count()) === 1 ? ((await singleBucketRows.first().textContent()) ?? '') : '';
   h.check(
@@ -394,6 +554,16 @@ async function main() {
       (await singleBucketRows.first().getByText('未配价', { exact: true }).count()) > 0 &&
       (await singleBucketRows.first().getByText('0', { exact: true }).count()) === 0,
     singleBucketText
+  );
+  // #130 单桶未配价窗：按计费项单行 cost 空对象 → 显「未配价」不显 0
+  const singleBillingRows = overviewCard.locator('table').filter({ hasText: '计量单位' }).locator('tbody tr');
+  const singleBillingText = (await singleBillingRows.count()) === 1 ? ((await singleBillingRows.first().textContent()) ?? '') : '';
+  h.check(
+    '单桶总览按计费项未配价显「未配价」不显 0（10,000 token）',
+    singleBillingText.includes('输入（缓存未命中）') && singleBillingText.includes('token') && singleBillingText.includes('10,000') &&
+      (await singleBillingRows.first().getByText('未配价', { exact: true }).count()) > 0 &&
+      (await singleBillingRows.first().getByText('0', { exact: true }).count()) === 0,
+    singleBillingText
   );
 }
 

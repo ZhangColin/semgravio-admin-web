@@ -28,12 +28,15 @@
  *   四写响应＝动作后的观测详情（WorkspaceDetail，区别于订单 OrderWriteAck——响应即新事实，
  *   前端直接回填抽屉免二次回读）；错误码数字形＝域码 1×1000＋序号（1001/1009/1015/1016/1017）。
  * - 成本域（#61，4 读端点）：时间窗 from/to **必填**（BFF 不设默认窗口；半开 [from,to)、
- *   ISO-8601 Instant UTC 带 Z）；五档 token 与 unpriced tokens 经全局 ToStringSerializer 序列化为
- *   JSON string（前端兼容 `number | string`）；
+ *   ISO-8601 Instant UTC 带 Z）；五档 token 经全局 ToStringSerializer 序列化为 JSON string
+ *   （前端兼容 `number | string`）；
  *   `cost` 按币种分桶（admin#75 已文档化——键 = ISO 4217 币种码、值 = 金额直读不折算，
  *   swagger number 可能带小数，**不做分→元换算**；空对象 = 无用量或全未配价不伪装 0）；
  *   byAgentKind 的 agentKindName 为 null 落「—」桶
  *   （辅助标记）；项目成本清单排序服务端定死成本降序（全未配价排后 allUnpriced=true）。
+ *   #130 计费项改造：总览与项目下钻新增 byBillingItem（按计费项聚合，缺价项 cost 空对象显
+ *   「未配价」）；全局/下钻 unpriced 改八件口径（billingItem/billingItemName/meteringUnit/
+ *   band/bandName/quantity 替代旧 tokenKind/tokenKindName/tokens）；/costs/projects 字段不变。
  * - 单价表域（#62，3 端点）：`unitPrice` BigDecimal → JSON **string** 明文小数、**请求侧为 number**
  *   （REQ-20 #75——预填保响应原串勿经 Number() 往返，微小价位会落科学计数法形）；改价＝同事务
  *   关当前行+开新行（closed 行保留原开行操作者不被改写，opened 行落 X-User 落痕）；`effectiveTo`
@@ -916,6 +919,24 @@ declare namespace Api {
       tokens: TokenUsage;
     }
 
+    /**
+     * 按计费项聚合项（#130，BFF BillingItemUsage 镜像；总览与项目下钻共用）：billingItem code
+     * 宽 number（语义归单价表域计费项，本域只直读 billingItemName）+ billingItemName/
+     * meteringUnit 随行直读（token／张／次）；quantity＝该项窗口内用量（含缺价分量，int64
+     * JSON number；各计费项单位不同，数量只同项内合计、跨项只合计金额）；cost＝该项已配价
+     * 分量按币种分桶——缺价项为空对象（前端显「未配价」不显 0）。思考参考数不进本栏。
+     */
+    interface BillingItemUsage {
+      billingItem: number;
+      billingItemName: string;
+      /** 计量单位（token／张／次） */
+      meteringUnit: string;
+      /** 该项窗口内用量（含缺价分量；int64 JSON number） */
+      quantity: number;
+      /** 该项已配价分量按币种分桶（ISO 4217 码 → 金额直读不折算；缺价项为空对象） */
+      cost?: Record<string, number>;
+    }
+
     /** 平台成本全局总览（GET /costs/overview）。 */
     interface CostOverview {
       from: string;
@@ -925,6 +946,8 @@ declare namespace Api {
       cost?: Record<string, number>;
       byModel: ModelUsage[];
       byAgentKind: AgentKindUsage[];
+      /** 按计费项聚合（#130：每项量与已配价金额——缺价项 cost 空对象显「未配价」；无数据出空态） */
+      byBillingItem?: BillingItemUsage[] | null;
       /**
        * 分模型金额按带拆（#109，BFF ModelBandCost 镜像）：band/bandName 随附，null＝不区分时段
        * 分量（无规则行通道与按张行恒落此桶）；cost 按币种分桶与全局 cost 同源互补不重叠（各带行
@@ -960,18 +983,23 @@ declare namespace Api {
     }
 
     /**
-     * 全局 unpriced 档位项（tokenKind 1=输入…5=推理 6=按张 + tokenKindName 随行；tokens 只计无价
-     * 分量——按张行 tokens=张数，#77）。tokenKind 故意宽 number：语义归单价表域计费项，本域只直读档位名。
+     * 全局 unpriced 计费项项（#130 八件口径）：billingItem（1–7 code 宽 number——语义归单价表域
+     * 计费项，本域只直读 billingItemName）+ billingItemName 随行；meteringUnit 计量单位
+     * （token／张／次）；quantity 只计无价分量（int64 JSON number；单位随 meteringUnit、跨单位
+     * 不合计）；band/bandName 随行（null＝不区分时段）。
      */
     interface UnpricedTierUsage {
       provider: string;
       model: string;
-      tokenKind: number;
-      tokenKindName: string;
-      tokens: number | string;
-      /** 时段带（#109：1=峰 2=谷）；null＝不区分时段（通道无生效规则行/按张档不受带影响——bandName 同 null） */
+      billingItem: number;
+      billingItemName: string;
+      /** 计量单位（token／张／次） */
+      meteringUnit: string;
+      /** 时段带（#109：1=峰 2=谷）；null＝不区分时段（通道无生效规则行/按张·按次计费项不受带影响——bandName 同 null） */
       band: TimeBand | null;
       bandName: string | null;
+      /** 该计费项窗口内无价用量（只计无价分量；int64 JSON number） */
+      quantity: number;
     }
 
     /** unpriced 全局警示（GET /costs/unpriced；空窗/无未配价用量 = 空 items 非错误）。 */
@@ -995,18 +1023,21 @@ declare namespace Api {
     }
 
     /**
-     * 单项目下钻 unpriced 档位项（**无 tokens**——bySubject 口径无 token 计数，档位用量汇总走
-     * 全局 unpriced 端点；下钻端点 description 自述）。swagger `UnpricedTier` 同名 schema 与全局
-     * 端点嵌套 record 撞名合并成带 tokens 的单形——以下钻端点 description 为准（tokens 不渲染）。
+     * 单项目下钻 unpriced 计费项项（#130 八件口径，与全局 unpriced 同形）：含无价数量 quantity
+     * 与计量单位 meteringUnit（与 cost 互补不重叠——无价分量不进 cost 桶）。
      */
     interface UnpricedTierMark {
       provider: string;
       model: string;
-      tokenKind: number;
-      tokenKindName: string;
+      billingItem: number;
+      billingItemName: string;
+      /** 计量单位（token／张／次） */
+      meteringUnit: string;
       /** 时段带（#109：1=峰 2=谷）；null＝不区分时段（bandName 同 null） */
       band: TimeBand | null;
       bandName: string | null;
+      /** 该计费项窗口内无价用量（只计无价分量；int64 JSON number） */
+      quantity: number;
     }
 
     /** 单项目成本下钻（GET /costs/projects/{projectId}；无用量/查无此号 = 全零 total + 空结构，非 404）。 */
@@ -1020,6 +1051,8 @@ declare namespace Api {
       unpriced: UnpricedTierMark[];
       byModel: ModelUsage[];
       byAgentKind: AgentKindUsage[];
+      /** 按计费项聚合（#130：口径同全局总览；缺价项 cost 空对象显「未配价」；无数据出空态） */
+      byBillingItem?: BillingItemUsage[] | null;
     }
 
     /** 成本域时间窗（from/to 必填——BFF 不设默认窗口，缺参 400；半开 [from,to)）。 */

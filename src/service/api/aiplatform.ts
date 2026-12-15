@@ -336,17 +336,17 @@ export function fetchReclaimAiplatformWorkspace(id: string) {
 
 /* ---- 成本域（T5，4 读端点；from/to 必填——BFF 不设默认窗口，缺参 400 框架信封）。 */
 
-/** GET /aiplatform/costs/overview——平台成本全局总览（时间窗；五档总量 + 分模型/分智能体两分解；cost{} 暂缓渲染）。 */
+/** GET /aiplatform/costs/overview——平台成本全局总览（时间窗；五档总量 + 分模型/分智能体/按计费项 byBillingItem + 币种桶）。 */
 export function fetchGetAiplatformCostOverview(params: Api.Aiplatform.CostWindowParams) {
   return request<Api.Aiplatform.CostOverview>({ url: '/aiplatform/costs/overview', method: 'get', params });
 }
 
-/** GET /aiplatform/costs/unpriced——unpriced 全局警示（用量驱动；空窗/无未配价用量=空 items 非错误）。 */
+/** GET /aiplatform/costs/unpriced——unpriced 全局警示（#130 八件口径；用量驱动；空窗/无未配价用量=空 items 非错误）。 */
 export function fetchGetAiplatformCostUnpriced(params: Api.Aiplatform.CostWindowParams) {
   return request<Api.Aiplatform.UnpricedUsage>({ url: '/aiplatform/costs/unpriced', method: 'get', params });
 }
 
-/** GET /aiplatform/costs/projects——项目成本清单（窗口聚合；排序服务端定死成本降序、全未配价排后；分页 1-based）。 */
+/** GET /aiplatform/costs/projects——项目成本清单（窗口聚合；排序服务端定死成本降序、全未配价排后；分页 1-based；#130 字段不变）。 */
 export function fetchGetAiplatformProjectCostList(params: Api.Aiplatform.CostProjectSearchParams) {
   return request<Api.Common.PageResponse<Api.Aiplatform.ProjectCost>>({
     url: '/aiplatform/costs/projects',
@@ -355,7 +355,7 @@ export function fetchGetAiplatformProjectCostList(params: Api.Aiplatform.CostPro
   });
 }
 
-/** GET /aiplatform/costs/projects/{projectId}——单项目成本下钻（byModel/byAgentKind 分解 + unpriced 档位清单；查无=全零空态非 404）。 */
+/** GET /aiplatform/costs/projects/{projectId}——单项目成本下钻（byModel/byAgentKind + byBillingItem 分解 + unpriced 计费项清单；查无=全零空态非 404）。 */
 export function fetchGetAiplatformProjectCostDetail(projectId: string, params: Api.Aiplatform.CostWindowParams) {
   return request<Api.Aiplatform.ProjectCostDetail>({ url: `/aiplatform/costs/projects/${projectId}`, method: 'get', params });
 }

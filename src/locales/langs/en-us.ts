@@ -1352,6 +1352,11 @@ const local: App.I18n.Schema = {
         byAgentKind: 'By Agent Kind',
         costBuckets: 'Cost by Currency',
         costBucketsEmpty: 'No priced cost yet (no usage, or all usage unpriced)',
+        byBillingItem: 'By Billing Item',
+        byBillingItemEmpty: 'No billing item usage in this window',
+        billingItem: 'Billing Item',
+        meteringUnit: 'Metering Unit',
+        quantity: 'Quantity',
         byBucket: 'Cost by Bucket',
         byBucketEmpty: 'No bucket usage in this window',
         bucket: 'Bucket',
@@ -1371,11 +1376,11 @@ const local: App.I18n.Schema = {
         },
         unpriced: {
           title: 'Unpriced Usage Alert',
-          tip: 'Usage without an effective price in this window (tokens count unpriced portions only) — reprice in Price Entries; repricing only affects future events, historical costs do not drift',
+          tip: 'Usage without an effective price in this window (quantity counts unpriced portions only, unit follows the billing item) — reprice in Price Entries; repricing only affects future events, historical costs do not drift',
           provider: 'Provider',
           model: 'Model',
-          tier: 'Tier',
-          tokens: 'Unpriced Tokens'
+          billingItem: 'Billing Item',
+          quantity: 'Unpriced Quantity'
         },
         projects: {
           title: 'Project Costs (Cost Descending)',
@@ -1387,8 +1392,8 @@ const local: App.I18n.Schema = {
         },
         drawer: {
           detailTitle: 'Project Cost Drill-down',
-          unpricedTitle: 'Unpriced Tiers',
-          unpricedEmpty: 'Cost breakdown complete (no unpriced tiers)'
+          unpricedTitle: 'Unpriced Billing Items',
+          unpricedEmpty: 'Cost breakdown complete (no unpriced billing items)'
         },
         states: {
           noData: 'No data',

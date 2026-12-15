@@ -61,8 +61,8 @@ export function modelBandCostRows(byModelCost: Api.Aiplatform.ModelBandCost[]): 
 }
 
 /**
- * unpriced 按带分组（#109）——峰→谷→不区分时段三段分组，组内维持服务端相对顺序（稳定排序；
- * tokens 跨档位〔token 与张〕不可比，不发明组内排序键）。
+ * unpriced 按带分组（#109，#130 八件口径沿用）——峰→谷→不区分时段三段分组，组内维持服务端
+ * 相对顺序（稳定排序；quantity 跨计费项计量单位〔token/张/次〕不可比，不发明组内排序键）。
  */
 export function unpricedBandRows<T extends { band: Api.Aiplatform.TimeBand | null }>(items: T[]): T[] {
   return [...items].sort((a, b) => bandSortOrder(a.band) - bandSortOrder(b.band));
