@@ -2135,6 +2135,66 @@ const local: App.I18n.Schema = {
           create: 'Provider account created',
           update: 'Provider account saved',
           delete: 'Provider account deleted'
+        },
+        balance: {
+          setThreshold: 'Set Threshold',
+          columns: {
+            queryable: 'Balance Query',
+            queryableOn: 'Queryable',
+            queryableOff: 'Not Queryable',
+            amount: 'Balance',
+            unqueried: 'Not queried',
+            notQueryable: 'Not queryable',
+            available: 'Availability',
+            availableOn: 'Available',
+            availableOff: 'Unavailable',
+            threshold: 'Threshold',
+            status: 'Balance Status',
+            low: 'Low',
+            red: 'Red',
+            checkedAt: 'Checked At',
+            yuan: 'yuan'
+          },
+          toolbar: {
+            refresh: 'Refresh Balances',
+            refreshSuccess: 'Balances refreshed',
+            traces: 'Settings Traces'
+          },
+          alert: {
+            title: 'Balance Alerts',
+            unconfiguredEmail: 'Alert recipient email not configured',
+            balanceLabel: 'Balance',
+            thresholdLabel: 'Threshold',
+            checkedAtLabel: 'Checked At'
+          },
+          settings: {
+            title: 'Balance Alert Recipient',
+            currentEmail: 'Current Recipient',
+            notConfigured: 'Not configured',
+            operator: 'Operator',
+            updatedAt: 'Updated At',
+            placeholder: 'Alert recipient email',
+            save: 'Save',
+            clear: 'Clear',
+            saved: 'Recipient email saved',
+            cleared: 'Recipient email cleared',
+            tip: 'Saving blank clears it — alerts will not be emailed; invalid format or missing operator header errors surface verbatim from the backend.'
+          },
+          thresholdModal: {
+            title: 'Set Balance Threshold',
+            provider: 'Provider Account',
+            threshold: 'Threshold (yuan)',
+            placeholder: 'Positive amount, up to 2 decimals',
+            confirm: 'Save Threshold',
+            success: 'Balance threshold saved',
+            tip: 'Threshold must be greater than 0, stored to 2 decimals; the receipt refreshes the row and alerts are re-read.'
+          },
+          tracesDrawer: {
+            title: 'Balance Alert Settings Traces',
+            empty: 'No settings traces yet',
+            providerKey: 'Account',
+            change: 'Change'
+          }
         }
       },
       modelConfig: {

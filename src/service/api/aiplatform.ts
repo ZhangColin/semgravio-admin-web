@@ -62,8 +62,9 @@
  *   新→旧。七写守卫全在 provider（ORD_02x 透传不判码）；七写回执均＝单段合同体（非三段
  *   detail）——前端不消费：toast＋详情回读＋列表刷新。创建重建无请求体（冻结集取现值）。
  *
- * 供应商账号域（#88 初建／#123 全链改名，provider-accounts 6＋配置入库 1 端点）：供应商账号（providerKey＝协议路由前缀）
- *   CRUD/远端清单拉取对照/变更留痕——清单无分页全量直灌（技能页先例）；apiKey 全链只写
+ * 供应商账号域（#88 初建／#123 全链改名／#124 余额提醒，provider-accounts 7＋配置入库 1 端点＋余额提醒六口）：供应商账号（providerKey＝协议路由前缀）
+ *   CRUD/远端清单拉取对照/变更留痕＋余额刷新/告警读面/收件邮箱设置读写/设置留痕/阈值设置——
+ *   清单无分页全量直灌（技能页先例）；apiKey 全链只写
  *   不读明文（读面/留痕恒掩码尾 4 位，null＝未配置）；更新缺省肢＝保持现值（apiKey 留空＝
  *   保持的 round-trip 安全语义）；远端拉取每次全量真拉无缓存、对照目录驱动「勾选入库」
  *   （复用配置创建写口 POST /model-configs——跨域码 model-config:create）。
@@ -668,8 +669,9 @@ export function fetchRecordAiplatformContract(id: string, data: Api.Aiplatform.C
   return request<Api.Aiplatform.Contract>({ url: `/aiplatform/contracts/${id}/record`, method: 'post', data });
 }
 
-/* ---- 供应商账号域（#88 初建／#123 全链改名，provider-accounts 6 端点＋配置入库 1 跨域写口）：providerKey＝协议路由
- * 前缀路径段寻址（无 id）；清单无分页全量直灌（技能页先例）。apiKey 全链只写不读明文（铁律）
+/* ---- 供应商账号域（#88 初建／#123 全链改名／#124 余额提醒，provider-accounts 7 端点＋配置入库 1 跨域写口＋
+ * 余额提醒 6 端点）：providerKey＝协议路由前缀路径段寻址（无 id）；清单无分页全量直灌（技能页先例）。
+ * apiKey 全链只写不读明文（铁律）
  * ——读面/留痕一律掩码（尾 4 位，null＝未配置），写面唯一明文口＝创建/更新表单。单行 GET 与
  * 清单行同形（清单即全量）故不另设调用面；换 key/baseUrl 即时生效不重启（模型实例缓存键含
  * 供应商账号指纹）。写回执＝供应商账号行（apiKeyMasked，不消费：toast＋刷新）；DELETE 回 data=null。---- */
@@ -705,6 +707,38 @@ export function fetchPullAiplatformProviderAccountRemoteModels(providerKey: stri
 /** GET /aiplatform/provider-accounts/{providerKey}/traces——供应商账号变更留痕（operatedAt 倒序＝最近先；apiKey 快照恒掩码；append-only 跨行存活）。 */
 export function fetchGetAiplatformProviderAccountTraces(providerKey: string) {
   return request<Api.Aiplatform.ProviderAccountTrace[]>({ url: `/aiplatform/provider-accounts/${providerKey}/traces`, method: 'get' });
+}
+
+/* ---- 供应商账号余额提醒域（#124——BFF #149／aiplatform #724，六操作挂 /provider-accounts 下）---- */
+
+/** POST /aiplatform/provider-accounts/balances/refresh——立即查询全部可查余额账号（写码 balance-refresh）；回执＝刷新后的账号清单（整列表，行形状同 GET）。 */
+export function fetchRefreshAiplatformProviderAccountBalances() {
+  return request<Api.Aiplatform.ProviderAccount[]>({ url: '/aiplatform/provider-accounts/balances/refresh', method: 'post' });
+}
+
+/** GET /aiplatform/provider-accounts/balance-alerts——页面顶部告警条读面（读码 read）：只列低于阈值或已标红账号；recipientEmail null＝未配置。 */
+export function fetchGetAiplatformProviderAccountBalanceAlerts() {
+  return request<Api.Aiplatform.ProviderAccountBalanceAlerts>({ url: '/aiplatform/provider-accounts/balance-alerts', method: 'get' });
+}
+
+/** GET /aiplatform/provider-accounts/balance-alert-settings——告警收件邮箱设置读面（读码 read）。 */
+export function fetchGetAiplatformProviderAccountBalanceAlertSettings() {
+  return request<Api.Aiplatform.ProviderAccountBalanceAlertSettings>({ url: '/aiplatform/provider-accounts/balance-alert-settings', method: 'get' });
+}
+
+/** PUT /aiplatform/provider-accounts/balance-alert-settings——保存/清空告警收件邮箱（写码 balance-alert-settings；空/null＝清空只提示不发邮件；缺头 400 PRJ_034、格式非法 400 PRJ_108）。回执＝设置读面。 */
+export function fetchUpdateAiplatformProviderAccountBalanceAlertSettings(data: Api.Aiplatform.ProviderAccountBalanceAlertSettingsUpdateCommand) {
+  return request<Api.Aiplatform.ProviderAccountBalanceAlertSettings>({ url: '/aiplatform/provider-accounts/balance-alert-settings', method: 'put', data });
+}
+
+/** GET /aiplatform/provider-accounts/balance-alert-traces——设置变更留痕（append-only 最近先；id 为 JSON number；kind 1=收件邮箱 2=阈值）。 */
+export function fetchGetAiplatformProviderAccountBalanceAlertTraces() {
+  return request<Api.Aiplatform.ProviderAccountBalanceAlertTrace[]>({ url: '/aiplatform/provider-accounts/balance-alert-traces', method: 'get' });
+}
+
+/** PUT /aiplatform/provider-accounts/{providerKey}/balance-threshold——设置账号余额阈值（写码 balance-threshold；{threshold} 元且 >0）；404 PRJ_065／400 PRJ_107／400 PRJ_034。回执＝该账号行。 */
+export function fetchUpdateAiplatformProviderAccountBalanceThreshold(providerKey: string, data: Api.Aiplatform.ProviderAccountBalanceThresholdCommand) {
+  return request<Api.Aiplatform.ProviderAccount>({ url: `/aiplatform/provider-accounts/${providerKey}/balance-threshold`, method: 'put', data });
 }
 
 /** POST /aiplatform/model-configs——配置创建（创建即可被绑定；对照 drawer 内嵌入库复用此写口：providerKey＝本供应商账号、modelName＝所选条目 modelId）。撞名 409 PRJ_068、供应商账号不存在 400 PRJ_071（先建供应商账号再挂配置）、模型名缺失 400 PRJ_070。回执＝配置行（不消费：toast＋刷新）。 */

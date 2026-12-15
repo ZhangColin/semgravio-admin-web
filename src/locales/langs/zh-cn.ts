@@ -2133,6 +2133,66 @@ const local: App.I18n.Schema = {
           create: '供应商账号已创建',
           update: '供应商账号已保存',
           delete: '供应商账号已删除'
+        },
+        balance: {
+          setThreshold: '设阈值',
+          columns: {
+            queryable: '余额查询',
+            queryableOn: '可查',
+            queryableOff: '不可查',
+            amount: '余额',
+            unqueried: '未查询',
+            notQueryable: '不可查',
+            available: '可用性',
+            availableOn: '可用',
+            availableOff: '不可用',
+            threshold: '余额阈值',
+            status: '余额状态',
+            low: '低余额',
+            red: '标红',
+            checkedAt: '查询时间',
+            yuan: '元'
+          },
+          toolbar: {
+            refresh: '立即查询余额',
+            refreshSuccess: '余额已刷新',
+            traces: '设置留痕'
+          },
+          alert: {
+            title: '余额告警',
+            unconfiguredEmail: '未配置收件邮箱',
+            balanceLabel: '余额',
+            thresholdLabel: '阈值',
+            checkedAtLabel: '查询时间'
+          },
+          settings: {
+            title: '余额告警收件邮箱',
+            currentEmail: '当前收件邮箱',
+            notConfigured: '未配置',
+            operator: '操作者',
+            updatedAt: '更新时间',
+            placeholder: '告警收件邮箱',
+            save: '保存',
+            clear: '清空',
+            saved: '收件邮箱已保存',
+            cleared: '收件邮箱已清空',
+            tip: '留空保存＝清空，只提示不发邮件；格式非法或缺少操作者头由后端返回原文。'
+          },
+          thresholdModal: {
+            title: '设置余额阈值',
+            provider: '供应商账号',
+            threshold: '阈值（元）',
+            placeholder: '大于 0 的金额，最多两位小数',
+            confirm: '保存阈值',
+            success: '余额阈值已保存',
+            tip: '阈值须大于 0，入库两位小数；回执刷新该行并重读告警。'
+          },
+          tracesDrawer: {
+            title: '余额告警设置留痕',
+            empty: '暂无设置变更留痕',
+            providerKey: '账号',
+            change: '变更'
+          }
         }
       },
       modelConfig: {

@@ -564,6 +564,13 @@ export const providerAccountWriteAuth: Record<ProviderAccountAction, string> = {
   delete: 'admin:aiplatform:provider-account:delete'
 };
 
+/** 余额提醒三写码（#124——hasAuth 门控：立即查询余额／收件邮箱设置输入与保存清空／行内设阈值）。 */
+export const providerAccountBalanceAuth = {
+  refresh: 'admin:aiplatform:provider-account:balance-refresh',
+  alertSettings: 'admin:aiplatform:provider-account:balance-alert-settings',
+  threshold: 'admin:aiplatform:provider-account:balance-threshold'
+} as const;
+
 /* ---- 模型配置域（#111——#554 档位域整体改名、旧码族不留双写；CRUD/停用态/留痕回滚；
  * 读写分权、每写一码）---- */
 

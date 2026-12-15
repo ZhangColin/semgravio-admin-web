@@ -162,7 +162,11 @@ export async function installAiplatformMocks(page, fixtures) {
     vectorHealthUnavailable: false,
     failNextKnowledgeHealth: false,
     failNextKnowledgeRetrievals: false,
-    failNextRunRecordsStats: false
+    failNextRunRecordsStats: false,
+    failNextBalanceThresholdError: null,
+    failNextBalanceAlertSettingsError: null,
+    failNextBalanceAlerts: false,
+    emptyBalanceAlerts: false
   };
 
   const json = (route, status, body) =>
@@ -1010,6 +1014,22 @@ export async function installAiplatformMocks(page, fixtures) {
     });
   }
 
+  /** 余额设置留痕 unshift（#124：int64 JSON number id、kind 1=收件邮箱 2=阈值、kindName 直读）。 */
+  function pushBalanceAlertTrace(kind, kindName, providerKey, oldValue, newValue) {
+    const traces = fixtures.providerAccount.BALANCE_ALERT_TRACES;
+    const nextId = traces.reduce((max, t) => Math.max(max, Number(t.id) || 0), 0) + 1;
+    traces.unshift({
+      id: nextId,
+      kind,
+      kindName,
+      providerKey,
+      oldValue,
+      newValue,
+      ...fixtures.providerAccount.PROVIDER_ACCOUNT_WRITE_OPERATOR,
+      createdAt: fixtures.providerAccount.PROVIDER_ACCOUNT_WRITE_AT
+    });
+  }
+
   /** 创建：键唯一（PRJ_067）、baseUrl 必填（PRJ_069）、vendor 受控值（PRJ_087，缺省＝providerKey 同值）——apiKey 即入即掩；创建即落痕（old 全 null）。 */
   function applyProviderAccountCreate(command) {
     if (fixtures.providerAccount.PROVIDER_ACCOUNT_ROWS.some(r => r.providerKey === command.providerKey)) {
@@ -1024,14 +1044,23 @@ export async function installAiplatformMocks(page, fixtures) {
       return { error: prj(400, 4087, '归一供应商格式非法，须为 1-50 位小写字母/数字/连字符（PRJ_087）') };
     }
     const apiKey = String(command.apiKey ?? '').trim();
+    const apiKeyMasked = apiKey === '' ? null : fixtures.providerAccount.maskApiKey(apiKey);
     const row = {
       providerKey: command.providerKey,
       vendor,
       baseUrl: String(command.baseUrl).trim(),
-      apiKeyMasked: apiKey === '' ? null : fixtures.providerAccount.maskApiKey(apiKey),
+      apiKeyMasked,
       enabled: command.enabled ?? true,
       ...fixtures.providerAccount.PROVIDER_ACCOUNT_WRITE_OPERATOR,
-      updatedAt: fixtures.providerAccount.PROVIDER_ACCOUNT_WRITE_AT
+      updatedAt: fixtures.providerAccount.PROVIDER_ACCOUNT_WRITE_AT,
+      balanceQueryable: apiKeyMasked !== null,
+      balanceThreshold: 100,
+      balanceAmount: null,
+      balanceCurrency: null,
+      balanceAvailable: null,
+      balanceLow: false,
+      balanceRed: false,
+      balanceCheckedAt: null
     };
     fixtures.providerAccount.PROVIDER_ACCOUNT_ROWS.push(row);
     fixtures.providerAccount.PROVIDER_ACCOUNT_ROWS.sort((a, b) => a.providerKey.localeCompare(b.providerKey));
@@ -1438,6 +1467,9 @@ export async function installAiplatformMocks(page, fixtures) {
             { code: 'admin:aiplatform:provider-account:create', name: 'AI 平台 / 供应商账号创建' },
             { code: 'admin:aiplatform:provider-account:update', name: 'AI 平台 / 供应商账号维护' },
             { code: 'admin:aiplatform:provider-account:delete', name: 'AI 平台 / 供应商账号删除' },
+            { code: 'admin:aiplatform:provider-account:balance-refresh', name: 'AI 平台 / 供应商账号余额查询' },
+            { code: 'admin:aiplatform:provider-account:balance-alert-settings', name: 'AI 平台 / 供应商账号告警收件邮箱设置' },
+            { code: 'admin:aiplatform:provider-account:balance-threshold', name: 'AI 平台 / 供应商账号余额阈值设置' },
             { code: 'admin:aiplatform:model-config:read', name: 'AI 平台 / 模型配置查看' },
             { code: 'admin:aiplatform:model-config:create', name: 'AI 平台 / 模型配置创建' },
             { code: 'admin:aiplatform:model-config:update', name: 'AI 平台 / 模型配置维护' },
@@ -2621,6 +2653,113 @@ export async function installAiplatformMocks(page, fixtures) {
         json(route, status, { code, message, data: null, requestId: 'e2e-mock', errors: null });
       const prj404 = () => prjErr(404, 4065, '供应商账号不存在（PRJ_065）');
       const findProviderAccount = key => fixtures.providerAccount.PROVIDER_ACCOUNT_ROWS.find(r => r.providerKey === key);
+      // ---- 余额提醒（#124）六操作——置前于单行 `/provider-accounts/{providerKey}` 匹配（balance-alert-* 同为单段）----
+      if (path === '/aiplatform/provider-accounts/balances/refresh' && method === 'POST') {
+        const at = fixtures.providerAccount.BALANCE_REFRESH_AT;
+        for (const row of fixtures.providerAccount.PROVIDER_ACCOUNT_ROWS) {
+          if (!row.balanceQueryable) continue;
+          const next =
+            fixtures.providerAccount.BALANCE_REFRESH_RESULTS[row.providerKey] ?? fixtures.providerAccount.BALANCE_REFRESH_FALLBACK;
+          Object.assign(row, next, { balanceCheckedAt: at });
+        }
+        return json(route, 200, {
+          code: 200,
+          message: 'ok',
+          data: fixtures.providerAccount.PROVIDER_ACCOUNT_ROWS.map(r => ({ ...r })),
+          requestId: 'e2e-mock',
+          errors: null
+        });
+      }
+      if (path === '/aiplatform/provider-accounts/balance-alerts' && method === 'GET') {
+        if (state.failNextBalanceAlerts) {
+          state.failNextBalanceAlerts = false;
+          return prjErr(500, 500, '余额告警查询失败，请稍后重试');
+        }
+        const settings = fixtures.providerAccount.BALANCE_ALERT_SETTINGS;
+        const alerts = state.emptyBalanceAlerts
+          ? []
+          : fixtures.providerAccount.PROVIDER_ACCOUNT_ROWS.filter(r => r.balanceLow || r.balanceRed).map(r => ({
+              providerKey: r.providerKey,
+              balanceAmount: r.balanceAmount,
+              balanceCurrency: r.balanceCurrency,
+              balanceThreshold: r.balanceThreshold,
+              low: r.balanceLow,
+              red: r.balanceRed,
+              checkedAt: r.balanceCheckedAt
+            }));
+        return json(route, 200, {
+          code: 200,
+          message: 'ok',
+          data: { recipientEmail: settings.recipientEmail, alerts },
+          requestId: 'e2e-mock',
+          errors: null
+        });
+      }
+      if (path === '/aiplatform/provider-accounts/balance-alert-traces' && method === 'GET') {
+        return json(route, 200, {
+          code: 200,
+          message: 'ok',
+          data: fixtures.providerAccount.BALANCE_ALERT_TRACES.map(t => ({ ...t })),
+          requestId: 'e2e-mock',
+          errors: null
+        });
+      }
+      if (path === '/aiplatform/provider-accounts/balance-alert-settings' && method === 'GET') {
+        return json(route, 200, {
+          code: 200,
+          message: 'ok',
+          data: { ...fixtures.providerAccount.BALANCE_ALERT_SETTINGS },
+          requestId: 'e2e-mock',
+          errors: null
+        });
+      }
+      if (path === '/aiplatform/provider-accounts/balance-alert-settings' && method === 'PUT') {
+        if (state.failNextBalanceAlertSettingsError === 'PRJ_108') {
+          state.failNextBalanceAlertSettingsError = null;
+          return prjErr(400, 4108, '收件邮箱格式不正确（PRJ_108）');
+        }
+        if (state.failNextBalanceAlertSettingsError === 'PRJ_034') {
+          state.failNextBalanceAlertSettingsError = null;
+          return prjErr(400, 4034, '缺少操作者请求头（PRJ_034）');
+        }
+        const command = JSON.parse(route.request().postData() ?? '{}');
+        const raw = command.recipientEmail;
+        let nextEmail = raw === null || raw === undefined ? null : String(raw).trim();
+        if (nextEmail === '') nextEmail = null;
+        if (nextEmail !== null && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)) {
+          return prjErr(400, 4108, '收件邮箱格式不正确（PRJ_108）');
+        }
+        const settings = fixtures.providerAccount.BALANCE_ALERT_SETTINGS;
+        const oldEmail = settings.recipientEmail;
+        settings.recipientEmail = nextEmail;
+        Object.assign(settings, fixtures.providerAccount.PROVIDER_ACCOUNT_WRITE_OPERATOR, {
+          updatedAt: fixtures.providerAccount.PROVIDER_ACCOUNT_WRITE_AT
+        });
+        pushBalanceAlertTrace(1, '收件邮箱', null, oldEmail, nextEmail);
+        return json(route, 200, { code: 200, message: 'ok', data: { ...settings }, requestId: 'e2e-mock', errors: null });
+      }
+      const balanceThresholdMatch = path.match(/^\/aiplatform\/provider-accounts\/([^/]+)\/balance-threshold$/);
+      if (balanceThresholdMatch && method === 'PUT') {
+        const row = findProviderAccount(balanceThresholdMatch[1]);
+        if (!row) return prj404();
+        if (state.failNextBalanceThresholdError) {
+          const code = state.failNextBalanceThresholdError;
+          state.failNextBalanceThresholdError = null;
+          if (code === 'PRJ_065') return prjErr(404, 4065, '供应商账号不存在（PRJ_065）');
+          if (code === 'PRJ_034') return prjErr(400, 4034, '缺少操作者请求头（PRJ_034）');
+          return prjErr(400, 4107, '余额阈值必须大于 0（PRJ_107）');
+        }
+        const command = JSON.parse(route.request().postData() ?? '{}');
+        const value = command.threshold;
+        if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+          return prjErr(400, 4107, '余额阈值必须大于 0（PRJ_107）');
+        }
+        const oldThreshold = row.balanceThreshold;
+        const nextThreshold = Math.round(value * 100) / 100;
+        row.balanceThreshold = nextThreshold;
+        pushBalanceAlertTrace(2, '阈值', row.providerKey, Number(oldThreshold).toFixed(2), nextThreshold.toFixed(2));
+        return json(route, 200, { code: 200, message: 'ok', data: { ...row }, requestId: 'e2e-mock', errors: null });
+      }
       if (path === '/aiplatform/provider-accounts' && method === 'GET') {
         return json(route, 200, { code: 200, message: 'ok', data: fixtures.providerAccount.PROVIDER_ACCOUNT_ROWS.map(r => ({ ...r })), requestId: 'e2e-mock', errors: null });
       }

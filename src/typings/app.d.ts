@@ -2338,6 +2338,66 @@ declare namespace App {
               update: string;
               delete: string;
             };
+            balance: {
+              setThreshold: string;
+              columns: {
+                queryable: string;
+                queryableOn: string;
+                queryableOff: string;
+                amount: string;
+                unqueried: string;
+                notQueryable: string;
+                available: string;
+                availableOn: string;
+                availableOff: string;
+                threshold: string;
+                status: string;
+                low: string;
+                red: string;
+                checkedAt: string;
+                yuan: string;
+              };
+              toolbar: {
+                refresh: string;
+                refreshSuccess: string;
+                traces: string;
+              };
+              alert: {
+                title: string;
+                unconfiguredEmail: string;
+                balanceLabel: string;
+                thresholdLabel: string;
+                checkedAtLabel: string;
+              };
+              settings: {
+                title: string;
+                currentEmail: string;
+                notConfigured: string;
+                operator: string;
+                updatedAt: string;
+                placeholder: string;
+                save: string;
+                clear: string;
+                saved: string;
+                cleared: string;
+                tip: string;
+              };
+              thresholdModal: {
+                title: string;
+                provider: string;
+                threshold: string;
+                placeholder: string;
+                confirm: string;
+                success: string;
+                tip: string;
+              };
+              tracesDrawer: {
+                title: string;
+                empty: string;
+                providerKey: string;
+                change: string;
+              };
+            };
           };
           /** 模型配置域（#111——#554 改名替换模型档位域：配置 CRUD/深度思考开关/留痕＋per-trace 回滚＋候选队列抽屉）。 */
           modelConfig: {

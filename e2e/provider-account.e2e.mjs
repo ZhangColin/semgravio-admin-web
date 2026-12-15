@@ -413,6 +413,410 @@ async function main() {
   await drawer.locator('.n-base-close').first().click();
   await sleep(400);
 
+  /* ================= 14. 余额提醒读面（#124）：顶部告警条＋账号行 8 余额字段＋收件邮箱设置回显＋设置留痕 ================= */
+  const alertBar = page.locator('.balance-alert-bar');
+  await alertBar.waitFor({ timeout: 5000 });
+  const alertRows = alertBar.locator('.balance-alert-row');
+  h.check('顶部告警条呈现（存在告警项）', (await alertRows.count()) === 2, `实际 ${await alertRows.count()} 条`);
+  const volcAlert = alertRows.filter({ hasText: 'volcengine' });
+  const volcAlertText = (await volcAlert.innerText()) ?? '';
+  h.check(
+    '告警条 volcengine 行：账号键＋余额及币种＋阈值＋低余额/标红标签＋查询时间',
+    volcAlertText.includes('5.80 CNY') &&
+      volcAlertText.includes('200.00 元') &&
+      volcAlertText.includes('低余额') &&
+      volcAlertText.includes('标红') &&
+      volcAlertText.includes('2026-11-03 09:30:00'),
+    volcAlertText
+  );
+  const ds2Alert = alertRows.filter({ hasText: 'deepseek-2' });
+  const ds2AlertText = (await ds2Alert.innerText()) ?? '';
+  h.check(
+    '告警条 deepseek-2 行：仅低余额（不误标红）＋余额/阈值/查询时间',
+    ds2AlertText.includes('35.00 CNY') &&
+      ds2AlertText.includes('100.00 元') &&
+      ds2AlertText.includes('低余额') &&
+      !ds2AlertText.includes('标红') &&
+      ds2AlertText.includes('2026-11-03 09:15:00'),
+    ds2AlertText
+  );
+  const alertTexts = await alertRows.allInnerTexts();
+  h.check('告警条只列后端返回的告警账号（deepseek/moonshot 不出现）', alertTexts.length === 2 && alertTexts.some(t => t.includes('volcengine')) && alertTexts.some(t => t.includes('deepseek-2')) && !alertTexts.some(t => t.startsWith('deepseek ')), JSON.stringify(alertTexts));
+
+  // 账号行 8 余额字段列（列序：providerKey,vendor,baseUrl,apiKeyMasked,enabled,operator, 6 queryable,7 balance,8 available,9 threshold,10 status,11 checkedAt, 12 operate）
+  const tableHead = (await page.locator('.n-data-table-thead').textContent()) ?? '';
+  h.check(
+    '表头含余额六列（余额查询/余额/可用性/余额阈值/余额状态/查询时间）',
+    ['余额查询', '余额', '可用性', '余额阈值', '余额状态', '查询时间'].every(t => tableHead.includes(t)),
+    tableHead
+  );
+  const cellTexts = async key => {
+    const cells = rowByKey(page, key).locator('td');
+    return {
+      queryable: ((await cells.nth(6).textContent()) ?? '').trim(),
+      balance: ((await cells.nth(7).textContent()) ?? '').trim(),
+      available: ((await cells.nth(8).textContent()) ?? '').trim(),
+      threshold: ((await cells.nth(9).textContent()) ?? '').trim(),
+      status: ((await cells.nth(10).textContent()) ?? '').trim(),
+      checkedAt: ((await cells.nth(11).textContent()) ?? '').trim()
+    };
+  };
+  const deepCells = await cellTexts('deepseek');
+  h.check(
+    'deepseek 行：可查＋余额 null 显示「未查询」＋可用性 null 显示「—」＋状态「—」＋查询时间「—」',
+    deepCells.queryable === '可查' &&
+      deepCells.balance === '未查询' &&
+      deepCells.available === '—' &&
+      deepCells.threshold === '100.00 元' &&
+      deepCells.status === '—' &&
+      deepCells.checkedAt === '—',
+    JSON.stringify(deepCells)
+  );
+  const moonCells = await cellTexts('moonshot');
+  h.check(
+    'moonshot 行：balanceQueryable=false 显示「不可查」',
+    moonCells.queryable === '不可查' && moonCells.balance === '不可查',
+    JSON.stringify(moonCells)
+  );
+  const deep2Cells = await cellTexts('deepseek-2');
+  h.check(
+    'deepseek-2 行：余额＋币种 35.00 CNY、可用、仅低余额 tag、查询时间格式化',
+    deep2Cells.queryable === '可查' &&
+      deep2Cells.balance === '35.00 CNY' &&
+      deep2Cells.available === '可用' &&
+      deep2Cells.threshold === '100.00 元' &&
+      deep2Cells.status.includes('低余额') &&
+      !deep2Cells.status.includes('标红') &&
+      deep2Cells.checkedAt === '2026-11-03 09:15:00',
+    JSON.stringify(deep2Cells)
+  );
+  const volcCells = await cellTexts('volcengine');
+  h.check(
+    'volcengine 行：余额 5.80 CNY、不可用、低余额＋标红双 tag（以后端布尔为准）',
+    volcCells.balance === '5.80 CNY' &&
+      volcCells.available === '不可用' &&
+      volcCells.threshold === '200.00 元' &&
+      volcCells.status.includes('低余额') &&
+      volcCells.status.includes('标红') &&
+      volcCells.checkedAt === '2026-11-03 09:30:00',
+    JSON.stringify(volcCells)
+  );
+
+  // 收件邮箱设置区回显（当前邮箱／操作者／更新时间；输入预填＋保存/清空钮）
+  const settingsCard = page.locator('.balance-settings-card');
+  await settingsCard.waitFor({ timeout: 5000 });
+  const settingsEmail = ((await settingsCard.locator('.balance-settings-email').textContent()) ?? '').trim();
+  const settingsOperator = ((await settingsCard.locator('.balance-settings-operator').textContent()) ?? '').trim();
+  const settingsUpdated = ((await settingsCard.locator('.balance-settings-updated').textContent()) ?? '').trim();
+  h.check(
+    '收件邮箱设置区回显：当前邮箱＋操作者＋更新时间',
+    settingsEmail === 'ops@semgravio.com' && settingsOperator === '陈运营' && settingsUpdated === '2026-10-18 09:00:00',
+    `${settingsEmail} / ${settingsOperator} / ${settingsUpdated}`
+  );
+  const emailInput = settingsCard.getByPlaceholder(/告警收件邮箱/);
+  h.check('收件邮箱输入预填当前邮箱', (await emailInput.inputValue()) === 'ops@semgravio.com');
+  h.check('收件邮箱保存钮与清空钮在场', (await settingsCard.getByRole('button', { name: /保\s*存/ }).count()) === 1 && (await settingsCard.getByRole('button', { name: /清\s*空/ }).count()) === 1);
+
+  // 设置留痕抽屉：时间倒序、kindName 直读、id 数字、providerKey null 显「—」、旧值→新值、操作者与时间
+  await settingsCard.getByRole('button', { name: /设置留痕/ }).click();
+  await drawer.getByText('余额告警设置留痕').first().waitFor({ timeout: 10000 });
+  await sleep(600);
+  h.check('设置留痕走 GET balance-alert-traces', calls.some(c => c.method === 'GET' && c.path === '/aiplatform/provider-accounts/balance-alert-traces'));
+  const settingTraces = drawer.locator('.n-timeline-item');
+  h.check('设置留痕 3 条全量（时间倒序）', (await settingTraces.count()) === 3, `实际 ${await settingTraces.count()} 条`);
+  const traceFirst = (await settingTraces.nth(0).innerText()) ?? '';
+  h.check(
+    '留痕首条（最新）：kindName 直读「阈值」＋id 数字 #103＋providerKey volcengine＋旧值→新值＋操作者与时间',
+    traceFirst.includes('阈值') &&
+      traceFirst.includes('#103') &&
+      traceFirst.includes('volcengine') &&
+      traceFirst.includes('150.00') &&
+      traceFirst.includes('200.00') &&
+      traceFirst.includes('陈运营') &&
+      traceFirst.includes('2026-10-20 10:05:00'),
+    traceFirst
+  );
+  const traceSecond = settingTraces.nth(1);
+  const traceSecondProvider = ((await traceSecond.locator('.balance-trace-provider').textContent()) ?? '').trim();
+  const traceSecondText = (await traceSecond.innerText()) ?? '';
+  h.check(
+    '留痕次条（收件邮箱 kind=1）：kindName 直读＋providerKey null 显「—」＋旧值→新值',
+    traceSecondText.includes('收件邮箱') &&
+      traceSecondText.includes('#102') &&
+      traceSecondProvider === '—' &&
+      traceSecondText.includes('old-ops@semgravio.com') &&
+      traceSecondText.includes('ops@semgravio.com') &&
+      traceSecondText.includes('陈运营'),
+    `${traceSecondProvider} / ${traceSecondText}`
+  );
+  const traceThirdText = (await settingTraces.nth(2).innerText()) ?? '';
+  h.check(
+    '留痕末条（最早）：oldValue null 显「—」→ old-ops@semgravio.com＋操作者文野',
+    traceThirdText.includes('#101') &&
+      ((await settingTraces.nth(2).locator('.balance-trace-old').textContent()) ?? '').trim() === '—' &&
+      traceThirdText.includes('old-ops@semgravio.com') &&
+      traceThirdText.includes('文野') &&
+      traceThirdText.includes('2026-10-01 08:00:00'),
+    traceThirdText
+  );
+  await drawer.locator('.n-base-close').first().click();
+  await sleep(400);
+
+  /* ================= 15. 设阈值（#124）：行内弹窗预填＋{threshold}＋回执刷新该行＋重读告警＋错误原文透传 ================= */
+  const thresholdInput = modal.getByPlaceholder('大于 0 的金额，最多两位小数');
+  const openThreshold = async key => {
+    await rowByKey(page, key).getByRole('button', { name: /操\s*作/ }).click();
+    await page.locator('.n-dropdown-option', { hasText: '设阈值' }).click();
+    await modal.getByText('设置余额阈值').first().waitFor({ timeout: 5000 });
+  };
+  const listGetsBeforeThreshold = calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/provider-accounts').length;
+  const alertsGetsBeforeThreshold = calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/provider-accounts/balance-alerts').length;
+  await openThreshold('deepseek');
+  h.check('阈值弹窗预填当前阈值（100）', (await thresholdInput.inputValue()) === '100', await thresholdInput.inputValue());
+  h.check('阈值弹窗展示供应商账号键（deepseek）', (await modal.getByText('deepseek').count()) > 0);
+  await thresholdInput.fill('');
+  h.check('阈值留空确认禁用', await modal.getByRole('button', { name: /保存阈值/ }).isDisabled());
+  await thresholdInput.fill('0');
+  h.check('阈值 0 确认禁用（前端基础正数拦截）', await modal.getByRole('button', { name: /保存阈值/ }).isDisabled());
+  await thresholdInput.fill('250');
+  await modal.getByRole('button', { name: /保存阈值/ }).click();
+  const thresholdToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('余额阈值已保存')));
+  h.check('阈值保存成功 toast', Boolean(thresholdToast));
+  await sleep(600);
+  const thresholdCall = calls.filter(c => c.method === 'PUT' && c.path === '/aiplatform/provider-accounts/deepseek/balance-threshold').at(-1);
+  const thresholdBody = thresholdCall?.body ? JSON.parse(thresholdCall.body) : null;
+  h.check(
+    'PUT balance-threshold 请求体仅 {threshold: 250}',
+    thresholdBody !== null && Object.keys(thresholdBody).length === 1 && thresholdBody.threshold === 250,
+    thresholdCall?.body
+  );
+  h.check('阈值弹窗提交后关闭', (await modal.count()) === 0 || !(await modal.isVisible()));
+  h.check('deepseek 行阈值经回执刷新为 250.00 元', (await cellTexts('deepseek')).threshold === '250.00 元', JSON.stringify(await cellTexts('deepseek')));
+  h.check(
+    '阈值成功不另发清单 GET（用回执刷新行）',
+    calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/provider-accounts').length === listGetsBeforeThreshold
+  );
+  h.check(
+    '阈值成功后重读告警（GET balance-alerts 递增）',
+    calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/provider-accounts/balance-alerts').length === alertsGetsBeforeThreshold + 1
+  );
+
+  // 失败透传：400 PRJ_107 / 404 PRJ_065 / 400 PRJ_034 均 toast 后端原文、弹窗留态可修正
+  await openThreshold('deepseek');
+  h.check('重开阈值弹窗预填回执新值（250）', (await thresholdInput.inputValue()) === '250', await thresholdInput.inputValue());
+  await thresholdInput.fill('300');
+  state.failNextBalanceThresholdError = 'PRJ_107';
+  await modal.getByRole('button', { name: /保存阈值/ }).click();
+  const t107Toast = await waitForMessage(page, msgs => msgs.some(m => m.includes('PRJ_107')));
+  h.check('阈值失败 400 PRJ_107 toast 显示后端原文＋弹窗保留', Boolean(t107Toast) && (await modal.isVisible()), JSON.stringify(t107Toast));
+  state.failNextBalanceThresholdError = 'PRJ_065';
+  await modal.getByRole('button', { name: /保存阈值/ }).click();
+  const t065Toast = await waitForMessage(page, msgs => msgs.some(m => m.includes('PRJ_065')));
+  h.check('阈值失败 404 PRJ_065 toast 显示后端原文＋弹窗保留', Boolean(t065Toast) && (await modal.isVisible()), JSON.stringify(t065Toast));
+  state.failNextBalanceThresholdError = 'PRJ_034';
+  await modal.getByRole('button', { name: /保存阈值/ }).click();
+  const t034Toast = await waitForMessage(page, msgs => msgs.some(m => m.includes('PRJ_034')));
+  h.check('阈值失败 400 PRJ_034 toast 显示后端原文＋弹窗保留', Boolean(t034Toast) && (await modal.isVisible()), JSON.stringify(t034Toast));
+  await sleep(500);
+  h.check('阈值失败后行仍为 250.00 元（不乐观改行）', (await cellTexts('deepseek')).threshold === '250.00 元');
+  await modal.getByRole('button', { name: /取\s*消/ }).click();
+  await sleep(400);
+
+  /* ================= 16. 收件邮箱设置（#124）：保存/清空 {recipientEmail}＋回执刷新＋重读告警＋错误透传 ================= */
+  const settingsGetsBefore = calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/provider-accounts/balance-alert-settings').length;
+  const alertsGetsBeforeEmail = calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/provider-accounts/balance-alerts').length;
+  await emailInput.fill('alerts@semgravio.com');
+  await settingsCard.getByRole('button', { name: /保\s*存/ }).click();
+  const emailSavedToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('收件邮箱已保存')));
+  h.check('收件邮箱保存成功 toast', Boolean(emailSavedToast));
+  await sleep(500);
+  const settingsPut = calls.filter(c => c.method === 'PUT' && c.path === '/aiplatform/provider-accounts/balance-alert-settings').at(-1);
+  const settingsPutBody = settingsPut?.body ? JSON.parse(settingsPut.body) : null;
+  h.check(
+    'PUT balance-alert-settings 请求体仅 {recipientEmail: alerts@semgravio.com}',
+    settingsPutBody !== null &&
+      Object.keys(settingsPutBody).length === 1 &&
+      settingsPutBody.recipientEmail === 'alerts@semgravio.com',
+    settingsPut?.body
+  );
+  h.check(
+    '保存后用回执刷新设置区（邮箱/操作者/更新时间）',
+    ((await settingsCard.locator('.balance-settings-email').textContent()) ?? '').trim() === 'alerts@semgravio.com' &&
+      ((await settingsCard.locator('.balance-settings-operator').textContent()) ?? '').trim() === 'E2E Mock' &&
+      ((await settingsCard.locator('.balance-settings-updated').textContent()) ?? '').trim() === '2026-11-03 12:00:00',
+    `${await settingsCard.locator('.balance-settings-email').textContent()} / ${await settingsCard.locator('.balance-settings-operator').textContent()} / ${await settingsCard.locator('.balance-settings-updated').textContent()}`
+  );
+  h.check(
+    '保存成功不另发设置 GET 且重读告警（GET balance-alerts 递增）',
+    calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/provider-accounts/balance-alert-settings').length === settingsGetsBefore &&
+      calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/provider-accounts/balance-alerts').length === alertsGetsBeforeEmail + 1
+  );
+  h.check('邮箱已配置时告警条不显示未配置提示', (await alertBar.locator('.balance-alert-unconfigured').count()) === 0);
+
+  // 错误透传：400 PRJ_108 邮箱格式非法 / 400 PRJ_034 缺操作者头——toast 后端原文、回显不变
+  state.failNextBalanceAlertSettingsError = 'PRJ_108';
+  await emailInput.fill('bad-email');
+  await settingsCard.getByRole('button', { name: /保\s*存/ }).click();
+  const s108Toast = await waitForMessage(page, msgs => msgs.some(m => m.includes('PRJ_108')));
+  h.check('邮箱非法 400 PRJ_108 toast 显示后端原文', Boolean(s108Toast) && s108Toast.some(m => m.includes('收件邮箱格式不正确')), JSON.stringify(s108Toast));
+  await sleep(400);
+  h.check(
+    '邮箱保存失败不改回显（仍为 alerts@semgravio.com）且保留输入态',
+    ((await settingsCard.locator('.balance-settings-email').textContent()) ?? '').trim() === 'alerts@semgravio.com' &&
+      (await emailInput.inputValue()) === 'bad-email'
+  );
+  state.failNextBalanceAlertSettingsError = 'PRJ_034';
+  await emailInput.fill('alerts2@semgravio.com');
+  await settingsCard.getByRole('button', { name: /保\s*存/ }).click();
+  const s034Toast = await waitForMessage(page, msgs => msgs.some(m => m.includes('PRJ_034')));
+  h.check('邮箱保存缺头 400 PRJ_034 toast 显示后端原文', Boolean(s034Toast) && s034Toast.some(m => m.includes('缺少操作者请求头')), JSON.stringify(s034Toast));
+  await sleep(400);
+  h.check(
+    '缺头失败不改回显（仍为 alerts@semgravio.com）',
+    ((await settingsCard.locator('.balance-settings-email').textContent()) ?? '').trim() === 'alerts@semgravio.com'
+  );
+
+  // 清空：提交 {recipientEmail: null}，如实回显「未配置」＋操作者/时间；成功重读告警→告警条提示未配置收件邮箱
+  const alertsGetsBeforeClear = calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/provider-accounts/balance-alerts').length;
+  await settingsCard.getByRole('button', { name: /清\s*空/ }).click();
+  const emailClearedToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('收件邮箱已清空')));
+  h.check('收件邮箱清空成功 toast', Boolean(emailClearedToast));
+  await sleep(500);
+  const clearPut = calls.filter(c => c.method === 'PUT' && c.path === '/aiplatform/provider-accounts/balance-alert-settings').at(-1);
+  const clearPutBody = clearPut?.body ? JSON.parse(clearPut.body) : null;
+  h.check(
+    '清空 PUT 请求体仅 {recipientEmail: null}',
+    clearPutBody !== null && Object.keys(clearPutBody).length === 1 && clearPutBody.recipientEmail === null,
+    clearPut?.body
+  );
+  h.check(
+    '清空后如实回显「未配置」＋操作者/时间＋输入清空',
+    ((await settingsCard.locator('.balance-settings-email').textContent()) ?? '').trim() === '未配置' &&
+      ((await settingsCard.locator('.balance-settings-updated').textContent()) ?? '').trim() === '2026-11-03 12:00:00' &&
+      (await emailInput.inputValue()) === ''
+  );
+  h.check(
+    '清空成功重读告警（GET balance-alerts 递增）',
+    calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/provider-accounts/balance-alerts').length === alertsGetsBeforeClear + 1
+  );
+  const unconfiguredHint = alertBar.locator('.balance-alert-unconfigured');
+  h.check(
+    '收件邮箱为 null 时告警条提示未配置收件邮箱',
+    (await unconfiguredHint.count()) === 1 && ((await unconfiguredHint.textContent()) ?? '').includes('未配置收件邮箱'),
+    await alertBar.innerText()
+  );
+  h.check('清空邮箱后告警项仍逐条展示（不因未配邮箱隐藏）', (await alertRows.count()) === 2);
+
+  // 留痕抽屉反映本轮新痕（append-only 最近先；id 自增数字）
+  await settingsCard.getByRole('button', { name: /设置留痕/ }).click();
+  await drawer.getByText('余额告警设置留痕').first().waitFor({ timeout: 10000 });
+  await sleep(600);
+  const tracesAfterWrites = drawer.locator('.n-timeline-item');
+  h.check('设置留痕追加至 6 条（阈值 1＋邮箱 2 新痕）', (await tracesAfterWrites.count()) === 6, `实际 ${await tracesAfterWrites.count()} 条`);
+  const newestTrace = (await tracesAfterWrites.nth(0).innerText()) ?? '';
+  h.check(
+    '最新痕＝清空收件邮箱（kindName 收件邮箱＋id 数字 #106＋providerKey —＋alerts→—＋E2E Mock）',
+    newestTrace.includes('收件邮箱') &&
+      newestTrace.includes('#106') &&
+      ((await tracesAfterWrites.nth(0).locator('.balance-trace-provider').textContent()) ?? '').trim() === '—' &&
+      newestTrace.includes('alerts@semgravio.com') &&
+      ((await tracesAfterWrites.nth(0).locator('.balance-trace-new').textContent()) ?? '').trim() === '—' &&
+      newestTrace.includes('E2E Mock') &&
+      newestTrace.includes('2026-11-03 12:00:00'),
+    newestTrace
+  );
+  const thresholdTraceNew = (await tracesAfterWrites.nth(2).innerText()) ?? '';
+  h.check(
+    '本轮阈值新痕（kind=2 阈值＋providerKey deepseek＋100.00→250.00）',
+    thresholdTraceNew.includes('阈值') && thresholdTraceNew.includes('deepseek') && thresholdTraceNew.includes('100.00') && thresholdTraceNew.includes('250.00'),
+    thresholdTraceNew
+  );
+  await drawer.locator('.n-base-close').first().click();
+  await sleep(400);
+
+  /* ================= 17. 立即查询余额（#124）：回执整列表替换＋重读告警；告警读面失败/空告警不伪造 ================= */
+  const listGetsBeforeRefresh = calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/provider-accounts').length;
+  const alertsGetsBeforeRefresh = calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/provider-accounts/balance-alerts').length;
+  await page.getByRole('button', { name: /立即查询余额/ }).click();
+  const refreshToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('余额已刷新')));
+  h.check('立即查询余额成功 toast', Boolean(refreshToast));
+  await sleep(600);
+  h.check('立即查询走 POST balances/refresh', calls.some(c => c.method === 'POST' && c.path === '/aiplatform/provider-accounts/balances/refresh'));
+  h.check(
+    '查询成功用回执整列表替换（不另发清单 GET）＋行数保持 5',
+    calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/provider-accounts').length === listGetsBeforeRefresh &&
+      (await page.locator(ROW).count()) === 5
+  );
+  h.check(
+    '查询成功重读告警（GET balance-alerts 递增）',
+    calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/provider-accounts/balance-alerts').length === alertsGetsBeforeRefresh + 1
+  );
+  const deepAfterRefresh = await cellTexts('deepseek');
+  h.check(
+    '回执刷新行：deepseek 由未查询 → 88.50 CNY 可用＋低余额（阈值 250.00 元保留）＋查询时间',
+    deepAfterRefresh.balance === '88.50 CNY' &&
+      deepAfterRefresh.available === '可用' &&
+      deepAfterRefresh.threshold === '250.00 元' &&
+      deepAfterRefresh.status.includes('低余额') &&
+      !deepAfterRefresh.status.includes('标红') &&
+      deepAfterRefresh.checkedAt === '2026-11-03 12:30:00',
+    JSON.stringify(deepAfterRefresh)
+  );
+  const deep2AfterRefresh = await cellTexts('deepseek-2');
+  h.check(
+    '回执刷新行：deepseek-2 转 150.00 CNY 健康（状态「—」）',
+    deep2AfterRefresh.balance === '150.00 CNY' &&
+      deep2AfterRefresh.available === '可用' &&
+      deep2AfterRefresh.status === '—' &&
+      deep2AfterRefresh.checkedAt === '2026-11-03 12:30:00',
+    JSON.stringify(deep2AfterRefresh)
+  );
+  const volcAfterRefresh = await cellTexts('volcengine');
+  h.check(
+    '回执刷新行：volcengine 3.20 CNY 不可用＋低余额/标红双 tag',
+    volcAfterRefresh.balance === '3.20 CNY' &&
+      volcAfterRefresh.available === '不可用' &&
+      volcAfterRefresh.status.includes('低余额') &&
+      volcAfterRefresh.status.includes('标红') &&
+      volcAfterRefresh.checkedAt === '2026-11-03 12:30:00',
+    JSON.stringify(volcAfterRefresh)
+  );
+  const moonAfterRefresh = await cellTexts('moonshot');
+  h.check('不可查账号刷新后保持不可查/空值占位（不伪装）', moonAfterRefresh.queryable === '不可查' && moonAfterRefresh.balance === '不可查' && moonAfterRefresh.checkedAt === '—', JSON.stringify(moonAfterRefresh));
+  // 告警条随重读更新：deepseek 新增为告警、deepseek-2 转健康退出告警，volcengine 仍在
+  const alertRowsAfterRefresh = alertBar.locator('.balance-alert-row');
+  h.check('重读后告警条仍 2 条且收件邮箱未配置提示在场', (await alertRowsAfterRefresh.count()) === 2 && (await alertBar.locator('.balance-alert-unconfigured').count()) === 1);
+  const deepAlertAfterRefresh = alertBar.locator('.balance-alert-row[data-key="deepseek"]');
+  const deepAlertText = (await deepAlertAfterRefresh.innerText()) ?? '';
+  h.check(
+    '重读后告警条含 deepseek（88.50 CNY / 250.00 元 / 低余额 / 12:30 查询）且不含 deepseek-2',
+    deepAlertText.includes('88.50 CNY') &&
+      deepAlertText.includes('250.00 元') &&
+      deepAlertText.includes('低余额') &&
+      !deepAlertText.includes('标红') &&
+      deepAlertText.includes('2026-11-03 12:30:00') &&
+      (await alertRowsAfterRefresh.filter({ hasText: '150.00 CNY' }).count()) === 0,
+    `${deepAlertText} / ${JSON.stringify(await alertRowsAfterRefresh.allInnerTexts())}`
+  );
+
+  // 告警读面失败：toast 透传后端原文，告警条隐藏不沿用旧帧/不伪造数据，清单仍正常
+  state.failNextBalanceAlerts = true;
+  await page.getByRole('button', { name: /立即查询余额/ }).click();
+  const alertFailToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('余额告警查询失败')));
+  await sleep(600);
+  h.check('告警读面失败 toast 显示后端原文', Boolean(alertFailToast), JSON.stringify(alertFailToast));
+  h.check('告警读面失败告警条隐藏（不伪造数据）', (await page.locator('.balance-alert-bar').count()) === 0);
+  h.check('告警读面失败清单仍正常渲染（5 行）', (await page.locator(ROW).count()) === 5);
+
+  // 无告警：告警条不显示（即使行内仍有低余额/标红标签）
+  state.emptyBalanceAlerts = true;
+  await page.getByRole('button', { name: /立即查询余额/ }).click();
+  await waitForMessage(page, msgs => msgs.some(m => m.includes('余额已刷新')));
+  await sleep(600);
+  h.check('无告警项时不显示告警条', (await page.locator('.balance-alert-bar').count()) === 0);
+  h.check('无告警时行内余额状态仍如实呈现（volcengine 低余额/标红）', (await cellTexts('volcengine')).status.includes('标红'));
+  state.emptyBalanceAlerts = false;
+
   /* ================= 13. 改名清场负向：旧路径零请求＋旧路由不可达 ================= */
   h.check(
     '全程零请求旧 /aiplatform/model-providers/** 路径',
@@ -422,6 +826,87 @@ async function main() {
   await page.goto(`${BASE}/aiplatform/model/provider`);
   await sleep(800);
   h.check('旧 /aiplatform/model/provider 不可达（无供应商账号清单渲染）', (await page.locator(ROW).count()) === 0);
+
+  /* ================= 18. 权限码门控（#124）：三写码各自门控（balance-threshold／balance-refresh／balance-alert-settings） ================= */
+  const BASE_READ_PERMISSIONS = ['admin:aiplatform:order:read', 'admin:aiplatform:provider-account:read'];
+  const withPermissions = async (permissions, checkFn) => {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const p = await ctx.newPage();
+    const mock = await installAiplatformMocks(p, {
+      order: orderFixtures,
+      providerAccount: providerAccountFixtures,
+      authOverride: { roleCodes: ['OPERATOR'], permissions }
+    });
+    await p.goto(`${BASE}/auth/login`);
+    await p.getByPlaceholder('请输入用户名').fill('operator');
+    await p.getByPlaceholder('请输入密码').fill('Hcy@2026');
+    await p.getByRole('button', { name: /确\s*认/ }).click();
+    await p.waitForURL(/aiplatform\/order/, { timeout: 15000 });
+    await p.goto(`${BASE}/aiplatform/provider/account`);
+    await p.locator(ROW).first().waitFor({ timeout: 15000 });
+    await sleep(600);
+    try {
+      await checkFn(p, mock);
+    } finally {
+      await ctx.close();
+    }
+  };
+
+  // 18a. 仅 balance-threshold：设阈值入口在场；刷新钮与收件邮箱写口隐藏
+  await withPermissions(
+    [...BASE_READ_PERMISSIONS, 'admin:aiplatform:provider-account:balance-threshold'],
+    async tPage => {
+      await tPage.locator(ROW).first().getByRole('button', { name: /操\s*作/ }).click();
+      await sleep(300);
+      const thresholdOptionCount = await tPage.locator('.n-dropdown-option', { hasText: '设阈值' }).count();
+      h.check(
+        '仅 balance-threshold 码：设阈值入口可见（留痕读入口亦可见）',
+        thresholdOptionCount === 1 && (await tPage.locator('.n-dropdown-option', { hasText: '留痕' }).count()) === 1,
+        `threshold option=${thresholdOptionCount}`
+      );
+      h.check(
+        '仅 balance-threshold 码：立即查询余额钮与收件邮箱输入/保存/清空隐藏',
+        (await tPage.getByRole('button', { name: /立即查询余额/ }).count()) === 0 &&
+          (await tPage.getByPlaceholder('告警收件邮箱').count()) === 0 &&
+          (await tPage.locator('.balance-settings-card').getByRole('button', { name: /保\s*存/ }).count()) === 0 &&
+          (await tPage.locator('.balance-settings-card').getByRole('button', { name: /清\s*空/ }).count()) === 0
+      );
+    }
+  );
+
+  // 18b. 仅 balance-refresh：立即查询余额钮在场；收件邮箱写口与设阈值入口隐藏
+  await withPermissions(
+    [...BASE_READ_PERMISSIONS, 'admin:aiplatform:provider-account:balance-refresh'],
+    async rPage => {
+      h.check('仅 balance-refresh 码：立即查询余额钮可见', (await rPage.getByRole('button', { name: /立即查询余额/ }).count()) === 1);
+      h.check(
+        '仅 balance-refresh 码：收件邮箱输入/保存/清空隐藏',
+        (await rPage.getByPlaceholder('告警收件邮箱').count()) === 0 &&
+          (await rPage.locator('.balance-settings-card').getByRole('button', { name: /保\s*存/ }).count()) === 0 &&
+          (await rPage.locator('.balance-settings-card').getByRole('button', { name: /清\s*空/ }).count()) === 0
+      );
+      await rPage.locator(ROW).first().getByRole('button', { name: /操\s*作/ }).click();
+      await sleep(300);
+      h.check('仅 balance-refresh 码：行内设阈值入口隐藏', (await rPage.locator('.n-dropdown-option', { hasText: '设阈值' }).count()) === 0);
+    }
+  );
+
+  // 18c. 仅 balance-alert-settings：收件邮箱输入/保存/清空在场；刷新钮与设阈值入口隐藏
+  await withPermissions(
+    [...BASE_READ_PERMISSIONS, 'admin:aiplatform:provider-account:balance-alert-settings'],
+    async sPage => {
+      h.check(
+        '仅 balance-alert-settings 码：收件邮箱输入/保存/清空在场',
+        (await sPage.getByPlaceholder('告警收件邮箱').count()) === 1 &&
+          (await sPage.locator('.balance-settings-card').getByRole('button', { name: /保\s*存/ }).count()) === 1 &&
+          (await sPage.locator('.balance-settings-card').getByRole('button', { name: /清\s*空/ }).count()) === 1
+      );
+      h.check('仅 balance-alert-settings 码：立即查询余额钮隐藏', (await sPage.getByRole('button', { name: /立即查询余额/ }).count()) === 0);
+      await sPage.locator(ROW).first().getByRole('button', { name: /操\s*作/ }).click();
+      await sleep(300);
+      h.check('仅 balance-alert-settings 码：行内设阈值入口隐藏', (await sPage.locator('.n-dropdown-option', { hasText: '设阈值' }).count()) === 0);
+    }
+  );
 }
 
 main()

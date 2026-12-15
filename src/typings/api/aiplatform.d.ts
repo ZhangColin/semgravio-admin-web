@@ -1799,8 +1799,10 @@ declare namespace Api {
       basis: string;
     }
 
-    /* ---- 供应商账号域（#88 初建／#123 全链改名——provider-accounts 7 端点：清单/单行读＋CRUD 三写＋远端
-     * 清单拉取＋留痕；providerKey＝协议路由前缀路径段寻址（无 id），清单按键序无分页。
+    /* ---- 供应商账号域（#88 初建／#123 全链改名／#124 余额提醒——provider-accounts 7 端点：清单/单行读＋
+     * CRUD 三写＋远端清单拉取＋留痕，另加余额提醒 6 端点： balances/refresh、balance-alerts、
+     * balance-alert-settings 读/写、balance-alert-traces、{providerKey}/balance-threshold；
+     * providerKey＝协议路由前缀路径段寻址（无 id），清单按键序无分页。
      * apiKey 全链只写不读明文（铁律）：读面/留痕一律 apiKeyMasked 尾 4 位（null＝未配置）。
      * 模型配置域（#111——model-configs 6 端点，#554 改名替换 model-tiers）：configKey＝语义键
      * 路径段寻址（绑定引用腿），清单按语义键序无分页；删除被绑定引用拒 409 PRJ_073；单行 GET
@@ -1808,10 +1810,12 @@ declare namespace Api {
      * 配置子资源挂 /model-configs/{configKey}/candidates 5 端点，增/改/删回执同形＝整队列。---- */
 
     /**
-     * 供应商账号行（8 件：GET 清单/单行、POST 创建、PUT 更新回执同形）——vendor＝归一供应商（计量按模型
-     * 统计与单价/峰谷匹配的维度腿，同供应商多账号行同填，≠providerKey）；apiKeyMasked 尾 4 位掩码
-     * （null＝未配置——读面零明文 key）；enabled 停用＝引用该供应商账号的装配明确报错不静默换道。
-     * 换 key/baseUrl 不重启：下一轮命令构建即生效（文案可注「即时生效」）。
+     * 供应商账号行（16 件：#123 全链改名；#124 增 8 个余额字段——声明序对齐 swagger：GET 清单/单行、
+     * POST 创建、PUT 更新、余额刷新、阈值回执同形）——vendor＝归一供应商（计量按模型统计与单价/峰谷
+     * 匹配的维度腿，同供应商多账号行同填，≠providerKey）；apiKeyMasked 尾 4 位掩码（null＝未配置——
+     * 读面零明文 key）；enabled 停用＝引用该供应商账号的装配明确报错不静默换道。余额空值不伪装：
+     * balanceAmount null＝尚未查询（不显 0）、balanceAvailable null＝尚未查询（不显 false）、
+     * low/red 为后端判定布尔（前端不自算）。
      */
     interface ProviderAccount {
       /** 供应商账号键名＝协议路由前缀（模型串「前缀:实际模型名」的前缀腿） */
@@ -1826,6 +1830,22 @@ declare namespace Api {
       operatorId: string | null;
       operatorName: string | null;
       updatedAt: string;
+      /** 是否可查余额（false＝不可查，余额列显「不可查」） */
+      balanceQueryable: boolean;
+      /** 余额告警阈值（元，缺省 100.00，入库两位小数） */
+      balanceThreshold: number;
+      /** 余额金额（数值，单位随 balanceCurrency；null＝尚未查询，不伪装 0） */
+      balanceAmount: number | null;
+      /** 余额币种（null＝尚未查询） */
+      balanceCurrency: string | null;
+      /** 余额可用性（null＝尚未查询，不伪装 false） */
+      balanceAvailable: boolean | null;
+      /** 低余额（后端判定布尔，前端不自算） */
+      balanceLow: boolean;
+      /** 标红（后端判定布尔，前端不自算） */
+      balanceRed: boolean;
+      /** 最近余额查询时间（null＝尚未查询） */
+      balanceCheckedAt: string | null;
     }
 
     /** POST /provider-accounts body（5 件）——vendor 缺省＝providerKey 同值（非法 400 PRJ_087）；apiKey 写收全量值（写面唯一明文口；null/空白＝暂不配置）；enabled 装箱缺省＝provider true。 */
@@ -1876,6 +1896,62 @@ declare namespace Api {
       operatorId: string;
       operatorName: string;
       operatedAt: string;
+    }
+
+    /**
+     * 余额告警条单条（GET /provider-accounts/balance-alerts 的 alerts 元素）：只列低于阈值或已标红账号；
+     * low/red 为后端布尔真值；checkedAt 为最近查询时间（null 如实呈现不伪造）。
+     */
+    interface ProviderAccountBalanceAlertItem {
+      providerKey: string;
+      balanceAmount: number | null;
+      balanceCurrency: string | null;
+      balanceThreshold: number;
+      low: boolean;
+      red: boolean;
+      checkedAt: string | null;
+    }
+
+    /** GET /provider-accounts/balance-alerts 回执（读码 provider-account:read）：recipientEmail null＝未配置。 */
+    interface ProviderAccountBalanceAlerts {
+      recipientEmail: string | null;
+      alerts: ProviderAccountBalanceAlertItem[];
+    }
+
+    /** GET/PUT /provider-accounts/balance-alert-settings 回执（收件邮箱设置：null 各件如实呈现）。 */
+    interface ProviderAccountBalanceAlertSettings {
+      recipientEmail: string | null;
+      operatorId: string | null;
+      operatorName: string | null;
+      updatedAt: string | null;
+    }
+
+    /** PUT /provider-accounts/balance-alert-settings body——空串/null＝清空（只提示不发邮件）；格式非法 400 PRJ_108、缺头 400 PRJ_034。 */
+    interface ProviderAccountBalanceAlertSettingsUpdateCommand {
+      recipientEmail: string | null;
+    }
+
+    /**
+     * GET /provider-accounts/balance-alert-traces 元素（append-only 最近先）：id 按契约是 int64 JSON
+     * **number**（不是字符串）；kind 1=收件邮箱 2=阈值；kindName 直读；providerKey 收件邮箱变更恒 null；
+     * oldValue/newValue 原文呈现。
+     */
+    interface ProviderAccountBalanceAlertTrace {
+      id: number;
+      /** 1=收件邮箱 2=阈值 */
+      kind: number;
+      kindName: string;
+      providerKey: string | null;
+      oldValue: string | null;
+      newValue: string | null;
+      operatorId: string | null;
+      operatorName: string | null;
+      createdAt: string;
+    }
+
+    /** PUT /provider-accounts/{providerKey}/balance-threshold body——阈值（元，>0，入库两位小数）；404 PRJ_065／400 PRJ_107／400 PRJ_034。回执＝该账号行。 */
+    interface ProviderAccountBalanceThresholdCommand {
+      threshold: number;
     }
 
     /** 远端模型条目（对照目录成员）——trackedConfigKeys 空＝远端有库里无（建议入库）；status 如实转述上游（null/空＝活跃口径）。 */
