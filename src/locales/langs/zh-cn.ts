@@ -2110,6 +2110,8 @@ const local: App.I18n.Schema = {
           status: '上游状态',
           statusActive: '活跃',
           domain: '领域',
+          inputModalities: '输入模态',
+          inputModalitiesPlaceholder: '输入模态（预填，可增删/自定义）',
           tracked: '库内配置',
           suggestTag: '建议入库',
           ingestColumn: '入库（勾选＋语义键）',
@@ -2310,6 +2312,8 @@ const local: App.I18n.Schema = {
         thinkingEnabled: '深度思考',
         thinkingOn: '开',
         thinkingOff: '关',
+        inputModalities: '输入模态',
+        inputModalitiesEmpty: '未填',
         lastWrite: '最近写者',
         more: '操作',
         edit: '编辑',
@@ -2329,7 +2333,8 @@ const local: App.I18n.Schema = {
             modelName: '实际模型名',
             displayName: '显示名',
             enabled: '启用态',
-            thinkingEnabled: '深度思考'
+            thinkingEnabled: '深度思考',
+            inputModalities: '输入模态'
           }
         },
         candidatesDrawer: {
@@ -2411,7 +2416,10 @@ const local: App.I18n.Schema = {
           enabled: '启用配置',
           disableTip: '停用配置不可作新绑定，既有引用保留；临时下线用停用不删行。',
           thinkingEnabled: '深度思考',
-          thinkingTip: '缺省关＝不拖慢首 token；开态影响首轮延迟/质量/token，细测后按配置开启，改完下一轮生效。'
+          thinkingTip: '缺省关＝不拖慢首 token；开态影响首轮延迟/质量/token，细测后按配置开启，改完下一轮生效。',
+          inputModalities: '输入模态',
+          inputModalitiesPlaceholder: '选择或输入模态标签（可自定义），如 text / image',
+          inputModalitiesTip: '空＝未填（当作不支持看图）；清空保存显式提交 [] 清除现值，未修改保存提交当前数组。'
         },
         success: {
           create: '配置已创建',

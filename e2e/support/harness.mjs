@@ -1199,13 +1199,13 @@ export async function installAiplatformMocks(page, fixtures) {
 
   /* ---- 模型配置域变异（#111——#554 改名替换档位域；与供应商账号页共用 POST 创建写口——目标行集
    * 按测试域选择：供应商页＝providerAccount.CONFIG_ROWS（对照目录同步），配置页＝modelConfig.CONFIG_ROWS
-   * （页面回读）；配置留痕 unshift 时间倒序，append-only 跨行存活；五件对含深度思考开关）---- */
+   * （页面回读）；配置留痕 unshift 时间倒序，append-only 跨行存活；六件对含深度思考开关与输入模态）---- */
 
   const configStore = fixtures.modelConfig ?? fixtures.providerAccount;
   const configWriteOperator = fixtures.modelConfig?.CONFIG_WRITE_OPERATOR ?? fixtures.providerAccount?.PROVIDER_ACCOUNT_WRITE_OPERATOR;
   const configWriteAt = fixtures.modelConfig?.CONFIG_WRITE_AT ?? fixtures.providerAccount?.PROVIDER_ACCOUNT_WRITE_AT;
 
-  /** 配置留痕 unshift（操作者 E2E Mock 模拟 X-User 头；创建 old 五件全 null、删除 new 五件全 null）。 */
+  /** 配置留痕 unshift（操作者 E2E Mock 模拟 X-User 头；创建 old 六件全 null、删除 new 六件全 null）。 */
   function pushConfigTrace(configKey, oldPart, newPart) {
     if (!fixtures.modelConfig) return;
     const traces = (fixtures.modelConfig.CONFIG_TRACES[configKey] ??= []);
@@ -1216,11 +1216,13 @@ export async function installAiplatformMocks(page, fixtures) {
       oldDisplayName: null,
       oldEnabled: null,
       oldThinkingEnabled: null,
+      oldInputModalities: null,
       newProviderKey: null,
       newModelName: null,
       newDisplayName: null,
       newEnabled: null,
       newThinkingEnabled: null,
+      newInputModalities: null,
       ...oldPart,
       ...newPart,
       ...configWriteOperator,
@@ -1246,6 +1248,7 @@ export async function installAiplatformMocks(page, fixtures) {
       displayName: command.displayName ?? null,
       enabled: command.enabled ?? true,
       thinkingEnabled: command.thinkingEnabled ?? false,
+      inputModalities: Array.isArray(command.inputModalities) ? [...command.inputModalities] : [],
       ...configWriteOperator,
       updatedAt: configWriteAt
     };
@@ -1256,7 +1259,8 @@ export async function installAiplatformMocks(page, fixtures) {
       newModelName: row.modelName,
       newDisplayName: row.displayName,
       newEnabled: row.enabled,
-      newThinkingEnabled: row.thinkingEnabled
+      newThinkingEnabled: row.thinkingEnabled,
+      newInputModalities: [...row.inputModalities]
     });
     // 对照目录同步（trackedConfigKeys 单一事实源对齐——再拉目录即见新配置）
     const entry = fixtures.providerAccount.REMOTE_CATALOGS[row.providerKey]?.remoteModels.find(m => m.modelId === row.modelName);
@@ -1264,7 +1268,11 @@ export async function installAiplatformMocks(page, fixtures) {
     return { receipt: { ...row } };
   }
 
-  /** 更新：providerKey/modelName/displayName 终态替换（displayName 空＝清空）；enabled/thinkingEnabled 缺省保持；无动幂等零落痕。 */
+  /**
+   * 更新：providerKey/modelName/displayName 终态替换（displayName 空＝清空）；enabled/thinkingEnabled
+   * 缺省保持；inputModalities 语义＝null/缺省保持现值、显式 [] 清空（两态可区分不归一）；
+   * 无动幂等零落痕。
+   */
   function applyConfigUpdate(row, command) {
     if (!fixtures.providerAccount.PROVIDER_ACCOUNT_ROWS.some(r => r.providerKey === command.providerKey)) {
       return { error: prj(400, 4071, '所属供应商账号不存在，先建供应商账号再挂配置（PRJ_071）') };
@@ -1277,7 +1285,8 @@ export async function installAiplatformMocks(page, fixtures) {
       modelName: row.modelName,
       displayName: row.displayName,
       enabled: row.enabled,
-      thinkingEnabled: row.thinkingEnabled
+      thinkingEnabled: row.thinkingEnabled,
+      inputModalities: [...(row.inputModalities ?? [])]
     };
     const displayName = String(command.displayName ?? '').trim();
     const next = {
@@ -1285,7 +1294,8 @@ export async function installAiplatformMocks(page, fixtures) {
       modelName: String(command.modelName).trim(),
       displayName: displayName === '' ? null : displayName,
       enabled: command.enabled == null ? row.enabled : command.enabled,
-      thinkingEnabled: command.thinkingEnabled == null ? row.thinkingEnabled : command.thinkingEnabled
+      thinkingEnabled: command.thinkingEnabled == null ? row.thinkingEnabled : command.thinkingEnabled,
+      inputModalities: Array.isArray(command.inputModalities) ? [...command.inputModalities] : [...(row.inputModalities ?? [])]
     };
     if (JSON.stringify(oldFacets) !== JSON.stringify(next)) {
       Object.assign(row, next, configWriteOperator, { updatedAt: configWriteAt });
@@ -1296,14 +1306,16 @@ export async function installAiplatformMocks(page, fixtures) {
           oldModelName: oldFacets.modelName,
           oldDisplayName: oldFacets.displayName,
           oldEnabled: oldFacets.enabled,
-          oldThinkingEnabled: oldFacets.thinkingEnabled
+          oldThinkingEnabled: oldFacets.thinkingEnabled,
+          oldInputModalities: [...oldFacets.inputModalities]
         },
         {
           newProviderKey: next.providerKey,
           newModelName: next.modelName,
           newDisplayName: next.displayName,
           newEnabled: next.enabled,
-          newThinkingEnabled: next.thinkingEnabled
+          newThinkingEnabled: next.thinkingEnabled,
+          newInputModalities: [...next.inputModalities]
         }
       );
     }
@@ -1322,7 +1334,8 @@ export async function installAiplatformMocks(page, fixtures) {
       oldModelName: row.modelName,
       oldDisplayName: row.displayName,
       oldEnabled: row.enabled,
-      oldThinkingEnabled: row.thinkingEnabled
+      oldThinkingEnabled: row.thinkingEnabled,
+      oldInputModalities: [...(row.inputModalities ?? [])]
     }, {});
     return { receipt: null };
   }

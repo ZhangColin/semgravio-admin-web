@@ -7,8 +7,10 @@
  * 更新三肢**不同语义**：configKey 固定显（寻址键不可改）、providerKey/modelName **终态替换预填**、
  * displayName **空＝清空回落**（表单明示——与供应商账号 apiKey「留空＝保持」有意不同：清空无副作用）、
  * enabled/thinkingEnabled 开关**预填显式传**（停用配置换指向不被意外复启、开思考配置换模型名
- * 不被意外关）。回滚入口＝按留痕旧值快照预填（行在＝本表单编辑、行已删＝本表单创建按旧值
- * 重建——配置域无 apiKey 肢，旧值五件全可恢复）。回执不消费：成功关窗 emit 回父页
+ * 不被意外关）。#128 输入模态：多选标签输入（可增删与自定义），创建/更新提交**始终显式携带
+ * inputModalities 数组**——清空提交 []（绝不归一 null/省略，更新态 []＝清空、null/缺省＝保持
+ * 现值），未修改提交当前数组。回滚入口＝按留痕旧值快照预填（行在＝本表单编辑、行已删＝本表单
+ * 创建按旧值重建——配置域无 apiKey 肢，旧值六件全可恢复）。回执不消费：成功关窗 emit 回父页
  * （toast＋刷新）；失败保持弹窗可修正重试（onError 已统一透传——PRJ_066/068/070/071 不判码）。
  */
 import { computed, reactive, ref, watch } from 'vue';
@@ -16,6 +18,7 @@ import { NForm, NFormItem, NInput, NModal, NSwitch } from 'naive-ui';
 import { fetchCreateAiplatformModelConfig, fetchUpdateAiplatformModelConfig } from '@/service/api';
 import { $t } from '@/locales';
 import { trimmedOrNull } from '@/utils/common';
+import ModalityTagInput from '../../modules/modality-tag-input.vue';
 
 defineOptions({ name: 'ConfigFormModal' });
 
@@ -26,6 +29,7 @@ interface ConfigPrefill {
   displayName: string | null;
   enabled: boolean;
   thinkingEnabled: boolean;
+  inputModalities: string[];
 }
 
 const props = defineProps<{
@@ -50,7 +54,8 @@ const model = reactive({
   modelName: '',
   displayName: '',
   enabled: true,
-  thinkingEnabled: false
+  thinkingEnabled: false,
+  inputModalities: [] as string[]
 });
 const submitting = ref(false);
 
@@ -63,6 +68,8 @@ watch(visible, val => {
   model.displayName = props.prefill?.displayName ?? '';
   model.enabled = props.prefill?.enabled ?? true;
   model.thinkingEnabled = props.prefill?.thinkingEnabled ?? false;
+  // 输入模态：预填即复制数组（旧 null/缺省按空数组＝清空处理）
+  model.inputModalities = [...(props.prefill?.inputModalities ?? [])];
 });
 
 /** configKey（仅常规创建可输）/providerKey/modelName 必填非空白（PRJ_068/070/071 前端先行拦截，服务端兜底）；displayName 可空（清空回落语义）。 */
@@ -82,14 +89,18 @@ async function handleConfirm() {
           modelName: model.modelName.trim(),
           displayName: trimmedOrNull(model.displayName),
           enabled: model.enabled,
-          thinkingEnabled: model.thinkingEnabled
+          thinkingEnabled: model.thinkingEnabled,
+          // 创建同样发显式数组（空＝[]，不省略）
+          inputModalities: [...model.inputModalities]
         })
       : await fetchUpdateAiplatformModelConfig(props.target!.configKey, {
           providerKey: model.providerKey.trim(),
           modelName: model.modelName.trim(),
           displayName: trimmedOrNull(model.displayName),
           enabled: model.enabled,
-          thinkingEnabled: model.thinkingEnabled
+          thinkingEnabled: model.thinkingEnabled,
+          // 显式数组：清空发 []（非 null/省略）；未修改发当前数组
+          inputModalities: [...model.inputModalities]
         });
   submitting.value = false;
   if (!error) {
@@ -163,6 +174,16 @@ async function handleConfirm() {
           <NSwitch v-model:value="model.thinkingEnabled" />
           <!-- 深度思考语义随注：缺省关＝不拖慢首 token；开态影响首轮延迟/质量/token -->
           <div class="text-12px text-gray-400">{{ $t('page.aiplatform.modelConfig.form.thinkingTip') }}</div>
+        </div>
+      </NFormItem>
+      <!-- 输入模态（#128）：多选标签输入，可增删与自定义；空＝未填（当作不支持看图） -->
+      <NFormItem :label="$t('page.aiplatform.modelConfig.form.inputModalities')">
+        <div class="w-full flex-col-stretch gap-4px">
+          <ModalityTagInput
+            v-model:value="model.inputModalities"
+            :placeholder="$t('page.aiplatform.modelConfig.form.inputModalitiesPlaceholder')"
+          />
+          <div class="text-12px text-gray-400">{{ $t('page.aiplatform.modelConfig.form.inputModalitiesTip') }}</div>
         </div>
       </NFormItem>
     </NForm>

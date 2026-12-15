@@ -2112,6 +2112,8 @@ const local: App.I18n.Schema = {
           status: 'Upstream Status',
           statusActive: 'Active',
           domain: 'Domain',
+          inputModalities: 'Input Modalities',
+          inputModalitiesPlaceholder: 'Input modalities (prefilled, add/remove/custom)',
           tracked: 'Tracked Configs',
           suggestTag: 'Suggested',
           ingestColumn: 'Ingest (select + config key)',
@@ -2312,6 +2314,8 @@ const local: App.I18n.Schema = {
         thinkingEnabled: 'Deep Thinking',
         thinkingOn: 'On',
         thinkingOff: 'Off',
+        inputModalities: 'Input Modalities',
+        inputModalitiesEmpty: 'Not set',
         lastWrite: 'Last Write',
         more: 'Actions',
         edit: 'Edit',
@@ -2331,7 +2335,8 @@ const local: App.I18n.Schema = {
             modelName: 'Model Name',
             displayName: 'Display Name',
             enabled: 'Enabled',
-            thinkingEnabled: 'Deep Thinking'
+            thinkingEnabled: 'Deep Thinking',
+            inputModalities: 'Input Modalities'
           }
         },
         candidatesDrawer: {
@@ -2413,7 +2418,10 @@ const local: App.I18n.Schema = {
           enabled: 'Enabled',
           disableTip: 'Disabled configs cannot be newly bound; existing references remain. Disable rather than delete for temporary offline use.',
           thinkingEnabled: 'Deep Thinking',
-          thinkingTip: 'Off by default = no first-token slowdown; enabling affects first-round latency/quality/tokens — enable per config after testing; takes effect on the next round.'
+          thinkingTip: 'Off by default = no first-token slowdown; enabling affects first-round latency/quality/tokens — enable per config after testing; takes effect on the next round.',
+          inputModalities: 'Input Modalities',
+          inputModalitiesPlaceholder: 'Select or type modality tags (custom allowed), e.g. text / image',
+          inputModalitiesTip: 'Empty = not set (treated as no image input); clearing and saving sends explicit [] to clear, unchanged save sends current array.'
         },
         success: {
           create: 'Config created',

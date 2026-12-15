@@ -13,8 +13,10 @@
  *   operatorName/updatedAt）＋`AiplatformProviderAccountBalanceAlertTraceResponse`（设置留痕：id 为
  *   int64 JSON **number**、kind 1=收件邮箱 2=阈值、kindName 直读、providerKey（邮箱变更恒 null）、oldValue/newValue）
  * - `AiplatformRemoteModelCatalogResponse`（对照目录：remoteModels[] modelId/name/status/domain/
- *   trackedConfigKeys＋staleConfigs[] configKey/modelName/displayName/enabled）
- * - `AiplatformModelConfigResponse`（配置行——对照 drawer 内嵌入库复用配置创建写口的回执形）
+ *   inputModalities/trackedConfigKeys＋staleConfigs[] configKey/modelName/displayName/enabled；
+ *   #128 每项增 inputModalities：供应商给了就预填入库表单，未给为空数组＝表格显「—」）
+ * - `AiplatformModelConfigResponse`（配置行——对照 drawer 内嵌入库复用配置创建写口的回执形；
+ *   #128 含 inputModalities 数组）
  *
  * 契约要点：providerKey＝协议路由前缀（路径段寻址，无 id）；vendor＝归一供应商（计量按模型统计与
  * 单价/峰谷匹配的维度腿，同供应商多账号行同填如 deepseek/deepseek-2 同填 deepseek，≠providerKey；
@@ -214,6 +216,7 @@ export const REMOTE_CATALOGS = {
         name: 'Doubao-Embedding',
         status: null,
         domain: 'embedding',
+        inputModalities: ['text'],
         trackedConfigKeys: ['volc-embed']
       },
       {
@@ -221,6 +224,7 @@ export const REMOTE_CATALOGS = {
         name: 'Doubao-Pro-32k',
         status: 'Shutdown',
         domain: null,
+        inputModalities: ['text'],
         trackedConfigKeys: []
       },
       {
@@ -228,6 +232,7 @@ export const REMOTE_CATALOGS = {
         name: 'Doubao-Seed-1.6',
         status: null,
         domain: null,
+        inputModalities: ['text', 'image'],
         trackedConfigKeys: ['volc-main-pro']
       },
       {
@@ -235,6 +240,7 @@ export const REMOTE_CATALOGS = {
         name: 'Doubao-Seed-2.1-Flash',
         status: null,
         domain: null,
+        inputModalities: ['text', 'image'],
         trackedConfigKeys: []
       }
     ],
@@ -247,8 +253,8 @@ export const REMOTE_CATALOGS = {
     providerKey: 'deepseek',
     pulledAt: '2026-11-03T10:00:00',
     remoteModels: [
-      { modelId: 'deepseek-chat', name: 'DeepSeek Chat', status: null, domain: null, trackedConfigKeys: [] },
-      { modelId: 'deepseek-reasoner', name: 'DeepSeek Reasoner', status: null, domain: null, trackedConfigKeys: [] }
+      { modelId: 'deepseek-chat', name: 'DeepSeek Chat', status: null, domain: null, inputModalities: ['text'], trackedConfigKeys: [] },
+      { modelId: 'deepseek-reasoner', name: 'DeepSeek Reasoner', status: null, domain: null, inputModalities: [], trackedConfigKeys: [] }
     ],
     staleConfigs: []
   }
@@ -266,6 +272,7 @@ export const CONFIG_ROWS = [
     displayName: '豆包向量',
     enabled: true,
     thinkingEnabled: false,
+    inputModalities: ['text'],
     operatorId: null,
     operatorName: null,
     updatedAt: '2026-09-10T08:00:00'
@@ -277,6 +284,7 @@ export const CONFIG_ROWS = [
     displayName: null,
     enabled: true,
     thinkingEnabled: false,
+    inputModalities: ['text', 'image'],
     operatorId: null,
     operatorName: null,
     updatedAt: '2026-09-10T08:00:00'

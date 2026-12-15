@@ -4,7 +4,9 @@
  *
  * 唯一 seam＝既有 mock E2E harness：页面外部行为＋HTTP 请求体，不触组件内部。
  * 覆盖：改名（菜单/路由/端点/载荷 configKey）＋thinkingEnabled 深度思考开关一族（列/表单/留痕）
- * ＋候选队列抽屉（增缺省队尾/改缺省原地/删压实/最后候选 409 PRJ_092/回执＝整队列/编排留痕）。
+ * ＋#128 输入模态（列标签/空数组「未填」/表单多选标签增删与自定义/创建显式数组/更新清空显式
+ * [] 与未修改携带当前数组/留痕 old→new 与回滚预填、旧 null 按清空）＋候选队列抽屉（增缺省队尾/
+ * 改缺省原地/删压实/最后候选 409 PRJ_092/回执＝整队列/编排留痕）。
  * 前置：dev server 跑在 :3001（`pnpm dev`）。运行：`node e2e/model-config.e2e.mjs`。
  */
 import { chromium } from 'playwright-core';
@@ -76,6 +78,14 @@ async function main() {
   h.check('种子行深度思考关态 tag', (await seedRow.locator('.n-tag', { hasText: '关' }).count()) > 0);
   const disabledRow = rowByKey(page, 'legacy-pro');
   h.check('停用配置如实呈现（停用 tag）', (await disabledRow.locator('.n-tag', { hasText: '停用' }).count()) > 0);
+  // #128 输入模态列：标签渲染＋空数组「未填」
+  const flagshipRow = rowByKey(page, 'doubao-flagship');
+  h.check(
+    '清单输入模态标签（doubao-flagship text/image）',
+    (await flagshipRow.locator('.n-tag', { hasText: 'text' }).count()) > 0 &&
+      (await flagshipRow.locator('.n-tag', { hasText: 'image' }).count()) > 0
+  );
+  h.check('空数组输入模态显示「未填」（pro）', (await rowByKey(page, 'pro').getByText('未填', { exact: true }).count()) > 0);
 
   /* ================= 3. 创建配置：先建供应商账号再挂配置（400 PRJ_071 透传）→ 成功刷新 ================= */
   await page.getByRole('button', { name: /创建配置/ }).click();
@@ -94,16 +104,43 @@ async function main() {
   h.check('失败保持创建弹窗可修正', (await modal.getByText('创建配置').count()) > 0);
   const failedCreate = calls.filter(c => c.method === 'POST' && c.path === '/aiplatform/model-configs').at(-1);
   h.check('失败命令体原样发出（前端不预校验供应商账号存在性）', failedCreate?.body?.includes('missing-provider'), failedCreate?.body);
+  const failedCreateBody = failedCreate?.body ? JSON.parse(failedCreate.body) : null;
+  h.check(
+    '创建命令体始终显式携带 inputModalities 数组（空＝[]，不省略）',
+    Array.isArray(failedCreateBody?.inputModalities) && failedCreateBody.inputModalities.length === 0,
+    failedCreate?.body
+  );
 
   await modal.getByPlaceholder('必填，如 volcengine（先建供应商账号再挂配置）').fill('deepseek');
+  // #128 输入模态多选标签：预置项＋自定义值；可增删——加 text、加自定义 audio，再删 text，留 audio
+  const createModalityItem = modal.locator('.n-form-item').filter({ hasText: '输入模态' });
+  h.check(
+    '创建表单输入模态字段＋空＝未填语义随注',
+    (await createModalityItem.count()) === 1 && (await createModalityItem.getByText('空＝未填（当作不支持看图）').count()) > 0
+  );
+  const createModalityInput = createModalityItem.locator('input').first();
+  await createModalityItem.locator('.n-base-selection').click();
+  await createModalityInput.fill('text');
+  await createModalityInput.press('Enter');
+  await sleep(200);
+  await createModalityInput.fill('audio');
+  await createModalityInput.press('Enter');
+  await sleep(200);
+  h.check('输入模态可加预置值与自定义值（text/audio）', (await createModalityItem.locator('.n-tag__content').allTextContents()).join(',') === 'text,audio');
+  await createModalityItem.locator('.n-tag').filter({ hasText: 'text' }).locator('.n-tag__close').click();
+  await sleep(200);
+  h.check('输入模态标签可删（剩 audio）', (await createModalityItem.locator('.n-tag__content').allTextContents()).join(',') === 'audio');
+  // 点表单标题收起下拉菜单（否则菜单浮层遮挡确认按钮）
+  await modal.getByText('创建配置').first().click();
+  await sleep(200);
   await modal.getByRole('button', { name: /确认创建/ }).click();
   const createdToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('配置已创建')));
   h.check('创建成功 toast（回执不消费）', Boolean(createdToast));
   const createCall = calls.filter(c => c.method === 'POST' && c.path === '/aiplatform/model-configs').at(-1);
   const createBody = createCall?.body ? JSON.parse(createCall.body) : null;
   h.check(
-    'POST 命令体五肢全量（enabled 显式 true＋thinkingEnabled 缺省 false＝显式关）',
-    createBody?.configKey === 'lite' && createBody?.providerKey === 'deepseek' && createBody?.modelName === 'deepseek-v4-lite' && createBody?.displayName === '轻量档' && createBody?.enabled === true && createBody?.thinkingEnabled === false,
+    'POST 命令体全量六肢（enabled 显式 true＋thinkingEnabled 缺省 false＋inputModalities 显式数组）',
+    createBody?.configKey === 'lite' && createBody?.providerKey === 'deepseek' && createBody?.modelName === 'deepseek-v4-lite' && createBody?.displayName === '轻量档' && createBody?.enabled === true && createBody?.thinkingEnabled === false && Array.isArray(createBody?.inputModalities) && createBody.inputModalities.join(',') === 'audio',
     createCall?.body
   );
   await sleep(600);
@@ -120,6 +157,11 @@ async function main() {
       (await modal.getByPlaceholder('选填；留空＝清空显示名，回落语义键展示').inputValue()) === '豆包旗舰'
   );
   h.check('enabled 开关预填（开）＋thinkingEnabled 预填（关）', (await modal.locator('.n-switch.n-switch--active').count()) === 1);
+  const updateModalityItem = modal.locator('.n-form-item').filter({ hasText: '输入模态' });
+  h.check(
+    '编辑表单预填当前输入模态（text/image）',
+    (await updateModalityItem.locator('.n-tag__content').allTextContents()).join(',') === 'text,image'
+  );
   h.check('displayName 空＝清空回落表单明示', (await modal.getByText('留空即清空（非保持现值）').count()) > 0);
   await modal.getByPlaceholder('必填，如 volcengine（先建供应商账号再挂配置）').fill('deepseek');
   await modal.getByPlaceholder('必填，供应商账号侧 Model ID，如 doubao-seed-1-6-250615').fill('deepseek-v4-pro');
@@ -132,8 +174,14 @@ async function main() {
   const putCall = calls.filter(c => c.method === 'PUT' && c.path === '/aiplatform/model-configs/doubao-flagship').at(-1);
   const putBody = putCall?.body ? JSON.parse(putCall.body) : null;
   h.check(
-    'PUT 命令体：指向终态替换＋displayName null 清空＋enabled/thinkingEnabled 显式翻转',
-    putBody?.providerKey === 'deepseek' && putBody?.modelName === 'deepseek-v4-pro' && putBody?.displayName === null && putBody?.enabled === false && putBody?.thinkingEnabled === true,
+    'PUT 命令体：指向终态替换＋displayName null 清空＋enabled/thinkingEnabled 显式翻转＋未修改 inputModalities 提交当前数组',
+    putBody?.providerKey === 'deepseek' &&
+      putBody?.modelName === 'deepseek-v4-pro' &&
+      putBody?.displayName === null &&
+      putBody?.enabled === false &&
+      putBody?.thinkingEnabled === true &&
+      Array.isArray(putBody?.inputModalities) &&
+      putBody.inputModalities.join(',') === 'text,image',
     putCall?.body
   );
   const savedToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('配置已保存')));
@@ -144,6 +192,41 @@ async function main() {
   h.check('清空显示名后回落 configKey 灰显', String(await updatedRow.getByText('doubao-flagship', { exact: true }).last().getAttribute('class')).includes('text-gray-400'));
   h.check('停用配置新态入列', (await updatedRow.locator('.n-tag', { hasText: '停用' }).count()) > 0);
   h.check('深度思考开态新值入列', (await updatedRow.locator('.n-tag', { hasText: '开' }).count()) > 0);
+  h.check(
+    '未修改输入模态保存后标签保留（text/image）',
+    (await updatedRow.locator('.n-tag', { hasText: 'text' }).count()) > 0 &&
+      (await updatedRow.locator('.n-tag', { hasText: 'image' }).count()) > 0
+  );
+
+  /* ================= 4b. 清空输入模态：提交显式 []（不归一 null/省略）→ 清单显「未填」 ================= */
+  await rowByKey(page, 'doubao-flagship').getByRole('button', { name: /操\s*作/ }).click();
+  await page.locator('.n-dropdown-option', { hasText: '编辑' }).click();
+  await modal.getByText('编辑配置').first().waitFor({ timeout: 5000 });
+  const clearModalityItem = modal.locator('.n-form-item').filter({ hasText: '输入模态' });
+  h.check(
+    '再次编辑仍预填当前模态（text/image）',
+    (await clearModalityItem.locator('.n-tag__content').allTextContents()).join(',') === 'text,image'
+  );
+  await clearModalityItem.locator('.n-base-selection').hover();
+  await sleep(200);
+  await clearModalityItem.locator('.n-base-clear').click({ force: true });
+  await sleep(200);
+  h.check('输入模态可清空（标签全空）', (await clearModalityItem.locator('.n-tag__content').count()) === 0);
+  await modal.getByRole('button', { name: /确认保存/ }).click();
+  const clearedToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('配置已保存')));
+  h.check('清空模态保存成功 toast', Boolean(clearedToast));
+  const clearCall = calls.filter(c => c.method === 'PUT' && c.path === '/aiplatform/model-configs/doubao-flagship').at(-1);
+  const clearBody = clearCall?.body ? JSON.parse(clearCall.body) : null;
+  h.check(
+    '清空输入模态提交显式 []（字段在场、数组空、不归一 null/省略）',
+    Boolean(clearBody) &&
+      Object.prototype.hasOwnProperty.call(clearBody, 'inputModalities') &&
+      Array.isArray(clearBody.inputModalities) &&
+      clearBody.inputModalities.length === 0,
+    clearCall?.body
+  );
+  await sleep(600);
+  h.check('清空后清单行显「未填」', (await rowByKey(page, 'doubao-flagship').getByText('未填', { exact: true }).count()) > 0);
 
   /* ================= 5. 删除：绑定引用 409 PRJ_073 透传＋竞态注入＋删成刷新 ================= */
   const dialog = page.locator('.n-dialog');
@@ -190,8 +273,16 @@ async function main() {
   h.check('升版痕 old→new 模型名', (await upgradeTrace.getByText('deepseek-v4-flash-ga-260731').count()) > 0);
   h.check('升版痕深度思考开关翻转可见（关→开）', (await upgradeTrace.getByText('深度思考').count()) > 0);
   h.check('清显示名痕 null 如实呈「（无）」', (await upgradeTrace.getByText('（无）').count()) > 0);
+  h.check(
+    '升版痕输入模态 old→new 变化项可见（text → text、image）',
+    (await upgradeTrace.getByText('输入模态').count()) > 0 && (await upgradeTrace.getByText('text、image').count()) > 0
+  );
   const createTrace = timelineItems.filter({ hasText: '创建' }).first();
   h.check('创建痕标注（old 全 null）＋无回滚钮', (await createTrace.getByText('创建', { exact: true }).count()) > 0 && (await createTrace.getByRole('button', { name: /回\s*滚/ }).count()) === 0);
+  h.check(
+    '创建痕输入模态 old null 呈「（无）」→ text',
+    (await createTrace.getByText('输入模态').count()) > 0 && (await createTrace.getByText('text', { exact: true }).count()) > 0
+  );
 
   await upgradeTrace.getByRole('button', { name: /回\s*滚/ }).click();
   await modal.getByText('编辑配置').first().waitFor({ timeout: 5000 });
@@ -201,19 +292,40 @@ async function main() {
       (await modal.getByPlaceholder('选填；留空＝清空显示名，回落语义键展示').inputValue()) === '旧快模型'
   );
   h.check('回滚双开关按旧值预填（enabled 开＋thinkingEnabled 关）', (await modal.locator('.n-switch.n-switch--active').count()) === 1);
+  const rollbackModalityItem = modal.locator('.n-form-item').filter({ hasText: '输入模态' });
+  h.check(
+    '回滚预填旧快照输入模态（仅旧值 text，不含当前 image）',
+    (await rollbackModalityItem.locator('.n-tag__content').allTextContents()).join(',') === 'text'
+  );
   await modal.getByRole('button', { name: /确认保存/ }).click();
   const rollbackCall = calls.filter(c => c.method === 'PUT' && c.path === '/aiplatform/model-configs/flash').at(-1);
   const rollbackBody = rollbackCall?.body ? JSON.parse(rollbackCall.body) : null;
   h.check(
-    '回滚链 PUT body＝该痕 old 五件（非直接 PUT、经预填表单）',
-    rollbackBody?.providerKey === 'deepseek' && rollbackBody?.modelName === 'deepseek-v3-flash-250101' && rollbackBody?.displayName === '旧快模型' && rollbackBody?.enabled === true && rollbackBody?.thinkingEnabled === false,
+    '回滚链 PUT body＝该痕 old 六件（含旧输入模态数组）',
+    rollbackBody?.providerKey === 'deepseek' &&
+      rollbackBody?.modelName === 'deepseek-v3-flash-250101' &&
+      rollbackBody?.displayName === '旧快模型' &&
+      rollbackBody?.enabled === true &&
+      rollbackBody?.thinkingEnabled === false &&
+      Array.isArray(rollbackBody?.inputModalities) &&
+      rollbackBody.inputModalities.join(',') === 'text',
     rollbackCall?.body
   );
   await waitForMessage(page, msgs => msgs.some(m => m.includes('配置已保存')));
   await sleep(600);
   h.check('回滚后行入新事实（旧模型/旧显示名）', (await rowByKey(page, 'flash').getByText('deepseek-v3-flash-250101').count()) > 0 && (await rowByKey(page, 'flash').getByText('旧快模型').count()) > 0);
+  h.check(
+    '回滚后输入模态新事实入列（仅 text，image 不再在）',
+    (await rowByKey(page, 'flash').getByText('text', { exact: true }).count()) > 0 &&
+      (await rowByKey(page, 'flash').getByText('image', { exact: true }).count()) === 0
+  );
   timelineItems = drawer.locator('.n-timeline-item');
-  h.check('写成功后留痕同步回读（3 痕、最新 E2E Mock）', (await timelineItems.count()) === 3 && (await timelineItems.first().getByText('E2E Mock').count()) > 0);
+  h.check(
+    '写成功后留痕同步回读（3 痕、最新 E2E Mock 含输入模态变化项）',
+    (await timelineItems.count()) === 3 &&
+      (await timelineItems.first().getByText('E2E Mock').count()) > 0 &&
+      (await timelineItems.first().getByText('输入模态').count()) > 0
+  );
   await drawer.locator('.n-base-close').first().click();
   await sleep(400);
 
@@ -223,6 +335,21 @@ async function main() {
   await drawer.getByText('配置变更留痕').first().waitFor({ timeout: 10000 });
   await sleep(600);
   h.check('legacy-pro 初始两痕（停用→创建）', (await drawer.locator('.n-timeline-item').count()) === 2);
+  const legacyDisableTrace = drawer.locator('.n-timeline-item').first();
+  h.check(
+    '旧痕 oldInputModalities null 如实呈「（无）」→ text',
+    (await legacyDisableTrace.getByText('输入模态').count()) > 0 && (await legacyDisableTrace.getByText('（无）').count()) > 0
+  );
+  // 回滚旧 null 输入模态按清空预填（不保留现值、不把 null 传回表单）——取消弹窗不改数据
+  await legacyDisableTrace.getByRole('button', { name: /回\s*滚/ }).click();
+  await modal.getByText('编辑配置').first().waitFor({ timeout: 5000 });
+  const legacyRollbackModality = modal.locator('.n-form-item').filter({ hasText: '输入模态' });
+  h.check(
+    '回滚旧 null 输入模态按清空预填（空标签，非现值 text）',
+    (await legacyRollbackModality.locator('.n-tag__content').count()) === 0
+  );
+  await modal.getByRole('button', { name: /取\s*消/ }).click();
+  await sleep(400);
 
   // 模拟并行运营在抽屉开着时删除同一行：DOM 触发绕开抽屉遮罩，仍走完整 UI 删除链；
   // 延迟清单回读让删除痕先可达，钉住「行已删即走创建」的竞态窗口（review 回归）。
@@ -240,6 +367,10 @@ async function main() {
   h.check('删除痕入列且留痕跨行存活（3 痕）', (await timelineItems.count()) === 3, `实际 ${await timelineItems.count()} 痕`);
   const deleteTrace = timelineItems.first();
   h.check('删除痕标注（new 全 null）', (await deleteTrace.getByText('删除', { exact: true }).count()) > 0);
+  h.check(
+    '删除痕输入模态 old→new null 呈「（无）」',
+    (await deleteTrace.getByText('输入模态').count()) > 0 && (await deleteTrace.getByText('（无）').count()) > 0
+  );
   h.check('删除痕有回滚钮（旧终值可重建）', (await deleteTrace.getByRole('button', { name: /回\s*滚/ }).count()) > 0);
 
   await deleteTrace.getByRole('button', { name: /回\s*滚/ }).click();
@@ -256,14 +387,22 @@ async function main() {
   const recreateCall = calls.filter(c => c.method === 'POST' && c.path === '/aiplatform/model-configs').at(-1);
   const recreateBody = recreateCall?.body ? JSON.parse(recreateCall.body) : null;
   h.check(
-    '重建 POST body＝删除痕 old 五件＋configKey',
-    recreateBody?.configKey === 'legacy-pro' && recreateBody?.providerKey === 'volcengine' && recreateBody?.modelName === 'doubao-pro-1-250k-230615' && recreateBody?.displayName === '旧 Pro 档' && recreateBody?.enabled === false && recreateBody?.thinkingEnabled === false,
+    '重建 POST body＝删除痕 old 六件＋configKey（含旧输入模态数组）',
+    recreateBody?.configKey === 'legacy-pro' &&
+      recreateBody?.providerKey === 'volcengine' &&
+      recreateBody?.modelName === 'doubao-pro-1-250k-230615' &&
+      recreateBody?.displayName === '旧 Pro 档' &&
+      recreateBody?.enabled === false &&
+      recreateBody?.thinkingEnabled === false &&
+      Array.isArray(recreateBody?.inputModalities) &&
+      recreateBody.inputModalities.join(',') === 'text',
     recreateCall?.body
   );
   await waitForMessage(page, msgs => msgs.some(m => m.includes('配置已创建')));
   await sleep(600);
   const recreatedRow = rowByKey(page, 'legacy-pro');
   h.check('重建行回清单且停用态保留', (await recreatedRow.getByText('旧 Pro 档').count()) > 0 && (await recreatedRow.locator('.n-tag', { hasText: '停用' }).count()) > 0);
+  h.check('重建行输入模态按删除痕旧值恢复（text）', (await recreatedRow.locator('.n-tag', { hasText: 'text' }).count()) > 0);
   h.check('重建留新痕（创建痕最近先）', (await drawer.locator('.n-timeline-item').first().getByText('创建', { exact: true }).count()) > 0);
   await drawer.locator('.n-base-close').first().click();
   await sleep(400);

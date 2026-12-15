@@ -1,4 +1,4 @@
-# E2E 测试 seam（#57 落地，#56 六域共用；#61 扩成本域、#62 扩单价表域、#63 扩素材域、#64 契约增量、#67 扩技能域（#68 指派）、#87 扩合同域、#88 扩供应商账号域（#123 改名：叶 270 新路由键／路径／权限码＋全链 /provider-accounts；#124 余额提醒六操作＋账号行 8 余额字段）、#89 扩付款核验域、#90 扩模型档位域、#91 扩智能体配置档位化、#92 扩生产承接域与订单范围录入、#125 扩能力配置域（叶 350：两能力卡片＋候选队列编排＋留痕）、#126 扩审核计数域（叶 360：按周／类型聚合计数）、#127 扩智能体配置（23 件读面／8 件全量写／20 件留痕／工具双槽位＋槽位写口））
+# E2E 测试 seam（#57 落地，#56 六域共用；#61 扩成本域、#62 扩单价表域、#63 扩素材域、#64 契约增量、#67 扩技能域（#68 指派）、#87 扩合同域、#88 扩供应商账号域（#123 改名：叶 270 新路由键／路径／权限码＋全链 /provider-accounts；#124 余额提醒六操作＋账号行 8 余额字段）、#89 扩付款核验域、#90 扩模型档位域、#91 扩智能体配置档位化、#92 扩生产承接域与订单范围录入、#125 扩能力配置域（叶 350：两能力卡片＋候选队列编排＋留痕）、#126 扩审核计数域（叶 360：按周／类型聚合计数）、#127 扩智能体配置（23 件读面／8 件全量写／20 件留痕／工具双槽位＋槽位写口）、#128 扩模型配置输入模态＋远端清单预填）
 
 headless Chrome（`playwright-core` 系统 channel，**免下载浏览器**）+ `page.route` 全量 mock。
 mock fixtures 的字段形状**派生自 admin :8081 `/v3/api-docs`**（各域 `support/*-fixtures.mjs` 头注释标明
@@ -129,7 +129,7 @@ e2e/
                            Long id 恒 string；版本三件（#113）新合同（挂新单 009 的 0005/0006＋创建
                            新行）／遗留合同两态；六写与创建变异由 harness applyContract* 行·详情
                            双端就地改（守卫族自然裁决：ORD_020/021/022/024/025/027/028/031））
-  provider-account.e2e.mjs 供应商账号域验收流（#88 初建＋#119 增量＋#123 全链改名＋#124 余额提醒：菜单「供应商账号」/aiplatform/provider/account＋全链 /provider-accounts 新路径与新权限码＋零旧路径零旧路由负向＋清单无分页全量直灌（含 vendor
+  provider-account.e2e.mjs 供应商账号域验收流（#88 初建＋#119 增量＋#123 全链改名＋#124 余额提醒＋#128 远端条目输入模态：菜单「供应商账号」/aiplatform/provider/account＋全链 /provider-accounts 新路径与新权限码＋零旧路径零旧路由负向＋清单无分页全量直灌（含 vendor
                            归一供应商列＋多账号 vendor≠providerKey＋掩码/未配置「—」两态＋enabled tag＋
                            种子行 operator '-'＋余额六列 8 字段两态：未查询/不可查/可用性 —/低余额·标红后端布尔）/
                            #124 顶部告警条（有告警逐条账号键·余额＋币种·阈值·标签·查询时间／无告警与读面失败隐藏／
@@ -146,7 +146,8 @@ e2e/
                            引用」自然＋竞态注入双路透传）/远端清单拉取（POST 真拉重开再拉＋wire 校验
                            trackedConfigKeys/staleConfigs/configKey 新命名在场旧命名不在场＋502 PRJ_077
                            错误态不静默＋key 空 400 PRJ_076）/对照 drawer（建议入库 tag＋status 如实转述＋
-                           已入库键直读＋staleConfigs 过时区块）/入库＝drawer 内嵌轻量表单（勾选＋行内语义键
+                           已入库键直读＋staleConfigs 过时区块＋#128 条目输入模态列标签/空数组「—」＋入库表单预填并
+                           随 POST 携带 inputModalities 数组）/入库＝drawer 内嵌轻量表单（勾选＋行内语义键
                            →POST /model-configs＋409 PRJ_068 留建议态）/留痕 drawer（12 件时间倒序含
                            old/newVendor＋V80 前双 null 不脏显＋掩码对＋创建痕标注＋回滚预填 oldVendor/
                            oldBaseUrl 且 apiKey 恒空）＋全链明文负向钉子（读面/留痕））
@@ -156,7 +157,7 @@ e2e/
                            deepseek/deepseek-2 多账号 vendor 同填、
                            掩码/未配置·启停·种子 operator＋余额两态（未查询/低余额/标红/不可查）＋留痕 12 件含
                            old/newVendor 与 V80 前历史痕
-                           ＋对照目录样本（trackedConfigKeys/staleConfigs/configKey）＋最小配置集 CONFIG_ROWS；
+                           ＋对照目录样本（trackedConfigKeys/staleConfigs/configKey＋#128 inputModalities 含空数组）+最小配置集 CONFIG_ROWS；
                            CRUD/入库/余额刷新与阈值/邮箱设置变异由 harness applyProviderAccount*/applyConfigCreate/
                            余额六口 mock 就地改，failNextBalance* 注入错误——
                            **apiKey 即入即掩（maskApiKey 单点），fixture 永不存明文**（铁律））
@@ -171,7 +172,10 @@ e2e/
   sediment-draft-fixtures.mjs 数据标注 fixtures（AiplatformSedimentDraftSummary/DetailResponse 15/22
                            字段形状——15 行＝在途 11＋终态 4，覆盖 main/executor/refinement 三把 slot 与
                            来源回溯四件全值/存量全 null 两态；无 inflightSlot、无 KNW_012）
-  model-config.e2e.mjs    模型配置域验收流（#111——#554 改名整体替换模型档位域，无兼容期：
+  model-config.e2e.mjs    模型配置域验收流（#111——#554 改名整体替换模型档位域；#128 输入模态：清单标签/空数组
+                           「未填」＋表单预填/增删/自定义＋创建与更新始终显式数组（清空 [] 不归一 null、
+                           未修改携带当前数组）＋留痕 old/new 变化项与回滚预填（旧 null 按清空）＋候选队列；
+                           无兼容期：
                            菜单「模型配置」＋路由 /aiplatform/model/config＋端点 /model-configs
                            ＋载荷 configKey/清单无分页全量直灌（configKey/modelName mono＋
                            displayName null 回落灰显＋停用配置＋深度思考开关列＋种子行
@@ -187,7 +191,8 @@ e2e/
                            一个候选 409 PRJ_092 透传/编排留痕签时间线））
   model-config-fixtures.mjs 模型配置 fixtures（AiplatformModelConfig/Trace＋Candidate/TraceResponse
                            形状——四行含停用配置/null displayName/深度思考开态/种子 operator/
-                           被绑定配置，留痕按 configKey 索引时间倒序五件对；候选队列 flash 两
+                           被绑定配置＋#128 输入模态矩阵（双模态/单模态/空数组未填/旧痕 old null 靶），
+                           留痕按 configKey 索引时间倒序六件对；候选队列 flash 两
                            候选（主备）＋pro 单候选（PRJ_092 靶）；harness applyConfig*/
                            applyCandidate* 就地变异行·留痕·队列，BOUND_CONFIG_KEYS 提供删除
                            引用守卫自然裁决，failNextConfigDelete 注入竞态）

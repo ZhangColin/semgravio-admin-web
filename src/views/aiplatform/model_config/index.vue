@@ -5,7 +5,8 @@
  * 配置＝绑定引用腿（两座智能体/边缘点绑定的值）：升模型版本/换供应商＝改配置行指向
  * （providerKey/modelName 终态替换）而全部绑定自动跟上——本页即该维护入口。列表 NDataTable
  * **无分页**（有界目录全量直灌，技能页先例）——configKey(mono)/providerKey/modelName(mono)/
- * displayName（null 回落 configKey 灰显）/enabled tag/thinkingEnabled tag/最近写者。停用＝
+ * displayName（null 回落 configKey 灰显）/enabled tag/thinkingEnabled tag/输入模态标签（#128，空数组
+ * 显「未填」）/最近写者。停用＝
  * 不可作新绑定、既有引用保留（临时下线用停用不删行——表单与删除确认文案随注）；删除被绑定
  * 引用 409 PRJ_073 透传。留痕时间倒序跨行存活（入口挂行、行删入口自然消失）；per-trace 回滚
  * ＝打开预填表单非直接 PUT：行在＝编辑预填旧值、行已删＝创建按旧值预填重建。行操作「候选」
@@ -97,6 +98,25 @@ const { columns, columnChecks, data, getData, loading, scrollX } = useNaiveTable
       )
     },
     {
+      // 输入模态（#128）：逐项标签；空数组＝未填（当作不支持看图），如实显「未填」
+      key: 'inputModalities',
+      title: $t('page.aiplatform.modelConfig.inputModalities'),
+      align: 'center',
+      minWidth: 150,
+      render: row =>
+        (row.inputModalities ?? []).length > 0 ? (
+          <div class="flex-center flex-wrap gap-4px">
+            {(row.inputModalities ?? []).map(modality => (
+              <NTag key={modality} size="small" type="info">
+                {modality}
+              </NTag>
+            ))}
+          </div>
+        ) : (
+          <span class="text-gray-400">{$t('page.aiplatform.modelConfig.inputModalitiesEmpty')}</span>
+        )
+    },
+    {
       // 种子/迁移写入 null → '-'（技能/单价表 operator 先例）
       key: 'operator',
       title: $t('page.aiplatform.modelConfig.lastWrite'),
@@ -133,6 +153,7 @@ interface ConfigPrefill {
   displayName: string | null;
   enabled: boolean;
   thinkingEnabled: boolean;
+  inputModalities: string[];
 }
 
 /* ---- 创建/更新共用弹窗（三肢终态替换＋enabled/thinkingEnabled 显式传；回滚两路预填） ---- */
@@ -158,7 +179,8 @@ function openUpdate(row: Api.Aiplatform.ModelConfig, prefill?: ConfigPrefill) {
     modelName: row.modelName,
     displayName: row.displayName,
     enabled: row.enabled,
-    thinkingEnabled: row.thinkingEnabled
+    thinkingEnabled: row.thinkingEnabled,
+    inputModalities: [...(row.inputModalities ?? [])]
   };
   formModalVisible.value = true;
 }
@@ -181,7 +203,7 @@ function openTraces(row: Api.Aiplatform.ModelConfig) {
 /**
  * 留痕回滚＝打开预填表单（非直接 PUT）：按该痕 old* 快照预填；**行在＝编辑预填旧值、行已删＝
  * 创建按旧值预填重建**（皆一次新变更、将留新痕）。行存在性按清单现值判——drawer 开着时行被
- * 删（留痕跨行存活仍可读）即自然落重建路，零特判。配置域无 apiKey 肢，旧值五件全可恢复。
+ * 删（留痕跨行存活仍可读）即自然落重建路，零特判。配置域无 apiKey 肢，旧值六件全可恢复。
  */
 function handleTraceRollback(trace: Api.Aiplatform.ModelConfigTrace) {
   if (!tracesTarget.value) return;
@@ -191,7 +213,9 @@ function handleTraceRollback(trace: Api.Aiplatform.ModelConfigTrace) {
     modelName: trace.oldModelName ?? '',
     displayName: trace.oldDisplayName,
     enabled: trace.oldEnabled ?? true,
-    thinkingEnabled: trace.oldThinkingEnabled ?? false
+    thinkingEnabled: trace.oldThinkingEnabled ?? false,
+    // 旧 null（旧痕/创建痕）按清空处理——绝不把 null 传回表单/请求
+    inputModalities: trace.oldInputModalities ? [...trace.oldInputModalities] : []
   };
   const row = tracesCurrentRow.value;
   if (row) openUpdate(row, prefill);

@@ -1842,7 +1842,10 @@ declare namespace Api {
      * 模型配置域（#111——model-configs 6 端点，#554 改名替换 model-tiers）：configKey＝语义键
      * 路径段寻址（绑定引用腿），清单按语义键序无分页；删除被绑定引用拒 409 PRJ_073；单行 GET
      * 与清单行同形且清单即全量故前端不另设调用面（供应商账号页同口径）。候选队列（#139）＝模型
-     * 配置子资源挂 /model-configs/{configKey}/candidates 5 端点，增/改/删回执同形＝整队列。---- */
+     * 配置子资源挂 /model-configs/{configKey}/candidates 5 端点，增/改/删回执同形＝整队列。
+     * #128 输入模态：配置行/创建·更新回执含 inputModalities: string[]（空数组＝未填＝不支持看图）；
+     * 更新命令 null/缺省＝保持现值、显式 []＝清空；留痕增 old/newInputModalities（创建痕 old null、
+     * 删除痕 new null）；远端条目同增 inputModalities（供应商未给为空数组）。---- */
 
     /**
      * 供应商账号行（16 件：#123 全链改名；#124 增 8 个余额字段——声明序对齐 swagger：GET 清单/单行、
@@ -1998,6 +2001,8 @@ declare namespace Api {
       status: string | null;
       /** 领域辨识字段（上游有则出） */
       domain: string | null;
+      /** 支持输入模态（#128：供应商给了就预填入库表单，未给为空数组＝当作不支持） */
+      inputModalities: string[];
       /** 已入库配置键清单（空＝建议入库） */
       trackedConfigKeys: string[];
     }
@@ -2024,7 +2029,8 @@ declare namespace Api {
 
     /**
      * 配置行（GET 清单、POST 创建、PUT 更新回执同形；对照 drawer 入库复用创建写口）。
-     * displayName null＝回落 configKey 展示；enabled/thinkingEnabled 原生 boolean（行恒在场）。
+     * displayName null＝回落 configKey 展示；enabled/thinkingEnabled 原生 boolean（行恒在场）；
+     * inputModalities 支持输入模态（#128，空数组＝未填＝当作不支持看图）。
      */
     interface ModelConfig {
       /** 配置语义键（引用腿——绑定面绑定的值；寻址键路径段直传） */
@@ -2037,6 +2043,8 @@ declare namespace Api {
       enabled: boolean;
       /** 深度思考开关（跟配置/模型走；改完下一轮命令构建即生效——开态影响首轮延迟/质量/token） */
       thinkingEnabled: boolean;
+      /** 支持输入模态（#128：如 ['text','image']；空数组＝未填＝当作不支持看图） */
+      inputModalities: string[];
       /** 最近写者（null＝种子/迁移写入） */
       operatorId: string | null;
       operatorName: string | null;
@@ -2056,6 +2064,8 @@ declare namespace Api {
       enabled: boolean | null;
       /** 深度思考开关（null＝provider 缺省 false 显式关） */
       thinkingEnabled: boolean | null;
+      /** 支持输入模态（#128：前端始终显式携带数组——未填发 []，不省略） */
+      inputModalities: string[];
     }
 
     /**
@@ -2073,15 +2083,22 @@ declare namespace Api {
       enabled: boolean | null;
       /** 深度思考开关（null＝保持现值） */
       thinkingEnabled: boolean | null;
+      /**
+       * 支持输入模态（#128）：后端语义 null／缺省＝保持现值、显式 []＝清空为不支持（两态在 wire
+       * 上必须可区分，不归一）。前端表单始终提交显式数组——清空发 []、未修改发当前数组，绝不把
+       * 空列表归一为 null／省略。
+       */
+      inputModalities: string[] | null;
     }
 
     /**
      * 配置变更留痕行（GET /{configKey}/traces，服务端 operatedAt 倒序＝最近先）：一次实际变更
-     * 的前后全量值快照（五件对：供应商账号/实际模型名/显示名/启用态/深度思考开关）；创建痕 old 五件
-     * 全 null、删除痕 new 五件全 null、newDisplayName null＝本次清空回落语义键；append-only
-     * 跨行存活——留痕读面不要求行存在（未知键空清单 200 非 404）。回滚＝把某痕旧值快照写回
-     * （行在＝PUT、行已删＝按旧值重建——皆一次新变更留新痕，无专用回滚端点；前端形态＝打开
-     * 预填表单非直接 PUT）。
+     * 的前后全量值快照（六件对：供应商账号/实际模型名/显示名/启用态/深度思考开关/输入模态）；
+     * 创建痕 old 六件全 null、删除痕 new 六件全 null、newDisplayName null＝本次清空回落语义键；
+     * old/newInputModalities 为可空字符串数组（空数组＝未填＝不支持；创建痕 old null、删除痕
+     * new null）；append-only 跨行存活——留痕读面不要求行存在（未知键空清单 200 非 404）。回滚
+     * ＝把某痕旧值快照写回（行在＝PUT、行已删＝按旧值重建——皆一次新变更留新痕，无专用回滚
+     * 端点；前端形态＝打开预填表单非直接 PUT，旧 null 输入模态按清空处理）。
      */
     interface ModelConfigTrace {
       /** TSID 十进制串 */
@@ -2093,6 +2110,8 @@ declare namespace Api {
       oldEnabled: boolean | null;
       /** Boolean 装箱（创建痕 null） */
       oldThinkingEnabled: boolean | null;
+      /** 变更前支持输入模态（创建痕或旧痕 null；空数组＝未填；回滚时 null 按清空处理） */
+      oldInputModalities: string[] | null;
       newProviderKey: string | null;
       newModelName: string | null;
       /** null＝本次清空回落语义键或删除痕 */
@@ -2101,6 +2120,8 @@ declare namespace Api {
       newEnabled: boolean | null;
       /** Boolean 装箱（删除痕 null） */
       newThinkingEnabled: boolean | null;
+      /** 变更后支持输入模态（删除痕 null；空数组＝未填） */
+      newInputModalities: string[] | null;
       operatorId: string;
       operatorName: string;
       operatedAt: string;

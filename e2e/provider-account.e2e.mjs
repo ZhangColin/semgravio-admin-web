@@ -7,7 +7,7 @@
  * 非法 vendor 400 PRJ_087 透传；apiKey 明文＝写面唯一明文口；回执不消费 toast＋刷新）/ 更新 modal
  * （4 件命令：vendor 缺省＝保持现值、显式改 vendor、baseUrl 预填终态替换、apiKey 留空＝保持 placeholder
  * 明示、enabled 预填显式传）/ 删除 $dialog（409 PRJ_072＝4072 新文案「该供应商账号仍被模型配置或候选行引用」
- * 自然＋竞态双路透传）/ 远端清单拉取（行动作→POST 真拉、loading 诚实、502 PRJ_077 透传不静默→对照
+ * 自然＋竞态双路透传）/ 远端清单拉取（#128 条目输入模态列＋入库表单预填与携带数组；行动作→POST 真拉、loading 诚实、502 PRJ_077 透传不静默→对照
  * drawer 条目表 trackedConfigKeys＋staleConfigs＋configKey 新命名在场、旧命名不在场、key 空 400 PRJ_076）/
  * 入库＝drawer 内嵌轻量表单（勾选＋行内语义键→POST /model-configs、providerKey＝本供应商账号、modelName 预填；
  * 无跨页跳转）/ 留痕 drawer 时间倒序 12 件含 old/newVendor＋apiKey 快照恒掩码＋per-trace 回滚预填
@@ -253,11 +253,13 @@ async function main() {
   await sleep(600);
   h.check('拉取走 POST remote-models（真拉）', calls.some(c => c.method === 'POST' && c.path === '/aiplatform/provider-accounts/volcengine/remote-models'));
   h.check(
-    '远端清单 wire 新命名在场且旧命名不在场（trackedConfigKeys/staleConfigs/configKey）',
+    '远端清单 wire 新命名在场且旧命名不在场（trackedConfigKeys/staleConfigs/configKey＋inputModalities）',
     Boolean(lastCatalogWire) &&
       Array.isArray(lastCatalogWire.staleConfigs) &&
       !('staleTiers' in lastCatalogWire) &&
-      lastCatalogWire.remoteModels.every(m => Array.isArray(m.trackedConfigKeys) && !('trackedTierKeys' in m)) &&
+      lastCatalogWire.remoteModels.every(
+        m => Array.isArray(m.trackedConfigKeys) && Array.isArray(m.inputModalities) && !('trackedTierKeys' in m)
+      ) &&
       lastCatalogWire.staleConfigs.every(s => typeof s.configKey === 'string' && !('tierKey' in s))
   );
   h.check('对照 drawer 打开（volcengine 寻址）', (await drawer.getByText('volcengine').count()) > 0);
@@ -277,6 +279,25 @@ async function main() {
   const trackedRow = entryRows.filter({ hasText: 'doubao-seed-1-6-250615' });
   h.check('已入库配置键直读（volc-main-pro）', (await trackedRow.getByText('volc-main-pro').count()) > 0);
   h.check('已入库行无建议 tag', (await trackedRow.locator('.n-tag', { hasText: '建议入库' }).count()) === 0);
+  // #128 输入模态列（第 5 列，index 4）＋入库轻量表单预填（最后一列 n-select 标签）
+  const flashModalityCell = flashRow.locator('.n-data-table-td').nth(4);
+  h.check(
+    '远端条目输入模态列展示标签（flash text/image）',
+    (await flashModalityCell.locator('.n-tag', { hasText: 'text' }).count()) > 0 &&
+      (await flashModalityCell.locator('.n-tag', { hasText: 'image' }).count()) > 0
+  );
+  const proModalityCell = shutdownRow.locator('.n-data-table-td').nth(4);
+  h.check('远端条目输入模态列单值（pro text）', (await proModalityCell.locator('.n-tag__content').allTextContents()).join(',') === 'text');
+  const flashIngestCell = flashRow.locator('.n-data-table-td').nth(6);
+  h.check(
+    '勾选入库内嵌表单预填条目模态（flash text/image）',
+    (await flashIngestCell.locator('.n-tag__content').allTextContents()).join(',') === 'text,image'
+  );
+  const proIngestCell = shutdownRow.locator('.n-data-table-td').nth(6);
+  h.check(
+    '勾选入库内嵌表单预填条目模态（pro text）',
+    (await proIngestCell.locator('.n-tag__content').allTextContents()).join(',') === 'text'
+  );
   // staleConfigs「已过时」区块
   h.check('过时区块标题', (await drawer.getByText('已过时配置').count()) > 0);
   h.check('过时配置呈现（volc-old-lite＋过时判据模型名）', (await drawer.getByText('volc-old-lite').count()) > 0 && (await drawer.getByText('doubao-lite-4-16k-240315').count()) > 0);
@@ -331,11 +352,25 @@ async function main() {
   const flashCall = configCalls.find(c => c.body && c.body.includes('volc-flash-new'));
   const flashBody = flashCall?.body ? JSON.parse(flashCall.body) : null;
   h.check(
-    'POST /model-configs 命令体（勾选入库复用配置创建写口）',
-    flashBody?.configKey === 'volc-flash-new' && flashBody?.providerKey === 'volcengine' && flashBody?.modelName === 'doubao-seed-2-1-flash-250615' && flashBody?.displayName === null && flashBody?.enabled === null && flashBody?.thinkingEnabled === null,
+    'POST /model-configs 命令体（勾选入库复用配置创建写口＋携带预填 inputModalities 数组）',
+    flashBody?.configKey === 'volc-flash-new' &&
+      flashBody?.providerKey === 'volcengine' &&
+      flashBody?.modelName === 'doubao-seed-2-1-flash-250615' &&
+      flashBody?.displayName === null &&
+      flashBody?.enabled === null &&
+      flashBody?.thinkingEnabled === null &&
+      Array.isArray(flashBody?.inputModalities) &&
+      flashBody.inputModalities.join(',') === 'text,image',
     flashCall?.body
   );
-  h.check('两条入库请求顺序发出', configCalls.length >= 2 && Boolean(configCalls.find(c => c.body?.includes('volc-pro-32k'))));
+  const proCall = configCalls.find(c => c.body?.includes('volc-pro-32k'));
+  const proBody = proCall?.body ? JSON.parse(proCall.body) : null;
+  h.check(
+    '单模态条目入库命令体携带预填数组（text）',
+    Array.isArray(proBody?.inputModalities) && proBody.inputModalities.join(',') === 'text',
+    proCall?.body
+  );
+  h.check('两条入库请求顺序发出', configCalls.length >= 2 && Boolean(proCall));
   await sleep(400);
   // 成功条目本地转「已入库」态：键直读、建议 tag 消失、无勾选无跨页跳转
   h.check('入库后条目转已入库态（volc-flash-new 键直读）', (await drawer.getByText('volc-flash-new').count()) > 0 && (await drawer.getByText('volc-pro-32k', { exact: true }).count()) > 0);
@@ -350,11 +385,31 @@ async function main() {
   await sleep(600);
   const dsRows = drawer.locator('.n-data-table-tbody .n-data-table-tr');
   const chatEntry = dsRows.filter({ hasText: 'deepseek-chat' });
+  const reasonerEntry = dsRows.filter({ hasText: 'deepseek-reasoner' });
+  const reasonerModalityCell = reasonerEntry.locator('.n-data-table-td').nth(4);
+  h.check('供应商未给模态（空数组）条目列显「—」', (await reasonerModalityCell.innerText()).trim() === '—');
+  const reasonerIngestCell = reasonerEntry.locator('.n-data-table-td').nth(6);
+  h.check(
+    '空模态条目入库表单预填空标签',
+    (await reasonerIngestCell.locator('.n-tag__content').count()) === 0
+  );
+  const chatIngestCell = chatEntry.locator('.n-data-table-td').nth(6);
+  h.check(
+    'deepseek-chat 入库表单预填单模态 text',
+    (await chatIngestCell.locator('.n-tag__content').allTextContents()).join(',') === 'text'
+  );
   await chatEntry.locator('.n-checkbox').click();
   await chatEntry.getByPlaceholder('语义键，如 doubao-flagship').fill('ds-chat');
   await drawer.getByRole('button', { name: /入库所选/ }).click();
   const dupToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('PRJ_068')));
   h.check('撞名 409 PRJ_068 透传 toast', Boolean(dupToast));
+  const failedIngestCall = calls.filter(c => c.method === 'POST' && c.path === '/aiplatform/model-configs').at(-1);
+  const failedIngestBody = failedIngestCall?.body ? JSON.parse(failedIngestCall.body) : null;
+  h.check(
+    '失败入库命令体仍显式携带预填 inputModalities 数组（text）',
+    Array.isArray(failedIngestBody?.inputModalities) && failedIngestBody.inputModalities.join(',') === 'text',
+    failedIngestCall?.body
+  );
   await sleep(400);
   h.check('失败条目留建议态（可修正重试）', (await drawer.locator('.n-tag', { hasText: '建议入库' }).count()) > 0);
   await drawer.locator('.n-base-close').first().click();

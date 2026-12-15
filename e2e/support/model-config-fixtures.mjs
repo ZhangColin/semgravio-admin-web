@@ -5,10 +5,13 @@
  * （T8 口径读源码）。配置行与创建/更新回执同形；清单按 configKey 序无分页。
  *
  * 样本矩阵：停用配置（legacy-pro）＋null displayName（flash）＋深度思考开态（flash）＋种子行
- * operator null＋被绑定引用配置（pro）。留痕时间倒序：更新痕 old/new 五件全量快照（含显示名
- * 清空回落＋深度思考开关翻转）、创建痕 old 全 null；删除痕由 harness 删除时就地落（new 全 null，
- * 跨行存活）。候选队列：flash 两候选（主备＝前两名）＋pro 单候选（最后一个不可删 409 PRJ_092
- * 靶）＋legacy-pro 空队列（隐式首选候选提示靶）。
+ * operator null＋被绑定引用配置（pro）。#128 输入模态矩阵：doubao-flagship/flash 含双模态
+ * （text、image）、legacy-pro 单模态（text）＋旧痕 oldInputModalities null 靶（回滚按清空）、
+ * pro 空数组（「未填」靶）。留痕时间倒序：更新痕 old/new 六件全量快照（含显示名清空回落＋
+ * 深度思考开关翻转＋输入模态增删）、创建痕 old 全 null（含 oldInputModalities）、删除痕 new
+ * 全 null（含 newInputModalities，由 harness 删除时就地落，跨行存活）。候选队列：flash 两候选
+ * （主备＝前两名）＋pro 单候选（最后一个不可删 409 PRJ_092 靶）＋legacy-pro 空队列（隐式首选
+ * 候选提示靶）。
  */
 
 /** 配置清单行（按语义键序预排；displayName null＝回落 configKey，停用配置如实呈现）。 */
@@ -20,6 +23,7 @@ export const CONFIG_ROWS = [
     displayName: '豆包旗舰',
     enabled: true,
     thinkingEnabled: false,
+    inputModalities: ['text', 'image'],
     operatorId: null,
     operatorName: null,
     updatedAt: '2026-09-10T08:00:00'
@@ -31,6 +35,7 @@ export const CONFIG_ROWS = [
     displayName: null,
     enabled: true,
     thinkingEnabled: true,
+    inputModalities: ['text', 'image'],
     operatorId: '3',
     operatorName: '陈运营',
     updatedAt: '2026-10-20T10:00:00'
@@ -42,6 +47,7 @@ export const CONFIG_ROWS = [
     displayName: '旧 Pro 档',
     enabled: false,
     thinkingEnabled: false,
+    inputModalities: ['text'],
     operatorId: '5',
     operatorName: '林运维',
     updatedAt: '2026-10-25T16:30:00'
@@ -53,13 +59,14 @@ export const CONFIG_ROWS = [
     displayName: '强模型档',
     enabled: true,
     thinkingEnabled: false,
+    inputModalities: [],
     operatorId: null,
     operatorName: null,
     updatedAt: '2026-09-10T08:00:00'
   }
 ];
 
-/** 留痕行构造（时间倒序 unshift 用；old/new 缺省侧由调用方覆盖——五件对含深度思考开关）。 */
+/** 留痕行构造（时间倒序 unshift 用；old/new 缺省侧由调用方覆盖——六件对含深度思考开关与输入模态）。 */
 function trace(id, oldPart, newPart, operatedAt, operatorName = '陈运营', operatorId = '3') {
   return {
     id,
@@ -68,11 +75,13 @@ function trace(id, oldPart, newPart, operatedAt, operatorName = '陈运营', ope
     oldDisplayName: null,
     oldEnabled: null,
     oldThinkingEnabled: null,
+    oldInputModalities: null,
     newProviderKey: null,
     newModelName: null,
     newDisplayName: null,
     newEnabled: null,
     newThinkingEnabled: null,
+    newInputModalities: null,
     operatorId,
     operatorName,
     operatedAt,
@@ -83,7 +92,7 @@ function trace(id, oldPart, newPart, operatedAt, operatorName = '陈运营', ope
 
 /**
  * 配置变更留痕（按 configKey 索引，时间倒序；append-only 跨行存活）：
- * - flash：升模型版本＋清显示名＋开深度思考痕 → 创建痕；回滚断言 PUT body＝该痕 old 五件。
+ * - flash：升模型版本＋清显示名＋开深度思考＋增输入模态痕 → 创建痕；回滚断言 PUT body＝该痕 old 六件。
  * - legacy-pro：停用痕 → 创建痕；删除后由 harness 追加删除痕（回滚＝按旧值重建）。
  * - pro/doubao-flagship：创建痕（种子脚本通道——留痕操作者与行最近写者口径独立）。
  */
@@ -97,7 +106,8 @@ export const CONFIG_TRACES = {
         newModelName: 'doubao-seed-1-6-250615',
         newDisplayName: '豆包旗舰',
         newEnabled: true,
-        newThinkingEnabled: false
+        newThinkingEnabled: false,
+        newInputModalities: ['text', 'image']
       },
       '2026-09-10T08:00:00',
       '种子脚本',
@@ -112,14 +122,16 @@ export const CONFIG_TRACES = {
         oldModelName: 'deepseek-v3-flash-250101',
         oldDisplayName: '旧快模型',
         oldEnabled: true,
-        oldThinkingEnabled: false
+        oldThinkingEnabled: false,
+        oldInputModalities: ['text']
       },
       {
         newProviderKey: 'deepseek',
         newModelName: 'deepseek-v4-flash-ga-260731',
         newDisplayName: null,
         newEnabled: true,
-        newThinkingEnabled: true
+        newThinkingEnabled: true,
+        newInputModalities: ['text', 'image']
       },
       '2026-10-20T10:00:00'
     ),
@@ -131,7 +143,8 @@ export const CONFIG_TRACES = {
         newModelName: 'deepseek-v3-flash-250101',
         newDisplayName: '旧快模型',
         newEnabled: true,
-        newThinkingEnabled: false
+        newThinkingEnabled: false,
+        newInputModalities: ['text']
       },
       '2026-09-01T09:00:00'
     )
@@ -151,7 +164,8 @@ export const CONFIG_TRACES = {
         newModelName: 'doubao-pro-1-250k-230615',
         newDisplayName: '旧 Pro 档',
         newEnabled: false,
-        newThinkingEnabled: false
+        newThinkingEnabled: false,
+        newInputModalities: ['text']
       },
       '2026-10-25T16:30:00',
       '林运维',
@@ -165,7 +179,8 @@ export const CONFIG_TRACES = {
         newModelName: 'doubao-pro-1-250k-230615',
         newDisplayName: '旧 Pro 档',
         newEnabled: true,
-        newThinkingEnabled: false
+        newThinkingEnabled: false,
+        newInputModalities: ['text']
       },
       '2026-09-05T09:00:00',
       '林运维',
@@ -181,7 +196,8 @@ export const CONFIG_TRACES = {
         newModelName: 'doubao-seed-1-6-250615',
         newDisplayName: '强模型档',
         newEnabled: true,
-        newThinkingEnabled: false
+        newThinkingEnabled: false,
+        newInputModalities: []
       },
       '2026-09-10T08:00:00',
       '种子脚本',

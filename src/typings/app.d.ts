@@ -2310,6 +2310,8 @@ declare namespace App {
               status: string;
               statusActive: string;
               domain: string;
+              inputModalities: string;
+              inputModalitiesPlaceholder: string;
               tracked: string;
               suggestTag: string;
               ingestColumn: string;
@@ -2511,6 +2513,8 @@ declare namespace App {
             thinkingEnabled: string;
             thinkingOn: string;
             thinkingOff: string;
+            inputModalities: string;
+            inputModalitiesEmpty: string;
             lastWrite: string;
             more: string;
             edit: string;
@@ -2531,6 +2535,7 @@ declare namespace App {
                 displayName: string;
                 enabled: string;
                 thinkingEnabled: string;
+                inputModalities: string;
               };
             };
             candidatesDrawer: {
@@ -2613,6 +2618,9 @@ declare namespace App {
               disableTip: string;
               thinkingEnabled: string;
               thinkingTip: string;
+              inputModalities: string;
+              inputModalitiesPlaceholder: string;
+              inputModalitiesTip: string;
             };
             success: {
               create: string;

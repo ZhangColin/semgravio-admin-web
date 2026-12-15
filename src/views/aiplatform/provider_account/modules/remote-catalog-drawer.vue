@@ -10,9 +10,11 @@
  *
  * 入库＝**drawer 内嵌轻量表单**（勾选＋行内语义键输入 → 直接建配置，不跨页跳转）：复用配置
  * 创建写口 POST /model-configs（providerKey＝本供应商账号、modelName 预填所选 modelId、displayName/
- * enabled/thinkingEnabled 留空走缺省——hasAuth model-config:create 跨域码门控）。逐条顺序创建：
- * 成功条目本地转「已入库」态（trackedConfigKeys 补键）、失败条目留勾选可修正重试；回执不消费——
- * toast＋本地对照态更新（重拉目录即服务端事实）。
+ * enabled/thinkingEnabled 留空走缺省——hasAuth model-config:create 跨域码门控）。#128 输入模态：
+ * 条目表新增输入模态列（空数组显「—」）；入库轻量表单预填条目 inputModalities（供应商未给为
+ * 空数组），可增删/自定义，提交创建命令始终显式携带该数组。逐条顺序创建：成功条目本地转
+ * 「已入库」态（trackedConfigKeys 补键）、失败条目留勾选可修正重试；回执不消费——toast＋本地
+ * 对照态更新（重拉目录即服务端事实）。
  */
 import { computed, ref, watch } from 'vue';
 import { NAlert, NButton, NCheckbox, NInput, NSpin, NTag } from 'naive-ui';
@@ -22,6 +24,7 @@ import { fetchCreateAiplatformModelConfig, fetchPullAiplatformProviderAccountRem
 import { useAuth } from '@/hooks/business/auth';
 import { $t } from '@/locales';
 import { formatDateTime } from '@/utils/common';
+import ModalityTagInput from '../../modules/modality-tag-input.vue';
 
 defineOptions({ name: 'RemoteCatalogDrawer' });
 
@@ -41,6 +44,8 @@ const catalog = ref<Api.Aiplatform.RemoteModelCatalog | null>(null);
 /* ---- 内嵌入库轻量表单态：勾选集＋行内语义键输入（modelId 键控） ---- */
 const checkedModelIds = ref<string[]>([]);
 const configKeyInputs = ref<Record<string, string>>({});
+/** 入库表单逐条输入模态（modelId 键控；拉取后按条目 inputModalities 预填，未给为空数组）。 */
+const modalityInputs = ref<Record<string, string[]>>({});
 const ingesting = ref(false);
 
 /** 拉取（每次真拉无缓存）：失败置错误态——onError 已透传 toast，本面给重试入口不兜底空表。 */
@@ -51,14 +56,20 @@ async function pull() {
   catalog.value = null;
   const { data, error } = await fetchPullAiplatformProviderAccountRemoteModels(props.provider.providerKey);
   loading.value = false;
-  if (!error && data) catalog.value = data;
-  else pullFailed.value = true;
+  if (!error && data) {
+    catalog.value = data;
+    // 入库表单预填：条目 inputModalities（供应商未给为空数组）复制进本地表单态
+    modalityInputs.value = Object.fromEntries(
+      data.remoteModels.map(entry => [entry.modelId, [...(entry.inputModalities ?? [])]])
+    );
+  } else pullFailed.value = true;
 }
 
 watch(visible, val => {
   if (!val) return;
   checkedModelIds.value = [];
   configKeyInputs.value = {};
+  modalityInputs.value = {};
   pull();
 });
 
@@ -92,7 +103,9 @@ async function handleIngest() {
       modelName: entry.modelId,
       displayName: null,
       enabled: null,
-      thinkingEnabled: null
+      thinkingEnabled: null,
+      // 预填模态（可编辑）；始终显式数组（供应商未给＝[]）
+      inputModalities: [...(modalityInputs.value[entry.modelId] ?? entry.inputModalities ?? [])]
     });
     if (error) continue;
     done += 1;
@@ -149,6 +162,25 @@ const entryColumns = computed<DataTableColumn<Api.Aiplatform.RemoteModelEntry>[]
     render: (row: Api.Aiplatform.RemoteModelEntry) => row.domain ?? '—'
   },
   {
+    // #128 输入模态：逐项标签；空数组（供应商未给）显「—」
+    title: $t('page.aiplatform.providerAccount.catalogDrawer.inputModalities'),
+    key: 'inputModalities',
+    align: 'center',
+    width: 150,
+    render: (row: Api.Aiplatform.RemoteModelEntry) =>
+      row.inputModalities?.length ? (
+        <div class="flex-center flex-wrap gap-4px">
+          {row.inputModalities.map(modality => (
+            <NTag key={modality} size="small" type="info">
+              {modality}
+            </NTag>
+          ))}
+        </div>
+      ) : (
+        <span class="text-gray-400">—</span>
+      )
+  },
+  {
     title: $t('page.aiplatform.providerAccount.catalogDrawer.tracked'),
     key: 'trackedConfigKeys',
     align: 'center',
@@ -167,19 +199,27 @@ const entryColumns = computed<DataTableColumn<Api.Aiplatform.RemoteModelEntry>[]
     title: $t('page.aiplatform.providerAccount.catalogDrawer.ingestColumn'),
     key: 'ingest',
     align: 'center',
-    width: 220,
+    width: 320,
     render: (row: Api.Aiplatform.RemoteModelEntry) =>
       isSuggested(row) ? (
-        <div class="flex-center gap-8px">
-          <NCheckbox
-            checked={checkedModelIds.value.includes(row.modelId)}
-            onUpdate:checked={(v: boolean) => toggleCheck(row.modelId, v)}
-          />
-          <NInput
-            value={configKeyInputs.value[row.modelId] ?? ''}
-            onUpdate:value={(v: string) => (configKeyInputs.value[row.modelId] = v)}
+        <div class="flex-col-stretch gap-6px">
+          <div class="flex-center gap-8px">
+            <NCheckbox
+              checked={checkedModelIds.value.includes(row.modelId)}
+              onUpdate:checked={(v: boolean) => toggleCheck(row.modelId, v)}
+            />
+            <NInput
+              value={configKeyInputs.value[row.modelId] ?? ''}
+              onUpdate:value={(v: string) => (configKeyInputs.value[row.modelId] = v)}
+              size="small"
+              placeholder={$t('page.aiplatform.providerAccount.catalogDrawer.configKeyPlaceholder')}
+            />
+          </div>
+          <ModalityTagInput
             size="small"
-            placeholder={$t('page.aiplatform.providerAccount.catalogDrawer.configKeyPlaceholder')}
+            value={modalityInputs.value[row.modelId] ?? []}
+            onUpdate:value={(v: string[]) => (modalityInputs.value[row.modelId] = v)}
+            placeholder={$t('page.aiplatform.providerAccount.catalogDrawer.inputModalitiesPlaceholder')}
           />
         </div>
       ) : (
@@ -190,7 +230,7 @@ const entryColumns = computed<DataTableColumn<Api.Aiplatform.RemoteModelEntry>[]
 </script>
 
 <template>
-  <NDrawer v-model:show="visible" :width="980">
+  <NDrawer v-model:show="visible" :width="1100">
     <NDrawerContent :title="$t('page.aiplatform.providerAccount.catalogDrawer.title')" closable>
       <!-- 拉取中：loading 诚实（真拉走网络可慢） -->
       <div v-if="loading" class="flex-center min-h-300px">
@@ -210,7 +250,7 @@ const entryColumns = computed<DataTableColumn<Api.Aiplatform.RemoteModelEntry>[]
           :columns="entryColumns"
           :data="catalog.remoteModels"
           size="small"
-          :scroll-x="980"
+          :scroll-x="1100"
           :row-key="entryRowKey"
         />
         <!-- staleConfigs「已过时」区块：库内指向远端已无（升模型版本/改配置指向后自然消除） -->
