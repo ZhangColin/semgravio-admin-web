@@ -255,6 +255,25 @@ export const generatedRoutes: GeneratedRoute[] = [
         ]
       },
       {
+        name: 'aiplatform_safety',
+        path: '/aiplatform/safety',
+        meta: {
+          title: 'aiplatform_safety',
+          i18nKey: 'route.aiplatform_safety'
+        },
+        children: [
+          {
+            name: 'aiplatform_safety_record',
+            path: '/aiplatform/safety/record',
+            component: 'view.aiplatform_safety_record',
+            meta: {
+              title: 'aiplatform_safety_record',
+              i18nKey: 'route.aiplatform_safety_record'
+            }
+          }
+        ]
+      },
+      {
         name: 'aiplatform_sediment',
         path: '/aiplatform/sediment',
         meta: {

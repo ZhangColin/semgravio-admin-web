@@ -106,8 +106,8 @@ export function gridVersions(scope) {
  * 安装 /proxy-default/** 全量 mock（auth / menus.my / aiplatform 各域）。
  *
  * @param page playwright page
- * @param fixtures { order?, project?, workspace?, cost?, priceEntry?, material?, skill?, contract?, providerAccount?, modelConfig?, capabilityConfig?, payment?, sedimentDraft?, timeBandRule?, resource?, flywheel?, knowledge?, runRecords?, authOverride? } 各域 fixtures（见 support/*-fixtures.mjs；域缺省＝不挂该域路由）
- * @returns {{calls: Array, state: {failNextQuote: boolean, failNextWorkspaceWrite: boolean, failNextReprice: boolean, failNextMaterialWrite: boolean, failNextSkillInstall: boolean, failNextSkillWrite: boolean, failNextSkillUninstall: boolean, failNextSkillUpdate: boolean, failNextSkillAssign: boolean, failNextAgentConfigUpdate: boolean, failNextAgentConfigMissingConfig: boolean, failNextAgentConfigDisabledConfig: boolean, failNextAgentToolToggle: boolean, failNextContractWrite: boolean, failNextProviderDelete: boolean, failNextRemotePull: boolean, failNextConfigCreate: boolean, failNextConfigDelete: boolean, delayNextConfigList: boolean, failNextPaymentNodes: boolean, failNextPaymentVerify: boolean, failNextSweep: boolean, sweepRegistryUnreachable: boolean, dockerUnreachable: boolean, neverSampled: boolean, lastSweepNone: boolean }}}
+ * @param fixtures { order?, project?, workspace?, cost?, priceEntry?, material?, skill?, contract?, providerAccount?, modelConfig?, capabilityConfig?, payment?, sedimentDraft?, timeBandRule?, resource?, flywheel?, knowledge?, runRecords?, safetyRecord?, authOverride? } 各域 fixtures（见 support/*-fixtures.mjs；域缺省＝不挂该域路由）
+ * @returns {{calls: Array, state: {failNextQuote: boolean, failNextWorkspaceWrite: boolean, failNextReprice: boolean, failNextMaterialWrite: boolean, failNextSkillInstall: boolean, failNextSkillWrite: boolean, failNextSkillUninstall: boolean, failNextSkillUpdate: boolean, failNextSkillAssign: boolean, failNextAgentConfigUpdate: boolean, failNextAgentConfigMissingConfig: boolean, failNextAgentConfigDisabledConfig: boolean, failNextAgentToolToggle: boolean, failNextContractWrite: boolean, failNextProviderDelete: boolean, failNextRemotePull: boolean, failNextConfigCreate: boolean, failNextConfigDelete: boolean, delayNextConfigList: boolean, failNextPaymentNodes: boolean, failNextPaymentVerify: boolean, failNextSweep: boolean, sweepRegistryUnreachable: boolean, dockerUnreachable: boolean, neverSampled: boolean, lastSweepNone: boolean, failNextSafetyRecordError: string | null }}}
  *          calls=拦截到的请求流水（断言查询参数用）；state.failNext*＝下一次对应写抛业务错误信封
  *          （quote/workspaceWrite/reprice 抛 409，material 抛 400/404，skill 按动作族抛 502/400/409/409/400，
  *          agentConfigUpdate 抛 400、agentToolToggle 抛 403——透传 toast 断言用；
@@ -118,7 +118,8 @@ export function gridVersions(scope) {
  *          paymentNodes 抛 409 ORD_044 重录窗口、paymentVerify 抛 400 ORD_041 录入无效——
  *          A 批 T2 写失败代表样 409/400 透传 toast 断言靶；failNextSweep 抛 500 WSP_002——
  *          #108 资源面透传靶；sweepRegistryUnreachable＝库不可达一刀未动回执（计数全零＋items 空）；
- *          dockerUnreachable/neverSampled/lastSweepNone＝大盘缺测·采样中·从未清扫三态读面靶）
+ *          dockerUnreachable/neverSampled/lastSweepNone＝大盘缺测·采样中·从未清扫三态读面靶；
+ *          failNextSafetyRecordError='400'|'404'＝审核计数下一次读抛 400 类型非法／404 绑定失败原文透传靶）
  */
 export async function installAiplatformMocks(page, fixtures) {
   const calls = [];
@@ -167,7 +168,8 @@ export async function installAiplatformMocks(page, fixtures) {
     failNextBalanceAlertSettingsError: null,
     failNextBalanceAlerts: false,
     emptyBalanceAlerts: false,
-    failNextCapabilityError: null
+    failNextCapabilityError: null,
+    failNextSafetyRecordError: null
   };
 
   const json = (route, status, body) =>
@@ -1642,7 +1644,8 @@ export async function installAiplatformMocks(page, fixtures) {
             { code: 'admin:aiplatform:capability-config:read', name: 'AI 平台 / 能力配置查看' },
             { code: 'admin:aiplatform:capability-config:create', name: 'AI 平台 / 能力配置新增候选' },
             { code: 'admin:aiplatform:capability-config:update', name: 'AI 平台 / 能力配置修改候选' },
-            { code: 'admin:aiplatform:capability-config:delete', name: 'AI 平台 / 能力配置删除候选' }
+            { code: 'admin:aiplatform:capability-config:delete', name: 'AI 平台 / 能力配置删除候选' },
+            { code: 'admin:aiplatform:safety-record:read', name: 'AI 平台 / 审核记录计数查看' }
           ],
           menus: []
         },
@@ -1944,6 +1947,21 @@ export async function installAiplatformMocks(page, fixtures) {
                   i18nKey: 'route.aiplatform_capability_config',
                   parentId: '82',
                   sortOrder: 20,
+                  menuType: 2,
+                  status: 1
+                },
+                {
+                  // V33 种子 360：审核计数叶、path 正典 /aiplatform/safety/record、carbon:security
+                  id: '360',
+                  menuName: '审核计数',
+                  routeName: 'aiplatform_safety_record',
+                  routePath: '/aiplatform/safety/record',
+                  component: 'view.aiplatform_safety_record',
+                  icon: 'carbon:security',
+                  iconType: 1,
+                  i18nKey: 'route.aiplatform_safety_record',
+                  parentId: '82',
+                  sortOrder: 21,
                   menuType: 2,
                   status: 1
                 }
@@ -2996,6 +3014,46 @@ export async function installAiplatformMocks(page, fixtures) {
         if (result.error) return prjErr(...result.error);
         return json(route, 200, { code: 200, message: 'ok', data: result.receipt, requestId: 'e2e-mock', errors: null });
       }
+    }
+
+    // ---- 审核计数域（#126——BFF #157 镜像 aiplatform #715）：weekly-counts 单读口（四类审核记录
+    // 按 UTC 周与类型聚合计数，按周倒序、同周类型升序；无数据 200 []）；type/from/to 均可缺省、
+    // 未选不出站；from/to 半开 [from, to) UTC Instant；自然守卫 type 非法 400＋failNextSafetyRecordError
+    // 注入 400/404 信封原文（透传 toast 靶）----
+    if (fixtures.safetyRecord && path === '/aiplatform/safety-records/weekly-counts' && method === 'GET') {
+      const srErr = (status, e) =>
+        json(route, status, { code: e.code, message: e.message, data: null, requestId: 'e2e-mock', errors: null });
+      if (state.failNextSafetyRecordError) {
+        const key = state.failNextSafetyRecordError;
+        state.failNextSafetyRecordError = null;
+        if (key === '400') return srErr(400, fixtures.safetyRecord.SAFETY_RECORD_BAD_REQUEST_ERROR);
+        if (key === '404') return srErr(404, fixtures.safetyRecord.SAFETY_RECORD_NOT_FOUND_ERROR);
+      }
+      const query = url.searchParams;
+      let rows = fixtures.safetyRecord.SAFETY_RECORD_WEEKLY_COUNT_ROWS.map(r => ({ ...r }));
+      const typeParam = query.get('type');
+      if (typeParam !== null) {
+        if (!/^[1-4]$/.test(typeParam)) {
+          return srErr(400, fixtures.safetyRecord.SAFETY_RECORD_BAD_REQUEST_ERROR);
+        }
+        rows = rows.filter(r => r.type === Number(typeParam));
+      }
+      const from = query.get('from');
+      const to = query.get('to');
+      if (from || to) {
+        const fromMs = from ? Date.parse(from) : null;
+        const toMs = to ? Date.parse(to) : null;
+        if ((from && Number.isNaN(fromMs)) || (to && Number.isNaN(toMs))) {
+          return srErr(400, fixtures.safetyRecord.SAFETY_RECORD_BAD_REQUEST_ERROR);
+        }
+        rows = rows.filter(r => {
+          const ws = Date.parse(`${r.weekStart}T00:00:00Z`);
+          if (fromMs != null && ws < fromMs) return false;
+          if (toMs != null && ws >= toMs) return false;
+          return true;
+        });
+      }
+      return json(route, 200, { code: 200, message: 'ok', data: rows, requestId: 'e2e-mock', errors: null });
     }
 
     // ---- 能力配置域（#125——BFF #149 镜像 aiplatform #708；两固定能力键 web_search/web_fetch，

@@ -1,4 +1,4 @@
-# E2E 测试 seam（#57 落地，#56 六域共用；#61 扩成本域、#62 扩单价表域、#63 扩素材域、#64 契约增量、#67 扩技能域（#68 指派）、#87 扩合同域、#88 扩供应商账号域（#123 改名：叶 270 新路由键／路径／权限码＋全链 /provider-accounts；#124 余额提醒六操作＋账号行 8 余额字段）、#89 扩付款核验域、#90 扩模型档位域、#91 扩智能体配置档位化、#92 扩生产承接域与订单范围录入、#125 扩能力配置域（叶 350：两能力卡片＋候选队列编排＋留痕））
+# E2E 测试 seam（#57 落地，#56 六域共用；#61 扩成本域、#62 扩单价表域、#63 扩素材域、#64 契约增量、#67 扩技能域（#68 指派）、#87 扩合同域、#88 扩供应商账号域（#123 改名：叶 270 新路由键／路径／权限码＋全链 /provider-accounts；#124 余额提醒六操作＋账号行 8 余额字段）、#89 扩付款核验域、#90 扩模型档位域、#91 扩智能体配置档位化、#92 扩生产承接域与订单范围录入、#125 扩能力配置域（叶 350：两能力卡片＋候选队列编排＋留痕）、#126 扩审核计数域（叶 360：按周／类型聚合计数））
 
 headless Chrome（`playwright-core` 系统 channel，**免下载浏览器**）+ `page.route` 全量 mock。
 mock fixtures 的字段形状**派生自 admin :8081 `/v3/api-docs`**（各域 `support/*-fixtures.mjs` 头注释标明
@@ -257,6 +257,16 @@ e2e/
                            三字段各自独立变化＋创建痕；harness applyCapability{Create,Update,Delete} 就地
                            变异（候选快照从供应商账号行派生、apiKey 恒掩码）＋failNextCapabilityError 注入
                            PRJ_034/095/096/097 透传靶、自然守卫 PRJ_071/098/099）
+  safety-record.e2e.mjs    审核计数域验收流（#126：V33 菜单叶 360「审核计数」侧栏可见＋直达
+                           /aiplatform/safety/record／初始 query 不带 type·from·to／表格按回执顺序 9 行
+                           （周倒序、同周类型升序）＋weekStart mono＋类型中文标签＋count 数字直读
+                           （1234 不千分位、0 不空）／类型下拉四项映射＋可清空不带 type／时间窗可留空、
+                           选定 UTC Z ISO Instant 半开 [from,to) 出站／无数据 [] 空态／筛选变化重查／
+                           400 类型非法与 404 绑定失败 toast 原文无重试死循环／缺 safety-record:read
+                           零请求＋403 回退）
+  safety-record-fixtures.mjs 审核计数 fixtures（AiplatformSafetyRecordWeeklyCountResponse 三件：
+                           三周 × 四类型 9 行样本＋1234 直读靶＋0 值靶＋时间窗 UTC 边界靶＋
+                           空数组窗口靶＋400/404 错误信封靶）
 ```
 
 技能域 fixtures 一并承载指派态（`SKILL_ASSIGNMENTS` 两槽初始指派——PUT 由 harness 就地整包替换，

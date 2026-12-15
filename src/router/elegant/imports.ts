@@ -35,6 +35,7 @@ export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<Ro
   aiplatform_provider_account: () => import("@/views/aiplatform/provider_account/index.vue"),
   aiplatform_resource: () => import("@/views/aiplatform/resource/index.vue"),
   aiplatform_run_records: () => import("@/views/aiplatform/run_records/index.vue"),
+  aiplatform_safety_record: () => import("@/views/aiplatform/safety_record/index.vue"),
   aiplatform_sediment_draft: () => import("@/views/aiplatform/sediment_draft/index.vue"),
   aiplatform_skill: () => import("@/views/aiplatform/skill/index.vue"),
   aiplatform_skill_assignment: () => import("@/views/aiplatform/skill_assignment/index.vue"),

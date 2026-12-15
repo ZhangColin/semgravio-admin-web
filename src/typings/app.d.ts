@@ -2463,6 +2463,29 @@ declare namespace App {
               };
             };
           };
+          /** 审核计数域（#126——BFF #157 镜像 aiplatform #715：weekly-counts 单读口一页）。 */
+          safetyRecord: {
+            noPermission: string;
+            title: string;
+            filter: {
+              type: string;
+              typePlaceholder: string;
+              timeRange: string;
+            };
+            typeEnum: {
+              inputBlocked: string;
+              outputFiltered: string;
+              overLimitRetry: string;
+              unsupportedVendor: string;
+            };
+            table: {
+              title: string;
+              weekStart: string;
+              type: string;
+              count: string;
+            };
+            empty: string;
+          };
           /** 模型配置域（#111——#554 改名替换模型档位域：配置 CRUD/深度思考开关/留痕＋per-trace 回滚＋候选队列抽屉）。 */
           modelConfig: {
             title: string;

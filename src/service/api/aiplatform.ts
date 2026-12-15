@@ -1035,3 +1035,17 @@ export function fetchGetAiplatformCapabilityTraces(capabilityKey: string) {
     method: 'get'
   });
 }
+
+/* ---- 审核计数域（#126——BFF #157 镜像 aiplatform #715）：weekly-counts 单读口、一读码
+ * safety-record:read；type/from/to 三参均可缺省且未选键不出站；from/to 为半开区间
+ * [from, to) 的 ISO-8601 Instant UTC 带 Z；回执按周倒序、同周类型升序（服务端定序、
+ * 端侧不重排），无数据 `[]`；count 为 int64 JSON number（直读不字符串化）。 ---- */
+
+/** GET /aiplatform/safety-records/weekly-counts——审核记录按周与类型聚合计数（周倒序、同周类型升序；无数据 `[]`）。 */
+export function fetchGetAiplatformSafetyRecordWeeklyCounts(params: Api.Aiplatform.SafetyRecordWeeklyCountParams) {
+  return request<Api.Aiplatform.SafetyRecordWeeklyCountRow[]>({
+    url: '/aiplatform/safety-records/weekly-counts',
+    method: 'get',
+    params
+  });
+}

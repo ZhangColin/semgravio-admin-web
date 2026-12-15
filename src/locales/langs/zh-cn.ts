@@ -270,7 +270,9 @@ const local: App.I18n.Schema = {
     aiplatform_flywheel: '飞轮三个数',
     aiplatform_knowledge: '知识观测',
     aiplatform_run: '生成过程',
-    aiplatform_run_records: '生成过程统计'
+    aiplatform_run_records: '生成过程统计',
+    aiplatform_safety: '审核',
+    aiplatform_safety_record: '审核计数'
   },
   page: {
     login: {
@@ -2260,6 +2262,29 @@ const local: App.I18n.Schema = {
             enabled: '启停'
           }
         }
+      },
+      /** 审核计数域（#126——BFF #157 镜像 aiplatform #715：weekly-counts 单读口，按周与类型聚合计数）。 */
+      safetyRecord: {
+        noPermission: '当前账号无权查看审核计数（缺少 admin:aiplatform:safety-record:read 权限）',
+        title: '审核计数',
+        filter: {
+          type: '审核类型',
+          typePlaceholder: '全部类型（不筛选）',
+          timeRange: '时间窗'
+        },
+        typeEnum: {
+          inputBlocked: '用户的话被挡下',
+          outputFiltered: '回答或图片被拦',
+          overLimitRetry: '超限后不带审核重发',
+          unsupportedVendor: '供应商不支持所以没审核'
+        },
+        table: {
+          title: '按周计数',
+          weekStart: '周起始日',
+          type: '审核类型',
+          count: '次数'
+        },
+        empty: '暂无审核计数数据'
       },
       modelConfig: {
         title: '模型配置',

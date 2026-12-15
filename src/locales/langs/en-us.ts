@@ -274,7 +274,9 @@ const local: App.I18n.Schema = {
     aiplatform_flywheel: 'Flywheel Stats',
     aiplatform_knowledge: 'Knowledge Observation',
     aiplatform_run: 'Generation',
-    aiplatform_run_records: 'Generation Stats'
+    aiplatform_run_records: 'Generation Stats',
+    aiplatform_safety: 'Safety',
+    aiplatform_safety_record: 'Moderation Counts'
   },
   page: {
     login: {
@@ -2262,6 +2264,29 @@ const local: App.I18n.Schema = {
             enabled: 'Status'
           }
         }
+      },
+      /** Moderation counts domain (#126 — BFF #157 mirror of aiplatform #715: weekly-counts single read port). */
+      safetyRecord: {
+        noPermission: 'You do not have permission to view moderation counts (missing admin:aiplatform:safety-record:read)',
+        title: 'Moderation Counts',
+        filter: {
+          type: 'Moderation Type',
+          typePlaceholder: 'All types (no filter)',
+          timeRange: 'Time Window'
+        },
+        typeEnum: {
+          inputBlocked: 'User message blocked',
+          outputFiltered: 'Response or image blocked',
+          overLimitRetry: 'Resent without moderation after limit exceeded',
+          unsupportedVendor: 'Not moderated — provider unsupported'
+        },
+        table: {
+          title: 'Weekly Counts',
+          weekStart: 'Week Start',
+          type: 'Moderation Type',
+          count: 'Count'
+        },
+        empty: 'No moderation count data'
       },
       modelConfig: {
         title: 'Model Configs',

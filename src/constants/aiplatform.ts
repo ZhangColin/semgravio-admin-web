@@ -741,3 +741,32 @@ export const capabilityConfigWriteAuth: Record<CapabilityConfigAction, string> =
   update: 'admin:aiplatform:capability-config:update',
   delete: 'admin:aiplatform:capability-config:delete'
 };
+
+/* ---- 审核计数域（#126——BFF #157 镜像 aiplatform #715；weekly-counts 单读口，一读码）---- */
+
+/** 审核计数读权限码（hasAuth 门控用；与菜单叶 360 RBAC 口径同源）。 */
+export const SAFETY_RECORD_READ_AUTH = 'admin:aiplatform:safety-record:read';
+
+/** 审核记录类型 code → 文案键（1=用户的话被挡下 2=回答或图片被拦 3=超限后不带审核重发 4=供应商不支持所以没审核；未收录码原样显示）。 */
+export const SAFETY_RECORD_TYPE_RECORD: Record<number, App.I18n.I18nKey> = {
+  1: 'page.aiplatform.safetyRecord.typeEnum.inputBlocked',
+  2: 'page.aiplatform.safetyRecord.typeEnum.outputFiltered',
+  3: 'page.aiplatform.safetyRecord.typeEnum.overLimitRetry',
+  4: 'page.aiplatform.safetyRecord.typeEnum.unsupportedVendor'
+};
+
+/** 审核记录类型标签色（按类型 code 配色；未知码走默认色）。 */
+export const safetyRecordTypeTagColor: Record<number, NaiveUI.ThemeColor> = {
+  1: 'error',
+  2: 'warning',
+  3: 'info',
+  4: 'default'
+};
+
+/** 审核类型筛选下拉（可清空＝不带 type；手写 number options，组件内渲染时翻译）。 */
+export const safetyRecordTypeOptions: CommonType.Option<number, App.I18n.I18nKey>[] = [
+  { value: 1, label: 'page.aiplatform.safetyRecord.typeEnum.inputBlocked' },
+  { value: 2, label: 'page.aiplatform.safetyRecord.typeEnum.outputFiltered' },
+  { value: 3, label: 'page.aiplatform.safetyRecord.typeEnum.overLimitRetry' },
+  { value: 4, label: 'page.aiplatform.safetyRecord.typeEnum.unsupportedVendor' }
+];

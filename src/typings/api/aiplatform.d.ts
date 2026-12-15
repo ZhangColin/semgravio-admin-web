@@ -2572,5 +2572,32 @@ declare namespace Api {
       continued: boolean | null;
       stats: Record<string, unknown> | null;
     }
+
+    /* ---- 审核计数域（#126——BFF #157 镜像 aiplatform #715；weekly-counts 单读口一读码 safety-record:read）---- */
+
+    /**
+     * GET /aiplatform/safety-records/weekly-counts 查询参数——三参均可缺省且未选键不出站：
+     * type 取 1–4（1=用户的话被挡下 2=回答或图片被拦 3=超限后不带审核重发 4=供应商不支持所以没审核）；
+     * from/to 为 ISO-8601 Instant UTC 带 Z 的半开区间 `[from, to)`。
+     */
+    interface SafetyRecordWeeklyCountParams {
+      type?: number;
+      from?: string;
+      to?: string;
+    }
+
+    /**
+     * 审核记录按周计数行（`AiplatformSafetyRecordWeeklyCountResponse` 三件）：
+     * type 为数字码 1–4；weekStart 为 UTC 周一起始日 YYYY-MM-DD；count 为 int64 JSON number
+     * （数字直读，不转字符串）；回执行序服务端定死＝周倒序、同周类型升序。
+     */
+    interface SafetyRecordWeeklyCountRow {
+      /** 审核记录类型 code：1=用户的话被挡下、2=回答或图片被拦、3=超限后不带审核重发、4=供应商不支持所以没审核 */
+      type: number;
+      /** 周起始日（UTC 周一起始，YYYY-MM-DD） */
+      weekStart: string;
+      /** 该周该类型审核记录条数（int64 JSON number） */
+      count: number;
+    }
   }
 }
