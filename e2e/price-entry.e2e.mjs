@@ -89,9 +89,9 @@ async function main() {
   const menuItemTexts = await page.locator('[role=menuitem], [role=treeitem]').allTextContents();
   h.check('侧栏渲染「单价表」叶子', menuItemTexts.some(t => t.includes('单价表')));
   // 菜单→路由跳转与 addRoute 时序竞态（#58 坑与定案）——直达 URL 规避
-  await page.goto(`${BASE}/aiplatform/price-entry`);
+  await page.goto(`${BASE}/aiplatform/price/entry`);
   await page.locator(ROW).first().waitFor({ timeout: 15000 });
-  h.check('落 /aiplatform/price-entry 且列表渲染', page.url().includes('/aiplatform/price-entry'));
+  h.check('落 /aiplatform/price/entry 且列表渲染', page.url().includes('/aiplatform/price/entry'));
 
   /* ================= 2. 清单渲染契约字段（#129 计费项四件 + 颜色映射 + 零旧字段） ================= */
   h.check('列表首屏渲染 10 行（size=10）', (await page.locator(ROW).count()) === 10);

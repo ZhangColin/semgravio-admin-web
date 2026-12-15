@@ -59,7 +59,7 @@
 | **封号 / 解封 (disable / activate)** | 管理员对 Account 的手动停用与恢复（status: ACTIVE↔DISABLED），带 reason（封号必填 ≤500）。封号时 identity 自动踢全部会话；解封**不**恢复会话（用户须重新登录） |
 | **系统锁定 (locked)** | 登录失败累计等触发的**自动**锁，布尔字段、独立于封号轴（临时锁 vs 永久停用语义不同）。解除走 unlock：只把 locked 置 false，不改 status、不动会话 |
 | **强制下线 (revoke sessions)** | 一键撤销某 Account 全部会话——只踢人，不改状态、不动锁。无会话列表视图，仅此一个按钮 |
-| **AI 平台（aiplatform）** | 平台自带的应用域；运营在统一后台监管其交易与交付。admin 作 BFF **忠实透传** provider `/api/backoffice/**` 契约（零加戏），前端只调 admin `/api/admin/aiplatform/**`（#110 批次收口后：BFF 对外 aiplatform 端点 110 个，前端 service 层接 108 个、零旧路径残留，未接的 2 个是模型配置／供应商账号的单行读面；17 个菜单叶全部有页面——见「#110 批次收口」段） |
+| **AI 平台（aiplatform）** | 平台自带的应用域；运营在统一后台监管其交易与交付。admin 作 BFF **忠实透传** provider `/api/backoffice/**` 契约（零加戏），前端只调 admin `/api/admin/aiplatform/**`（#122 批次收口后：BFF 对外 aiplatform 端点 130 个，前端 service 层接 127 个、零旧路径残留；未接的 3 个＝模型配置／供应商账号两处单行读面＋BFF 保留的旧单段 `PUT /agent-tools/{toolName}`；20 个菜单叶全部有页面——见「#122 批次收口」段） |
 | **AI 订单 (Order)** | aiplatform 的一笔交易，以 `id` 标识；含 append-only 报价史 `priceEntries` 与生命周期（quote→pay→archive / cancel）。_Avoid_: 支付管理域的「支付订单 PaymentOrder」——不同域、不同单号体系 |
 | **已确认版本号 (confirmedVersionNo)** | AI 订单下单（合同签约）时冻结的**用户面版本号**（平台每轮生成探活通过自动记一个用户面版本，vN）。#113 起旧的 PRD／Demo 两套版本引用收敛为此一个：订单详情与四写口回执（报价/范围录入/取消/重试归档）、合同体（详情 contract 段与七写口回执同构）同带，**订单与合同清单行都不带**。两态如实呈现、不做端侧归并——**新单/新合同**（平台把两套版本引用收敛为一个之后下单/签约的）：本字段有值、`prdVersionNo`/`demoVersionNo` 恒 null；**遗留单/遗留合同**（收敛之前下单/签约的存量单）：本字段 null、双版本照读。_Avoid_: 把 `prdVersionNo`/`demoVersionNo` 当新单的展示主键（它们只是遗留读值）；与合同自身的「版本」`version`（草稿重录递增的整数）混称 |
 | **交付物类型 (deliverable type)** | AI 订单下单时冻结的交付物分型，#113 起收窄为**系统单值**（2=系统）——设计线随平台重设退役，旧「1=设计」「3=系统＋设计」不复存在（BFF 清单/详情/写回执三出口同收窄）。待报价单类型已定（区别于金额的待报价 NULL）。前端类型收窄为字面量 `2`、tag 单色，清单「类型」列与详情类型项保留（`deliverableTypeName` 直读）。_Avoid_: 保留按 1/3 分型的渲染或端点分支 |
@@ -159,6 +159,32 @@
 ## 本仓库决策（Decisions）
 
 > 通过 `/grill-with-docs` 逐条结晶。已定稿的迁移至 `docs/adr/`。
+
+### 2026-12-15 对接 #149 追平批次收口（#122——子票 #123–#131 全部落地；本地真链对账通过，线上发版待整批执行）
+
+admin BFF 按 admin #149／#158 终值追平（130 端点／25 controller／86 权限码／20 菜单叶；V31 叶 270 原地改名、V32 种叶 350、V33 种叶 360）；admin-web 按 #122 拆八张子票 #123–#131 对齐，全部落在 develop：
+
+| 票 | 切片 | 提交 | E2E（HEAD 当域计数） |
+|---|---|---|---|
+| #123 | 供应商账号全链改名（叶 270 路径／路由键／权限码／API 前缀） | `75b1623` | provider-account 171/171 |
+| #124 | 供应商账号余额提醒六操作＋账号行 8 余额字段 | `006c1d0` | provider-account 171/171 |
+| #125 | 能力配置页（叶 350）两能力卡片＋候选队列编排＋留痕 | `6e95151` | capability-config 99/99 |
+| #126 | 审核计数页（叶 360）按周／类型聚合计数 | `7d4ed94` | safety-record 19/19 |
+| #127 | 智能体配置页升级（安全审核开关＋三生成上限＋20 件留痕＋工具双槽位） | `1ada956` | agent-config 90/90 |
+| #128 | 模型配置输入模态＋远端清单预填 | `d706524` | model-config 108/108 |
+| #129 | 单价表计费项改造（billingItem／meteringUnit／unitSize＋改价单位数） | `75b353b` | price-entry 94/94 |
+| #130 | 成本页计费项改造（byBillingItem／unpriced 八件） | `187c4a6` | cost 87/87 |
+| #131 | 收口：全量回归＋真链对账＋文档 | 本票 | 22 域 1479/1479 |
+
+- **收口复核（2026-12-15）**：`pnpm typecheck`／`pnpm lint` 干净（0 warnings／0 errors）；mock E2E 22 域全量 **1479/1479** 全绿。harness 菜单种子 20 张 AI 叶逐字段对齐真实 `/menus/my`（修正偏差：叶 200 路径 `/aiplatform/price/entry`、叶 230 路径 `/aiplatform/skill/assignment`、叶 id 170／180／190／210、叶 210 图标 `carbon:document-multiple-01`、叶序 300→310 按 sortOrder）；权限口径补 `admin:aiplatform:agent-tool:read` 至 **86 码**；`price-entry.e2e.mjs`／`skill-assignment.e2e.mjs` 深链改正典路径。
+- **旧名残留核对**：`src/` 与 `e2e/` 零旧 `/model-providers` 调用、零旧 `model-provider:*` 权限码、零旧路由键 `aiplatform_model_provider`；成本／单价表类型与 UI 零旧 `tokenKind`／`tokenKindName` 字段（e2e 仅保留负向断言，注释仅说明改口径）。
+- **端点对账**（对照本地 BFF `/v3/api-docs`，admin #158 构建）：AI 平台对外 130 个操作（113 条路径）；前端 service 层 127 个调用全部在册、零旧路径残留。3 个未接：模型配置与供应商账号两处单行读面（`GET /model-configs/{configKey}`、`GET /provider-accounts/{providerKey}`——清单全量直灌，页面用不到）＋ BFF 保留的旧单段兼容写口 `PUT /agent-tools/{toolName}`（等价 main 槽位；前端只走 `PUT /agent-tools/{slot}/{toolName}`）。旧 `/api/admin/aiplatform/model-providers` 真链 404。
+- **真链（本地 BFF :8081，develop 构建，2026-12-15）**：
+  - **菜单与页面**：真实 `GET /menus/my` 20 张 AI 叶，叶 270（`aiplatform_provider_account`／`/aiplatform/provider/account`）、350（`aiplatform_capability_config`／`/aiplatform/capability/config`）、360（`aiplatform_safety_record`／`/aiplatform/safety/record`）在场；无头浏览器真实登录后逐页深链 20/20 落点正确且内容渲染，全部零 pageerror、零失败请求，各页读面 GET 均 200（成本三读口、能力配置清单、审核计数、供应商账号三读口、智能体配置、配置清单等）。
+  - **新读口只读探测**：`GET /provider-accounts`（8 余额字段齐：deepseek 可查／余额 1110.27 CNY，bocha 不可查）、`/balance-alerts`、`/balance-alert-settings`、`/balance-alert-traces`、`/capability-configs` 与两能力 `candidates`／`traces`、`/safety-records/weekly-counts`（缺省与 `type=1` 均 200 空数组；`type=5` 400 平台原文、`type=abc` 404 框架信封）、`/agent-configs/{main,executor}`（main 23 件：`safetyCheckEnabled=true`、三上限 0／180／500000000）、四边缘点读面与留痕、`/agent-tools`（main 8 件＋executor 2 件）、`/model-configs`（行带 `inputModalities`，现有两行均 `[]`）、`/provider-accounts/deepseek/remote-models`（200；`deepseek-flash` 条目 `inputModalities=["text","image"]`）、`/price-entries`（`billingItem`／`unitSize` 为数字、`unitPrice` 为 string 原串）、`/costs/overview`（9 键，`byBillingItem` 3 行）、`/costs/projects/{id}`（9 键，`byBillingItem` 3 行）、`/costs/projects` 行仍为 5 键（字段不变）、`/costs/unpriced` 200。
+  - **写口实测**：守卫类原文透传——阈值 0 400 PRJ_107、邮箱格式非法 400 PRJ_108、能力重复候选 409 PRJ_099、未知能力 404 PRJ_095、改价 `unitSize=0` 400 METER_019、智能体上限小数 400 PRJ_093。可逆成功路径：余额刷新 POST 200、设阈值（deepseek 100 同值）200、邮箱设置清空 null 200（余额留痕未新增）；能力配置 `web_fetch` 增→改（停用）→删均 200 后恢复空队列；模型配置临时行 `closeout131` 建（`["text","image"]`）→ PUT `[]` → 单行读 200 → 删 200，清单恢复两行；智能体 `main` 全量 PUT 后按 null 清覆盖复原（五覆盖标记全 false、生效值不变），工具槽位 `executor/web_search` 同值 PUT 200、旧单段兼容 PUT 200。
+  - **真链缺口**：① 改价成功路径未发起（会关当前行开新行改单价数据，仅实测守卫 400 METER_019）；② 审核计数本地窗口无记录（周倒序／同周类型升序由 mock E2E 覆盖）；③ 成本 unpriced 本地空清单、`byBillingItem` 全已配价（「未配价」与空态呈现由 mock E2E 覆盖）；④ 模型配置清空 `inputModalities: []` 后平台留痕回报 `newInputModalities: null`（swagger 允许可空、admin 忠实透传；与 admin #154 记录一致，待平台确认语义）；⑤ 写口实测的追加留痕留在本地开发库（能力配置 `web_fetch` 3 条、模型配置临时两键 4 条、智能体 `main` 2 条），业务值均已复原。
+- **线上发版待办**：BFF #149（admin #158）与 admin-web #122 批次尚未发线上；本票仅本地 BFF 与 dev 环境实测，未触碰生产。
 
 ### 2026-12-05 平台「从零重设」追平批次收口（#110——子票 #111–#119 全部落地；线上发版待整批执行）
 

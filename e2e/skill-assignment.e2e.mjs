@@ -80,9 +80,9 @@ async function main() {
   h.check('侧栏渲染「指派配置」叶子（动态菜单 230）', menuItemTexts.some(t => t.includes('指派配置')));
   h.check('侧栏不再有「草稿审核」叶子（菜单叶 250 已删）', menuItemTexts.every(t => !t.includes('草稿审核')));
   // 菜单→路由跳转与 addRoute 时序竞态（#58 坑与定案）——直达 URL 规避
-  await page.goto(`${BASE}/aiplatform/skill-assignment`);
+  await page.goto(`${BASE}/aiplatform/skill/assignment`);
   await page.locator(ROW).first().waitFor({ timeout: 15000 });
-  h.check('落 /aiplatform/skill-assignment 且选项表渲染', page.url().includes('/aiplatform/skill-assignment'));
+  h.check('落 /aiplatform/skill/assignment 且选项表渲染', page.url().includes('/aiplatform/skill/assignment'));
 
   /* ================= 2. 两签 label 端侧映射（响应无 slotName）；subagent 签不再出现（#112） ================= */
   const tabTexts = await page.locator('.n-tabs-tab').allTextContents();
@@ -192,7 +192,7 @@ async function main() {
   for (let i = skillFixtures.SKILL_ROWS.length - 1; i >= 0; i -= 1) {
     if (skillFixtures.SKILL_ROWS[i].source === 2) skillFixtures.SKILL_ROWS.splice(i, 1);
   }
-  await page.goto(`${BASE}/aiplatform/skill-assignment`);
+  await page.goto(`${BASE}/aiplatform/skill/assignment`);
   await sleep(800);
   h.check(
     '空选项集：NEmpty 引导呈现（说明文案）',

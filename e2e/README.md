@@ -1,4 +1,4 @@
-# E2E 测试 seam（#57 落地，#56 六域共用；#61 扩成本域、#62 扩单价表域、#63 扩素材域、#64 契约增量、#67 扩技能域（#68 指派）、#87 扩合同域、#88 扩供应商账号域（#123 改名：叶 270 新路由键／路径／权限码＋全链 /provider-accounts；#124 余额提醒六操作＋账号行 8 余额字段）、#89 扩付款核验域、#90 扩模型档位域、#91 扩智能体配置档位化、#92 扩生产承接域与订单范围录入、#125 扩能力配置域（叶 350：两能力卡片＋候选队列编排＋留痕）、#126 扩审核计数域（叶 360：按周／类型聚合计数）、#127 扩智能体配置（23 件读面／8 件全量写／20 件留痕／工具双槽位＋槽位写口）、#128 扩模型配置输入模态＋远端清单预填、#129 扩单价表计费项四件＋改价单位数、#130 扩成本页按计费项 byBillingItem＋unpriced 八件）
+# E2E 测试 seam（#57 落地，#56 六域共用；#61 扩成本域、#62 扩单价表域、#63 扩素材域、#64 契约增量、#67 扩技能域（#68 指派）、#87 扩合同域、#88 扩供应商账号域（#123 改名：叶 270 新路由键／路径／权限码＋全链 /provider-accounts；#124 余额提醒六操作＋账号行 8 余额字段）、#89 扩付款核验域、#90 扩模型档位域、#91 扩智能体配置档位化、#92 扩生产承接域与订单范围录入、#125 扩能力配置域（叶 350：两能力卡片＋候选队列编排＋留痕）、#126 扩审核计数域（叶 360：按周／类型聚合计数）、#127 扩智能体配置（23 件读面／8 件全量写／20 件留痕／工具双槽位＋槽位写口）、#128 扩模型配置输入模态＋远端清单预填、#129 扩单价表计费项四件＋改价单位数、#130 扩成本页按计费项 byBillingItem＋unpriced 八件、#131 收口（harness 菜单种子 20 叶与真实 /menus/my 逐字段对齐＋权限 86 码））
 
 headless Chrome（`playwright-core` 系统 channel，**免下载浏览器**）+ `page.route` 全量 mock。
 mock fixtures 的字段形状**派生自 admin :8081 `/v3/api-docs`**（各域 `support/*-fixtures.mjs` 头注释标明
@@ -47,7 +47,8 @@ e2e/
                            closed/opened 两行新形状 + 刷新入列）/停用即时关行（新形状字段照常呈现）/
                            失败透传 toast（409 METER_008 与 400 METER_019·020·022 原文、弹窗保留可重试））
   support/
-    harness.mjs            断言台账 + /proxy-default/** mock 安装器（auth / menus.my / 各域端点全量；
+    harness.mjs            断言台账 + /proxy-default/** mock 安装器（auth / menus.my 20 张 AI 菜单叶
+                           与真实 BFF 逐字段对齐 / 86 个 aiplatform 权限码 / 各域端点全量；
                            installAiplatformMocks(page, { order?, project?, workspace?, cost?, priceEntry?, ... })
                            域 fixtures 可选挂载；账号档案 ACCOUNT_PROFILES 恒挂载——有码无页嵌件，
                            externalIdOwnerMap 由它派生＝订单/项目 externalId 筛选与档案端点同一批账号）
@@ -314,3 +315,7 @@ externalId 筛选在 ⇒ 抽屉嵌件点亮（GET `/aiplatform/accounts/{externa
 - 源码包/文件包为二进制流（`application/gzip`），mock 用 `zlib.gzipSync` 生成真 gzip 字节。
 - 跨页导航用 `page.goto` 直达，不点侧栏菜单——动态路由模式下菜单点击与 addRoute 时序竞态，
   可能弹回 home（订单域 E2E 本就 home 直达；菜单渲染断言保留，链路 seam #57 已证）。
+- 收口对账（#131）：harness 的 `/menus/my` 种子与本地 BFF 真实响应 20 张 AI 叶逐字段一致（id／菜单名／
+  路由键／路径／组件／图标／i18n 键／sortOrder，含叶 200 `/aiplatform/price/entry`、230
+  `/aiplatform/skill/assignment`、270 新键、350、360）；权限码补 `admin:aiplatform:agent-tool:read`
+  共 86 码；全量 22 域 1479/1479 绿。

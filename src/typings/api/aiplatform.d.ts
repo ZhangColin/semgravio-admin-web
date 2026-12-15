@@ -35,8 +35,8 @@
  *   byAgentKind 的 agentKindName 为 null 落「—」桶
  *   （辅助标记）；项目成本清单排序服务端定死成本降序（全未配价排后 allUnpriced=true）。
  *   #130 计费项改造：总览与项目下钻新增 byBillingItem（按计费项聚合，缺价项 cost 空对象显
- *   「未配价」）；全局/下钻 unpriced 改八件口径（billingItem/billingItemName/meteringUnit/
- *   band/bandName/quantity 替代旧 tokenKind/tokenKindName/tokens）；/costs/projects 字段不变。
+ *   「未配价」）；全局/下钻 unpriced 八件口径（billingItem/billingItemName/meteringUnit/
+ *   band/bandName/quantity）；/costs/projects 字段不变。
  * - 单价表域（#62，3 端点）：`unitPrice` BigDecimal → JSON **string** 明文小数、**请求侧为 number**
  *   （REQ-20 #75——预填保响应原串勿经 Number() 往返，微小价位会落科学计数法形）；改价＝同事务
  *   关当前行+开新行（closed 行保留原开行操作者不被改写，opened 行落 X-User 落痕）；`effectiveTo`

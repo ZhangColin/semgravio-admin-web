@@ -1688,6 +1688,7 @@ export async function installAiplatformMocks(page, fixtures) {
             { code: 'admin:aiplatform:time-band-rule:deactivate', name: 'AI 平台 / 时段规则停用' },
             { code: 'admin:aiplatform:agent-config:read', name: 'AI 平台 / 智能体配置查看' },
             { code: 'admin:aiplatform:agent-config:update', name: 'AI 平台 / 智能体配置更新' },
+            { code: 'admin:aiplatform:agent-tool:read', name: 'AI 平台 / 工具面查看' },
             { code: 'admin:aiplatform:agent-tool:toggle', name: 'AI 平台 / 智能体工具开关' },
             { code: 'admin:aiplatform:account:read', name: 'AI 平台 / 账号档案查看' },
             { code: 'admin:aiplatform:contract:read', name: 'AI 平台 / 合同查看' },
@@ -1774,7 +1775,7 @@ export async function installAiplatformMocks(page, fixtures) {
                   status: 1
                 },
                 {
-                  id: '161',
+                  id: '170',
                   menuName: '项目管理',
                   routeName: 'aiplatform_project',
                   routePath: '/aiplatform/project',
@@ -1788,7 +1789,7 @@ export async function installAiplatformMocks(page, fixtures) {
                   status: 1
                 },
                 {
-                  id: '162',
+                  id: '180',
                   menuName: '沙箱管理',
                   routeName: 'aiplatform_workspace',
                   routePath: '/aiplatform/workspace',
@@ -1802,7 +1803,7 @@ export async function installAiplatformMocks(page, fixtures) {
                   status: 1
                 },
                 {
-                  id: '163',
+                  id: '190',
                   menuName: '成本中心',
                   routeName: 'aiplatform_cost',
                   routePath: '/aiplatform/cost',
@@ -1819,7 +1820,7 @@ export async function installAiplatformMocks(page, fixtures) {
                   id: '200',
                   menuName: '单价表',
                   routeName: 'aiplatform_price_entry',
-                  routePath: '/aiplatform/price-entry',
+                  routePath: '/aiplatform/price/entry',
                   component: 'view.aiplatform_price_entry',
                   icon: 'carbon:currency',
                   iconType: 1,
@@ -1830,12 +1831,12 @@ export async function installAiplatformMocks(page, fixtures) {
                   status: 1
                 },
                 {
-                  id: '201',
+                  id: '210',
                   menuName: '知识素材',
                   routeName: 'aiplatform_material',
                   routePath: '/aiplatform/material',
                   component: 'view.aiplatform_material',
-                  icon: 'carbon:knowledge-base',
+                  icon: 'carbon:document-multiple-01',
                   iconType: 1,
                   i18nKey: 'route.aiplatform_material',
                   parentId: '82',
@@ -1861,7 +1862,7 @@ export async function installAiplatformMocks(page, fixtures) {
                   id: '230',
                   menuName: '指派配置',
                   routeName: 'aiplatform_skill_assignment',
-                  routePath: '/aiplatform/skill-assignment',
+                  routePath: '/aiplatform/skill/assignment',
                   component: 'view.aiplatform_skill_assignment',
                   icon: 'carbon:list-checked',
                   iconType: 1,
@@ -1945,21 +1946,6 @@ export async function installAiplatformMocks(page, fixtures) {
                   status: 1
                 },
                 {
-                  // V26 种子 310：四段键 aiplatform_time_band_rule、path 正典 /aiplatform/time/band/rule
-                  id: '310',
-                  menuName: '时段规则',
-                  routeName: 'aiplatform_time_band_rule',
-                  routePath: '/aiplatform/time/band/rule',
-                  component: 'view.aiplatform_time_band_rule',
-                  icon: 'carbon:time',
-                  iconType: 1,
-                  i18nKey: 'route.aiplatform_time_band_rule',
-                  parentId: '82',
-                  sortOrder: 16,
-                  menuType: 2,
-                  status: 1
-                },
-                {
                   // V25 种子 300：资源面叶、path 正典 /aiplatform/resource、carbon:data-center
                   id: '300',
                   menuName: '资源面',
@@ -1971,6 +1957,21 @@ export async function installAiplatformMocks(page, fixtures) {
                   i18nKey: 'route.aiplatform_resource',
                   parentId: '82',
                   sortOrder: 15,
+                  menuType: 2,
+                  status: 1
+                },
+                {
+                  // V26 种子 310：四段键 aiplatform_time_band_rule、path 正典 /aiplatform/time/band/rule
+                  id: '310',
+                  menuName: '时段规则',
+                  routeName: 'aiplatform_time_band_rule',
+                  routePath: '/aiplatform/time/band/rule',
+                  component: 'view.aiplatform_time_band_rule',
+                  icon: 'carbon:time',
+                  iconType: 1,
+                  i18nKey: 'route.aiplatform_time_band_rule',
+                  parentId: '82',
+                  sortOrder: 16,
                   menuType: 2,
                   status: 1
                 },
