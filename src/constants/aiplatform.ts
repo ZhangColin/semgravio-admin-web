@@ -400,7 +400,7 @@ export const skillSlotLabel: Record<Api.Aiplatform.SkillSlot, App.I18n.I18nKey> 
 /** 指派保存权限码（hasAuth 门控每签保存钮）。 */
 export const SKILL_ASSIGN_AUTH = 'admin:aiplatform:skill:assign';
 
-/* ---- 智能体配置域（#69 初建；#118 重设改版——两座＋四把边缘点＋工具面）---- */
+/* ---- 智能体配置域（#69 初建；#118 重设改版；#127 追平——两座＋四把边缘点＋工具双槽位）---- */
 
 /** 配置座两键（NTabs 前两签顺序；路径段寻址，未知键 404 PRJ_033——前端两键固定不可达）。 */
 export const AGENT_KEYS: readonly Api.Aiplatform.AgentKey[] = ['main', 'executor'];

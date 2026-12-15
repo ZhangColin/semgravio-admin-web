@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /**
- * AI 平台智能体配置页（#69 初建；#118 重设改版——两座＋13 件读面＋4 件全量 PUT＋边缘四把＋工具面）。
+ * AI 平台智能体配置页（#69 初建；#118 重设改版；#127 追平——两座＋23 件读面＋8 件全量 PUT＋边缘四把＋工具双槽位）。
  *
  * NTabs 四签：main / executor 两座（各含编辑卡＋留痕时间线卡，面板自管）＋
- * 边缘调用点（四把窄面板，agent-config:read 门控）＋工具面。模型配置清单页面级拉一次共享；
- * 两座保存 4 件全量回传；边缘写体仅 modelConfigKey。
+ * 边缘调用点（四把窄面板，agent-config:read 门控）＋工具面（main／executor 两行槽位各自独立开关）。
+ * 模型配置清单页面级拉一次共享；两座保存 8 件全量回传；边缘写体仅 modelConfigKey。
  */
 import { onMounted, ref } from 'vue';
 import { AGENT_CONFIG_READ_AUTH, AGENT_KEYS, EDGE_KEYS, agentKeyLabel } from '@/constants/aiplatform';

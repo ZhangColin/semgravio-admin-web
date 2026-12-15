@@ -1580,7 +1580,7 @@ const local: App.I18n.Schema = {
         save: 'Save Assignments',
         saved: 'Assignments saved for {slot}'
       },
-      /** Agent config page (#69; #118 two agents, 13-field read model, 4-field full PUT, four edge points, tools). */
+      /** Agent config page (#69; #118 two agents, 13-field read model, 4-field full PUT, four edge points, tools; #127 23-field read/8-field full PUT/20-field traces/two-slot tools). */
       agentConfig: {
         title: 'Agent Config',
         tab: {
@@ -1611,6 +1611,12 @@ const local: App.I18n.Schema = {
           viewDefault: 'View default',
           clearOverride: 'Clear override',
           clearedOverride: 'Cleared "{field}" override; fell back to default',
+          safetySection: 'Content Safety Check',
+          safetyTip: 'On by default; turning it off applies to requirement discussions and post-generation chat. Clear override to fall back to on.',
+          limitsSection: 'Generation Limits',
+          limitsTip: 'Empty = clear override and use default; 0 = explicitly unlimited; positive = limit (integers only). Submitted in full on save.',
+          fallbackLimit: 'Clearing override falls back to {value}',
+          limitPlaceholder: 'Empty = default; 0 = unlimited',
           toolsSection: 'Enhancement Tool Switches (Stored)',
           toolsTip: 'Off removes the tool from main agent assembly; on restores it. Submitted with full config on save.',
           lastWrite: 'Last write: {name} · {time}',
@@ -1631,12 +1637,17 @@ const local: App.I18n.Schema = {
           systemPrompt: 'System Prompt',
           modelConfigKey: 'Model Config',
           webSearch: 'Web Search',
-          fetchUrl: 'Fetch URL'
+          fetchUrl: 'Fetch URL',
+          safetyCheck: 'Content Safety Check',
+          roundsLimit: 'Max Rounds',
+          durationLimitMinutes: 'Duration Limit (min)',
+          promptTokensLimit: 'Prompt Token Limit'
         },
-        /** Trace value rendering: null = default-fallback state, booleans two-state. */
+        /** Trace value rendering: null = default-fallback state, booleans two-state, limit 0 = unlimited. */
         defaultValue: '(Default)',
         stateOn: 'On',
         stateOff: 'Off',
+        limitUnlimited: 'Unlimited',
         tool: {
           name: 'Tool',
           kind: 'Kind',

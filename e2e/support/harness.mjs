@@ -107,7 +107,7 @@ export function gridVersions(scope) {
  *
  * @param page playwright page
  * @param fixtures { order?, project?, workspace?, cost?, priceEntry?, material?, skill?, contract?, providerAccount?, modelConfig?, capabilityConfig?, payment?, sedimentDraft?, timeBandRule?, resource?, flywheel?, knowledge?, runRecords?, safetyRecord?, authOverride? } 各域 fixtures（见 support/*-fixtures.mjs；域缺省＝不挂该域路由）
- * @returns {{calls: Array, state: {failNextQuote: boolean, failNextWorkspaceWrite: boolean, failNextReprice: boolean, failNextMaterialWrite: boolean, failNextSkillInstall: boolean, failNextSkillWrite: boolean, failNextSkillUninstall: boolean, failNextSkillUpdate: boolean, failNextSkillAssign: boolean, failNextAgentConfigUpdate: boolean, failNextAgentConfigMissingConfig: boolean, failNextAgentConfigDisabledConfig: boolean, failNextAgentToolToggle: boolean, failNextContractWrite: boolean, failNextProviderDelete: boolean, failNextRemotePull: boolean, failNextConfigCreate: boolean, failNextConfigDelete: boolean, delayNextConfigList: boolean, failNextPaymentNodes: boolean, failNextPaymentVerify: boolean, failNextSweep: boolean, sweepRegistryUnreachable: boolean, dockerUnreachable: boolean, neverSampled: boolean, lastSweepNone: boolean, failNextSafetyRecordError: string | null }}}
+ * @returns {{calls: Array, state: {failNextQuote: boolean, failNextWorkspaceWrite: boolean, failNextReprice: boolean, failNextMaterialWrite: boolean, failNextSkillInstall: boolean, failNextSkillWrite: boolean, failNextSkillUninstall: boolean, failNextSkillUpdate: boolean, failNextSkillAssign: boolean, failNextAgentConfigUpdate: boolean, failNextAgentConfigMissingConfig: boolean, failNextAgentConfigDisabledConfig: boolean, failNextAgentConfigDecimalLimit: boolean, failNextAgentToolToggle: boolean, failNextAgentToolError: string | null, delayNextAgentToolToggleMs: number, failNextContractWrite: boolean, failNextProviderDelete: boolean, failNextRemotePull: boolean, failNextConfigCreate: boolean, failNextConfigDelete: boolean, delayNextConfigList: boolean, failNextPaymentNodes: boolean, failNextPaymentVerify: boolean, failNextSweep: boolean, sweepRegistryUnreachable: boolean, dockerUnreachable: boolean, neverSampled: boolean, lastSweepNone: boolean, failNextSafetyRecordError: string | null }}}
  *          calls=拦截到的请求流水（断言查询参数用）；state.failNext*＝下一次对应写抛业务错误信封
  *          （quote/workspaceWrite/reprice 抛 409，material 抛 400/404，skill 按动作族抛 502/400/409/409/400，
  *          agentConfigUpdate 抛 400、agentToolToggle 抛 403——透传 toast 断言用；
@@ -141,7 +141,10 @@ export async function installAiplatformMocks(page, fixtures) {
     failNextAgentConfigUpdate: false,
     failNextAgentConfigMissingConfig: false,
     failNextAgentConfigDisabledConfig: false,
+    failNextAgentConfigDecimalLimit: false,
     failNextAgentToolToggle: false,
+    failNextAgentToolError: null,
+    delayNextAgentToolToggleMs: 0,
     failNextContractWrite: false,
     failNextProviderDelete: false,
     failNextRemotePull: false,
@@ -636,27 +639,52 @@ export async function installAiplatformMocks(page, fixtures) {
     };
   }
 
-  /* ---- 智能体配置域变异（#69 初建；#118 重设改版——两座＋13 件读面＋4 件全量 PUT＋12 件留痕）---- */
+  /* ---- 智能体配置域变异（#69 初建；#118 重设改版；#127 追平——两座＋23 件读面＋8 件全量 PUT＋20 件留痕＋工具双槽位）---- */
 
   /** 配置写归一（provider blankToNull 镜像）：null/纯空白 → null（清空回落；首尾空白去除）。 */
   function blankToNull(value) {
     return value == null || String(value).trim() === '' ? null : String(value).trim();
   }
 
-  /** 现行值面 4 件（覆盖行 or 全回落缺省态）——留痕前态与比对基准（provider currentOf 镜像）。 */
+  /** 上限数值归一（provider intLimit/longLimit 镜像）：null/缺省 → null；否则数字（不整由调用方先拒）。 */
+  function limitNumber(value) {
+    return value == null ? null : Number(value);
+  }
+
+  /** 现行值面 8 件（覆盖行 or 全回落缺省态）——留痕前态与比对基准（provider currentOf 镜像）。 */
   function agentFacets(key) {
     const row = fixtures.skill.AGENT_CONFIGS[key];
     return {
       systemPrompt: row.systemPromptOverridden ? row.systemPrompt : null,
       modelConfigKey: row.modelConfigKeyOverridden ? row.modelConfigKey : null,
       webSearchEnabled: row.webSearchEnabled,
-      fetchUrlEnabled: row.fetchUrlEnabled
+      fetchUrlEnabled: row.fetchUrlEnabled,
+      safetyCheckEnabled: row.safetyCheckEnabled,
+      roundsLimit: row.roundsLimitOverridden ? row.roundsLimit : null,
+      durationLimitMinutes: row.durationLimitMinutesOverridden ? row.durationLimitMinutes : null,
+      promptTokensLimit: row.promptTokensLimitOverridden ? row.promptTokensLimit : null
     };
   }
 
+  /** 上限整性守卫（#669／PRJ_093＝4093）：小数/非数拒——返回首个非法字段的原文标签与值。 */
+  function firstDecimalLimit(command) {
+    const labels = [
+      ['roundsLimit', '轮数上限'],
+      ['durationLimitMinutes', '时长上限（分钟）'],
+      ['promptTokensLimit', '单场 prompt token 上限']
+    ];
+    for (const [key, label] of labels) {
+      const raw = command[key];
+      if (raw == null) continue;
+      if (!Number.isInteger(Number(raw))) return { label, value: String(raw) };
+    }
+    return null;
+  }
+
   /**
-   * 配置全量写 4 件（PUT，provider update 镜像）：命令归一（空白 null、两开关缺省 true＝开）→
-   * 值面比对，无动＝幂等回执零写入；有动＝行 upsert＋留痕 12 件 unshift（变更前后四件对快照＋操作者）。
+   * 配置全量写 8 件（PUT，provider update 镜像）：命令归一（空白 null、三开关缺省 true＝开、
+   * 三上限 null＝清空覆盖回落缺省）→ 值面比对，无动＝幂等回执零写入；有动＝行 upsert＋
+   * 留痕 20 件 unshift（变更前后八件对快照＋操作者）。
    */
   function applyAgentConfigUpdate(key, command) {
     const row = fixtures.skill.AGENT_CONFIGS[key];
@@ -665,7 +693,11 @@ export async function installAiplatformMocks(page, fixtures) {
       systemPrompt: blankToNull(command.systemPrompt),
       modelConfigKey: blankToNull(command.modelConfigKey),
       webSearchEnabled: command.webSearchEnabled ?? true,
-      fetchUrlEnabled: command.fetchUrlEnabled ?? true
+      fetchUrlEnabled: command.fetchUrlEnabled ?? true,
+      safetyCheckEnabled: command.safetyCheckEnabled == null ? true : command.safetyCheckEnabled,
+      roundsLimit: limitNumber(command.roundsLimit),
+      durationLimitMinutes: limitNumber(command.durationLimitMinutes),
+      promptTokensLimit: limitNumber(command.promptTokensLimit)
     };
     if (JSON.stringify(old) === JSON.stringify(next)) return;
     row.systemPrompt = next.systemPrompt ?? row.defaultSystemPrompt;
@@ -674,26 +706,41 @@ export async function installAiplatformMocks(page, fixtures) {
     row.modelConfigKeyOverridden = next.modelConfigKey != null;
     row.webSearchEnabled = next.webSearchEnabled;
     row.fetchUrlEnabled = next.fetchUrlEnabled;
+    row.safetyCheckEnabled = next.safetyCheckEnabled;
+    row.roundsLimitOverridden = next.roundsLimit != null;
+    row.roundsLimit = next.roundsLimit ?? row.defaultRoundsLimit;
+    row.durationLimitMinutesOverridden = next.durationLimitMinutes != null;
+    row.durationLimitMinutes = next.durationLimitMinutes ?? row.defaultDurationLimitMinutes;
+    row.promptTokensLimitOverridden = next.promptTokensLimit != null;
+    row.promptTokensLimit = next.promptTokensLimit ?? row.defaultPromptTokensLimit;
     row.operatorId = '1';
     row.operatorName = 'E2E Mock';
-    row.updatedAt = '2026-09-24T12:00:00Z';
+    row.updatedAt = '2026-11-24T12:00:00Z';
     (fixtures.skill.AGENT_TRACES[key] ??= []).unshift({
       id: `7402240000000009${String(fixtures.skill.AGENT_TRACES[key].length).padStart(2, '0')}`,
       oldSystemPrompt: old.systemPrompt,
       oldModelConfigKey: old.modelConfigKey,
       oldWebSearchEnabled: old.webSearchEnabled,
       oldFetchUrlEnabled: old.fetchUrlEnabled,
+      oldSafetyCheckEnabled: old.safetyCheckEnabled,
+      oldRoundsLimit: old.roundsLimit,
+      oldDurationLimitMinutes: old.durationLimitMinutes,
+      oldPromptTokensLimit: old.promptTokensLimit,
       newSystemPrompt: next.systemPrompt,
       newModelConfigKey: next.modelConfigKey,
       newWebSearchEnabled: next.webSearchEnabled,
       newFetchUrlEnabled: next.fetchUrlEnabled,
+      newSafetyCheckEnabled: next.safetyCheckEnabled,
+      newRoundsLimit: next.roundsLimit,
+      newDurationLimitMinutes: next.durationLimitMinutes,
+      newPromptTokensLimit: next.promptTokensLimit,
       operatorId: '1',
       operatorName: 'E2E Mock',
-      operatedAt: '2026-09-24T12:00:00Z'
+      operatedAt: '2026-11-24T12:00:00Z'
     });
   }
 
-  /** 边缘点窄写（provider 镜像）：仅 modelConfigKey；null/空白回落 flash，同值幂等零落痕；留痕 12 件。 */
+  /** 边缘点窄写（provider 镜像）：仅 modelConfigKey；null/空白回落 flash，同值幂等零落痕；留痕 20 件（新件恒缺省态）。 */
   function applyEdgeModelUpdate(key, command) {
     const row = fixtures.skill.EDGE_CONFIGS[key];
     const oldModelConfigKey = row.modelConfigKeyOverridden ? row.modelConfigKey : null;
@@ -703,36 +750,51 @@ export async function installAiplatformMocks(page, fixtures) {
     row.modelConfigKeyOverridden = nextModelConfigKey != null;
     row.operatorId = '1';
     row.operatorName = 'E2E Mock';
-    row.updatedAt = '2026-11-04T12:00:00Z';
+    row.updatedAt = '2026-11-24T12:00:00Z';
     fixtures.skill.EDGE_TRACES[key].unshift({
       id: `7402240000000002${String(fixtures.skill.EDGE_TRACES[key].length).padStart(2, '0')}`,
       oldSystemPrompt: null,
       oldModelConfigKey,
       oldWebSearchEnabled: true,
       oldFetchUrlEnabled: true,
+      oldSafetyCheckEnabled: true,
+      oldRoundsLimit: null,
+      oldDurationLimitMinutes: null,
+      oldPromptTokensLimit: null,
       newSystemPrompt: null,
       newModelConfigKey: nextModelConfigKey,
       newWebSearchEnabled: true,
       newFetchUrlEnabled: true,
+      newSafetyCheckEnabled: true,
+      newRoundsLimit: null,
+      newDurationLimitMinutes: null,
+      newPromptTokensLimit: null,
       operatorId: '1',
       operatorName: 'E2E Mock',
-      operatedAt: '2026-11-04T12:00:00Z'
+      operatedAt: '2026-11-24T12:00:00Z'
     });
   }
 
   /**
-   * 工具面清单读面（provider inventory 镜像）：main 槽两增强件挂载态＝main 配置 flag 派生
-   * （同源不漂移——开关窄幅写口挂 main 行开关列）；骨架/harness 内建恒挂载。
+   * 工具面清单读面（provider inventory 镜像）：main 与 executor 两行各自派生——增强件挂载态＝
+   * 本槽位配置 flag（同源不漂移、两行同名工具独立）；骨架/harness 内建恒挂载。
    */
   function agentToolSlots() {
-    const main = fixtures.skill.AGENT_CONFIGS.main;
-    return fixtures.skill.AGENT_TOOL_SLOTS.map(block => ({
-      ...block,
-      tools: block.tools.map(tool => ({
-        ...tool,
-        enabled: tool.name === 'web_search' ? main.webSearchEnabled : tool.name === 'fetch_url' ? main.fetchUrlEnabled : tool.enabled
-      }))
-    }));
+    return fixtures.skill.AGENT_TOOL_SLOTS.map(block => {
+      const cfg = fixtures.skill.AGENT_CONFIGS[block.slot];
+      return {
+        ...block,
+        tools: block.tools.map(tool => ({
+          ...tool,
+          enabled:
+            tool.kind === 'ENHANCEMENT'
+              ? tool.name === 'web_search'
+                ? cfg.webSearchEnabled
+                : cfg.fetchUrlEnabled
+              : tool.enabled
+        }))
+      };
+    });
   }
 
   /* ---- 合同域变异（#87；provider BackofficeContract 六态推进镜像——行·详情双端就地变异，
@@ -3261,8 +3323,8 @@ export async function installAiplatformMocks(page, fixtures) {
         if (method === 'PUT') applyEdgeModelUpdate(key, JSON.parse(route.request().postData() ?? '{}'));
         return json(route, 200, { code: 200, message: 'ok', data: { ...fixtures.skill.EDGE_CONFIGS[key] }, requestId: 'e2e-mock', errors: null });
       }
-      // ---- 智能体配置域（#69；#118 两座＋13 件读面＋4 件全量 PUT＋12 件留痕；
-      // 工具开关窄幅写口挂 main 行开关列——与配置全量写共表共留痕）----
+      // ---- 智能体配置域（#69；#118 两座＋13 件读面＋4 件全量 PUT＋12 件留痕；#127 23 件读面／
+      // 8 件全量 PUT／20 件留痕／工具双槽位＋槽位级写口）----
       const agentConfigMatch = path.match(/^\/aiplatform\/agent-configs\/([^/]+)(\/traces)?$/);
       if (agentConfigMatch) {
         const key = agentConfigMatch[1];
@@ -3275,6 +3337,7 @@ export async function installAiplatformMocks(page, fixtures) {
           return json(route, 200, { code: 200, message: 'ok', data: traces.map(t => ({ ...t })), requestId: 'e2e-mock', errors: null });
         }
         if (method === 'PUT') {
+          const command = JSON.parse(route.request().postData() ?? '{}');
           if (state.failNextAgentConfigMissingConfig) {
             state.failNextAgentConfigMissingConfig = false;
             return json(route, 400, { code: 4074, message: '绑定的模型配置不存在：pro（先在模型配置面建行）（PRJ_074）', data: null, requestId: 'e2e-mock', errors: null });
@@ -3288,19 +3351,32 @@ export async function installAiplatformMocks(page, fixtures) {
             // 操作者缺留痕头（PRJ_034）：HTTP 400 + 数字业务码 4034 + 原文 message（失败注入代表样）
             return json(route, 400, { code: 4034, message: '操作者不能为空（PRJ_034）', data: null, requestId: 'e2e-mock', errors: null });
           }
-          applyAgentConfigUpdate(key, JSON.parse(route.request().postData() ?? '{}'));
+          if (state.failNextAgentConfigDecimalLimit) {
+            state.failNextAgentConfigDecimalLimit = false;
+            // 生成上限小数（PRJ_093＝4093）：HTTP 400 + 原文 message（失败注入代表样）
+            return json(route, 400, { code: 4093, message: '生成上限写法不对：轮数上限收到 1.5——必须是整数（不限写 0、清空不传）（PRJ_093）', data: null, requestId: 'e2e-mock', errors: null });
+          }
+          const badLimit = firstDecimalLimit(command);
+          if (badLimit) {
+            // 自然整性守卫（provider intLimit/longLimit 镜像）——小数 400 PRJ_093 原文
+            return json(route, 400, { code: 4093, message: `生成上限写法不对：${badLimit.label}收到 ${badLimit.value}——必须是整数（不限写 0、清空不传）（PRJ_093）`, data: null, requestId: 'e2e-mock', errors: null });
+          }
+          applyAgentConfigUpdate(key, command);
         }
         return json(route, 200, { code: 200, message: 'ok', data: { ...fixtures.skill.AGENT_CONFIGS[key] }, requestId: 'e2e-mock', errors: null });
       }
       if (path === '/aiplatform/agent-tools' && method === 'GET') {
         return json(route, 200, { code: 200, message: 'ok', data: agentToolSlots(), requestId: 'e2e-mock', errors: null });
       }
-      const agentToolMatch = path.match(/^\/aiplatform\/agent-tools\/([^/]+)$/);
-      if (agentToolMatch && method === 'PUT') {
-        const toolName = agentToolMatch[1];
-        const known = fixtures.skill.AGENT_TOOL_SLOTS.flatMap(block => block.tools).find(tool => tool.name === toolName);
+      const agentToolSlotMatch = path.match(/^\/aiplatform\/agent-tools\/([^/]+)\/([^/]+)$/);
+      const agentToolLegacyMatch = path.match(/^\/aiplatform\/agent-tools\/([^/]+)$/);
+      if ((agentToolSlotMatch || agentToolLegacyMatch) && method === 'PUT') {
+        const slot = agentToolSlotMatch ? agentToolSlotMatch[1] : 'main';
+        const toolName = agentToolSlotMatch ? agentToolSlotMatch[2] : agentToolLegacyMatch[1];
+        const block = fixtures.skill.AGENT_TOOL_SLOTS.find(b => b.slot === slot);
+        const known = block?.tools.find(tool => tool.name === toolName);
         if (!known) {
-          // 平台工具与 harness 内建面之外（PRJ_035＝4035）——前端按清单寻址不可达，防御语义
+          // 未知槽位/工具（PRJ_035＝4035）——前端按清单寻址不可达，防御语义
           return json(route, 404, { code: 4035, message: '工具不存在（PRJ_035）', data: null, requestId: 'e2e-mock', errors: null });
         }
         const command = JSON.parse(route.request().postData() ?? '{}');
@@ -3312,14 +3388,30 @@ export async function installAiplatformMocks(page, fixtures) {
           // 目标态缺省无语义（PRJ_037＝4037）——前端必传，不可达透传
           return json(route, 400, { code: 4037, message: '开关目标态必填（PRJ_037）', data: null, requestId: 'e2e-mock', errors: null });
         }
+        if (state.failNextAgentToolError) {
+          const errCode = state.failNextAgentToolError;
+          state.failNextAgentToolError = null;
+          const errs = {
+            PRJ_034: [400, 4034, '操作者不能为空（PRJ_034）'],
+            PRJ_035: [404, 4035, '工具不存在（PRJ_035）'],
+            PRJ_036: [403, 4036, '该工具不开放开关（PRJ_036）'],
+            PRJ_037: [400, 4037, '开关目标态必填（PRJ_037）']
+          };
+          const [st, code, message] = errs[errCode];
+          return json(route, st, { code, message, data: null, requestId: 'e2e-mock', errors: null });
+        }
         if (state.failNextAgentToolToggle) {
           state.failNextAgentToolToggle = false;
           // 失败注入代表样（403 PRJ_036）——透传 toast＋受控开关视觉态回滚断言锚
           return json(route, 403, { code: 4036, message: '该工具不开放开关（PRJ_036）', data: null, requestId: 'e2e-mock', errors: null });
         }
-        // 窄幅写口挂 main 行开关列（provider toggleTool 镜像）：只动目标开关列、其余值面原样携带
-        applyAgentConfigUpdate('main', {
-          ...agentFacets('main'),
+        if (state.delayNextAgentToolToggleMs) {
+          await sleep(state.delayNextAgentToolToggleMs);
+          state.delayNextAgentToolToggleMs = 0;
+        }
+        // 槽位级窄幅写口（provider toggleTool 镜像）：只动目标槽位目标开关列、其余值面原样携带
+        applyAgentConfigUpdate(slot, {
+          ...agentFacets(slot),
           [toolName === 'web_search' ? 'webSearchEnabled' : 'fetchUrlEnabled']: command.enabled
         });
         return json(route, 200, { code: 200, message: 'ok', data: { ...known, enabled: command.enabled }, requestId: 'e2e-mock', errors: null });

@@ -48,12 +48,12 @@
  * （清单即终态、空＝清空），回执＝替换后读面（含停用行，「指派了但已停用」实态）；前端 toast＋
  * 回读刷新。装配生效＝动态查库（变更后下一轮自然生效）。
  *
- * 智能体配置域（#69 智能体配置，技能线 agent-configs 3 + agent-tools 2 端点）：两座智能体
- *   （main/executor）systemPrompt/模型配置覆盖态编辑＋变更留痕时间线（回滚＝old* 快照写回，
- *   无专用端点）；工具面按三槽位列挂载工具。保存全字段回传（#100 提速十件并入 15 字段——
- *   PUT 全量替换，不带新字段会把三闸静默刷回关；两工具 flag 以 GET 回显原值透传——契约
- *   「缺省＝true 开」，防静默误开）；工具开关独走 tool 端点（agent-tool:toggle 码），
- *   config 表单不动两 flag。
+ * 智能体配置域（#69 初建；#118 重设改版；#127 追平——agent-configs 3 + agent-tools 3 端点）：两座智能体
+ *   （main/executor）systemPrompt/模型配置/内容安全审核开关/生成上限三件覆盖态编辑＋变更留痕时间线
+ *   （回滚＝old 八件快照写回，无专用端点）；工具面 main＋executor 两行槽位、同名增强工具各自独立，
+ *   槽位写口 PUT /agent-tools/{slot}/{toolName}（旧 /{toolName} 等价 main）。保存 8 件全量回传
+ *   （未覆盖且等于默认传 null、0 显式保留、空输入传 null；安全开关与三上限携带当前值防误翻/误清）；
+ *   工具开关窄幅写口（agent-tool:toggle 码）。
  *
  * 合同域（#87 A 批 T1，9 端点）：六态人工承接（1 准备中→2 待核对与签署→3 签署进行中→4 签署
  *   完成，末边须双方均签；旁落 5/旁支 6 终态不删、重建换新号）。清单四维检索同订单域形制
@@ -557,19 +557,19 @@ export function fetchAssignAiplatformSkills(slot: Api.Aiplatform.SkillSlot, data
   return request<Api.Aiplatform.SlotAssignment>({ url: `/aiplatform/skills/assignments/${slot}`, method: 'put', data });
 }
 
-/* ---- 智能体配置域（#69 初建；#118 重设改版——两座＋13 件读面＋4 件全量 PUT＋12 件留痕＋边缘四把＋工具面）。 ---- */
+/* ---- 智能体配置域（#69 初建；#118 重设改版；#127 追平——两座＋23 件读面＋8 件全量 PUT＋20 件留痕＋边缘四把＋工具双槽位）。 ---- */
 
-/** GET /aiplatform/agent-configs/{agentKey}——配置读面 13 件（生效值＋覆盖标记＋枚举默认预览＋两增强工具开关存储态＋最近写者；未知键 404 PRJ_033＝4033）。 */
+/** GET /aiplatform/agent-configs/{agentKey}——配置读面 23 件（生效值＋覆盖标记＋枚举默认预览＋两增强工具开关存储态＋内容安全审核开关＋生成上限三件生效值/覆盖标记/代码缺省预览＋最近写者；未知键 404 PRJ_033＝4033）。 */
 export function fetchGetAiplatformAgentConfig(agentKey: Api.Aiplatform.AgentKey) {
   return request<Api.Aiplatform.AgentConfig>({ url: `/aiplatform/agent-configs/${agentKey}`, method: 'get' });
 }
 
-/** PUT /aiplatform/agent-configs/{agentKey}——配置 4 件全量写（覆盖态终态＋变更留痕；systemPrompt/modelConfigKey null/缺省/纯空白＝清覆盖回落枚举默认，两开关缺省 true＝开；值面无动＝幂等回执零写入）。回执与 GET 同形（前端 toast＋回读刷新，不消费此体）。 */
+/** PUT /aiplatform/agent-configs/{agentKey}——配置 8 件全量写（覆盖态终态＋变更留痕；systemPrompt/modelConfigKey null/缺省/纯空白＝清覆盖回落枚举默认，三开关缺省 true＝开，三上限 null/缺省＝清空覆盖回落代码缺省、非正＝不限、须整数〔小数 400 PRJ_093＝4093〕；值面无动＝幂等回执零写入）。回执与 GET 同形（前端 toast＋回读刷新，不消费此体）。 */
 export function fetchUpdateAiplatformAgentConfig(agentKey: Api.Aiplatform.AgentKey, data: Api.Aiplatform.AgentConfigUpdateCommand) {
   return request<Api.Aiplatform.AgentConfig>({ url: `/aiplatform/agent-configs/${agentKey}`, method: 'put', data });
 }
 
-/** GET /aiplatform/agent-configs/{agentKey}/traces——配置变更留痕 12 件（operatedAt 倒序＝最近先，服务端定死；回滚依据）。 */
+/** GET /aiplatform/agent-configs/{agentKey}/traces——配置变更留痕 20 件（operatedAt 倒序＝最近先，服务端定死；回滚依据）。 */
 export function fetchGetAiplatformAgentConfigTraces(agentKey: Api.Aiplatform.AgentKey) {
   return request<Api.Aiplatform.AgentConfigTrace[]>({ url: `/aiplatform/agent-configs/${agentKey}/traces`, method: 'get' });
 }
@@ -584,19 +584,23 @@ export function fetchUpdateAiplatformEdgeModel(edgeKey: Api.Aiplatform.EdgeKey, 
   return request<Api.Aiplatform.EdgeModelConfig>({ url: `/aiplatform/agent-configs/edge/${edgeKey}`, method: 'put', data });
 }
 
-/** GET /aiplatform/agent-configs/edge/{edgeKey}/traces——边缘配置留痕 12 件（与两座同 DTO，倒序）。 */
+/** GET /aiplatform/agent-configs/edge/{edgeKey}/traces——边缘配置留痕 20 件（与两座同 DTO，倒序；新件恒缺省态）。 */
 export function fetchGetAiplatformEdgeModelTraces(edgeKey: Api.Aiplatform.EdgeKey) {
   return request<Api.Aiplatform.AgentConfigTrace[]>({ url: `/aiplatform/agent-configs/edge/${edgeKey}/traces`, method: 'get' });
 }
 
-/** GET /aiplatform/agent-tools——工具面清单（按职能槽位列当前挂载工具；呈现序＝平台资产在前、harness 内建在后）。 */
+/** GET /aiplatform/agent-tools——工具面清单（main＋executor 两行，按职能槽位列当前挂载工具；呈现序＝平台资产在前、harness 内建在后）。 */
 export function fetchGetAiplatformAgentTools() {
   return request<Api.Aiplatform.AgentToolSlot[]>({ url: '/aiplatform/agent-tools', method: 'get' });
 }
 
-/** PUT /aiplatform/agent-tools/{toolName}——增强工具开关（窄幅写口：关即退出槽位装配面、开即回归；挂 main 行开关列与配置写共表共留痕）。骨架/内建 403 PRJ_036、enabled 缺省 400 PRJ_037。回执＝工具行新事实（前端 toast＋清单回读）。 */
-export function fetchToggleAiplatformAgentTool(toolName: string, data: Api.Aiplatform.AgentToolToggleCommand) {
-  return request<Api.Aiplatform.AgentTool>({ url: `/aiplatform/agent-tools/${toolName}`, method: 'put', data });
+/** PUT /aiplatform/agent-tools/{slot}/{toolName}——增强工具开关·按槽位（窄幅写口：关即退出该槽位装配面、开即回归；main/executor 同名工具各自独立、与配置写共表共留痕）。骨架/内建 403 PRJ_036、未知槽位/工具 404 PRJ_035、enabled 缺省 400 PRJ_037、缺操作者头 400 PRJ_034。回执＝工具行新事实（前端 toast＋清单回读）。 */
+export function fetchToggleAiplatformAgentTool(
+  slot: Api.Aiplatform.SkillSlot,
+  toolName: string,
+  data: Api.Aiplatform.AgentToolToggleCommand
+) {
+  return request<Api.Aiplatform.AgentTool>({ url: `/aiplatform/agent-tools/${slot}/${toolName}`, method: 'put', data });
 }
 
 /* ---- 账号域（#56 收口，1 端点；有码无页——嵌订单/项目详情抽屉，无独立页面）。 */

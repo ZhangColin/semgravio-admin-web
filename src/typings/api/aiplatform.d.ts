@@ -57,15 +57,20 @@
  *   错误码数字形＝域码 7×1000＋序号（SKL_001→7001 查无 404 / SKL_002–007 安装失败族 /
  *   SKL_008→7008 有指派在身 409 / SKL_013→7013 更新整体拒绝 409）。
  *
- * 智能体配置域（#69 初建；#118 重设改版）：两座智能体（main/executor，designer 已退役）
- *   覆盖态读写——13 件读面、PUT 4 件全量终态（systemPrompt/modelConfigKey null/缺省/纯空白＝
- *   清覆盖回落枚举默认；webSearchEnabled/fetchUrlEnabled 缺省＝true 开，表单初始化拉齐 13 件
- *   全量提交防缺省被误刷回）；12 件留痕 append-only 倒序，回滚＝old 四件快照写回。
+ * 智能体配置域（#69 初建；#118 重设改版；#127 追平 #122——23 件读面／8 件全量写／20 件留痕／工具双槽位）：
+ *   两座智能体（main/executor，designer 已退役）覆盖态读写——23 件读面（13 件＋内容安全审核开关
+ *   safetyCheckEnabled＋生成上限三件 roundsLimit/durationLimitMinutes/promptTokensLimit 生效值、
+ *   三覆盖标记、三代码缺省预览）；PUT 8 件全量终态（systemPrompt/modelConfigKey null/缺省/纯空白＝
+ *   清覆盖回落枚举默认；webSearchEnabled/fetchUrlEnabled/safetyCheckEnabled 缺省＝true 开；
+ *   三上限 null/缺省＝清空覆盖回落代码缺省、非正＝显式不限、须整数（小数 400 PRJ_093），
+ *   表单初始化拉齐 23 件全量提交防缺省/覆盖被误刷回）；20 件留痕 append-only 倒序，回滚＝old 八件快照写回。
  *   边缘调用点四把（naming/compaction/classification/refinement，precheck 已退役），窄值面仅
- *   modelConfigKey 一件。工具面两座槽位（当前只余 main 一行），开关窄幅写口 PUT /agent-tools/{toolName}
- *   仅增强两件（web_search/fetch_url）；骨架/harness 内建 403 PRJ_036 锁死、enabled 缺省 400
- *   PRJ_037。错误码数字形＝PRJ 4xxx（4033 查无 404 / 4034 操作者缺 400 / 4035 工具无 404 /
- *   4036 锁死 403 / 4037 目标态缺 400 / 4064 边缘点查无 404 / 4074 缺配置 400 / 4075 停用 400）。
+ *   modelConfigKey 一件，留痕同形且新件恒缺省态。工具面两座槽位（main＋executor 两行），开关窄幅
+ *   写口 PUT /agent-tools/{slot}/{toolName}（旧 /{toolName} 等价 main）仅增强两件（web_search/fetch_url），
+ *   两槽同名工具各自独立；骨架/harness 内建 403 PRJ_036 锁死、enabled 缺省 400 PRJ_037、未知槽位/工具
+ *   404 PRJ_035。错误码数字形＝PRJ 4xxx（4033 查无 404 / 4034 操作者缺 400 / 4035 工具无 404 /
+ *   4036 锁死 403 / 4037 目标态缺 400 / 4064 边缘点查无 404 / 4074 缺配置 400 / 4075 停用 400 /
+ *   4093 生成上限小数 400）。
  *
  * 合同域（#87，A 批 T1，9 端点；契约正本＝admin HEAD DTO `@Schema`，逐字镜像 provider
  *   BackofficeContract*）：六态人工推进 1=准备中→2=待核对与签署→3=签署进行中→4=签署完成
@@ -1369,7 +1374,7 @@ declare namespace Api {
       skillIds: string[];
     }
 
-    /* ---- 智能体配置域（#69 初建；#118 重设改版——两座＋13 件读面＋4 写口＋12 件留痕＋边缘四把＋工具面）---- */
+    /* ---- 智能体配置域（#69 初建；#118 重设改版；#127 追平——两座＋23 件读面＋8 件全量写＋20 件留痕＋边缘四把＋工具双槽位）---- */
 
     /** 配置座稳定键（两座，路径段寻址）：main=主智能体 / executor=run 执行体——未知键 404 PRJ_033（4033）。 */
     type AgentKey = 'main' | 'executor';
@@ -1382,9 +1387,11 @@ declare namespace Api {
     type AgentToolKind = 'SKELETON' | 'ENHANCEMENT' | 'HARNESS_BUILTIN';
 
     /**
-     * 智能体配置读面 13 件（GET/PUT /agent-configs/{agentKey} 回执同形）：
+     * 智能体配置读面 23 件（GET/PUT /agent-configs/{agentKey} 回执同形）：
      * 生效值两件（systemPrompt/modelConfigKey）＋覆盖标记两件＋枚举默认预览两件＋
-     * 增强工具开关两件（webSearchEnabled/fetchUrlEnabled，存储态）＋写者两肢＋updatedAt。
+     * 增强工具开关两件（webSearchEnabled/fetchUrlEnabled，存储态）＋内容安全审核开关一件
+     * （safetyCheckEnabled，缺省 true 开）＋生成上限三件生效值（roundsLimit／durationLimitMinutes／
+     * promptTokensLimit）＋三覆盖标记＋三代码缺省预览（0／180／500000000）＋写者两肢＋updatedAt。
      * 无覆盖行：覆盖标记 false、生效值即 default* 原文、写者两肢与 updatedAt 为 null。
      */
     interface AgentConfig {
@@ -1405,28 +1412,48 @@ declare namespace Api {
       webSearchEnabled: boolean;
       /** 网页抓取开关生效态（无覆盖行语境＝true 开） */
       fetchUrlEnabled: boolean;
+      /** 内容安全审核开关生效态（#714 缺省 true 开；消费面＝需求梳理对话与生成后对话区） */
+      safetyCheckEnabled: boolean;
+      /** 生效轮数上限（0／非正＝不限；代码缺省 0） */
+      roundsLimit: number;
+      /** 生效时长上限·分钟（非正＝不限；代码缺省 180） */
+      durationLimitMinutes: number;
+      /** 生效单场 prompt token 上限（非正＝不限；代码缺省 500000000） */
+      promptTokensLimit: number;
+      roundsLimitOverridden: boolean;
+      durationLimitMinutesOverridden: boolean;
+      promptTokensLimitOverridden: boolean;
+      /** 代码缺省轮数上限（0＝不限） */
+      defaultRoundsLimit: number;
+      defaultDurationLimitMinutes: number;
+      defaultPromptTokensLimit: number;
       operatorId: string | null;
       operatorName: string | null;
       updatedAt: string | null;
     }
 
     /**
-     * PUT /agent-configs/{agentKey} body——4 件全量终态：
+     * PUT /agent-configs/{agentKey} body——8 件全量终态：
      * systemPrompt/modelConfigKey null/缺省/纯空白＝清空覆盖回落枚举默认；
-     * webSearchEnabled/fetchUrlEnabled 缺省＝true（开）——表单初始化拉齐 13 件全量提交，
-     * 防缺省字段被误刷回。值面无动＝幂等回执（不落痕不写行）。
+     * webSearchEnabled/fetchUrlEnabled/safetyCheckEnabled 缺省＝true（开）——表单初始化拉齐 23 件
+     * 全量提交，防缺省字段被误刷回/误翻安全开关；三上限 null/缺省＝清空覆盖回落代码缺省、
+     * 非正＝显式不限、须整数（小数 400 PRJ_093 平台拒并透传）。值面无动＝幂等回执（不落痕不写行）。
      */
     interface AgentConfigUpdateCommand {
       systemPrompt: string | null;
       modelConfigKey: string | null;
       webSearchEnabled: boolean;
       fetchUrlEnabled: boolean;
+      safetyCheckEnabled: boolean | null;
+      roundsLimit: number | null;
+      durationLimitMinutes: number | null;
+      promptTokensLimit: number | null;
     }
 
     /**
-     * 配置变更留痕行 12 件（GET /agent-configs/{agentKey}/traces；服务端定死 operatedAt 倒序＝最近先）：
-     * id + old/new 四件对全量快照（prompt/modelConfigKey null＝缺省回落态、两开关恒在场）＋操作者两肢＋operatedAt。
-     * **无专用回滚端点**——回滚＝old 四件快照 PUT 写回（＝一次新变更、留新痕）。
+     * 配置变更留痕行 20 件（GET /agent-configs/{agentKey}/traces；服务端定死 operatedAt 倒序＝最近先）：
+     * id + old/new 八件对全量快照（prompt/modelConfigKey 与三上限 null＝缺省回落态、三开关恒在场）＋
+     * 操作者两肢＋operatedAt。**无专用回滚端点**——回滚＝old 八件快照 PUT 写回（＝一次新变更、留新痕）。
      */
     interface AgentConfigTrace {
       /** TSID 十进制串 */
@@ -1435,10 +1462,18 @@ declare namespace Api {
       oldModelConfigKey: string | null;
       oldWebSearchEnabled: boolean;
       oldFetchUrlEnabled: boolean;
+      oldSafetyCheckEnabled: boolean;
+      oldRoundsLimit: number | null;
+      oldDurationLimitMinutes: number | null;
+      oldPromptTokensLimit: number | null;
       newSystemPrompt: string | null;
       newModelConfigKey: string | null;
       newWebSearchEnabled: boolean;
       newFetchUrlEnabled: boolean;
+      newSafetyCheckEnabled: boolean;
+      newRoundsLimit: number | null;
+      newDurationLimitMinutes: number | null;
+      newPromptTokensLimit: number | null;
       operatorId: string;
       operatorName: string;
       operatedAt: string;
@@ -1464,9 +1499,9 @@ declare namespace Api {
       modelConfigKey: string | null;
     }
 
-    /** 工具面行（GET /agent-tools tools 元素 = PUT /agent-tools/{toolName} 回执，同 schema）：骨架/harness 内建恒 true 锁死、增强按运营配置生效态。 */
+    /** 工具面行（GET /agent-tools tools 元素 = PUT /agent-tools/{slot}/{toolName} 回执，同 schema）：骨架/harness 内建恒 true 锁死、增强按运营配置生效态。 */
     interface AgentTool {
-      /** 工具注册名（模型可见名＝开关按名寻址键；清单读面即全集） */
+      /** 工具注册名（模型可见名＝开关按名寻址键；清单读面即全集；两槽同名工具各自独立） */
       name: string;
       kind: AgentToolKind;
       /** 挂载态（false＝在册但退出装配面——模型不可见） */
@@ -1475,9 +1510,9 @@ declare namespace Api {
     }
 
     /**
-     * 工具面槽位块（GET /agent-tools 元素）：slot 与技能槽位同键、slotName 中文名随行直读；
-     * 呈现序＝平台资产在前、harness 内建在后。增强两件挂载态＝main 座配置 flag（开关窄幅写口
-     * 挂 main 行开关列）——读面两入口同源。
+     * 工具面槽位块（GET /agent-tools 元素，main＋executor 两行）：slot 与技能槽位同键、
+     * slotName 中文名随行直读；呈现序＝平台资产在前、harness 内建在后。增强件挂载态按本槽位
+     * 配置 flag 派生（两槽同名工具各自独立、缺省开）。
      */
     interface AgentToolSlot {
       slot: SkillSlot;
@@ -1485,7 +1520,7 @@ declare namespace Api {
       tools: AgentTool[];
     }
 
-    /** PUT /agent-tools/{toolName} body——enabled 必填无缺省（缺省 null 400 PRJ_037）。 */
+    /** PUT /agent-tools/{slot}/{toolName} body——enabled 必填无缺省（缺省 null 400 PRJ_037）。 */
     interface AgentToolToggleCommand {
       enabled: boolean;
     }

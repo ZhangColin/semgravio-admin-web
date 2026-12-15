@@ -1,4 +1,4 @@
-# E2E 测试 seam（#57 落地，#56 六域共用；#61 扩成本域、#62 扩单价表域、#63 扩素材域、#64 契约增量、#67 扩技能域（#68 指派）、#87 扩合同域、#88 扩供应商账号域（#123 改名：叶 270 新路由键／路径／权限码＋全链 /provider-accounts；#124 余额提醒六操作＋账号行 8 余额字段）、#89 扩付款核验域、#90 扩模型档位域、#91 扩智能体配置档位化、#92 扩生产承接域与订单范围录入、#125 扩能力配置域（叶 350：两能力卡片＋候选队列编排＋留痕）、#126 扩审核计数域（叶 360：按周／类型聚合计数））
+# E2E 测试 seam（#57 落地，#56 六域共用；#61 扩成本域、#62 扩单价表域、#63 扩素材域、#64 契约增量、#67 扩技能域（#68 指派）、#87 扩合同域、#88 扩供应商账号域（#123 改名：叶 270 新路由键／路径／权限码＋全链 /provider-accounts；#124 余额提醒六操作＋账号行 8 余额字段）、#89 扩付款核验域、#90 扩模型档位域、#91 扩智能体配置档位化、#92 扩生产承接域与订单范围录入、#125 扩能力配置域（叶 350：两能力卡片＋候选队列编排＋留痕）、#126 扩审核计数域（叶 360：按周／类型聚合计数）、#127 扩智能体配置（23 件读面／8 件全量写／20 件留痕／工具双槽位＋槽位写口））
 
 headless Chrome（`playwright-core` 系统 channel，**免下载浏览器**）+ `page.route` 全量 mock。
 mock fixtures 的字段形状**派生自 admin :8081 `/v3/api-docs`**（各域 `support/*-fixtures.mjs` 头注释标明
@@ -76,13 +76,17 @@ e2e/
                            （可更新 true/false/null 包级统一）、frontmatter 四型值（string/number/
                            array/object）；安装/更新/启停/卸载变异由 harness 就地改；#68 指派态
                            SKILL_ASSIGNMENTS 两槽初始指派（#112 subagent 槽已拆）——PUT 整包替换
-                           就地变异；#69/#118 智能体配置
-                           AGENT_CONFIGS 两座 13 件读面（main 双覆盖且主配置停用＋fetchUrl 关 / executor
-                           无覆盖行标记 false 且写者时刻 null）＋AGENT_TRACES 12 件（统一 modelConfigKey
-                           ＋变化项过滤＋「（默认）」靶）＋EDGE_CONFIGS/EDGE_TRACES 四把（naming 覆盖、
-                           compaction/classification/refinement 全默认）＋AGENT_TOOL_SLOTS 当前只余
-                           main 一行——工具开关窄幅写口挂 main 行开关列，main 槽增强件挂载态由 harness
-                           按 main 配置 flag 派生（同源不漂移））
+                           就地变异；#69/#118/#127 智能体配置
+                           AGENT_CONFIGS 两座 23 件读面（main 双覆盖＋model 停用靶＋fetchUrl 关＋
+                           safetyCheckEnabled 关＋roundsLimit=300 覆盖／durationLimitMinutes=0 显式不限
+                           覆盖／promptTokensLimit 默认 / executor 无覆盖行标记全 false 且写者时刻 null、
+                           三上限取默认 0／180／500000000）＋AGENT_TRACES 20 件（八件对：prompt/model 两
+                           key＋两工具开关＋安全开关＋三上限；含「（默认）」「不限」与仅变化项靶）＋
+                           EDGE_CONFIGS/EDGE_TRACES 四把（naming 覆盖、其余全默认；留痕新件恒缺省态）＋
+                           AGENT_TOOL_SLOTS 两行槽位（main 8 件含 read_document＋executor 2 件同名增强）
+                           ——两槽增强件挂载态由 harness 按各自槽位配置 flag 派生（同源不漂移）；
+                           槽位写口 PUT /agent-tools/{slot}/{toolName}；failNext 注入 PRJ_034/035/036/037
+                           与 PRJ_093，delayNextAgentToolToggleMs 供 loading 隔离断言）
   material.e2e.mjs        素材域验收流（清单契约字段（kind 裸值 + operator 两列）/status 单选·沉淀
                            时间闭区间（Instant UTC）·projectId 精确过滤/分页 1-based/详情抽屉（元数据 +
                            content 全文）/停用⇄启用按状态门控切换（抽屉 reload 二次回读——回执 summary
@@ -97,13 +101,17 @@ e2e/
                            切签/进入加载 GET 预填/选项表不列 builtin＋停用行可勾与警示色实态/
                            增减保存 PUT 整包＋toast 无确认＋回读刷新/空勾选＝清空/空→非空/
                            失败注入 400 SKL_011 透传；#112 撤预检：无预检钮＋全程零 precheck 请求）
-  agent-config.e2e.mjs    智能体配置验收流（#69/#118：两座 main/executor 无 designer＋页面级一次
-                           模型配置清单/停用配置不可选＋已绑定停用警示/13 件读面（含增强工具开关存储态
-                           与无覆盖行写者 null）/4 件全量 PUT（初始化拉齐＋未覆盖不误写覆盖）＋显式
-                           「清空覆盖」回落枚举默认＋12 件留痕（统一 modelConfigKey）与 4 件快照回滚/
-                           边缘四把合一签（含 refinement 无 precheck＋read 码门控＋窄写 {modelConfigKey}
-                           ＋显式清空回落 flash＋留痕收起）/工具面只余 main 一行（无 subagent）＋增强工具
-                           受控开关即时 PUT＋失败回滚/PRJ_034·074·075＋PRJ_036 失败透传 toast）
+  agent-config.e2e.mjs    智能体配置验收流（#69/#118/#127：两座 main/executor 无 designer＋页面级一次
+                           模型配置清单/停用配置不可选＋已绑定停用警示/23 件读面（安全审核开关＋三上限
+                           生效值/覆盖标记/代码缺省预览 0／180／500000000＋增强工具开关存储态＋无覆盖行
+                           写者 null）/8 件全量 PUT（初始化拉齐＋未覆盖默认传 null＋0 显式保留＋空输入传
+                           null＋未修改安全开关与上限携带当前值＋小数输入层拦截）/PRJ_034·074·075·093
+                           透传＋显式单字段「清空覆盖」回落枚举默认/20 件留痕（八件对＋仅变化项＋（默认）
+                           ＋上限 0 显不限）与 8 件旧快照回滚/边缘四把合一签（新件缺省不脏显＋refinement
+                           无 precheck＋窄写 {modelConfigKey}＋显式清空回落 flash）/工具面 main＋executor
+                           两行槽位（标题直读 slotName＋同名工具独立＋loading 互不串＋骨架锁死＋缺 toggle
+                           码增强禁用）＋PUT /agent-tools/{slot}/{toolName} {enabled}＋成功 toast 回读＋
+                           PRJ_034/037·035·036 失败透传且开关不回弹）
   contract.e2e.mjs        合同域验收流（#87 A 批 T1：清单契约字段（contractNo/id/orderId mono＋
                            statusName tag＋version＋金额分格式化）/四维筛选（status 多选逗号＋
                            createdFrom·To＋orderId/contractNo 精确）/分页 1-based/详情抽屉 720

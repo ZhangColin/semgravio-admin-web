@@ -1779,7 +1779,7 @@ declare namespace App {
             save: string;
             saved: string;
           };
-          /** 智能体配置页（#69 初建；#118 两座＋13 件读面＋4 件全量 PUT＋边缘四把＋工具面）。 */
+          /** 智能体配置页（#69 初建；#118 两座＋13 件读面＋4 件全量 PUT＋边缘四把＋工具面；#127 23 件读面／8 件全量写／20 件留痕／工具双槽位）。 */
           agentConfig: {
             title: string;
             tab: {
@@ -1810,6 +1810,12 @@ declare namespace App {
               viewDefault: string;
               clearOverride: string;
               clearedOverride: string;
+              safetySection: string;
+              safetyTip: string;
+              limitsSection: string;
+              limitsTip: string;
+              fallbackLimit: string;
+              limitPlaceholder: string;
               toolsSection: string;
               toolsTip: string;
               lastWrite: string;
@@ -1831,10 +1837,15 @@ declare namespace App {
               modelConfigKey: string;
               webSearch: string;
               fetchUrl: string;
+              safetyCheck: string;
+              roundsLimit: string;
+              durationLimitMinutes: string;
+              promptTokensLimit: string;
             };
             defaultValue: string;
             stateOn: string;
             stateOff: string;
+            limitUnlimited: string;
             tool: {
               name: string;
               kind: string;

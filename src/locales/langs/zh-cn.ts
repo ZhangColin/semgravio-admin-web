@@ -1578,7 +1578,7 @@ const local: App.I18n.Schema = {
         save: '保存指派',
         saved: '已保存 {slot} 指派'
       },
-      /** 智能体配置页（#69 初建；#118 两座＋13 件读面＋4 件全量 PUT＋边缘四把＋工具面）。 */
+      /** 智能体配置页（#69 初建；#118 两座＋13 件读面＋4 件全量 PUT＋边缘四把＋工具面；#127 追平——23 件读面／8 件全量写／20 件留痕／工具双槽位）。 */
       agentConfig: {
         title: '智能体配置',
         tab: {
@@ -1609,6 +1609,12 @@ const local: App.I18n.Schema = {
           viewDefault: '查看默认',
           clearOverride: '清空覆盖',
           clearedOverride: '已清空「{field}」覆盖，回落默认',
+          safetySection: '内容安全审核',
+          safetyTip: '缺省开；显式关闭作用于需求梳理对话与生成后的对话区，清空覆盖回落默认开。',
+          limitsSection: '生成上限',
+          limitsTip: '留空＝清空覆盖回落默认；0＝显式不限；正数＝设限（仅整数）。保存时全量提交。',
+          fallbackLimit: '清空覆盖后回落 {value}',
+          limitPlaceholder: '留空＝默认；0＝不限',
           toolsSection: '增强工具开关（存储态）',
           toolsTip: '关闭即退出主智能体装配面、开启即回归；保存时随配置全量提交。',
           lastWrite: '最近写者：{name} · {time}',
@@ -1629,12 +1635,17 @@ const local: App.I18n.Schema = {
           systemPrompt: '系统提示词',
           modelConfigKey: '模型配置',
           webSearch: '联网搜索',
-          fetchUrl: '网页抓取'
+          fetchUrl: '网页抓取',
+          safetyCheck: '内容安全审核',
+          roundsLimit: '轮数上限',
+          durationLimitMinutes: '时长上限（分钟）',
+          promptTokensLimit: '提示词 Token 上限'
         },
-        /** 留痕/时间线值面呈现：null＝缺省回落态、布尔两态。 */
+        /** 留痕/时间线值面呈现：null＝缺省回落态、布尔两态、上限 0＝不限。 */
         defaultValue: '（默认）',
         stateOn: '开',
         stateOff: '关',
+        limitUnlimited: '不限',
         tool: {
           name: '工具名',
           kind: '类别',

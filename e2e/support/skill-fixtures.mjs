@@ -381,17 +381,25 @@ export const SKILL_ASSIGNMENTS = {
 /** executor 空→非空靶（doc-writer 行 id——PUT body 断言锚）。 */
 export const EMPTY_SLOT_ROW_ID = '740223456789000301';
 
-/* ---- 智能体配置域（#69 初建；#118 重设改版——两座＋13 件读面＋4 件全量 PUT＋12 件留痕＋边缘四把＋工具面）。
- * 契约要点（api-docs 实读）：
+/* ---- 智能体配置域（#69 初建；#118 重设改版；#127 追平 #122——两座＋23 件读面＋8 件全量 PUT＋20 件留痕＋边缘四把＋工具双槽位）。
+ * 契约要点（api-docs／admin #155/#156 实读）：
  * - 两座：main=主智能体 / executor=run 执行体（designer 已退役，两座以外 404 PRJ_033＝4033）；默认配置键均 flash；
- * - 读面 13 件：agentKey/agentName/systemPrompt/modelConfigKey/systemPromptOverridden/modelConfigKeyOverridden/
- *   defaultSystemPrompt/defaultModelConfigKey/webSearchEnabled/fetchUrlEnabled/operatorId/operatorName/updatedAt；
- * - 写口 4 件全量 PUT：systemPrompt/modelConfigKey（null/缺省/纯空白＝清覆盖回落枚举默认）＋webSearchEnabled/fetchUrlEnabled（缺省 true＝开）；
- * - 留痕 12 件：id + old/new 四件对（systemPrompt/modelConfigKey/webSearchEnabled/fetchUrlEnabled）+ operatorId/operatorName/operatedAt；
+ * - 读面 23 件：agentKey/agentName/systemPrompt/modelConfigKey/systemPromptOverridden/modelConfigKeyOverridden/
+ *   defaultSystemPrompt/defaultModelConfigKey/webSearchEnabled/fetchUrlEnabled/safetyCheckEnabled/
+ *   roundsLimit/durationLimitMinutes/promptTokensLimit/roundsLimitOverridden/durationLimitMinutesOverridden/
+ *   promptTokensLimitOverridden/defaultRoundsLimit/defaultDurationLimitMinutes/defaultPromptTokensLimit/
+ *   operatorId/operatorName/updatedAt；
+ * - 写口 8 件全量 PUT：systemPrompt/modelConfigKey（null/缺省/纯空白＝清覆盖回落枚举默认）＋
+ *   webSearchEnabled/fetchUrlEnabled/safetyCheckEnabled（缺省 true＝开）＋三上限（null＝清空覆盖回落代码缺省、
+ *   非正＝显式不限、须整数——小数 400 PRJ_093＝4093）；
+ * - 留痕 20 件：id + old/new 八件对（prompt/modelConfigKey/两工具开关/安全开关/三上限）+ operatorId/operatorName/operatedAt；
  * - 边缘四把：naming/compaction/classification/refinement（precheck 已退役 404 PRJ_064＝4064），值面仅 modelConfigKey 一件，默认均 flash；
- * - 工具面两座槽位（当前只余 main 一行，执行体不挂工具）；工具开关窄幅写口挂 main 行开关列，main 槽增强件挂载态由 harness 按 main 配置 flag 派生。
- * 覆盖矩阵：main＝prompt/modelConfigKey 双覆盖（modelConfigKey=legacy-pro 已停用警示靶、fetchUrlEnabled=false、有写者）/
- * executor＝无覆盖行（覆盖标记双 false、写者与时刻三件 null、工具开关双 true、留痕空）；
+ *   边缘留痕同形且新件恒缺省态（安全开关 true、三上限 null）；
+ * - 工具面两座槽位（main 主智能体＋executor run 执行体，两槽同名增强件 web_search/fetch_url 各自开关）；
+ *   挂载态由 harness 按各自槽位配置 flag 派生（同源不漂移）；骨架/内建恒 true 锁死。
+ * 覆盖矩阵：main＝prompt/modelConfigKey 双覆盖（modelConfigKey=legacy-pro 已停用警示靶、fetchUrlEnabled=false、
+ * safetyCheckEnabled=false、roundsLimit=300 覆盖、durationLimitMinutes=0 显式不限覆盖、promptTokensLimit 默认、
+ * 有写者）/ executor＝无覆盖行（覆盖标记全 false、写者与时刻三件 null、三开关全 true、三上限取默认 0／180／500000000、留痕空）；
  * 边缘 naming=pro 覆盖＋有写者，compaction/classification/refinement 全默认＋写者与时刻 null。 ---- */
 
 /** main 座枚举默认 prompt（覆盖预览/回落落点断言锚——清空覆盖即回此值）。 */
@@ -406,7 +414,7 @@ export const EXECUTOR_DEFAULT_PROMPT = '你是 run 执行体：负责生成/更�
 /** main 座覆盖模型配置（已绑定后遭停用的警示靶；回滚 PUT body 断言锚）。 */
 export const MAIN_OVERRIDE_MODEL = 'legacy-pro';
 
-/** 配置读面 13 件（harness 写变异就地改；executor 无覆盖行＝标记双 false、写者与时刻三件 null）。 */
+/** 配置读面 23 件（harness 写变异就地改；executor 无覆盖行＝标记全 false、写者与时刻三件 null）。 */
 export const AGENT_CONFIGS = {
   main: {
     agentKey: 'main',
@@ -419,9 +427,19 @@ export const AGENT_CONFIGS = {
     defaultModelConfigKey: 'flash',
     webSearchEnabled: true,
     fetchUrlEnabled: false,
+    safetyCheckEnabled: false,
+    roundsLimit: 300,
+    durationLimitMinutes: 0,
+    promptTokensLimit: 500000000,
+    roundsLimitOverridden: true,
+    durationLimitMinutesOverridden: true,
+    promptTokensLimitOverridden: false,
+    defaultRoundsLimit: 0,
+    defaultDurationLimitMinutes: 180,
+    defaultPromptTokensLimit: 500000000,
     operatorId: '700200',
     operatorName: '运营·技能管理员',
-    updatedAt: '2026-09-20T09:30:00Z'
+    updatedAt: '2026-09-25T09:30:00Z'
   },
   executor: {
     agentKey: 'executor',
@@ -434,6 +452,16 @@ export const AGENT_CONFIGS = {
     defaultModelConfigKey: 'flash',
     webSearchEnabled: true,
     fetchUrlEnabled: true,
+    safetyCheckEnabled: true,
+    roundsLimit: 0,
+    durationLimitMinutes: 180,
+    promptTokensLimit: 500000000,
+    roundsLimitOverridden: false,
+    durationLimitMinutesOverridden: false,
+    promptTokensLimitOverridden: false,
+    defaultRoundsLimit: 0,
+    defaultDurationLimitMinutes: 180,
+    defaultPromptTokensLimit: 500000000,
     operatorId: null,
     operatorName: null,
     updatedAt: null
@@ -444,25 +472,79 @@ export const AGENT_CONFIGS = {
 export const AGENT_KEYS = ['main', 'executor'];
 
 /**
- * 配置变更留痕 12 件（operatedAt 倒序预排——最近在前；harness 写变异 unshift 新痕）。
- * t2（新）＝仅 fetchUrl 关——「只渲染变化项」靶；
- * t1（旧）＝prompt＋modelConfigKey 双覆盖——多字段变化＋null 显「（默认）」靶（两 flag 未动不显）。
+ * 配置变更留痕 20 件（operatedAt 倒序预排——最近在前；harness 写变异 unshift 新痕）。
+ * t4（新）＝安全开关开→关＋网页抓取开→关＋时长上限（默认）→不限——仅变化项靶；
+ * t3＝提示词 Token 上限 500000000→（默认）；
+ * t2＝轮数上限（默认）→300；
+ * t1（旧）＝prompt＋modelConfigKey 双覆盖（null 显「（默认）」靶，其余未动不显）。
  */
 export const AGENT_TRACES = {
   main: [
+    {
+      id: '740224000000000004',
+      oldSystemPrompt: MAIN_OVERRIDE_PROMPT,
+      oldModelConfigKey: MAIN_OVERRIDE_MODEL,
+      oldWebSearchEnabled: true,
+      oldFetchUrlEnabled: true,
+      oldSafetyCheckEnabled: true,
+      oldRoundsLimit: 300,
+      oldDurationLimitMinutes: null,
+      oldPromptTokensLimit: null,
+      newSystemPrompt: MAIN_OVERRIDE_PROMPT,
+      newModelConfigKey: MAIN_OVERRIDE_MODEL,
+      newWebSearchEnabled: true,
+      newFetchUrlEnabled: false,
+      newSafetyCheckEnabled: false,
+      newRoundsLimit: 300,
+      newDurationLimitMinutes: 0,
+      newPromptTokensLimit: null,
+      operatorId: '700200',
+      operatorName: '运营·技能管理员',
+      operatedAt: '2026-09-25T09:30:00Z'
+    },
+    {
+      id: '740224000000000003',
+      oldSystemPrompt: MAIN_OVERRIDE_PROMPT,
+      oldModelConfigKey: MAIN_OVERRIDE_MODEL,
+      oldWebSearchEnabled: true,
+      oldFetchUrlEnabled: true,
+      oldSafetyCheckEnabled: true,
+      oldRoundsLimit: 300,
+      oldDurationLimitMinutes: null,
+      oldPromptTokensLimit: 500000000,
+      newSystemPrompt: MAIN_OVERRIDE_PROMPT,
+      newModelConfigKey: MAIN_OVERRIDE_MODEL,
+      newWebSearchEnabled: true,
+      newFetchUrlEnabled: true,
+      newSafetyCheckEnabled: true,
+      newRoundsLimit: 300,
+      newDurationLimitMinutes: null,
+      newPromptTokensLimit: null,
+      operatorId: '700200',
+      operatorName: '运营·技能管理员',
+      operatedAt: '2026-09-20T09:30:00Z'
+    },
     {
       id: '740224000000000002',
       oldSystemPrompt: MAIN_OVERRIDE_PROMPT,
       oldModelConfigKey: MAIN_OVERRIDE_MODEL,
       oldWebSearchEnabled: true,
       oldFetchUrlEnabled: true,
+      oldSafetyCheckEnabled: true,
+      oldRoundsLimit: null,
+      oldDurationLimitMinutes: null,
+      oldPromptTokensLimit: null,
       newSystemPrompt: MAIN_OVERRIDE_PROMPT,
       newModelConfigKey: MAIN_OVERRIDE_MODEL,
       newWebSearchEnabled: true,
-      newFetchUrlEnabled: false,
+      newFetchUrlEnabled: true,
+      newSafetyCheckEnabled: true,
+      newRoundsLimit: 300,
+      newDurationLimitMinutes: null,
+      newPromptTokensLimit: null,
       operatorId: '700200',
       operatorName: '运营·技能管理员',
-      operatedAt: '2026-09-20T09:30:00Z'
+      operatedAt: '2026-09-15T09:00:00Z'
     },
     {
       id: '740224000000000001',
@@ -470,10 +552,18 @@ export const AGENT_TRACES = {
       oldModelConfigKey: null,
       oldWebSearchEnabled: true,
       oldFetchUrlEnabled: true,
+      oldSafetyCheckEnabled: true,
+      oldRoundsLimit: null,
+      oldDurationLimitMinutes: null,
+      oldPromptTokensLimit: null,
       newSystemPrompt: MAIN_OVERRIDE_PROMPT,
       newModelConfigKey: MAIN_OVERRIDE_MODEL,
       newWebSearchEnabled: true,
       newFetchUrlEnabled: true,
+      newSafetyCheckEnabled: true,
+      newRoundsLimit: null,
+      newDurationLimitMinutes: null,
+      newPromptTokensLimit: null,
       operatorId: '1',
       operatorName: '王建设',
       operatedAt: '2026-09-10T08:00:00Z'
@@ -529,7 +619,7 @@ export const EDGE_CONFIGS = {
   }
 };
 
-/** 边缘留痕 12 件（与两座同 DTO，非 modelConfigKey 快照件恒缺省态：prompt null、开关 true）。 */
+/** 边缘留痕 20 件（与两座同 DTO，非 modelConfigKey 快照件恒缺省态：prompt null、三开关 true、三上限 null）。 */
 export const EDGE_TRACES = {
   naming: [
     {
@@ -538,10 +628,18 @@ export const EDGE_TRACES = {
       oldModelConfigKey: null,
       oldWebSearchEnabled: true,
       oldFetchUrlEnabled: true,
+      oldSafetyCheckEnabled: true,
+      oldRoundsLimit: null,
+      oldDurationLimitMinutes: null,
+      oldPromptTokensLimit: null,
       newSystemPrompt: null,
       newModelConfigKey: 'pro',
       newWebSearchEnabled: true,
       newFetchUrlEnabled: true,
+      newSafetyCheckEnabled: true,
+      newRoundsLimit: null,
+      newDurationLimitMinutes: null,
+      newPromptTokensLimit: null,
       operatorId: '700210',
       operatorName: '运营·智能体管理员',
       operatedAt: '2026-10-20T10:00:00Z'
@@ -553,9 +651,9 @@ export const EDGE_TRACES = {
 };
 
 /**
- * 工具面（`AiplatformAgentToolSlotResponse` 形状——slotName 契约直读；两座槽位、当前只余 main 一行，
- * 执行体不挂工具、subagent 槽已退役）。main 槽两增强件 enabled 为占位——harness 读面按 main 配置 flag
- * 派生（同源不漂移）；骨架恒 true 锁死（PRJ_036）。
+ * 工具面（`AiplatformAgentToolSlotResponse` 形状——slotName 契约直读；main＋executor 两行，两槽同名增强件各自开关）：
+ * main 槽六骨架（含 read_document）＋两增强；executor 槽（生成内核 / run 执行体）两件同名增强。
+ * 增强件 enabled 为占位——harness 读面按各自槽位配置 flag 派生（同源不漂移）；骨架恒 true 锁死（PRJ_036）。
  */
 export const AGENT_TOOL_SLOTS = [
   {
@@ -563,12 +661,21 @@ export const AGENT_TOOL_SLOTS = [
     slotName: '主智能体',
     tools: [
       { name: 'ask_user', kind: 'SKELETON', enabled: true, description: '每轮一问的澄清工具（问答挂起的唯一起源——编排链路）' },
-      { name: 'savePrd', kind: 'SKELETON', enabled: true, description: 'PRD 产出/修订落盘＋业务登记（编排链路）' },
+      { name: 'savePrd', kind: 'SKELETON', enabled: true, description: 'PRD 产出/修订落盘＋业务登记（需求侧判定的观测面——编排链路）' },
       { name: 'list_workspace_files', kind: 'SKELETON', enabled: true, description: '工作区文件清单（答询查证只读件）' },
       { name: 'read_workspace_file', kind: 'SKELETON', enabled: true, description: '读工作区文件内容（答询查证只读件）' },
       { name: 'query_project_facts', kind: 'SKELETON', enabled: true, description: '查项目事实含系统访问地址（答询查证只读件）' },
-      { name: 'fetch_url', kind: 'ENHANCEMENT', enabled: true, description: '读用户贴的 http/https 地址内容（增强可关）' },
-      { name: 'web_search', kind: 'ENHANCEMENT', enabled: true, description: '自主搜索调研补缺口（增强可关——成本与滥用可控）' }
+      { name: 'fetch_url', kind: 'ENHANCEMENT', enabled: true, description: '读用户贴的 http/https 地址内容（外部资料，取数口安全底线兜底——增强可关）' },
+      { name: 'web_search', kind: 'ENHANCEMENT', enabled: true, description: '自主搜索调研补缺口（增强可关——成本与滥用可控）' },
+      { name: 'read_document', kind: 'SKELETON', enabled: true, description: '读项目资料与消息附件中的文档（缺省转文字、长文档目录分次读、可指定页/图——三处共用，不设开关）' }
+    ]
+  },
+  {
+    slot: 'executor',
+    slotName: 'run 执行体',
+    tools: [
+      { name: 'fetch_url', kind: 'ENHANCEMENT', enabled: true, description: '生成内核读网页（与主智能体同一工具；后台内核行单独开关，缺省开）' },
+      { name: 'web_search', kind: 'ENHANCEMENT', enabled: true, description: '生成内核联网搜索（与主智能体同一工具；后台内核行单独开关，缺省开——用量归这一场生成）' }
     ]
   }
 ];

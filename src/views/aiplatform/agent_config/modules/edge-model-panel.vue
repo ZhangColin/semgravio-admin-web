@@ -10,6 +10,7 @@ import {
 import { useAuth } from '@/hooks/business/auth';
 import { $t } from '@/locales';
 import { formatDateTime } from '@/utils/common';
+import { AGENT_TRACE_FIELD_LABEL, agentTraceChangedFields, formatAgentTraceValue } from './agent-config-trace';
 import ModelConfigSelect from './model-config-select.vue';
 
 const props = withDefaults(
@@ -90,10 +91,6 @@ async function handleClearOverride() {
   }
 }
 
-function formatTraceValue(value: string | null) {
-  return value ?? $t('page.aiplatform.agentConfig.defaultValue');
-}
-
 onMounted(load);
 </script>
 
@@ -147,12 +144,14 @@ onMounted(load);
         <NCollapseItem :title="$t('page.aiplatform.agentConfig.traces.title')" name="traces">
           <NTimeline v-if="expandedNames.includes('traces') && traces.length" size="large">
             <NTimelineItem v-for="trace in traces" :key="trace.id" type="info" :time="formatDateTime(trace.operatedAt)">
-              <div v-if="trace.oldModelConfigKey !== trace.newModelConfigKey" class="mt-2px text-13px">
-                <span class="text-[var(--n-text-color-3)]">{{ $t('page.aiplatform.agentConfig.field.modelConfigKey') }}：</span>
-                <span class="font-mono">{{ formatTraceValue(trace.oldModelConfigKey) }}</span>
-                <span class="mx-4px">→</span>
-                <span class="font-mono">{{ formatTraceValue(trace.newModelConfigKey) }}</span>
-              </div>
+              <template v-if="agentTraceChangedFields(trace).length">
+                <div v-for="field in agentTraceChangedFields(trace)" :key="field.key" class="mt-2px text-13px">
+                  <span class="text-[var(--n-text-color-3)]">{{ $t(AGENT_TRACE_FIELD_LABEL[field.key]) }}：</span>
+                  <span class="font-mono">{{ formatAgentTraceValue(field.key, field.from) }}</span>
+                  <span class="mx-4px">→</span>
+                  <span class="font-mono">{{ formatAgentTraceValue(field.key, field.to) }}</span>
+                </div>
+              </template>
               <div v-else class="mt-2px text-12px text-gray-400">
                 {{ $t('page.aiplatform.agentConfig.traces.noVisibleChange') }}
               </div>
