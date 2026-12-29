@@ -1,6 +1,7 @@
-# 管理后台前端 - 生产编排（#94；对齐 aiplatform deploy/web.compose.yml 布局）
+# 管理后台前端 - 生产编排（#94；对齐 wishift/aiplatform 统一部署约定）
 # 服务器应用根执行：docker compose -f deploy/web.compose.yml up -d --build
 # （BACKEND_URL 经 env_file ../.env.production 注入——路径相对本 compose 文件解析）
+# 镜像标签：:latest 为当前运行版；:previous 由 release.sh 在构建前打上「上一版」（server.sh rollback 用）。
 # 应用容器只接入共享 webnet，不映射宿主端口；对外服务由共享 nginx 反代。
 name: semgravio-admin-web
 
@@ -23,6 +24,9 @@ services:
       retries: 3
       start_period: 30s
     restart: unless-stopped
+    # 同机还有别的服务：本产品出问题时不能把整台机器拖垮
+    mem_limit: 256m
+    stop_grace_period: 30s
     logging:
       driver: "json-file"
       options:

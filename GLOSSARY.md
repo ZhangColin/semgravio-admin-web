@@ -402,6 +402,14 @@ admin-web 发布链路齐备。**本票只写脚本/配置/文档 + 静态验证
 - **仓库根保留三件＝前端特殊性**（用户接受）：`.env`/`.env.prod`（Vite 约定构建配置必须居根）、`.dockerignore`（构建上下文＝仓库根——pnpm workspace 需全仓源码，aiplatform 的 web 只需子目录）。
 - **证书沿用证书商原文件名**（用户拍板，不做改名约定）：`admin.semgravio.com_bundle.pem` / `admin.semgravio.com.key`；`.dockerignore` 补 `deploy/certs`（防私钥进 build context），`.gitignore` `certs/`/`*.pem` 拦截入仓。
 
+### 2026-12-29 发布流程与证书自动化统一（对齐 wishift / aiplatform 模板）
+
+- **一键发布** `deploy/release.sh` 重排为 0/7–7/7：本机检查（`pnpm typecheck`＋临时目录生产构建，`SKIP_VERIFY=1` 可跳）→ 站点配置与 SSH → 同步服务器 `.env.production`（本机有才上传）→ 服务器前置检查（nginx/webnet/BACKEND_URL/acme 证书/门禁）→ 发布批次（`git merge --ff-only develop` 到 main＋`vYYYY.M.D.N` 本地标签，失败删标签切回 develop）→ 打包上传 → 服务器清场解包 → 构建前打 `:previous` 标签 → 构建 → `up -d --no-build` → 门禁装 conf 与证书 → 等就绪并冒烟（180s 重试）→ 切回 develop。本仓 main 仍保持只快进、无合并提交。
+- **证书自动化** 新增 `deploy/tls.sh`（照抄 wishift，仅远端目录改本仓）：`issue`（自动补 A 记录→Let's Encrypt DNS-01 via acme.sh→投放 `~/acme-certs/admin-web/`→生成续期钩子→登记自动续期）/ `renew` / `info` / `dns`；服务名、域名、证书文件名都从 `deploy/nginx/admin-web.conf` 读取；证书经门禁装进共享 nginx。历史人工证书 `deploy/certs/` 被取代，下次发布清场删除。
+- **运维** `deploy/server.sh` 增 `rollback`（`:previous` 重建＋冒烟）与 `status` 证书剩余天数；冒烟 `deploy/smoke-remote.sh` 改为 `DOMAIN` 必填、去掉 `-k`（系统信任库校验证书链）、新增深层路由 SPA fallback 200。
+- **基础容器** `deploy/web.Dockerfile` 对齐 `node:24-bookworm-slim`（pnpm@12.14.0）＋`nginx:1.28-alpine`；compose 补 `mem_limit: 256m`、`stop_grace_period: 30s`。
+- **已执行（2026-12-29，用户确认）**：`deploy/tls.sh issue` 签发 admin.semgravio.com Let's Encrypt 证书（到期 2027-03-29，钩子 `~/acme-certs/install-admin-web.sh` 登记自动续期），首次经门禁 reload 成功，`tls.sh info` 与线上 HTTPS 冒烟通过；原 TrustAsia 人工证书退役。
+
 ### 2026-09-16 AI 平台六域页面 grilling（admin-web #56，消费 admin BFF aiplatform 34 端点；后端已就绪 admin#62/#63–73）
 
 admin 仓 aiplatform BFF 已全量落地（`/api/admin/aiplatform/**` 34 端点，忠实透传 provider `/api/backoffice/**`），菜单 V15 已种、前端无页。本票 grill 拍板 UI 形态与联调口径，逐域按 matt 流程拆票实现（不分批）。

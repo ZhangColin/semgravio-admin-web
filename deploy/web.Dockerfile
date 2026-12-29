@@ -1,26 +1,27 @@
-# 管理后台前端（Semgravio admin-web）- 生产镜像（#94）
+# 管理后台前端（Semgravio admin-web）- 生产镜像（#94；基础容器对齐 wishift/aiplatform 统一口径）
 # 多阶段：deps 装 pnpm workspace 依赖 → builder 生产构建 → runner 只留静态产物 + nginx。
 # 运行时经 BACKEND_URL（容器启动注入，后端源站口径）将 /api/admin/** 反代到 admin BFF。
+# 镜像在服务器侧构建（ARM64），构建上下文＝仓库根。
 
 # ---- deps：安装 workspace 全部依赖（含 packages/* 内部包，需其 package.json 参与解析）----
-FROM node:20-alpine AS deps
+FROM node:24-bookworm-slim AS deps
 WORKDIR /app
-RUN corepack enable && corepack prepare pnpm@10 --activate
+RUN npm install -g pnpm@12.14.0 --no-audit --no-fund
 COPY .npmrc package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY packages ./packages
 RUN pnpm install --frozen-lockfile
 
 # ---- builder：生产构建（vite build --mode prod，VITE_SERVICE_BASE_URL=/api/admin 同源口径）----
-FROM node:20-alpine AS builder
+FROM node:24-bookworm-slim AS builder
 WORKDIR /app
-RUN corepack enable && corepack prepare pnpm@10 --activate
+RUN npm install -g pnpm@12.14.0 --no-audit --no-fund
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=deps /app/packages ./packages
 COPY . .
 RUN pnpm build
 
 # ---- runner：nginx 静态站点 + 启动注入 BACKEND_URL ----
-FROM nginx:1.27-alpine AS runner
+FROM nginx:1.28-alpine AS runner
 
 # 静态产物
 COPY --from=builder /app/dist /usr/share/nginx/html

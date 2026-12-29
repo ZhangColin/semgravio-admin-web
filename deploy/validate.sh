@@ -41,9 +41,11 @@ check '.dockerignore 放行构建所需的 .env（VITE_ 公共配置）' '.docke
 check '.dockerignore 放行构建所需的 .env.prod（同源 /api/admin 口径）' '.dockerignore' '^!\.env\.prod$'
 
 echo '== B. 多阶段镜像 =='
+check 'Dockerfile 构建阶段基础容器 node:24-bookworm-slim（对齐 wishift/aiplatform）' 'deploy/web.Dockerfile' '^FROM node:24-bookworm-slim AS deps$'
 check 'Dockerfile deps 阶段（pnpm workspace 依赖安装）' 'deploy/web.Dockerfile' '^FROM .* AS deps$'
 check 'Dockerfile builder 阶段（生产构建）' 'deploy/web.Dockerfile' '^FROM .* AS builder$'
 check 'Dockerfile 运行阶段基于 nginx' 'deploy/web.Dockerfile' '^FROM nginx'
+check 'Dockerfile 运行阶段基础容器 nginx:1.28-alpine（对齐 wishift/aiplatform）' 'deploy/web.Dockerfile' '^FROM nginx:1\.28-alpine AS runner$'
 check 'Dockerfile 运行阶段只拷静态产物 dist' 'deploy/web.Dockerfile' 'COPY --from=builder .*/dist '
 check 'Dockerfile 拷入 nginx 配置模板' 'deploy/web.Dockerfile' 'default\.conf\.template'
 check 'Dockerfile 模板不放官方 envsubst 扫描目录（/etc/nginx/templates/）' 'deploy/web.Dockerfile' 'default\.conf\.template /etc/nginx/templates/' invert=1
@@ -61,6 +63,8 @@ check 'compose 无宿主端口映射' 'deploy/web.compose.yml' '^[[:space:]]+por
 check 'compose 经 env_file 注入 BACKEND_URL（../.env.production，相对 compose 文件解析）' 'deploy/web.compose.yml' '\.\./\.env\.production'
 check 'compose healthcheck 打 127.0.0.1（同上：打 localhost 恒 unhealthy）' 'deploy/web.compose.yml' '"CMD", "wget".*"http://127\.0\.0\.1/"'
 check 'compose 探测不打 localhost' 'deploy/web.compose.yml' '"CMD", "wget".*http://localhost' invert=1
+check 'compose 内存上限 mem_limit 256m（统一约定）' 'deploy/web.compose.yml' '^[[:space:]]+mem_limit: 256m$'
+check 'compose 停止宽限期 stop_grace_period 30s（统一约定）' 'deploy/web.compose.yml' '^[[:space:]]+stop_grace_period: 30s$'
 
 echo '== D. nginx SPA 回退与代理 =='
 NGX_TMPL='deploy/nginx/default.conf.template'
@@ -87,6 +91,7 @@ echo '== G. 全部 shell 脚本语法 =='
 check_sh 'deploy/server.sh 语法' 'deploy/server.sh'
 check_sh 'deploy/release.sh 语法' 'deploy/release.sh'
 check_sh 'deploy/validate.sh 语法' 'deploy/validate.sh'
+check_sh 'deploy/tls.sh 语法' 'deploy/tls.sh'
 
 echo '== H. 一键发布链路（#95） =='
 BUNDLE_SH='deploy/build-bundle.sh'
@@ -108,16 +113,25 @@ check 'infra 目录 semgravio-infra（可覆盖）' "$REL" 'INFRA_DIR="\$\{INFRA
 check '前置检查含共享 nginx 健康' "$REL" 'semgravio-nginx'
 check '前置检查含 webnet' "$REL" 'docker network inspect webnet'
 check '前置检查含 BACKEND_URL 已填且源站口径' "$REL" 'BACKEND_URL='
-check '前置检查含证书 admin.semgravio.com_bundle.pem' "$REL" 'admin\.semgravio\.com_bundle\.pem'
-check '前置检查含私钥 admin.semgravio.com.key' "$REL" 'admin\.semgravio\.com\.key'
-check '发布脚本含上传步骤（scp）' "$REL" 'scp -i'
+check '域名字段从站点配置读取（server_name）' "$REL" 'server_name'
+check '证书文件名从站点配置读取（CERT_NAMES）' "$REL" 'CERT_NAMES='
+check '前置检查证书投放点 acme-certs/admin-web' "$REL" 'acme-certs/admin-web'
+check '发布脚本含上传步骤（scp）' "$REL" 'scp .*-i'
+check 'SKIP_VERIFY=1 跳过本机检查开关' "$REL" 'SKIP_VERIFY'
+check '本机检查跑 pnpm typecheck 与 pnpm build' "$REL" 'pnpm exec vite build --mode prod'
 check 'SKIP_BUILD=1 复用现有包开关' "$REL" 'SKIP_BUILD'
-check '解包不覆盖现网 env 与证书（git archive 产物＋解包后现网输入复核）' "$REL" '解包后 .* 丢失'
+check '同步服务器环境值（本机 .env.production 自动上传）' "$REL" '已上传 \.env\.production'
+check '发布批次：快进合并 develop 到 main' "$REL" 'git merge --ff-only develop'
+check '发布批次：打 vYYYY.M.D.N 本地标签' "$REL" 'TAG="v\$\{DATE_TAG\}\.\$\(\(N \+ 1\)\)"'
+check '批次失败清理：删标签并切回 develop' "$REL" 'git tag -d "\$TAG"'
+check '解包不覆盖现网 env（git archive 产物＋解包后现网输入复核）' "$REL" '解包后 .* 丢失'
 check '解包前清场：删上一版残留（应用目录 − 包内清单）' "$REL" 'comm -23 "\$WORK/present" "\$WORK/manifest"'
 check '清场先验包清单锚点（防坏包清空应用目录）' "$REL" 'grep -qxF "\$a" "\$WORK/manifest"'
-check '清场不动现网输入（排除 deploy/certs/ 与 .env.production）' "$REL" "-not -path './deploy/certs/\*' -not -name '.env\.production'"
-check 'conf 与证书只经门禁安装' "$REL" 'install-nginx-conf\.sh'
-# 冒烟三断言（301/200/401）在 K 节对共用脚本 deploy/smoke-remote.sh 统一检查，此处不重复
+check '清场不动现网输入（仅排除 .env.production）' "$REL" "-not -name '\.env\.production'"
+check 'conf 与证书只经门禁安装（证书源为 acme-certs/admin-web）' "$REL" 'install-nginx-conf\.sh" admin-web .* "\$HOME/acme-certs/admin-web"'
+check '构建前打「上一版」标签（:previous 供回退）' "$REL" 'semgravio-admin-web:previous'
+check '冒烟等待重试（最长 180s）' "$REL" '\-ge 180'
+# 冒烟断言（301/200/401/深层路由）在 K 节对共用脚本 deploy/smoke-remote.sh 统一检查，此处不重复
 check '不触碰 PG/Redis/预览网络（无相关命令）' "$REL" 'pg_dump|semgravio-pg|semgravio-redis|previewnet' invert=1
 
 OPS='deploy/server.sh'
@@ -126,6 +140,8 @@ check '运维入口 status 子命令' "$OPS" 'status\)'
 check '运维入口 logs 子命令' "$OPS" 'logs\)'
 check '运维入口 restart 子命令（不重建镜像）' "$OPS" 'restart\)'
 check '运维入口 smoke 子命令' "$OPS" 'smoke\)'
+check '运维入口 rollback 子命令（:previous 回退）' "$OPS" 'rollback\)'
+check '运维 status 显示证书剩余有效期' "$OPS" '剩余 .* 天'
 
 echo '== I. 共享 nginx 接入配置（#95） =='
 CONF='deploy/nginx/admin-web.conf'
@@ -151,9 +167,12 @@ check '.gitignore 不忽略模板 *.example' '.gitignore' '^!.*example'
 echo '== K. 运维入口与中文手册（#96） =='
 check_sh '冒烟脚本语法（bash -n）' "$SMOKE"
 check '冒烟走真实 SNI（--resolve，不依赖隐式 443 兜底）' "$SMOKE" 'resolve'
+check '冒烟 DOMAIN 必填且取自站点配置' "$SMOKE" 'DOMAIN:'
+check '冒烟不加 -k（系统信任库校验证书链）' "$SMOKE" 'curl -sk' invert=1
 check '冒烟断言 HTTP→HTTPS 301' "$SMOKE" '"301"'
-check '冒烟断言 HTTPS 首页 200' "$SMOKE" '"200"'
-check '冒烟断言未登录当前用户 401' "$SMOKE" '"401"'
+check '冒烟断言 HTTPS 首页 200' "$SMOKE" '"HTTPS 首页.*" 200 '
+check '冒烟断言未登录当前用户 401' "$SMOKE" 'check "未登录当前用户接口.*" 401 '
+check '冒烟断言深层路由回退 200' "$SMOKE" 'SPA fallback'
 check '运维冒烟与发布冒烟共用同一脚本（deploy.sh 侧）' "$OPS" 'smoke-remote\.sh'
 check '运维冒烟与发布冒烟共用同一脚本（deploy/release.sh 侧）' "$REL" 'smoke-remote\.sh'
 check '未知子命令用法＋非零退出' "$OPS" 'exit 64'
@@ -164,12 +183,27 @@ check '手册列明全部运维子命令（status）' "$DOC" 'deploy/server\.sh 
 check '手册列明全部运维子命令（logs web）' "$DOC" 'deploy/server\.sh logs web'
 check '手册列明全部运维子命令（restart）' "$DOC" 'deploy/server\.sh restart'
 check '手册列明全部运维子命令（smoke）' "$DOC" 'deploy/server\.sh smoke'
-check '手册含证书私钥权限保护（chmod 600）' "$DOC" 'chmod 600'
+check '手册列明全部运维子命令（rollback）' "$DOC" 'deploy/server\.sh rollback'
+check '手册含自动证书签发命令（deploy/tls.sh issue）' "$DOC" 'deploy/tls\.sh issue'
+check '手册含证书续期/查期（renew/info）' "$DOC" 'deploy/tls\.sh renew'
 check '手册含 BACKEND_URL URI 原样转发示例' "$DOC" 'auth/login'
 check '手册含深层 history 路由检查' "$DOC" 'history 路由'
 check '手册明确部署包不得提交 Git' "$DOC" '不得提交 Git'
 check '手册明确基础设施不由本仓部署' "$DOC" '不由本仓|不归本仓'
 check '手册明确静态实施与真实发布边界' "$DOC" '静态验证|真实发布'
+
+echo '== L. 证书自动化（tls.sh，对齐 wishift/aiplatform） =='
+TLS='deploy/tls.sh'
+check 'tls.sh 存在' "$TLS" '.'
+check 'tls.sh 四个子命令（issue/renew/info/dns）' "$TLS" 'issue\|renew\|info\|dns'
+check 'tls.sh 使用 acme.sh 与 Let'"'"'s Encrypt DNS-01（dns_ali）' "$TLS" 'dns dns_ali'
+check 'tls.sh 投放点 acme-certs/<service>' "$TLS" 'CERT_DIR="\$HOME/acme-certs/\$SERVICE"'
+check 'tls.sh 续期钩子走 nginx 门禁' "$TLS" 'install-nginx-conf\.sh'
+check 'tls.sh 自动补域名 A 记录（阿里云 DNS API，幂等）' "$TLS" 'AddDomainRecord'
+check 'tls.sh 服务名/域名/证书文件名从站点配置读取' "$TLS" 'SERVICE=\$\(basename "\$CONF" \.conf\)'
+check 'tls.sh 远端目录默认 semgravio-admin-web' "$TLS" 'REMOTE_DIR="\$\{REMOTE_DIR:-semgravio-admin-web\}"'
+check '站点 conf 证书路径与 deploy/nginx 服务名一致' "$CONF" '/etc/nginx/certs/admin-web/'
+check '证书投放点非应用目录 deploy/certs（统一 acme-certs）' "$REL" 'app/deploy/certs|REMOTE_DIR-/deploy/certs' invert=1
 
 echo
 if [ "$fail" -eq 0 ]; then
