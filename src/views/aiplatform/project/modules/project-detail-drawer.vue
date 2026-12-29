@@ -5,16 +5,20 @@
  * 项目域纯读、各 tab 数据各自独立端点——除基本信息外均「v-if 按 tab 挂载即加载」
  * （切 tab 卸载重挂，天然重置；抽屉每次打开 activeTab 回 basic）。对话史/PRD/版本/交付文件
  * 归档项目照读（工作区保留）。
- * 一键回收（#105）是项目域唯一页内动作：回收钮按 project:reclaim 码显隐（不按状态——清理出口
- * 恒可达），$dialog 确认（展示回收范围：项目连同工作区全删）与请求收口在父页列表页。
+ * 一键回收（#105）与保持运行开关（#132）是项目域页内动作：回收钮按 project:reclaim 码显隐
+ * （不按状态——清理出口恒可达），$dialog 确认（展示回收范围：项目连同工作区全删）与请求收口在父页列表页。
+ * 保持运行开关（#132）：基本信息展示状态/备注/打开时间与「正在启动」标记；打开弹层填备注
+ * （可留空、至多 200 字）→ PUT 响应直填详情；关闭走 $dialog 二次确认（说明回收语义）。
+ * 开关动作按 project:keep-running 码显隐（读面沿用 project:read）；失败走 onError 透传不吞。
  */
 import { computed, ref, watch } from 'vue';
-import { NButton, NTag } from 'naive-ui';
-import { fetchGetAiplatformProject } from '@/service/api';
+import { NButton, NForm, NFormItem, NInput, NModal, NTag } from 'naive-ui';
+import { fetchGetAiplatformProject, fetchSetAiplatformProjectKeepRunning } from '@/service/api';
 import { useAuth } from '@/hooks/business/auth';
 import { $t } from '@/locales';
 import {
   PRODUCTION_READ_AUTH,
+  PROJECT_KEEP_RUNNING_AUTH,
   PROJECT_RECLAIM_AUTH,
   billingWriteAuth,
   orderStatusTagColor,
@@ -67,13 +71,60 @@ const { hasAuth } = useAuth();
 const canReadProduction = hasAuth(PRODUCTION_READ_AUTH);
 /** 回收钮按码显隐（#105——动刀类独立写码 ADR-0045；不按项目状态门控，清理出口恒可达）。 */
 const canReclaim = hasAuth(PROJECT_RECLAIM_AUTH);
+/** 保持运行开关按独立写码显隐（#132；读面沿用 project:read）。 */
+const canKeepRunning = hasAuth(PROJECT_KEEP_RUNNING_AUTH);
 const canBillingOps = computed(() => Object.values(billingWriteAuth).some(code => hasAuth(code)));
+
+/* ---- 保持运行开关（#132）：打开弹层填备注 + 关闭二次确认；响应直填详情 ---- */
+const keepRunningModalVisible = ref(false);
+const keepRunningNote = ref('');
+const keepRunningSubmitting = ref(false);
+
+function openKeepRunningModal() {
+  keepRunningNote.value = '';
+  keepRunningModalVisible.value = true;
+}
+
+/** 保持运行写口单点：PUT → 响应直填详情 + 成功 toast；失败由 onError 透传原文，返回 false 留窗可重试。 */
+async function submitKeepRunning(payload: Api.Aiplatform.ProjectKeepRunningPayload, successKey: App.I18n.I18nKey) {
+  const { data, error } = await fetchSetAiplatformProjectKeepRunning(props.projectId, payload);
+  if (!error && data) {
+    detail.value = data;
+    window.$message?.success($t(successKey));
+    return true;
+  }
+  return false;
+}
+
+async function handleEnableKeepRunning() {
+  const note = keepRunningNote.value.trim();
+  const payload: Api.Aiplatform.ProjectKeepRunningPayload = note ? { enabled: true, note } : { enabled: true };
+  keepRunningSubmitting.value = true;
+  const ok = await submitKeepRunning(payload, 'page.aiplatform.project.keepRunning.success.enabled');
+  keepRunningSubmitting.value = false;
+  if (ok) keepRunningModalVisible.value = false;
+  return ok;
+}
+
+function handleDisableKeepRunning() {
+  const target = detail.value;
+  if (!target) return;
+  window.$dialog?.warning({
+    title: $t('page.aiplatform.project.keepRunning.disableConfirm.title'),
+    content: `${target.name}（${target.id}）\n${$t('page.aiplatform.project.keepRunning.disableConfirm.tip')}`,
+    positiveText: $t('page.aiplatform.project.keepRunning.disableConfirm.confirm'),
+    negativeText: $t('common.cancel'),
+    onPositiveClick: () => submitKeepRunning({ enabled: false }, 'page.aiplatform.project.keepRunning.success.disabled')
+  });
+}
 
 watch(visible, val => {
   if (val) {
     detail.value = null;
     activeTab.value = 'basic';
     productionSupplementRequired.value = null;
+    keepRunningModalVisible.value = false;
+    keepRunningNote.value = '';
     loadDetail();
   }
 });
@@ -121,6 +172,54 @@ watch(visible, val => {
               <div class="desc-label">{{ $t('page.aiplatform.project.archived') }}</div>
               <div class="desc-value">
                 <span class="text-14px">{{ detail.archived ? $t('page.aiplatform.project.archivedYes') : $t('page.aiplatform.project.archivedNo') }}</span>
+              </div>
+            </div>
+            <!-- 保持运行（#132）：状态 + 正在启动标记 + 开关动作（按 project:keep-running 码显隐） -->
+            <div class="desc-row">
+              <div class="desc-label">{{ $t('page.aiplatform.project.keepRunning.column') }}</div>
+              <div class="desc-value">
+                <div class="flex-col items-start gap-4px">
+                  <div class="flex flex-wrap items-center gap-8px">
+                    <NTag v-if="detail.keepRunning" type="success" size="small">
+                      {{ $t('page.aiplatform.project.keepRunning.label') }}
+                    </NTag>
+                    <span v-else class="text-14px text-#999">{{ $t('page.aiplatform.project.keepRunning.off') }}</span>
+                    <NTag v-if="detail.keepRunning && detail.keepRunningStarting" type="warning" size="small">
+                      {{ $t('page.aiplatform.project.keepRunning.starting') }}
+                    </NTag>
+                    <NButton
+                      v-if="canKeepRunning"
+                      size="tiny"
+                      ghost
+                      :type="detail.keepRunning ? 'warning' : 'primary'"
+                      @click="detail.keepRunning ? handleDisableKeepRunning() : openKeepRunningModal()"
+                    >
+                      {{
+                        detail.keepRunning
+                          ? $t('page.aiplatform.project.keepRunning.disableAction')
+                          : $t('page.aiplatform.project.keepRunning.enableAction')
+                      }}
+                    </NButton>
+                  </div>
+                  <span
+                    v-if="detail.keepRunning && detail.keepRunningStarting"
+                    class="text-12px text-#999"
+                  >
+                    {{ $t('page.aiplatform.project.keepRunning.startingHint') }}
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div class="desc-row">
+              <div class="desc-label">{{ $t('page.aiplatform.project.keepRunning.note') }}</div>
+              <div class="desc-value">
+                <span class="break-all text-14px">{{ detail.keepRunningNote ?? $t('page.aiplatform.project.keepRunning.placeholder') }}</span>
+              </div>
+            </div>
+            <div class="desc-row">
+              <div class="desc-label">{{ $t('page.aiplatform.project.keepRunning.enabledAt') }}</div>
+              <div class="desc-value">
+                <span class="text-14px">{{ formatDateTime(detail.keepRunningEnabledAt) }}</span>
               </div>
             </div>
             <div class="desc-row">
@@ -220,6 +319,29 @@ watch(visible, val => {
       </NTabs>
     </NDrawerContent>
   </NDrawer>
+
+  <!-- 保持运行·打开弹层（#132）：备注可留空、至多 200 字；确认调 PUT 并用响应直填详情 -->
+  <NModal
+    v-model:show="keepRunningModalVisible"
+    :title="$t('page.aiplatform.project.keepRunning.modal.title')"
+    preset="dialog"
+    :positive-text="$t('page.aiplatform.project.keepRunning.modal.confirm')"
+    :negative-text="$t('common.cancel')"
+    :positive-button-props="{ loading: keepRunningSubmitting }"
+    @positive-click="handleEnableKeepRunning"
+  >
+    <NForm label-placement="top" :show-feedback="false" class="flex-col-stretch gap-12px pt-8px">
+      <NFormItem :label="$t('page.aiplatform.project.keepRunning.modal.noteLabel')">
+        <NInput
+          v-model:value="keepRunningNote"
+          type="textarea"
+          :maxlength="200"
+          show-count
+          :placeholder="$t('page.aiplatform.project.keepRunning.modal.notePlaceholder')"
+        />
+      </NFormItem>
+    </NForm>
+  </NModal>
 </template>
 
 <style scoped>

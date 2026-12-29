@@ -100,6 +100,7 @@
 | **知识观测 (knowledge observation)** | aiplatform 知识检索的纯观测合一页（#117，菜单叶 330，sort=18，`carbon:radar`，两读口共用权限码 `admin:aiplatform:knowledge:read`）：置顶向量服务健康卡（`GET /aiplatform/knowledge-health` 当次探活三件：`available` / `checkedAt` / `elapsedMs`〔JSON string〕，探活失败只报 `available=false` 照常 200、不报错页）＋下方命中留痕分页表（`GET /aiplatform/knowledge-retrievals`，cartisan `PageResponse`，1-based，服务端定死检索时间倒序不开排序；行内 tag 区分「已命中」／「无命中（真没有：`degraded=false` 且 `hits` 空）」／「已降级（服务挂了：`degraded=true`）」，命中条目呈现 `kind`/`sourceProjectName`/`title`/`chunk` 四件；筛选支持 `projectId` 精确＋`from`/`to` 检索时间**闭区间** ISO-8601 Instant UTC，均可缺省） |
 | **生成过程统计 (run records)** | aiplatform 生成稳定性票组（#668/#677/#682/#683）后的六读口纯观测一页（#121，菜单叶 340，sort=19，`carbon:analytics`，六口共用权限码 `admin:aiplatform:run-records:read`，`/api/admin/aiplatform/run-records` 前缀全 GET）：错误类别聚合（九类机制码行：总次数/涉及项目数/恢复次数/白烧时间近似〔次数×场均一轮耗时合计〕/按项目分布＋未归类排前文案前 10）→ 失控苗头触发率（重复提醒/最长连错＞3/清单单项卡＞30 分钟，各携 triggered/runs/rate）→ 耗时结构（模型/命令/工具/平台四桶合计与占比＋命令按动作类型分布＋完成检查交回）→ 时长费用分位（中位数＋90 分位**最近秩法不取平均**，费用按币种各算）＋按日汇总（场数/各结束方式场数/总用时/总费用）＋按项目逐场下钻（`/projects/{id}` 分页，行内 stats 原样摘要）。**窗口口径**：from/to 为 yyyy-MM-dd 闭区间、均可缺省（缺省＝近 7 天，**回执回显生效窗口**——页面显示服务端实际解析段）；runType（generate 首建含「接着做」续场/fix 迭代）与 version（平台版本戳精确匹配）为取自 stats 的筛选键、五聚合口同绑，projectId＋runKind 仅 errors 口携带。**老档不伪装**：#677 前无 stats 老档不进聚合、苗头分母 0＝rate null（呈现「-」区别于真 0%）、分位空窗 null、空对象如实空。_Avoid_: runType 与 runKind 混称——runType＝生成种类（stats 键），runKind＝记录种类（5=工作总结/8=失败留账，errors 过滤参数） |
 | **审核计数 (moderation counts)** | aiplatform 审核记录按 UTC 周与类型聚合计数的单读口一页（#126，BFF #157 镜像 aiplatform #715；菜单叶 360「审核计数」、sort=21、`carbon:security`、路由键 `aiplatform_safety_record`、路径 `/aiplatform/safety/record`；权限码 `admin:aiplatform:safety-record:read` 一读一码）。`GET /aiplatform/safety-records/weekly-counts` 查询参数 `type`（1=用户的话被挡下／2=回答或图片被拦／3=超限后不带审核重发／4=供应商不支持所以没审核，端侧双语映射、未收录码原样显示）与 `from`/`to`（ISO-8601 Instant UTC 带 Z，半开区间 `[from, to)`）均可缺省且**未选键不出站 query**；回执 `[{type, weekStart:"YYYY-MM-DD", count:number}]` 按周倒序、同周类型升序（服务端定序、端侧不重排），无数据 `[]` 空态；`count` 为 int64 JSON number **数字直读**不字符串化；筛选变化即重查，400／404 等错误信封原文 toast 透传 |
+| **保持运行 (keep running)** | 项目级开关（#132，BFF admin #159 镜像 aiplatform #739–#743）：打开后平台不再自动休眠／封存该项目（**只挡自动回收，管理员手动休眠／封存等动作照常**）；打开时若项目已休眠／封存，平台在后台异步唤醒（详情 `keepRunningStarting=true` 表示「正在启动」，收敛后 false）；关闭后下一次定时扫描按原闲置时间照常回收。项目清单行 `keepRunning: boolean` 列＋三态筛选（全部＝不传／开着 `true`／关闭 `false`）；详情四字段 `keepRunning`／`keepRunningNote`（可空、至多 200 字、空白归一 null）／`keepRunningEnabledAt`（ISO LocalDateTime，可空）／`keepRunningStarting`；`PUT /aiplatform/projects/{id}/keep-running` body `{enabled, note?}` 幂等、响应＝更新后的项目详情；写码 `admin:aiplatform:project:keep-running`（读面沿用 `admin:aiplatform:project:read`），错误信封 `400/4109` 操作者缺失、`400/4110` 备注超长、`409/4111` 未生成过系统、`400/4112` 缺 `enabled`、`404/4001` 项目不存在；沙箱所属项目引用 `WorkspaceProjectRef.keepRunning` 为 true 时项目名旁显示「保持运行」标记 |
 
 ---
 
@@ -159,6 +160,12 @@
 ## 本仓库决策（Decisions）
 
 > 通过 `/grill-with-docs` 逐条结晶。已定稿的迁移至 `docs/adr/`。
+
+### 2026-12-29 「保持运行」开关（#132——对接 admin #159／aiplatform #739–#743）✅
+
+- **读面**：项目清单行 `keepRunning` 布尔列（true → success tag「保持运行」，false → 「—」）＋筛选三态（全部／开着=query `true`／关闭=query `false`，重置回全部不传参）；项目详情四字段（状态/备注/打开时间/正在启动）；沙箱清单与详情所属项目引用 `project.keepRunning=true` 时项目名旁「保持运行」标记。
+- **写面**：`PUT /aiplatform/projects/{id}/keep-running`（body `{enabled, note?}`，幂等，响应＝更新后的项目详情——直填抽屉免回读）。打开弹层备注可留空、至多 200 字；关闭走 `.n-dialog` 二次确认（说明下一次扫描照常休眠/封存）。写码 `admin:aiplatform:project:keep-running` 独立显隐（读面沿用 `project:read`）；错误信封（409 PRJ_111 未生成过系统／400 PRJ_110 备注超长／400 PRJ_109 操作者缺失）走全局 onError 原文透传、不吞错、弹层保留可重试。
+- **文案**：中英文案键一一对应（`page.aiplatform.project.keepRunning.*` 与 `page.aiplatform.workspace.keepRunning`）；E2E：project 139/139、workspace 86/86，全量 22 域 1506/1506 绿；harness 权限码补 `admin:aiplatform:project:keep-running` 共 87 码。
 
 ### 2026-12-15 对接 #149 追平批次收口（#122——子票 #123–#131 全部落地；本地真链对账通过，线上发版待整批执行）
 

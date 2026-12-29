@@ -139,7 +139,7 @@ export function fetchDownloadOrderSourcePackage(id: string) {
   return request<Blob, 'blob'>({ url: `/aiplatform/orders/${id}/source-package`, method: 'get', responseType: 'blob' });
 }
 
-/** GET /aiplatform/projects——项目清单（四维检索：status 三档单选/创建时间区间/externalId/projectId 精确）。 */
+/** GET /aiplatform/projects——项目清单（五维检索：status 三档单选/创建时间区间/externalId/projectId 精确/keepRunning 三态）。 */
 export function fetchGetAiplatformProjectList(params: Api.Aiplatform.ProjectSearchParams) {
   return request<Api.Common.PageResponse<Api.Aiplatform.ProjectSummary>>({
     url: '/aiplatform/projects',
@@ -151,6 +151,16 @@ export function fetchGetAiplatformProjectList(params: Api.Aiplatform.ProjectSear
 /** GET /aiplatform/projects/{id}——项目详情（订单引用双档 active/latest + 成本指针 + 工作区引用）。 */
 export function fetchGetAiplatformProject(id: string) {
   return request<Api.Aiplatform.ProjectDetail>({ url: `/aiplatform/projects/${id}`, method: 'get' });
+}
+
+/**
+ * PUT /aiplatform/projects/{id}/keep-running——保持运行开关（#132，admin #159＝aiplatform #739–#743）。
+ * body `{ enabled, note? }`；幂等；响应＝更新后的项目详情（含 keepRunningStarting 正在启动标记）——
+ * 直填详情免回读。错误信封（409 PRJ_111 未生成过系统／400 PRJ_110 备注超长／400 PRJ_109 操作者缺失）
+ * 走全局 onError 原文透传。
+ */
+export function fetchSetAiplatformProjectKeepRunning(id: string, data: Api.Aiplatform.ProjectKeepRunningPayload) {
+  return request<Api.Aiplatform.ProjectDetail>({ url: `/aiplatform/projects/${id}/keep-running`, method: 'put', data });
 }
 
 /** GET /aiplatform/projects/{id}/conversation——对话史（全量同序 id 升序=对话序；REQ-20 载荷跳过只渲染 text/kind/answered/at）。 */

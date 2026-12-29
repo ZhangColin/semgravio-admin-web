@@ -19,6 +19,9 @@
  * （物理资源仍在）/ 未失联行与抽屉不渲染失联行（lostAt null——照封存字段口径条件渲染）/
  * 前端无「自动清理」类动作（处置出口＝后续 BFF 一键回收票）。
  *
+ * 覆盖验收（#132 保持运行）：所属项目 project.keepRunning=true 时清单项目列与抽屉项目名旁
+ * 显示「保持运行」标记（未开启项目不显示）。
+ *
  * 覆盖验收（#105 一键回收，BFF #129＝aiplatform #490/ADR-0045）：失联行「确认回收」显隐
  * （lostAt 非 null＋workspace:reclaim 码）/ 确认弹窗展示回收范围（工作区级＝只删单台沙箱、
  * 项目仍在）/ 同形回执 modal（逐面 CLEAN/UNTOUCHED 分示＋零残留成功条＋操作者落痕）/
@@ -112,6 +115,10 @@ async function main() {
   h.check('期望态/实态两列分示（运行 + 运行中）', (await firstRow.getByText('运行', { exact: true }).count()) > 0 && (await firstRow.getByText('运行中', { exact: true }).count()) > 0);
   h.check('卷大小字节串折算（5 GB）', await firstRow.getByText('5 GB', { exact: true }).isVisible());
   h.check('项目引用列渲染（校园社团招新小程序）', await firstRow.getByText('校园社团招新小程序').isVisible());
+  // #132 所属项目保持运行标记：project.keepRunning=true 时在项目名旁显示
+  const keepRunningRow = page.locator(ROW).filter({ hasText: '智能排课助手' });
+  h.check('项目引用列：保持运行项目显示「保持运行」标记', (await keepRunningRow.locator('.n-tag', { hasText: '保持运行' }).count()) === 1);
+  h.check('项目引用列：未开启项目无保持运行标记（首行）', (await firstRow.locator('.n-tag', { hasText: '保持运行' }).count()) === 0);
   const sealedListRow = page.locator(ROW).filter({ hasText: '口算天天练' });
   h.check('封存行：项目归档后缀 + 封存包大小（100 MB）', (await sealedListRow.getByText('已归档').count()) > 0 && (await sealedListRow.getByText('100 MB', { exact: true }).count()) > 0);
   const provisioningRow = page.locator(ROW).filter({ hasText: 'ws-7394120209100300102-app' });
@@ -175,6 +182,7 @@ async function main() {
   h.check('抽屉：封存字段不渲染（未封存）', (await drawer.getByText('封存时刻').count()) === 0);
   h.check('抽屉：resources 双资源（PostgreSQL + Redis + 连接串原文）', (await drawer.getByText('PostgreSQL').count()) > 0 && (await drawer.getByText('Redis').count()) > 0 && (await drawer.getByText('postgresql://dev:***@postgres:5432/app').count()) > 0 && (await drawer.getByText('redis://redis:6379/0').count()) > 0);
   h.check('抽屉：project 引用（教研备课知识库 + projectId）', (await drawer.getByText('7392120209100200009').count()) > 0);
+  h.check('抽屉：所属项目保持运行标记', (await drawer.locator('.n-tag', { hasText: '保持运行' }).count()) === 1);
   h.check('抽屉：未失联不渲染在册失联行（lostAt null——照封存字段条件渲染口径，#104）', (await drawer.getByText('在册失联').count()) === 0);
 
   /* ---------- 5b. 在册失联抽屉（#104，BFF #127）：失联标记 + 失联时长 + 项目行已删空态 ---------- */

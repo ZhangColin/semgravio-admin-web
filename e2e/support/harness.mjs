@@ -120,7 +120,8 @@ export function gridVersions(scope) {
  *          A 批 T2 写失败代表样 409/400 透传 toast 断言靶；failNextSweep 抛 500 WSP_002——
  *          #108 资源面透传靶；sweepRegistryUnreachable＝库不可达一刀未动回执（计数全零＋items 空）；
  *          dockerUnreachable/neverSampled/lastSweepNone＝大盘缺测·采样中·从未清扫三态读面靶；
- *          failNextSafetyRecordError='400'|'404'＝审核计数下一次读抛 400 类型非法／404 绑定失败原文透传靶）
+ *          failNextSafetyRecordError='400'|'404'＝审核计数下一次读抛 400 类型非法／404 绑定失败原文透传靶；
+ *          failNextKeepRunning='PRJ_109'|'PRJ_110'|'PRJ_111'＝保持运行 PUT 下一次抛对应错误信封透传靶）
  */
 export async function installAiplatformMocks(page, fixtures) {
   const calls = [];
@@ -128,6 +129,8 @@ export async function installAiplatformMocks(page, fixtures) {
     failNextQuote: false,
     failNextOrderScope: false,
     failNextCancelSigned: false,
+    /** #132 保持运行：注入下一次 PUT 的业务错误码 'PRJ_109'|'PRJ_110'|'PRJ_111'（不吞错透传靶） */
+    failNextKeepRunning: null,
     failNextWorkspaceWrite: false,
     failNextReprice: false,
     failNextRepriceError: null,
@@ -240,13 +243,16 @@ export async function installAiplatformMocks(page, fixtures) {
     return paginate(rows, query);
   }
 
-  /** 项目列表 mock：四维筛选（status 三档单值——与订单多选逗号串有意不同），归档照读不特殊处理。 */
+  /** 项目列表 mock：五维筛选（status 三档单值——与订单多选逗号串有意不同；#132 增 keepRunning 三态），归档照读不特殊处理。 */
   function projectListResponse(query) {
     let rows = [...fixtures.project.PROJECT_ROWS];
     const status = query.get('status');
     if (status) {
       rows = rows.filter(row => row.status === Number(status));
     }
+    const keepRunning = query.get('keepRunning');
+    if (keepRunning === 'true') rows = rows.filter(row => row.keepRunning === true);
+    if (keepRunning === 'false') rows = rows.filter(row => row.keepRunning === false);
     rows = filterByExternalId(rows, query);
     const projectId = query.get('projectId');
     if (projectId) {
@@ -1652,6 +1658,7 @@ export async function installAiplatformMocks(page, fixtures) {
             { code: 'admin:aiplatform:order:retry-archive', name: 'AI 平台 / 订单重试归档' },
             { code: 'admin:aiplatform:project:read', name: 'AI 平台 / 项目查看' },
             { code: 'admin:aiplatform:project:reclaim', name: 'AI 平台 / 项目回收' },
+            { code: 'admin:aiplatform:project:keep-running', name: 'AI 平台 / 项目保持运行' },
             { code: 'admin:aiplatform:billing:grant', name: 'AI 平台 / 账户赠送' },
             { code: 'admin:aiplatform:billing:manual-topup', name: 'AI 平台 / 手动充值录入' },
             { code: 'admin:aiplatform:billing:adjust', name: 'AI 平台 / 余额调整' },
@@ -2305,6 +2312,53 @@ export async function installAiplatformMocks(page, fixtures) {
           delete fixtures.workspace.WORKSPACE_DETAILS[detail.workspaceId];
         }
         return json(route, 200, { code: 200, message: 'ok', data: receipt, requestId: 'e2e-mock', errors: null });
+      }
+      const keepRunningMatch = path.match(/^\/aiplatform\/projects\/([^/]+)\/keep-running$/);
+      if (keepRunningMatch && method === 'PUT') {
+        // 保持运行开关（#132，admin #159＝aiplatform #739–#743）：body {enabled, note?}；幂等；
+        // 响应＝更新后的项目详情（含 keepRunningStarting 正在启动标记）；错误信封原文透传。
+        const id = keepRunningMatch[1];
+        const body = route.request().postDataJSON() ?? {};
+        const detail = fixtures.project.PROJECT_DETAILS[id];
+        if (!detail) {
+          return json(route, 404, { code: 4001, message: '项目不存在（PRJ_001）', data: null, requestId: 'e2e-mock', errors: null });
+        }
+        if (state.failNextKeepRunning) {
+          const code = state.failNextKeepRunning;
+          state.failNextKeepRunning = null;
+          if (code === 'PRJ_109') {
+            return json(route, 400, { code: 4109, message: '操作者缺失（PRJ_109）', data: null, requestId: 'e2e-mock', errors: null });
+          }
+          if (code === 'PRJ_110') {
+            return json(route, 400, { code: 4110, message: '保持运行备注至多 200 字（PRJ_110）', data: null, requestId: 'e2e-mock', errors: null });
+          }
+          return json(route, 409, { code: 4111, message: '项目尚未生成过系统，不能开启保持运行（PRJ_111）', data: null, requestId: 'e2e-mock', errors: null });
+        }
+        if (typeof body.enabled !== 'boolean') {
+          return json(route, 400, { code: 4112, message: '缺少 enabled（PRJ_112）', data: null, requestId: 'e2e-mock', errors: null });
+        }
+        const note = typeof body.note === 'string' && body.note.trim() ? body.note.trim() : null;
+        if (note && note.length > 200) {
+          return json(route, 400, { code: 4110, message: '保持运行备注至多 200 字（PRJ_110）', data: null, requestId: 'e2e-mock', errors: null });
+        }
+        if (body.enabled && detail.generatedAt === null) {
+          return json(route, 409, { code: 4111, message: '项目尚未生成过系统，不能开启保持运行（PRJ_111）', data: null, requestId: 'e2e-mock', errors: null });
+        }
+        if (body.enabled) {
+          // 幂等：重复打开保持首次 keepRunningEnabledAt；打开即置 keepRunningStarting=true（异步唤醒）
+          detail.keepRunning = true;
+          detail.keepRunningNote = note;
+          detail.keepRunningEnabledAt = detail.keepRunningEnabledAt ?? '2026-12-29T10:00:00';
+          detail.keepRunningStarting = true;
+        } else {
+          detail.keepRunning = false;
+          detail.keepRunningNote = null;
+          detail.keepRunningEnabledAt = null;
+          detail.keepRunningStarting = false;
+        }
+        const row = fixtures.project.PROJECT_ROWS.find(p => p.id === id);
+        if (row) row.keepRunning = detail.keepRunning;
+        return json(route, 200, { code: 200, message: 'ok', data: detail, requestId: 'e2e-mock', errors: null });
       }
       const versionMatch = path.match(/^\/aiplatform\/projects\/([^/]+)\/versions\/([^/]+)$/);
       if (versionMatch && method === 'GET') {

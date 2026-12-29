@@ -1128,6 +1128,39 @@ const local: App.I18n.Schema = {
           title: '回收项目',
           tip: '项目连同工作区全删：在飞 run 先级联停止 → 工作区销毁 → 项目真删；受理即删，不可恢复'
         },
+        /** 保持运行（#132）：清单列/三态筛选/详情展示与开关动作（写码 project:keep-running） */
+        keepRunning: {
+          column: '保持运行',
+          label: '保持运行',
+          off: '未开启',
+          placeholder: '—',
+          filter: {
+            all: '全部',
+            on: '开着',
+            off: '关闭'
+          },
+          note: '保持运行备注',
+          enabledAt: '保持运行打开时间',
+          starting: '正在启动',
+          startingHint: '唤醒在后台进行中，进展或失败原因可到对应沙箱详情查看',
+          enableAction: '打开保持运行',
+          disableAction: '关闭保持运行',
+          modal: {
+            title: '打开保持运行',
+            noteLabel: '备注（选填，至多 200 字）',
+            notePlaceholder: '填写开启原因等备注',
+            confirm: '确认打开'
+          },
+          disableConfirm: {
+            title: '关闭保持运行',
+            tip: '关闭后下一次定时扫描会按原闲置时间照常休眠或封存该项目',
+            confirm: '确认关闭'
+          },
+          success: {
+            enabled: '已打开保持运行',
+            disabled: '已关闭保持运行'
+          }
+        },
         form: {
           createdRange: '创建时间',
           externalId: '账号 External ID',
@@ -1277,6 +1310,8 @@ const local: App.I18n.Schema = {
         /** 一键回收（#105）：抽屉回收钮 + 清单失联行「确认回收」（lostAt 非 null 才渲染，按 workspace:reclaim 码显隐） */
         reclaim: '回收沙箱',
         reclaimLost: '确认回收',
+        /** 所属项目开启保持运行标记（#132） */
+        keepRunning: '保持运行',
         form: {
           desiredPlaceholder: '期望态（缺省全部）',
           actualPlaceholder: '容器实态（缺省全部）'

@@ -178,7 +178,13 @@ defineExpose({
               <span class="text-right text-#999">{{ $t('page.aiplatform.workspace.drawer.projectId') }}</span>
               <span class="font-mono">{{ detail.project.projectId }}</span>
               <span class="text-right text-#999">{{ $t('page.aiplatform.workspace.drawer.projectName') }}</span>
-              <span>{{ detail.project.name }}</span>
+              <span>
+                {{ detail.project.name }}
+                <!-- 所属项目保持运行标记（#132） -->
+                <NTag v-if="detail.project.keepRunning" type="success" size="small" class="ml-8px">
+                  {{ $t('page.aiplatform.workspace.keepRunning') }}
+                </NTag>
+              </span>
               <span class="text-right text-#999">{{ $t('page.aiplatform.workspace.drawer.projectArchived') }}</span>
               <span>
                 {{ detail.project.archived ? $t('page.aiplatform.workspace.drawer.projectArchivedYes') : $t('page.aiplatform.workspace.drawer.projectArchivedNo') }}

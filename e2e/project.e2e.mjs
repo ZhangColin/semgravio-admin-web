@@ -17,6 +17,12 @@
  * 同形回执 modal（项目级四面全清＋零残留成功条＋级联停止在飞 run＝是）/ 受理即删
  * （抽屉关闭＋列表行消失）。
  *
+ * 覆盖验收（#132 保持运行，BFF admin #159＝aiplatform #739–#743）：清单保持运行列＋三态筛选
+ * （开着/关闭/重置回全部传参）/ 详情基本信息状态·备注·打开时间·正在启动标记＋唤醒提示 /
+ * 打开备注弹层（≤200 字、可留空、PUT body 与响应直填免回读、正在启动 tag）/ 关闭二次确认
+ * （说明下一次扫描照常休眠/封存）/ 错误信封 409 PRJ_111·400 PRJ_110 原文透传不吞错 /
+ * 写码 project:keep-running 门控（无码动作不渲染、零写请求）。
+ *
  * 前置：dev server 跑在 :3001（`pnpm dev`）。运行：`node e2e/project.e2e.mjs`。
  */
 import { chromium } from 'playwright-core';
@@ -52,7 +58,7 @@ async function main() {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });
   page.on('pageerror', err => console.log('  [pageerror]', err.message.split('\n')[0]));
 
-  const { calls } = await installAiplatformMocks(page, { order: orderFixtures, project: projectFixtures });
+  const { calls, state } = await installAiplatformMocks(page, { order: orderFixtures, project: projectFixtures });
 
   /* ================= 1. 登录 → 侧栏「项目管理」菜单点亮 → 直达项目页 ================= */
   await page.goto(`${BASE}/auth/login`);
@@ -81,11 +87,18 @@ async function main() {
   h.check('statusName 直读渲染（进行中）', await firstRow.getByText('进行中').isVisible());
   h.check('归档布尔列渲染（否）', await firstRow.getByText('否', { exact: true }).isVisible());
   h.check('ownerDisplayName 渲染（王十二）', await firstRow.getByText('王十二').isVisible());
+  // #132 保持运行列：keepRunning=true 显示「保持运行」标签，其余显示「—」
+  h.check('保持运行列：首行（智能排课助手）显示保持运行标签', await firstRow.getByText('保持运行', { exact: true }).isVisible());
+  h.check(
+    '保持运行列：其余行显示占位「—」（首屏仅 1 枚保持运行 tag）',
+    (await page.locator(ROW).locator('.n-tag', { hasText: '保持运行' }).count()) === 1 &&
+      (await page.locator(ROW).filter({ hasText: '幼儿绘本共读机器人' }).getByText('—', { exact: true }).count()) > 0
+  );
   const archivedRow = page.locator(ROW).filter({ hasText: '幼儿绘本共读机器人' });
   h.check('归档行照读（已归档 + 是）', (await archivedRow.getByText('已归档').count()) > 0 && (await archivedRow.getByText('是', { exact: true }).count()) > 0);
   h.check('缺档 owner 占位（-）', (await page.locator(ROW).filter({ hasText: '幼儿绘本共读机器人' }).getByText('-', { exact: true }).count()) > 0);
 
-  /* ================= 3. 四维筛选：status 三档单选 + 时间区间 + externalId + projectId ================= */
+  /* ================= 3. 五维筛选：status 三档单选 + 保持运行三态 + 时间区间 + externalId + projectId ================= */
   // 3a. 状态单选：已归档（单值 status=3，非逗号串）
   await page.locator('.n-radio-button', { hasText: '已归档' }).click();
   await page.getByRole('button', { name: /搜\s*索/ }).click();
@@ -131,6 +144,35 @@ async function main() {
   q = new URLSearchParams(lastListCall(calls)?.query ?? '');
   h.check('重置后请求不带筛选参数', q.get('status') === null && q.get('externalId') === null && q.get('projectId') === null, lastListCall(calls)?.query);
 
+  // 3e. 保持运行三态（#132）：开着=true / 关闭=false / 重置回全部不传参
+  const keepRunningForm = page.locator('.n-form-item', { hasText: '保持运行' });
+  await keepRunningForm.locator('.n-radio-button', { hasText: '开着' }).click();
+  await page.getByRole('button', { name: /搜\s*索/ }).click();
+  await sleep(600);
+  q = new URLSearchParams(lastListCall(calls)?.query ?? '');
+  h.check('保持运行筛选「开着」绑 keepRunning=true', q.get('keepRunning') === 'true', lastListCall(calls)?.query);
+  h.check('开着筛选命中 1 行（智能排课助手）', (await page.locator(ROW).count()) === 1 && (await page.locator(ROW).first().getByText('智能排课助手').count()) > 0);
+  await keepRunningForm.locator('.n-radio-button', { hasText: '关闭' }).click();
+  await page.getByRole('button', { name: /搜\s*索/ }).click();
+  await sleep(600);
+  q = new URLSearchParams(lastListCall(calls)?.query ?? '');
+  h.check('保持运行筛选「关闭」绑 keepRunning=false', q.get('keepRunning') === 'false', lastListCall(calls)?.query);
+  h.check(
+    '关闭筛选不含智能排课助手且列表无保持运行标签',
+    (await page.locator(ROW).filter({ hasText: '智能排课助手' }).count()) === 0 &&
+      (await page.locator(ROW).locator('.n-tag', { hasText: '保持运行' }).count()) === 0
+  );
+  // 重置 → 保持运行筛选项回「全部」、请求不带 keepRunning
+  await page.getByRole('button', { name: /重\s*置/ }).click();
+  await sleep(600);
+  q = new URLSearchParams(lastListCall(calls)?.query ?? '');
+  h.check(
+    '重置后保持运行筛选回全部且不传参',
+    q.get('keepRunning') === null &&
+      (await keepRunningForm.locator('.n-radio-button--checked', { hasText: '全部' }).count()) === 1,
+    lastListCall(calls)?.query
+  );
+
   /* ================= 4. 分页：翻第 2 页 → page=2（1-based） ================= */
   await page.locator('.n-pagination .n-pagination-item', { hasText: /^2$/ }).click();
   await sleep(600);
@@ -150,6 +192,110 @@ async function main() {
   h.check('基本信息：归档标记（否）', (await drawer.getByText('否', { exact: true }).count()) > 0);
   h.check('基本信息：PRD 产出/生成时点', (await drawer.getByText('2026-09-10 15:20:00').count()) > 0 && (await drawer.getByText('2026-09-10 18:46:00').count()) > 0);
   h.check('无 externalId 筛选：抽屉不出账号档案区', (await drawer.getByText('账号档案').count()) === 0);
+
+  /* ================= 5a. 保持运行开关（#132，admin #159＝aiplatform #739–#743） ================= */
+  // 初始未开启态 + 打开钮可见（keep-running 码门控）
+  h.check(
+    '保持运行：初始未开启（状态 + 备注/打开时间占位）+ 打开钮可见',
+    (await drawer.getByText('未开启', { exact: true }).count()) > 0 &&
+      (await drawer.getByRole('button', { name: /打开保持运行/ }).count()) === 1
+  );
+  await drawer.getByRole('button', { name: /打开保持运行/ }).click();
+  const krModal = page.locator('.n-modal');
+  await krModal.getByText('打开保持运行').first().waitFor({ timeout: 5000 });
+  const krNoteInput = krModal.locator('textarea');
+  h.check('保持运行弹层：备注 textarea maxlength=200（show-count 至多 200 字）', (await krNoteInput.getAttribute('maxlength')) === '200');
+  await krNoteInput.fill('长期演示环境，请勿自动回收');
+
+  // 错误透传不吞错：409 PRJ_111（未生成过系统）——弹层保留、详情不变
+  state.failNextKeepRunning = 'PRJ_111';
+  await krModal.getByRole('button', { name: /确认打开/ }).click();
+  const krFail1 = await waitForMessage(page, msgs => msgs.some(m => m.includes('PRJ_111')));
+  h.check('保持运行打开失败：409 PRJ_111 后端文案 toast 透传', Boolean(krFail1), JSON.stringify(krFail1));
+  h.check(
+    '保持运行打开失败：弹层保留可重试 + 详情仍为未开启（不吞错不乐观改）',
+    (await page.locator('.n-modal').count()) === 1 && (await drawer.getByText('未开启', { exact: true }).count()) > 0
+  );
+
+  // 错误透传不吞错：400 PRJ_110（备注超长，后端裁决）＋400 PRJ_109（操作者缺失）
+  state.failNextKeepRunning = 'PRJ_110';
+  await krModal.getByRole('button', { name: /确认打开/ }).click();
+  const krFail2 = await waitForMessage(page, msgs => msgs.some(m => m.includes('PRJ_110')));
+  state.failNextKeepRunning = 'PRJ_109';
+  await krModal.getByRole('button', { name: /确认打开/ }).click();
+  const krFail3 = await waitForMessage(page, msgs => msgs.some(m => m.includes('PRJ_109')));
+  h.check(
+    '保持运行打开失败：400 PRJ_110 与 400 PRJ_109 后端文案 toast 透传',
+    Boolean(krFail2) && Boolean(krFail3),
+    JSON.stringify({ krFail2, krFail3 })
+  );
+
+  // 成功：PUT body {enabled:true, note} → 响应直填详情（含正在启动标记、不二次回读）
+  const krGetBefore = calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/projects/7392120209100200009').length;
+  await krModal.getByRole('button', { name: /确认打开/ }).click();
+  const krOpenToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('已打开保持运行')));
+  h.check('保持运行打开成功 toast', Boolean(krOpenToast), JSON.stringify(krOpenToast));
+  await sleep(400);
+  const krOpenCall = calls.filter(c => c.method === 'PUT' && c.path === '/aiplatform/projects/7392120209100200009/keep-running').at(-1);
+  const krOpenBody = krOpenCall?.body ? JSON.parse(krOpenCall.body) : null;
+  h.check(
+    '保持运行打开：PUT keep-running body {enabled:true, note}',
+    Boolean(krOpenCall) && krOpenBody?.enabled === true && krOpenBody?.note === '长期演示环境，请勿自动回收',
+    krOpenCall?.body
+  );
+  h.check(
+    '保持运行打开：弹层关闭 + 响应直填详情（GET 详情计数不增）',
+    (await page.locator('.n-modal').count()) === 0 &&
+      calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/projects/7392120209100200009').length === krGetBefore
+  );
+  h.check(
+    '保持运行打开后：展示保持运行 + 备注 + 打开时间',
+    (await drawer.getByText('保持运行', { exact: true }).count()) > 0 &&
+      (await drawer.getByText('长期演示环境，请勿自动回收').count()) > 0 &&
+      (await drawer.getByText('2026-12-29 10:00:00').count()) > 0
+  );
+  h.check(
+    '保持运行打开后：正在启动 tag + 后台唤醒提示（进展/失败原因到沙箱详情查看）',
+    (await drawer.getByText('正在启动', { exact: true }).count()) > 0 &&
+      (await drawer.getByText('进展或失败原因可到对应沙箱详情查看').count()) > 0
+  );
+
+  // 关闭：$dialog 二次确认（说明关掉后下一次扫描照常休眠/封存）
+  await drawer.getByRole('button', { name: /关闭保持运行/ }).click();
+  const krDialog = page.locator('.n-dialog');
+  await krDialog.getByText('关闭保持运行').first().waitFor({ timeout: 5000 });
+  h.check(
+    '保持运行关闭确认：说明关掉后下一次扫描照常休眠/封存',
+    (await krDialog.getByText('关闭后下一次定时扫描会按原闲置时间照常休眠或封存').count()) > 0
+  );
+  await krDialog.getByRole('button', { name: /确认关闭/ }).click();
+  await krDialog.waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
+  const krOffToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('已关闭保持运行')));
+  const krOffCall = calls.filter(c => c.method === 'PUT' && c.path === '/aiplatform/projects/7392120209100200009/keep-running').at(-1);
+  const krOffBody = krOffCall?.body ? JSON.parse(krOffCall.body) : null;
+  h.check('保持运行关闭成功 toast + PUT enabled=false', Boolean(krOffToast) && krOffBody?.enabled === false, krOffCall?.body);
+  await sleep(400);
+  h.check(
+    '保持运行关闭后：回到未开启 + 正在启动标记消失',
+    (await drawer.getByText('未开启', { exact: true }).count()) > 0 && (await drawer.getByText('正在启动', { exact: true }).count()) === 0
+  );
+
+  // 备注可留空：重开不填备注 → body 不带 note；详情备注占位「—」
+  await drawer.getByRole('button', { name: /打开保持运行/ }).click();
+  await page.locator('.n-modal').getByText('打开保持运行').first().waitFor({ timeout: 5000 });
+  await page.locator('.n-modal').getByRole('button', { name: /确认打开/ }).click();
+  await drawer.getByRole('button', { name: /关闭保持运行/ }).waitFor({ timeout: 5000 });
+  const krBlankCall = calls.filter(c => c.method === 'PUT' && c.path === '/aiplatform/projects/7392120209100200009/keep-running').at(-1);
+  const krBlankBody = krBlankCall?.body ? JSON.parse(krBlankCall.body) : null;
+  h.check(
+    '保持运行备注可留空：PUT body 仅 enabled=true（不带 note）',
+    krBlankBody?.enabled === true && krBlankBody?.note === undefined,
+    krBlankCall?.body
+  );
+  h.check(
+    '保持运行备注留空：详情备注渲染占位 —',
+    (await drawer.getByText('保持运行备注').locator('xpath=following-sibling::*[1]').innerText()).trim() === '—'
+  );
 
   /* ================= 6. 对话史 tab：四载荷按 admin#75 文档化结构渲染（#64） ================= */
   await drawer.locator('.n-tabs-tab', { hasText: '对话史' }).click();
@@ -478,6 +624,44 @@ async function main() {
     '计费·参数调整：POST /billing/params/conversion_rate 触达',
     calls.some(c => c.method === 'POST' && c.path === '/aiplatform/billing/params/conversion_rate')
   );
+
+  /* ================= 15. 权限码门控（#132）：缺 project:keep-running 码不显示保持运行动作 ================= */
+  const permCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  try {
+    const permPage = await permCtx.newPage();
+    const permMock = await installAiplatformMocks(permPage, {
+      order: orderFixtures,
+      project: projectFixtures,
+      authOverride: {
+        roleCodes: ['OPERATOR'],
+        permissions: [
+          { code: 'admin:aiplatform:order:read', name: 'AI 平台 / 订单查看' },
+          { code: 'admin:aiplatform:project:read', name: 'AI 平台 / 项目查看' }
+        ]
+      }
+    });
+    await permPage.goto(`${BASE}/auth/login`);
+    await permPage.getByPlaceholder('请输入用户名').fill('operator');
+    await permPage.getByPlaceholder('请输入密码').fill('Hcy@2026');
+    await permPage.getByRole('button', { name: /确\s*认/ }).click();
+    await permPage.waitForURL(/aiplatform\/order/, { timeout: 15000 });
+    await permPage.goto(`${BASE}/aiplatform/project`);
+    await permPage.locator(ROW).first().waitFor({ timeout: 15000 });
+    await permPage.locator(ROW).filter({ hasText: '教研备课知识库' }).getByRole('button', { name: /详\s*情/ }).click();
+    const permDrawer = permPage.locator('.n-drawer');
+    await permDrawer.getByText('工作区 ID').waitFor({ timeout: 10000 });
+    h.check(
+      '无 keep-running 码：保持运行状态照读但开关动作不渲染',
+      (await permDrawer.getByText('保持运行', { exact: true }).count()) > 0 &&
+        (await permDrawer.getByRole('button', { name: /打开保持运行|关闭保持运行/ }).count()) === 0
+    );
+    h.check(
+      '无 keep-running 码：零 keep-running 写请求',
+      permMock.calls.every(c => !c.path.endsWith('/keep-running'))
+    );
+  } finally {
+    await permCtx.close();
+  }
 }
 
 main()

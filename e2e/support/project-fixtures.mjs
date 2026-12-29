@@ -1,8 +1,10 @@
 /**
- * 项目域 E2E mock fixtures（#58）——字段形状派生自 admin :8081 `/v3/api-docs`：
+ * 项目域 E2E mock fixtures（#58；#132 增保持运行 keepRunning/keepRunningNote/keepRunningEnabledAt/
+ * keepRunningStarting）——字段形状派生自 admin :8081 `/v3/api-docs`：
  * - `AiplatformProjectSummaryResponse`（列表行：id/name/ownerDisplayName/type·typeName/
- *   status·statusName/archived/createdAt/updatedAt）
- * - `AiplatformProjectDetailResponse`（详情：+ workspaceId/prdProducedAt/generatedAt/
+ *   status·statusName/archived/keepRunning/createdAt/updatedAt）
+ * - `AiplatformProjectDetailResponse`（详情：+ keepRunning/keepRunningNote/keepRunningEnabledAt/
+ *   keepRunningStarting/workspaceId/prdProducedAt/generatedAt/
  *   activeOrder·latestOrder 订单引用/costSummary 成本指针【cost 币种桶 + unpriced】）
  * - `AiplatformConversationEntryResponse`（对话史 13 键：text/kind·kindName/answered/at +
  *   questionOrdinal〔kind=3 问答卡携带「第 N 问」序号，其余 kind null〕+ failure〔kind=8 失败
@@ -39,6 +41,7 @@ export const PROJECT_ROWS = [
     typeName: '电商',
     status: 1,
     statusName: '进行中',
+    keepRunning: true,
     archived: false,
     createdAt: '2026-09-12T09:05:00',
     updatedAt: '2026-09-12T18:40:00'
@@ -51,6 +54,7 @@ export const PROJECT_ROWS = [
     typeName: '官网',
     status: 3,
     statusName: '已归档',
+    keepRunning: false,
     archived: true,
     createdAt: '2026-09-11T15:50:00',
     updatedAt: '2026-09-12T10:02:00'
@@ -63,6 +67,7 @@ export const PROJECT_ROWS = [
     typeName: '官网',
     status: 1,
     statusName: '进行中',
+    keepRunning: false,
     archived: false,
     createdAt: '2026-09-11T09:12:00',
     updatedAt: '2026-09-11T20:16:00'
@@ -75,6 +80,7 @@ export const PROJECT_ROWS = [
     typeName: '电商',
     status: 1,
     statusName: '进行中',
+    keepRunning: false,
     archived: false,
     createdAt: '2026-09-10T14:02:00',
     updatedAt: '2026-09-12T11:30:00'
@@ -87,6 +93,7 @@ export const PROJECT_ROWS = [
     typeName: '官网',
     status: 1,
     statusName: '进行中',
+    keepRunning: false,
     archived: false,
     createdAt: '2026-09-09T10:48:00',
     updatedAt: '2026-09-09T10:48:00'
@@ -99,6 +106,7 @@ export const PROJECT_ROWS = [
     typeName: '电商',
     status: 3,
     statusName: '已归档',
+    keepRunning: false,
     archived: true,
     createdAt: '2026-09-09T08:30:00',
     updatedAt: '2026-09-10T09:05:00'
@@ -111,6 +119,7 @@ export const PROJECT_ROWS = [
     typeName: '官网',
     status: 3,
     statusName: '已归档',
+    keepRunning: false,
     archived: true,
     createdAt: '2026-09-08T18:05:00',
     updatedAt: '2026-09-09T16:20:00'
@@ -123,6 +132,7 @@ export const PROJECT_ROWS = [
     typeName: '电商',
     status: 1,
     statusName: '进行中',
+    keepRunning: false,
     archived: false,
     createdAt: '2026-09-07T13:22:00',
     updatedAt: '2026-09-07T13:22:00'
@@ -135,6 +145,7 @@ export const PROJECT_ROWS = [
     typeName: '官网',
     status: 1,
     statusName: '进行中',
+    keepRunning: false,
     archived: false,
     createdAt: '2026-09-06T09:58:00',
     updatedAt: '2026-09-08T15:44:00'
@@ -147,6 +158,7 @@ export const PROJECT_ROWS = [
     typeName: '电商',
     status: 3,
     statusName: '已归档',
+    keepRunning: false,
     archived: true,
     createdAt: '2026-09-05T15:30:00',
     updatedAt: '2026-09-06T10:12:00'
@@ -159,6 +171,7 @@ export const PROJECT_ROWS = [
     typeName: '官网',
     status: 1,
     statusName: '进行中',
+    keepRunning: false,
     archived: false,
     createdAt: '2026-09-04T09:02:00',
     updatedAt: '2026-09-04T09:02:00'
@@ -171,6 +184,7 @@ export const PROJECT_ROWS = [
     typeName: '电商',
     status: 1,
     statusName: '进行中',
+    keepRunning: false,
     archived: false,
     createdAt: '2026-09-03T17:10:00',
     updatedAt: '2026-09-05T11:26:00'
@@ -190,6 +204,10 @@ export const PROJECT_DETAILS = {
     status: 1,
     statusName: '进行中',
     archived: false,
+    keepRunning: false,
+    keepRunningNote: null,
+    keepRunningEnabledAt: null,
+    keepRunningStarting: false,
     createdAt: '2026-09-10T14:02:00',
     updatedAt: '2026-09-12T11:30:00',
     prdProducedAt: '2026-09-10T15:20:00',
@@ -212,6 +230,10 @@ export const PROJECT_DETAILS = {
     status: 1,
     statusName: '进行中',
     archived: false,
+    keepRunning: false,
+    keepRunningNote: null,
+    keepRunningEnabledAt: null,
+    keepRunningStarting: false,
     createdAt: '2026-09-11T09:12:00',
     updatedAt: '2026-09-11T20:16:00',
     prdProducedAt: null,
@@ -234,6 +256,10 @@ export const PROJECT_DETAILS = {
     status: 3,
     statusName: '已归档',
     archived: true,
+    keepRunning: true,
+    keepRunningNote: '归档演示项目，保留可读',
+    keepRunningEnabledAt: '2026-09-09T10:00:00',
+    keepRunningStarting: false,
     createdAt: '2026-09-09T08:30:00',
     updatedAt: '2026-09-10T09:05:00',
     prdProducedAt: '2026-09-09T09:40:00',

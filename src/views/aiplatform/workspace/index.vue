@@ -187,6 +187,12 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
             <span>
               {row.project.name}
               {row.project.archived ? `（${$t('page.aiplatform.workspace.drawer.projectArchived')}）` : ''}
+              {/* 所属项目保持运行标记（#132）：project.keepRunning=true 时在项目名旁显示 */}
+              {row.project.keepRunning && (
+                <NTag type="success" size="small" class="ml-4px">
+                  {$t('page.aiplatform.workspace.keepRunning')}
+                </NTag>
+              )}
             </span>
           ) : (
             '-'

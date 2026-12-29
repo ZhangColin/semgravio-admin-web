@@ -2,9 +2,10 @@
 /**
  * AI 平台项目列表页（#58，#56 六域 T2）。
  *
- * 列表 NDataTable（flex-height + sm:h-full）+ 筛选平铺（status 三档单选/创建区间/externalId/projectId 精确）+
- * 行内「详情」开抽屉四 tab（基本信息/对话史/PRD/版本）。项目域纯读——无写操作；
- * 归档项目照读（archived 布尔列直出，不特殊处理）。分页全链 1-based 直传零 ±1。
+ * 列表 NDataTable（flex-height + sm:h-full）+ 筛选平铺（status 三档单选/创建区间/externalId/projectId 精确/
+ * keepRunning 三态）+ 行内「详情」开抽屉六 tab（基本信息/对话史/PRD/版本/交付文件/生产承接）。
+ * 保持运行（#132）开关动作在详情抽屉基本信息内（按 project:keep-running 码显隐）；归档项目照读
+ * （archived 布尔列直出，不特殊处理）。分页全链 1-based 直传零 ±1。
  */
 import { ref } from 'vue';
 import { NButton, NTag } from 'naive-ui';
@@ -79,6 +80,20 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
         align: 'center',
         width: 80,
         render: row => (row.archived ? $t('page.aiplatform.project.archivedYes') : $t('page.aiplatform.project.archivedNo'))
+      },
+      {
+        key: 'keepRunning',
+        title: $t('page.aiplatform.project.keepRunning.column'),
+        align: 'center',
+        width: 100,
+        render: row =>
+          row.keepRunning ? (
+            <NTag type="success" size="small">
+              {$t('page.aiplatform.project.keepRunning.label')}
+            </NTag>
+          ) : (
+            <span class="text-#999">{$t('page.aiplatform.project.keepRunning.placeholder')}</span>
+          )
       },
       {
         key: 'createdAt',

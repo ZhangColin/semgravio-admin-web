@@ -1132,6 +1132,39 @@ const local: App.I18n.Schema = {
           title: 'Reclaim Project',
           tip: 'Deletes the project together with its workspace: in-flight runs are stopped first, then the workspace is destroyed, then the project row is hard-deleted. Immediate on acceptance; irreversible'
         },
+        /** Keep Running (#132): list column / tri-state filter / detail display and toggle action (write code project:keep-running) */
+        keepRunning: {
+          column: 'Keep Running',
+          label: 'Keep Running',
+          off: 'Off',
+          placeholder: '—',
+          filter: {
+            all: 'All',
+            on: 'On',
+            off: 'Off'
+          },
+          note: 'Keep Running Note',
+          enabledAt: 'Keep Running Since',
+          starting: 'Starting',
+          startingHint: 'Wake-up is running in the background; check the sandbox detail for progress or failure reasons',
+          enableAction: 'Enable Keep Running',
+          disableAction: 'Disable Keep Running',
+          modal: {
+            title: 'Enable Keep Running',
+            noteLabel: 'Note (optional, up to 200 characters)',
+            notePlaceholder: 'Enter a reason or other note',
+            confirm: 'Enable'
+          },
+          disableConfirm: {
+            title: 'Disable Keep Running',
+            tip: 'After disabling, the next scheduled scan will hibernate or seal this project as usual based on its idle time',
+            confirm: 'Disable'
+          },
+          success: {
+            enabled: 'Keep Running enabled',
+            disabled: 'Keep Running disabled'
+          }
+        },
         form: {
           createdRange: 'Created At',
           externalId: 'Account External ID',
@@ -1281,6 +1314,8 @@ const local: App.I18n.Schema = {
         /** One-click reclaim (#105): drawer reclaim button + list lost-row "Confirm Reclaim" (rendered only when lostAt is non-null, gated by workspace:reclaim code) */
         reclaim: 'Reclaim Sandbox',
         reclaimLost: 'Confirm Reclaim',
+        /** Owning project keep-running marker (#132) */
+        keepRunning: 'Keep Running',
         form: {
           desiredPlaceholder: 'Desired state (all by default)',
           actualPlaceholder: 'Container state (all by default)'

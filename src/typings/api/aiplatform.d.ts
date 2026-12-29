@@ -355,6 +355,8 @@ declare namespace Api {
       statusName: string;
       /** 归档标记（与 status=3 同派生自 archived_at） */
       archived: boolean;
+      /** 保持运行（#132）：true＝平台不自动休眠/封存该项目（只挡自动回收，手动动作照常） */
+      keepRunning: boolean;
       createdAt: string;
       updatedAt: string;
     }
@@ -388,6 +390,14 @@ declare namespace Api {
       status: ProjectStatus;
       statusName: string;
       archived: boolean;
+      /** 保持运行开关（#132）：true＝平台不自动休眠/封存（只挡自动回收，手动动作照常） */
+      keepRunning: boolean;
+      /** 保持运行备注（#132；未开启/未填为 null，至多 200 字） */
+      keepRunningNote: string | null;
+      /** 保持运行打开时间（#132；ISO LocalDateTime，未开启为 null） */
+      keepRunningEnabledAt: string | null;
+      /** 正在启动（#132）：打开时若项目已休眠/封存则后台异步唤醒，true＝唤醒进行中 */
+      keepRunningStarting: boolean;
       createdAt: string;
       updatedAt: string;
       prdProducedAt: string | null;
@@ -613,9 +623,19 @@ declare namespace Api {
       externalId?: string;
       /** 项目 id 精确（TSID 十进制；查无/非数值→空清单 200） */
       projectId?: string;
+      /** 保持运行筛选（#132：true=开着 / false=关闭；缺省＝不传＝全部） */
+      keepRunning?: boolean;
     }
 
     type ProjectFilter = Omit<ProjectSearchParams, 'page' | 'size'>;
+
+    /** PUT /projects/{id}/keep-running 请求体（#132，admin #159＝aiplatform #739–#743）。 */
+    interface ProjectKeepRunningPayload {
+      /** 必填：true=打开 / false=关闭（无缺省翻转语义） */
+      enabled: boolean;
+      /** 可选备注：至多 200 字，空白归一 null */
+      note?: string | null;
+    }
 
     /** 沙箱环境类型：1=开发 2=测试 3=生产（v1 仅 DEV；四写非 DEV 拒 WSP_007——TEST/PROD 纯运行不开放干预）。 */
     type WorkspaceEnvKind = 1 | 2 | 3;
@@ -646,6 +666,8 @@ declare namespace Api {
       projectId: string;
       name: string;
       archived: boolean;
+      /** 所属项目是否开启保持运行（#132） */
+      keepRunning: boolean;
     }
 
     /** 沙箱列表行（GET /workspaces items 元素；新沙箱在前＝TSID 倒序，服务端定死）。 */

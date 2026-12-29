@@ -1334,6 +1334,39 @@ declare namespace App {
               title: string;
               tip: string;
             };
+            /** 保持运行（#132）：清单列/三态筛选/详情展示与开关动作 */
+            keepRunning: {
+              column: string;
+              label: string;
+              off: string;
+              placeholder: string;
+              filter: {
+                all: string;
+                on: string;
+                off: string;
+              };
+              note: string;
+              enabledAt: string;
+              starting: string;
+              startingHint: string;
+              enableAction: string;
+              disableAction: string;
+              modal: {
+                title: string;
+                noteLabel: string;
+                notePlaceholder: string;
+                confirm: string;
+              };
+              disableConfirm: {
+                title: string;
+                tip: string;
+                confirm: string;
+              };
+              success: {
+                enabled: string;
+                disabled: string;
+              };
+            };
             form: {
               createdRange: string;
               externalId: string;
@@ -1483,6 +1516,8 @@ declare namespace App {
             /** 一键回收（#105）：抽屉回收钮 + 清单失联行「确认回收」（lostAt 非 null 才渲染，按 workspace:reclaim 码显隐） */
             reclaim: string;
             reclaimLost: string;
+            /** 所属项目保持运行标记（#132） */
+            keepRunning: string;
             form: {
               desiredPlaceholder: string;
               actualPlaceholder: string;

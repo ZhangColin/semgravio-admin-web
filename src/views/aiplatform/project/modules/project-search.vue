@@ -1,16 +1,16 @@
 <script setup lang="ts">
 /**
- * AI 平台项目筛选条（#58）——四维检索，字段平铺不折叠（照订单域先例）。
+ * AI 平台项目筛选条（#58；#132 增保持运行三态）——五维检索，字段平铺不折叠（照订单域先例）。
  *
  * 契约参数（admin :8081 /v3/api-docs `GET /aiplatform/projects`）：
  * status（Integer code **三档单选**单值直传——全部=缺省不传，与订单多选逗号串有意不同）/
  * createdFrom·createdTo（ISO-8601 本地串，含两端）/ externalId（归属账号精确）/
- * projectId（项目 id 精确）。
+ * projectId（项目 id 精确）/ keepRunning（三态：全部=缺省不传，开着=true，关闭=false）。
  */
 import { computed, reactive } from 'vue';
 import { NButton, NDatePicker, NForm, NFormItemGi, NGrid, NInput, NRadioButton, NRadioGroup } from 'naive-ui';
 import dayjs from 'dayjs';
-import { projectStatusRadioOptions } from '@/constants/aiplatform';
+import { projectKeepRunningRadioOptions, projectStatusRadioOptions } from '@/constants/aiplatform';
 import { $t } from '@/locales';
 
 defineOptions({ name: 'AiplatformProjectSearch' });
@@ -22,6 +22,8 @@ const emit = defineEmits<{
 interface LocalFilter {
   /** 状态三档单选（'all'=全部，缺省不传参） */
   status: 'all' | Api.Aiplatform.ProjectStatus;
+  /** 保持运行三态单选（'all'=全部不传参 / 'on'=true / 'off'=false） */
+  keepRunning: 'all' | 'on' | 'off';
   createdRange: [number, number] | null;
   externalId: string | null;
   projectId: string | null;
@@ -29,6 +31,7 @@ interface LocalFilter {
 
 const model = reactive<LocalFilter>({
   status: 'all',
+  keepRunning: 'all',
   createdRange: null,
   externalId: null,
   projectId: null
@@ -37,6 +40,9 @@ const model = reactive<LocalFilter>({
 /** NRadio 选项渲染时翻译（语言切换可响应；number 值不走 translateOptions）。 */
 const statusRadioOptions = computed(() =>
   projectStatusRadioOptions.map(o => ({ ...o, label: $t(o.label) }))
+);
+const keepRunningRadioOptions = computed(() =>
+  projectKeepRunningRadioOptions.map(o => ({ ...o, label: $t(o.label) }))
 );
 
 /** 与 account/payment 域 tsToIso 同形：时间戳 → ISO-8601 本地串。 */
@@ -47,6 +53,8 @@ function tsToIso(ts: number): string {
 function buildFilter(): Api.Aiplatform.ProjectFilter {
   const filter: Api.Aiplatform.ProjectFilter = {};
   if (model.status !== 'all') filter.status = model.status;
+  if (model.keepRunning === 'on') filter.keepRunning = true;
+  if (model.keepRunning === 'off') filter.keepRunning = false;
   if (model.createdRange) {
     filter.createdFrom = tsToIso(model.createdRange[0]);
     filter.createdTo = tsToIso(model.createdRange[1]);
@@ -62,6 +70,7 @@ function handleSubmit() {
 
 function handleReset() {
   model.status = 'all';
+  model.keepRunning = 'all';
   model.createdRange = null;
   model.externalId = null;
   model.projectId = null;
@@ -76,6 +85,13 @@ function handleReset() {
         <NFormItemGi span="1" :label="$t('page.aiplatform.project.status')" path="status">
           <NRadioGroup v-model:value="model.status">
             <NRadioButton v-for="opt in statusRadioOptions" :key="String(opt.value)" :value="opt.value">
+              {{ opt.label }}
+            </NRadioButton>
+          </NRadioGroup>
+        </NFormItemGi>
+        <NFormItemGi span="1" :label="$t('page.aiplatform.project.keepRunning.column')" path="keepRunning">
+          <NRadioGroup v-model:value="model.keepRunning">
+            <NRadioButton v-for="opt in keepRunningRadioOptions" :key="opt.value" :value="opt.value">
               {{ opt.label }}
             </NRadioButton>
           </NRadioGroup>

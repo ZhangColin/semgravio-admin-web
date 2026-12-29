@@ -11,7 +11,8 @@
  * 期望态 1=运行 2=休眠 3=封存（意图侧）/实态 1=运行中 2=已停止 3=无容器 4=未知（采样到探查失败）；
  * 置备状态 1=置备中 2=就绪 3=失败；环境类型 1=开发 2=测试 3=生产（v1 仅 DEV，TEST 行专测
  * WSP_007 门控）；volumeSizeBytes/archiveSizeBytes Long（字节）→ **string**（封存行卷恒 null/
- * 未采样/采样失败 null）；project 软引用可空（工作区先于项目存在）；清单新沙箱在前（TSID 倒序）。
+ * 未采样/采样失败 null）；project 软引用可空（工作区先于项目存在；#132 增 keepRunning 标记）；
+ * 清单新沙箱在前（TSID 倒序）。
  *
  * 采样快照口径（#103，BFF #126＝aiplatform #487）：实态列转扫描轮采样快照（约 5 分钟新鲜度），
  * sampledAt 标注采样时刻；未采样（新工作区首个采样窗内）containerState/containerStateName/
@@ -59,7 +60,7 @@ export const WORKSPACE_ROWS = [
     sealedAt: null,
     archiveSizeBytes: null,
     lostAt: null,
-    project: { projectId: '7392120209100500010', name: '校园社团招新小程序', archived: false }
+    project: { projectId: '7392120209100500010', name: '校园社团招新小程序', archived: false, keepRunning: false }
   },
   {
     // 未采样档（#103）：置备中新工作区首个采样窗内——实态三字段+sampledAt 全 null，「未采样」占位
@@ -98,7 +99,7 @@ export const WORKSPACE_ROWS = [
     sealedAt: null,
     archiveSizeBytes: null,
     lostAt: null,
-    project: { projectId: '7392120209101200012', name: '智能排课助手', archived: false }
+    project: { projectId: '7392120209101200012', name: '智能排课助手', archived: false, keepRunning: true }
   },
   {
     workspaceId: '7394120209100200099',
@@ -117,7 +118,7 @@ export const WORKSPACE_ROWS = [
     sealedAt: null,
     archiveSizeBytes: null,
     lostAt: null,
-    project: { projectId: '7392120209100200009', name: '教研备课知识库', archived: false }
+    project: { projectId: '7392120209100200009', name: '教研备课知识库', archived: false, keepRunning: true }
   },
   {
     workspaceId: '7394120209100180100',
@@ -136,7 +137,7 @@ export const WORKSPACE_ROWS = [
     sealedAt: null,
     archiveSizeBytes: null,
     lostAt: null,
-    project: { projectId: '7392120209092800008', name: '家校沟通助手', archived: false }
+    project: { projectId: '7392120209092800008', name: '家校沟通助手', archived: false, keepRunning: false }
   },
   {
     workspaceId: '7394120209100120098',
@@ -155,7 +156,7 @@ export const WORKSPACE_ROWS = [
     sealedAt: null,
     archiveSizeBytes: null,
     lostAt: null,
-    project: { projectId: '7392120209091500005', name: '实验报告批改助手', archived: false }
+    project: { projectId: '7392120209091500005', name: '实验报告批改助手', archived: false, keepRunning: false }
   },
   {
     // 探查失败档：sampledAt 非 null + containerState=4——「未知」≠「未采样」的对照靶（#103 核心区分）
@@ -175,7 +176,7 @@ export const WORKSPACE_ROWS = [
     sealedAt: null,
     archiveSizeBytes: null,
     lostAt: null,
-    project: { projectId: '7392120209091000004', name: '班会课素材生成器', archived: false }
+    project: { projectId: '7392120209091000004', name: '班会课素材生成器', archived: false, keepRunning: false }
   },
   {
     // 封存行：卷大小恒 null（卷已删）看封存包；实态采样仍可读（无容器）
@@ -195,7 +196,7 @@ export const WORKSPACE_ROWS = [
     sealedAt: '2026-09-10T09:00:00',
     archiveSizeBytes: '104857600',
     lostAt: null,
-    project: { projectId: '7392120209092500007', name: '口算天天练', archived: true }
+    project: { projectId: '7392120209092500007', name: '口算天天练', archived: true, keepRunning: false }
   },
   {
     // 在册失联档（#104）：项目行已删（project null）而物理资源仍在（实态运行中/卷保留）——
@@ -235,7 +236,7 @@ export const WORKSPACE_ROWS = [
     sealedAt: null,
     archiveSizeBytes: null,
     lostAt: null,
-    project: { projectId: '7392120209090500003', name: '错题本同步工具', archived: true }
+    project: { projectId: '7392120209090500003', name: '错题本同步工具', archived: true, keepRunning: false }
   },
   {
     workspaceId: '7394120209091000094',
@@ -254,7 +255,7 @@ export const WORKSPACE_ROWS = [
     sealedAt: null,
     archiveSizeBytes: null,
     lostAt: null,
-    project: { projectId: '7392120209090100002', name: '听力训练助手', archived: false }
+    project: { projectId: '7392120209090100002', name: '听力训练助手', archived: false, keepRunning: false }
   },
   {
     workspaceId: '7394120209090500093',
@@ -273,7 +274,7 @@ export const WORKSPACE_ROWS = [
     sealedAt: null,
     archiveSizeBytes: null,
     lostAt: null,
-    project: { projectId: '7392120209082800001', name: '作文批改引擎', archived: false }
+    project: { projectId: '7392120209082800001', name: '作文批改引擎', archived: false, keepRunning: false }
   }
 ];
 
@@ -310,7 +311,7 @@ export const WORKSPACE_DETAILS = {
       { kind: 1, containerName: 'ws-7394120209100200099-pg', internalUrl: 'postgresql://dev:***@postgres:5432/app' },
       { kind: 2, containerName: 'ws-7394120209100200099-redis', internalUrl: 'redis://redis:6379/0' }
     ],
-    project: { projectId: '7392120209100200009', name: '教研备课知识库', archived: false }
+    project: { projectId: '7392120209100200009', name: '教研备课知识库', archived: false, keepRunning: true }
   },
   /** 封存档：sealedAt/archivePath/archiveSizeBytes 齐备、卷容缺 null、resources 空；仅唤醒可达。 */
   '7394120209092500097': {
@@ -336,7 +337,7 @@ export const WORKSPACE_DETAILS = {
     createdAt: '2026-09-09T08:35:00',
     updatedAt: '2026-09-10T09:00:00',
     resources: [],
-    project: { projectId: '7392120209092500007', name: '口算天天练', archived: true }
+    project: { projectId: '7392120209092500007', name: '口算天天练', archived: true, keepRunning: false }
   },
   /** 置备中档：project=null（工作区先于项目存在）＋未采样（#103 实态三字段+sampledAt 全 null）；重活三写拒（置备在途），仅唤醒。 */
   '7394120209100300102': {
@@ -388,7 +389,7 @@ export const WORKSPACE_DETAILS = {
     createdAt: '2026-09-07T13:20:00',
     updatedAt: '2026-09-09T11:10:00',
     resources: [],
-    project: { projectId: '7392120209090500003', name: '错题本同步工具', archived: true }
+    project: { projectId: '7392120209090500003', name: '错题本同步工具', archived: true, keepRunning: false }
   },
   /** 在册失联档（#104）：lostAt 锚 + 项目行已删（project null）而物理资源仍在（实态运行中/卷 2.5 GB）。 */
   '7394120209092000096': {
@@ -440,6 +441,6 @@ export const WORKSPACE_DETAILS = {
     createdAt: '2026-09-05T10:00:00',
     updatedAt: '2026-09-11T14:30:00',
     resources: [],
-    project: { projectId: '7392120209091000004', name: '班会课素材生成器', archived: false }
+    project: { projectId: '7392120209091000004', name: '班会课素材生成器', archived: false, keepRunning: false }
   }
 };

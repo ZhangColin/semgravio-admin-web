@@ -51,6 +51,22 @@ export const projectStatusRadioOptions: { value: 'all' | Api.Aiplatform.ProjectS
 ];
 
 /**
+ * 保持运行筛选三态单选（#132：全部='all' 缺省不传参 / on 传 true / off 传 false；重置回全部）。
+ * 与项目状态三档同型——NRadio value 不收 null，用 'all' 哨兵。label 组件内渲染时翻译。
+ */
+export const projectKeepRunningRadioOptions: {
+  value: 'all' | 'on' | 'off';
+  label: App.I18n.I18nKey;
+}[] = [
+  { value: 'all', label: 'page.aiplatform.project.keepRunning.filter.all' },
+  { value: 'on', label: 'page.aiplatform.project.keepRunning.filter.on' },
+  { value: 'off', label: 'page.aiplatform.project.keepRunning.filter.off' }
+];
+
+/** 保持运行开关写权限码（#132：读面沿用 project:read；开关动作按独立写码显隐）。 */
+export const PROJECT_KEEP_RUNNING_AUTH = 'admin:aiplatform:project:keep-running';
+
+/**
  * 对话史 kind 标签色（语义：用户主色 / 智能体成功 / 问答卡 warning / 作答 info / 收尾卡红 /
  * 平台引导灰 / 报价卡主色——订单语义事件，与用户发言共用 primary 作金额类高亮）。
  */
