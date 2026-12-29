@@ -9,7 +9,8 @@
 # 自己的 conf 经门禁 install-nginx-conf.sh 安装（撞车即拒/语法门禁/失败回滚）；不触碰
 # 基础设施的数据库/缓存/预览网络等其它职责（那些归 infra 单元管辖）。
 # 任一阶段失败即非零退出；合并之后的失败会删掉这次打的标签、切回 develop，main 停在这次的
-# 提交上，修好 develop 后重新执行。本脚本不 push 分支与标签（由人工决定）。
+# 提交上，修好 develop 后重新执行。发布成功后自动推送 main、本次标签与 develop 到 origin
+# （推送是发布流程的一部分；推送失败时本地已上线版本与标签保留，可手动补推）。
 #
 # 连接参数（可覆盖变量，默认＝法兰克福现网，沿用 aiplatform 连接参数）：
 #   SERVER_HOST=3.70.172.160   SERVER_USER=ubuntu   SSH_KEY=$HOME/ssh/semgravio-eu-1.pem
@@ -130,7 +131,7 @@ fi
 [ "$bad" = 0 ] || { echo "远端前置检查未过：按上面 ✗ 补齐后重跑（nginx/webnet 先跑 infra 起栈）"; exit 1; }
 REMOTE
 
-echo "== 4/7 发布批次：合 develop 到 main 并打标签（标签只留本机，需要时手动推） =="
+echo "== 4/7 发布批次：合 develop 到 main 并打标签 =="
 git checkout main
 if ! git merge --ff-only develop; then
   echo "错误：develop 合不进 main 的快进——先在本地把 main 推进或变基后再发布；已切回 develop，未做任何其他改动" >&2
@@ -233,4 +234,8 @@ docker ps --format 'table {{.Names}}\t{{.Status}}' | grep -E 'semgravio-admin-we
 REMOTE
 
 DEPLOY_SUCCEEDED=1
-echo "== 7/7 完成：$BASENAME 已上线，https://$DOMAIN（main=$(git rev-parse --short main) 标签 $TAG；已切回 develop） =="
+echo "== 7/7 推送 main、标签 $TAG 与 develop =="
+git push origin main
+git push origin "$TAG"
+git push origin develop
+echo "== 完成：$BASENAME 已上线，https://$DOMAIN（main=$(git rev-parse --short main) 标签 $TAG 已推送；已切回 develop） =="

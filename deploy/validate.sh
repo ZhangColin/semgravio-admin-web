@@ -124,6 +124,7 @@ check '同步服务器环境值（本机 .env.production 自动上传）' "$REL"
 check '发布批次：快进合并 develop 到 main' "$REL" 'git merge --ff-only develop'
 check '发布批次：打 vYYYY.M.D.N 本地标签' "$REL" 'TAG="v\$\{DATE_TAG\}\.\$\(\(N \+ 1\)\)"'
 check '批次失败清理：删标签并切回 develop' "$REL" 'git tag -d "\$TAG"'
+check '发布成功后推送 main、标签与 develop' "$REL" 'git push origin main'
 check '解包不覆盖现网 env（git archive 产物＋解包后现网输入复核）' "$REL" '解包后 .* 丢失'
 check '解包前清场：删上一版残留（应用目录 − 包内清单）' "$REL" 'comm -23 "\$WORK/present" "\$WORK/manifest"'
 check '清场先验包清单锚点（防坏包清空应用目录）' "$REL" 'grep -qxF "\$a" "\$WORK/manifest"'
