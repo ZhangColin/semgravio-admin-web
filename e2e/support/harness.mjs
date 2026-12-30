@@ -106,7 +106,7 @@ export function gridVersions(scope) {
  * 安装 /proxy-default/** 全量 mock（auth / menus.my / aiplatform 各域）。
  *
  * @param page playwright page
- * @param fixtures { order?, project?, workspace?, cost?, priceEntry?, material?, skill?, contract?, providerAccount?, modelConfig?, capabilityConfig?, payment?, sedimentDraft?, timeBandRule?, resource?, flywheel?, knowledge?, runRecords?, safetyRecord?, workbench?, user?, authOverride? } 各域 fixtures（见 support/*-fixtures.mjs；域缺省＝不挂该域路由；workbench＝{ OVERVIEW }，按 authOverride 读码过滤块；user＝用户域 fixtures，覆盖用户五读口＋三动账写口）
+ * @param fixtures { order?, project?, workspace?, cost?, priceEntry?, material?, skill?, contract?, providerAccount?, modelConfig?, capabilityConfig?, payment?, sedimentDraft?, timeBandRule?, resource?, flywheel?, knowledge?, runRecords?, safetyRecord?, workbench?, user?, billing?, authOverride? } 各域 fixtures（见 support/*-fixtures.mjs；域缺省＝不挂该域路由；workbench＝{ OVERVIEW }，按 authOverride 读码过滤块；user＝用户域 fixtures，覆盖用户五读口＋三动账写口；billing＝余额与流水域 fixtures，覆盖余额池／流水／操作记录／计费参数四读口＋参数写口）
  * @returns {{calls: Array, state: {failNextQuote: boolean, failNextWorkspaceWrite: boolean, failNextReprice: boolean, failNextRepriceError: string | null, failNextMaterialWrite: boolean, failNextSkillInstall: boolean, failNextSkillWrite: boolean, failNextSkillUninstall: boolean, failNextSkillUpdate: boolean, failNextSkillAssign: boolean, failNextAgentConfigUpdate: boolean, failNextAgentConfigMissingConfig: boolean, failNextAgentConfigDisabledConfig: boolean, failNextAgentConfigDecimalLimit: boolean, failNextAgentToolToggle: boolean, failNextAgentToolError: string | null, delayNextAgentToolToggleMs: number, failNextContractWrite: boolean, failNextProviderDelete: boolean, failNextRemotePull: boolean, failNextConfigCreate: boolean, failNextConfigDelete: boolean, delayNextConfigList: boolean, failNextPaymentNodes: boolean, failNextPaymentVerify: boolean, failNextSweep: boolean, sweepRegistryUnreachable: boolean, dockerUnreachable: boolean, neverSampled: boolean, lastSweepNone: boolean, failNextSafetyRecordError: string | null }}}
  *          calls=拦截到的请求流水（断言查询参数用）；state.failNext*＝下一次对应写抛业务错误信封
  *          （quote/workspaceWrite/reprice 抛 409，material 抛 400/404，skill 按动作族抛 502/400/409/409/400，
@@ -183,7 +183,9 @@ export async function installAiplatformMocks(page, fixtures) {
     /** #138 项目资金读口：下一次 GET /projects/{id}/billing 抛 'PRJ_001'（404 原文透传靶） */
     failNextProjectBilling: null,
     /** #138 扣减源修改：下一次 POST 抛 'BILL_009'|'BILL_024'|'BILL_028' 错误信封 */
-    failNextDeductionSource: null
+    failNextDeductionSource: null,
+    /** #139 计费参数修改：下一次 POST /billing/params/{key} 抛 'BILL_016'|'BILL_028' 错误信封 */
+    failNextBillingParamError: null
   };
 
   const json = (route, status, body) =>
@@ -1917,7 +1919,8 @@ export async function installAiplatformMocks(page, fixtures) {
               // #135 分组树：AI 平台下 5 个二级目录（370–374）+ 既有叶与真实 /menus/my 逐字段对齐；
               // #136 退役三叶（230 指派配置／310 时段规则／320 飞轮三个数）已移除（能力并入对应页签）；
               // #137 加入新叶 380 用户（真实 /menus/my：menuName 用户／icon carbon:user-profile／sort 1）；
-              // 新叶 381 余额与流水由 #139 加入。
+              // #139 加入新叶 381 余额与流水（真实 /menus/my：menuName 余额与流水／icon carbon:wallet／
+              // parentId 371 资金与成本／sort 1）。
               id: '82',
               menuName: 'AI 平台',
               routeName: 'aiplatform',
@@ -2031,6 +2034,20 @@ export async function installAiplatformMocks(page, fixtures) {
                   menuType: 1,
                   status: 1,
                   children: [
+                    {
+                      id: '381',
+                      menuName: '余额与流水',
+                      routeName: 'aiplatform_billing',
+                      routePath: '/aiplatform/billing',
+                      component: 'view.aiplatform_billing',
+                      icon: 'carbon:wallet',
+                      iconType: 1,
+                      i18nKey: 'route.aiplatform_billing',
+                      parentId: '371',
+                      sortOrder: 1,
+                      menuType: 2,
+                      status: 1
+                    },
                     {
                       id: '190',
                       menuName: '成本中心',
@@ -2462,10 +2479,6 @@ export async function installAiplatformMocks(page, fixtures) {
       return json(route, 200, projectListResponse(url.searchParams));
     }
     if (fixtures.project) {
-      const billingParamMatch = path.match(/^\/aiplatform\/billing\/params\/([^/]+)$/);
-      if (billingParamMatch && method === 'POST') {
-        return json(route, 200, { code: 200, message: 'ok', data: null, requestId: 'e2e-mock', errors: null });
-      }
       const keepRunningActionsMatch = path.match(/^\/aiplatform\/projects\/([^/]+)\/keep-running-actions$/);
       if (keepRunningActionsMatch && method === 'GET') {
         const id = keepRunningActionsMatch[1];
@@ -4010,6 +4023,89 @@ export async function installAiplatformMocks(page, fixtures) {
           requestId: 'e2e-mock',
           errors: null
         });
+      }
+    }
+
+    // ---- 余额与流水域（#139——新叶 381：余额池／流水／操作记录／计费参数四读口＋参数写口；旧混合写口不在此域）----
+    if (fixtures.billing) {
+      if (path === '/aiplatform/billing/pools' && method === 'GET') {
+        let rows = [...fixtures.billing.BILLING_POOLS];
+        const kind = url.searchParams.get('kind');
+        if (kind) rows = rows.filter(row => String(row.kind) === kind);
+        const keyword = (url.searchParams.get('keyword') ?? '').trim().toLowerCase();
+        if (keyword) {
+          rows = rows.filter(row => {
+            const poolName = (row.kind === 1 ? row.accountName : row.projectName) ?? '';
+            const nameHit = String(poolName).toLowerCase().includes(keyword);
+            const loginHit =
+              row.kind === 1 &&
+              (fixtures.billing.ACCOUNT_LOGINS?.[row.accountId] ?? []).some(login =>
+                String(login).toLowerCase().includes(keyword)
+              );
+            return nameHit || loginHit;
+          });
+        }
+        return json(route, 200, paginate(rows, url.searchParams));
+      }
+      if (path === '/aiplatform/billing/entries' && method === 'GET') {
+        let rows = [...fixtures.billing.BILLING_ENTRIES];
+        const poolId = url.searchParams.get('poolId');
+        const accountId = url.searchParams.get('accountId');
+        const projectId = url.searchParams.get('projectId');
+        const kind = url.searchParams.get('kind');
+        if (poolId) rows = rows.filter(row => row.poolId === poolId);
+        if (accountId) rows = rows.filter(row => row.accountId === accountId);
+        if (projectId) rows = rows.filter(row => row.projectId === projectId);
+        if (kind) rows = rows.filter(row => String(row.kind) === kind);
+        return json(route, 200, paginate(rows, url.searchParams));
+      }
+      if (path === '/aiplatform/billing/actions' && method === 'GET') {
+        let rows = [...fixtures.billing.BILLING_ACTIONS];
+        const actionType = url.searchParams.get('actionType');
+        if (actionType) rows = rows.filter(row => String(row.actionType) === actionType);
+        const accountId = url.searchParams.get('accountId');
+        if (accountId) rows = rows.filter(row => row.accountId === accountId);
+        const projectId = url.searchParams.get('projectId');
+        if (projectId) rows = rows.filter(row => row.projectId === projectId);
+        return json(route, 200, paginate(rows, url.searchParams));
+      }
+      if (path === '/aiplatform/billing/params' && method === 'GET') {
+        return json(route, 200, {
+          code: 200,
+          message: 'ok',
+          data: fixtures.billing.BILLING_PARAMS.map(row => ({ ...row })),
+          requestId: 'e2e-mock',
+          errors: null
+        });
+      }
+      const billingParamMatch = path.match(/^\/aiplatform\/billing\/params\/([^/]+)$/);
+      if (billingParamMatch && method === 'POST') {
+        const paramKey = decodeURIComponent(billingParamMatch[1]);
+        const fail = (status, code, message) =>
+          json(route, status, { code, message, data: null, requestId: 'e2e-mock', errors: null });
+        if (state.failNextBillingParamError) {
+          const errMap = {
+            BILL_016: { status: 400, code: 8016, message: '参数值须为正数（BILL_016）' },
+            BILL_028: { status: 400, code: 8028, message: '操作者信息缺失（BILL_028）' }
+          };
+          const err = errMap[state.failNextBillingParamError] ?? errMap.BILL_016;
+          state.failNextBillingParamError = null;
+          return fail(err.status, err.code, err.message);
+        }
+        const command = JSON.parse(route.request().postData() ?? '{}');
+        const value = Number(command.value);
+        if (command.value == null || !Number.isFinite(value) || value <= 0) {
+          return fail(400, 8016, '参数值须为正数（BILL_016）');
+        }
+        const row = fixtures.billing.BILLING_PARAMS.find(item => item.paramKey === paramKey);
+        if (!row) {
+          return fail(404, 8015, '计费参数不存在（BILL_015）');
+        }
+        row.paramValue = value;
+        row.operatorId = '1';
+        row.operatorName = 'E2E Mock';
+        row.updatedAt = '2026-12-30T10:30:00';
+        return json(route, 200, { code: 200, message: 'ok', data: null, requestId: 'e2e-mock', errors: null });
       }
     }
 

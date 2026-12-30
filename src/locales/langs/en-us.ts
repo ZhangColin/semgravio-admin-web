@@ -277,7 +277,8 @@ const local: App.I18n.Schema = {
     aiplatform_run_records: 'Generation Stats',
     aiplatform_safety: 'Safety',
     aiplatform_safety_record: 'Moderation Counts',
-    aiplatform_user: 'Users'
+    aiplatform_user: 'Users',
+    aiplatform_billing: 'Balance & Ledger'
   },
   page: {
     login: {
@@ -916,6 +917,93 @@ const local: App.I18n.Schema = {
       }
     },
     aiplatform: {
+      billing: {
+        title: 'Balance & Ledger',
+        noPermission: 'This account cannot view balance & ledger (missing admin:aiplatform:billing:read)',
+        tab: {
+          pools: 'Balance Pools',
+          actions: 'Operation Records',
+          params: 'Billing Params'
+        },
+        pools: {
+          filterTitle: 'Balance Pool Filters',
+          listTitle: 'Balance Pools',
+          kind: 'Pool Type',
+          kindAccount: 'Account Pool',
+          kindProject: 'Project Pool',
+          keyword: 'Keyword',
+          keywordPlaceholder: 'Display name / login identifier / project name',
+          poolId: 'Pool ID',
+          account: 'Account',
+          project: 'Project',
+          balance: 'Balance (CNY)',
+          currency: 'Currency',
+          operate: 'Actions',
+          viewEntries: 'View Entries',
+          empty: 'No balance pools'
+        },
+        entries: {
+          title: 'Ledger Entries',
+          poolId: 'Pool ID',
+          balance: 'Pool Balance',
+          kindFilter: 'Kind',
+          kindPlaceholder: 'All kinds',
+          kindIn: 'Credit',
+          kindDeduct: 'Deduction',
+          kindAdjust: 'Adjustment',
+          createdAt: 'Time',
+          kindName: 'Kind',
+          sourceName: 'Source',
+          amount: 'Amount',
+          balanceAfter: 'Balance After',
+          account: 'Account',
+          project: 'Project',
+          note: 'Note',
+          operator: 'Operator',
+          empty: 'No ledger entries'
+        },
+        actions: {
+          filterTitle: 'Operation Record Filters',
+          listTitle: 'Operation Records',
+          actionType: 'Action Type',
+          actionTypePlaceholder: 'All action types',
+          typeGrant: 'Grant',
+          typeManualTopup: 'Manual Top-up',
+          typeAdjust: 'Balance Adjustment',
+          typeDeductionSource: 'Deduction Source Change',
+          createdAt: 'Time',
+          actionTypeName: 'Action Type',
+          account: 'Account',
+          project: 'Project',
+          amount: 'Amount',
+          balanceBefore: 'Balance Before',
+          balanceAfter: 'Balance After',
+          detail: 'Detail',
+          operator: 'Operator',
+          empty: 'No operation records'
+        },
+        params: {
+          title: 'Billing Params',
+          listTitle: 'Billing Params',
+          edit: 'Edit Param',
+          paramKey: 'Param Key',
+          paramValue: 'Param Value',
+          operator: 'Last Operator',
+          updatedAt: 'Updated At',
+          empty: 'No billing params',
+          modalTitle: 'Confirm Billing Param Change',
+          modalTip: 'High-risk operation: changing a billing param takes effect platform-wide immediately; verify the param and new value.',
+          paramKeyLabel: 'Param Item',
+          paramKeyPlaceholder: 'Select a param item',
+          paramValueLabel: 'New Value',
+          paramValuePlaceholder: 'Enter a positive number (dimensionless)',
+          currentValue: 'Current Value',
+          reason: 'Reason',
+          reasonPlaceholder: 'Required, explain why this change is made',
+          confirm: 'Confirm Change',
+          success: 'Billing param updated'
+        }
+      },
       user: {
         title: 'Platform Users',
         listTitle: 'Platform Users',

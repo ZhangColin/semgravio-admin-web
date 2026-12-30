@@ -1126,6 +1126,94 @@ declare namespace App {
           };
         };
         aiplatform: {
+          /** 余额与流水域（#139——新叶 381 余额池／流水／操作记录／计费参数）。 */
+          billing: {
+            title: string;
+            noPermission: string;
+            tab: {
+              pools: string;
+              actions: string;
+              params: string;
+            };
+            pools: {
+              filterTitle: string;
+              listTitle: string;
+              kind: string;
+              kindAccount: string;
+              kindProject: string;
+              keyword: string;
+              keywordPlaceholder: string;
+              poolId: string;
+              account: string;
+              project: string;
+              balance: string;
+              currency: string;
+              operate: string;
+              viewEntries: string;
+              empty: string;
+            };
+            entries: {
+              title: string;
+              poolId: string;
+              balance: string;
+              kindFilter: string;
+              kindPlaceholder: string;
+              kindIn: string;
+              kindDeduct: string;
+              kindAdjust: string;
+              createdAt: string;
+              kindName: string;
+              sourceName: string;
+              amount: string;
+              balanceAfter: string;
+              account: string;
+              project: string;
+              note: string;
+              operator: string;
+              empty: string;
+            };
+            actions: {
+              filterTitle: string;
+              listTitle: string;
+              actionType: string;
+              actionTypePlaceholder: string;
+              typeGrant: string;
+              typeManualTopup: string;
+              typeAdjust: string;
+              typeDeductionSource: string;
+              createdAt: string;
+              actionTypeName: string;
+              account: string;
+              project: string;
+              amount: string;
+              balanceBefore: string;
+              balanceAfter: string;
+              detail: string;
+              operator: string;
+              empty: string;
+            };
+            params: {
+              title: string;
+              listTitle: string;
+              edit: string;
+              paramKey: string;
+              paramValue: string;
+              operator: string;
+              updatedAt: string;
+              empty: string;
+              modalTitle: string;
+              modalTip: string;
+              paramKeyLabel: string;
+              paramKeyPlaceholder: string;
+              paramValueLabel: string;
+              paramValuePlaceholder: string;
+              currentValue: string;
+              reason: string;
+              reasonPlaceholder: string;
+              confirm: string;
+              success: string;
+            };
+          };
           /** 平台用户域（#137——新叶 380 用户列表＋详情独立页四页签＋三账户动账写口）。 */
           user: {
             title: string;

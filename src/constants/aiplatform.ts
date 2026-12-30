@@ -907,3 +907,25 @@ export const loginProviderFallbackLabel: Record<Api.Aiplatform.LoginProvider, Ap
   2: 'page.aiplatform.user.provider.email',
   3: 'page.aiplatform.user.provider.phone'
 };
+
+/* ---- 余额与流水域（#139——新叶 381 余额池／流水／操作记录／计费参数）---- */
+
+/** 余额与流水页签（query `tab` 值：pools／actions／params；缺省首签 pools）。 */
+export const BILLING_TABS = ['pools', 'actions', 'params'] as const;
+
+export type BillingTab = (typeof BILLING_TABS)[number];
+
+/** 流水类型筛选下拉（可清空＝不带 kind；1=入账 2=扣减 3=调整）。 */
+export const billingEntryKindOptions: CommonType.Option<Api.Aiplatform.BillingEntryKind, App.I18n.I18nKey>[] = [
+  { value: 1, label: 'page.aiplatform.billing.entries.kindIn' },
+  { value: 2, label: 'page.aiplatform.billing.entries.kindDeduct' },
+  { value: 3, label: 'page.aiplatform.billing.entries.kindAdjust' }
+];
+
+/** 操作记录类型筛选下拉（可清空＝不带 actionType；1=赠送 2=手动充值 3=余额调整 4=扣减源调整）。 */
+export const billingActionTypeOptions: CommonType.Option<Api.Aiplatform.BillingActionType, App.I18n.I18nKey>[] = [
+  { value: 1, label: 'page.aiplatform.billing.actions.typeGrant' },
+  { value: 2, label: 'page.aiplatform.billing.actions.typeManualTopup' },
+  { value: 3, label: 'page.aiplatform.billing.actions.typeAdjust' },
+  { value: 4, label: 'page.aiplatform.billing.actions.typeDeductionSource' }
+];

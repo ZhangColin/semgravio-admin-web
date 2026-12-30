@@ -273,7 +273,8 @@ const local: App.I18n.Schema = {
     aiplatform_run_records: '生成过程统计',
     aiplatform_safety: '审核',
     aiplatform_safety_record: '审核计数',
-    aiplatform_user: '用户'
+    aiplatform_user: '用户',
+    aiplatform_billing: '余额与流水'
   },
   page: {
     login: {
@@ -912,6 +913,93 @@ const local: App.I18n.Schema = {
       }
     },
     aiplatform: {
+      billing: {
+        title: '余额与流水',
+        noPermission: '当前账号无权查看余额与流水（缺少 admin:aiplatform:billing:read 权限）',
+        tab: {
+          pools: '余额池',
+          actions: '操作记录',
+          params: '计费参数'
+        },
+        pools: {
+          filterTitle: '余额池筛选',
+          listTitle: '余额池',
+          kind: '池类型',
+          kindAccount: '账户池',
+          kindProject: '项目池',
+          keyword: '关键词',
+          keywordPlaceholder: '显示名 / 登录标识 / 项目名',
+          poolId: '池 ID',
+          account: '账户',
+          project: '项目',
+          balance: '余额（元）',
+          currency: '币种',
+          operate: '操作',
+          viewEntries: '查看流水',
+          empty: '暂无余额池'
+        },
+        entries: {
+          title: '流水明细',
+          poolId: '池 ID',
+          balance: '池余额',
+          kindFilter: '类型',
+          kindPlaceholder: '全部类型',
+          kindIn: '入账',
+          kindDeduct: '扣减',
+          kindAdjust: '调整',
+          createdAt: '时间',
+          kindName: '类型',
+          sourceName: '来源',
+          amount: '金额',
+          balanceAfter: '变动后余额',
+          account: '账户',
+          project: '项目',
+          note: '备注',
+          operator: '操作者',
+          empty: '暂无流水'
+        },
+        actions: {
+          filterTitle: '操作记录筛选',
+          listTitle: '操作记录',
+          actionType: '操作类型',
+          actionTypePlaceholder: '全部操作类型',
+          typeGrant: '赠送',
+          typeManualTopup: '手动充值',
+          typeAdjust: '余额调整',
+          typeDeductionSource: '扣减源调整',
+          createdAt: '时间',
+          actionTypeName: '操作类型',
+          account: '账户',
+          project: '项目',
+          amount: '金额',
+          balanceBefore: '变动前余额',
+          balanceAfter: '变动后余额',
+          detail: '明细',
+          operator: '操作者',
+          empty: '暂无操作记录'
+        },
+        params: {
+          title: '计费参数',
+          listTitle: '计费参数',
+          edit: '修改参数',
+          paramKey: '参数键',
+          paramValue: '参数值',
+          operator: '最近操作者',
+          updatedAt: '更新时间',
+          empty: '暂无计费参数',
+          modalTitle: '确认修改计费参数',
+          modalTip: '高风险操作：修改计费参数立即对全平台生效，请核对参数项与新值。',
+          paramKeyLabel: '参数项',
+          paramKeyPlaceholder: '请选择参数项',
+          paramValueLabel: '新参数值',
+          paramValuePlaceholder: '请输入正数（无量纲）',
+          currentValue: '当前值',
+          reason: '修改原因',
+          reasonPlaceholder: '必填，说明本次调整原因',
+          confirm: '确认修改',
+          success: '计费参数修改成功'
+        }
+      },
       user: {
         title: '平台用户',
         listTitle: '平台用户',

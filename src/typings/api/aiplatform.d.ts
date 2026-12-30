@@ -2973,12 +2973,71 @@ declare namespace Api {
       containerStatusName: string;
     }
 
+    /* ---- 余额与流水域（#139——新叶 381 余额池／流水／操作记录／计费参数；契约正本 admin :8081 /v3/api-docs）---- */
+
+    /** 余额池种类码（1=账户池 2=项目池）。 */
+    type BillingPoolKind = 1 | 2;
+
+    /** 余额池行（GET /billing/pools）：balance 为 Long → JSON string（分，可为负）；账户池仅有 accountId/accountName，项目池仅有 projectId/projectName。 */
+    interface BillingPool {
+      poolId: string;
+      kind: BillingPoolKind;
+      kindName: string;
+      accountId: string | null;
+      accountName: string | null;
+      projectId: string | null;
+      projectName: string | null;
+      /** 余额（分，可为负） */
+      balance: string;
+      currency: string;
+    }
+
+    /** GET /billing/pools 查询参数（1-based 分页；kind 1=账户池 2=项目池；keyword 匹配显示名／登录标识或项目名）。 */
+    interface BillingPoolSearchParams {
+      page: number;
+      size: number;
+      kind?: BillingPoolKind;
+      keyword?: string;
+    }
+
+    /** 流水行种类码（1=入账 2=扣减 3=调整）。 */
+    type BillingEntryKind = 1 | 2 | 3;
+
+    /** GET /billing/entries 查询参数（全平台流水，分页 1-based 新在前；四维组合筛选）。 */
+    interface BillingEntrySearchParams {
+      page: number;
+      size: number;
+      poolId?: string;
+      accountId?: string;
+      projectId?: string;
+      kind?: BillingEntryKind;
+    }
+
+    /** GET /billing/actions 查询参数（全平台操作记录，分页 1-based 新在前）。 */
+    interface BillingActionSearchParams {
+      page: number;
+      size: number;
+      actionType?: BillingActionType;
+      accountId?: string;
+      projectId?: string;
+    }
+
+    /** 计费参数行（GET /billing/params；不分页全量，端侧按 paramKey 升序呈现）。 */
+    interface BillingParam {
+      paramKey: string;
+      /** 参数值（无量纲正数，number） */
+      paramValue: number;
+      operatorId: string | null;
+      operatorName: string | null;
+      updatedAt: string;
+    }
+
     /** 流水行（GET /users/{accountId}/billing/entries 与全平台 entries 同形）。 */
     interface BillingEntry {
       entryId: string;
       poolId: string;
       /** 行种类码（1=入账 2=扣减 3=调整） */
-      kind: 1 | 2 | 3;
+      kind: BillingEntryKind;
       kindName: string;
       /** 入账来源码（仅入账行有值：1=自助充值 2=赠送 3=手动充值；扣减与调整行为 null） */
       source: 1 | 2 | 3 | null;
@@ -2998,12 +3057,18 @@ declare namespace Api {
       createdAt: string;
     }
 
-    /** 操作记录 detail 原样（手动充值=receivedAmount/receivedAt/evidence；余额调整=reason；赠送达 null）。 */
+    /** 操作记录 detail 原样（手动充值=receivedAmount/receivedAt/evidence；余额调整=reason；扣减源调整=old/new 六件；赠送达 null）。 */
     interface BillingActionDetail {
       reason?: string | null;
       evidence?: string | null;
       receivedAmount?: string | null;
       receivedAt?: string | null;
+      oldSource?: number | null;
+      oldSourceName?: string | null;
+      oldAccountId?: string | null;
+      newSource?: number | null;
+      newSourceName?: string | null;
+      newAccountId?: string | null;
     }
 
     /** 运营操作记录行（GET /users/{accountId}/billing/actions 与全平台 actions 同形）。 */

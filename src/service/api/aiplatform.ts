@@ -1142,3 +1142,42 @@ export function fetchAdjustAiplatformUserBilling(accountId: string, data: Api.Ai
     data
   });
 }
+
+/* ---- 余额与流水域（#139——新叶 381：余额池／流水／操作记录／计费参数四读口＋计费参数写口）：
+ * 读码 billing:read；计费参数修改挂 billing:param（POST /billing/params/{paramKey} 已在上方）；
+ * 金额均为整数分 Long → JSON string；分页 1-based；错误信封走 onError 原文透传。 ---- */
+
+/** GET /aiplatform/billing/pools——余额池清单（kind 1=账户池 2=项目池；keyword 匹配显示名／登录标识或项目名；分页 1-based 新在前）。 */
+export function fetchGetAiplatformBillingPools(params: Api.Aiplatform.BillingPoolSearchParams) {
+  return request<Api.Common.PageResponse<Api.Aiplatform.BillingPool>>({
+    url: '/aiplatform/billing/pools',
+    method: 'get',
+    params
+  });
+}
+
+/** GET /aiplatform/billing/entries——全平台流水清单（按 poolId／accountId／projectId／kind 组合筛选；分页 1-based 新在前）。 */
+export function fetchGetAiplatformBillingEntries(params: Api.Aiplatform.BillingEntrySearchParams) {
+  return request<Api.Common.PageResponse<Api.Aiplatform.BillingEntry>>({
+    url: '/aiplatform/billing/entries',
+    method: 'get',
+    params
+  });
+}
+
+/** GET /aiplatform/billing/actions——全平台运营操作记录（按 actionType／accountId／projectId 筛选；分页 1-based 新在前）。 */
+export function fetchGetAiplatformBillingActions(params: Api.Aiplatform.BillingActionSearchParams) {
+  return request<Api.Common.PageResponse<Api.Aiplatform.BillingActionRecord>>({
+    url: '/aiplatform/billing/actions',
+    method: 'get',
+    params
+  });
+}
+
+/** GET /aiplatform/billing/params——计费参数清单（不分页全量；端侧按 paramKey 升序呈现）。 */
+export function fetchGetAiplatformBillingParams() {
+  return request<Api.Aiplatform.BillingParam[]>({
+    url: '/aiplatform/billing/params',
+    method: 'get'
+  });
+}

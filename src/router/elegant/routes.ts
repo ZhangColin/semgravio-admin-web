@@ -88,6 +88,15 @@ export const generatedRoutes: GeneratedRoute[] = [
         ]
       },
       {
+        name: 'aiplatform_billing',
+        path: '/aiplatform/billing',
+        component: 'view.aiplatform_billing',
+        meta: {
+          title: 'aiplatform_billing',
+          i18nKey: 'route.aiplatform_billing'
+        }
+      },
+      {
         name: 'aiplatform_capability',
         path: '/aiplatform/capability',
         meta: {
