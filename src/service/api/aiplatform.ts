@@ -10,8 +10,10 @@
  * - 源码包 = tar.gz 二进制流（**无 ApiResponse 信封**）：`responseType: 'blob'`，
  *   失败信封（content-type json）由 @sa/axios 自动 blob→json 走 onError 统一 toast。
  *
- * 项目域（T2，6 读端点）。与订单域有意不同：status **三档单选单值直传**（全部/进行中/已归档，
- * 无逗号拼接）；四 tab 数据各自独立端点、抽屉内按 tab 懒加载；对话史/PRD/版本无分页（全量数组）。
+ * 项目域（T2，6 读端点；#138 追平七维检索＋详情独立页）。与订单域有意不同：status **三档单选单值直传**
+ * （全部/进行中/已归档，无逗号拼接）；详情七页签数据各自独立端点、详情独立页按页签懒加载；对话史/PRD/版本
+ * 无分页（全量数组）。资金签只读 `GET /projects/{projectId}/billing`＋扣减源修改新路径
+ * `POST /projects/{projectId}/billing/deduction-source`（旧混合写口与旧扣减源路径已删）。
  *
  * 项目交付物文件区（T3，3 端点）：文件树只列文件（目录由前端按路径段合成）、内容点读、
  * 文件包 tar.gz 二进制流（同订单源码包——无信封 `responseType: 'blob'`）。文件区挂项目不挂订单：
@@ -34,7 +36,7 @@
  * （不可逆治理移除、不动来源项目；回执＝删除前终态）。三写回执是 summary（区别于沙箱域回执＝
  * 观测详情——summary 无 content，抽屉开着须二次回读详情）。kind 为 string 裸值（v1 恒 "PRD"）。
  *
- * 账号域（#56 收口，1 端点）：有码无页——订单/项目详情抽屉嵌件按 externalId 查极简档案认交易对手。
+ * 账号域（#56 收口，1 端点；#138 项目侧退场，仅订单详情抽屉暂留至订单票）：有码无页——订单详情抽屉嵌件按 externalId 查极简档案认交易对手。
  * 详情响应不带 externalId（契约如此），嵌件由列表页 externalId 筛选值驱动（过渡——REQ-21/admin#76
  * 落地 detail 补 ownerExternalId 后迁锚点至详情响应）。
  *
@@ -139,7 +141,7 @@ export function fetchDownloadOrderSourcePackage(id: string) {
   return request<Blob, 'blob'>({ url: `/aiplatform/orders/${id}/source-package`, method: 'get', responseType: 'blob' });
 }
 
-/** GET /aiplatform/projects——项目清单（五维检索：status 三档单选/创建时间区间/externalId/projectId 精确/keepRunning 三态）。 */
+/** GET /aiplatform/projects——项目清单（七维检索：status 三档单选/创建时间区间/ownerAccountId/projectId 精确/keepRunning 三态/keyword/containerStatus）。 */
 export function fetchGetAiplatformProjectList(params: Api.Aiplatform.ProjectSearchParams) {
   return request<Api.Common.PageResponse<Api.Aiplatform.ProjectSummary>>({
     url: '/aiplatform/projects',
@@ -148,9 +150,18 @@ export function fetchGetAiplatformProjectList(params: Api.Aiplatform.ProjectSear
   });
 }
 
-/** GET /aiplatform/projects/{id}——项目详情（订单引用双档 active/latest + 成本指针 + 工作区引用）。 */
+/** GET /aiplatform/projects/{id}——项目详情（归属人四字段 + 预览链接 + 容器状态 + 订单引用双档 + 成本指针 + 工作区引用）。 */
 export function fetchGetAiplatformProject(id: string) {
   return request<Api.Aiplatform.ProjectDetail>({ url: `/aiplatform/projects/${id}`, method: 'get' });
+}
+
+/** GET /aiplatform/projects/{id}/keep-running-actions——项目「保持运行」开关操作记录（分页 1-based，新在前；404 PRJ_001 原文透传）。 */
+export function fetchGetAiplatformProjectKeepRunningActions(id: string, params: { page: number; size: number }) {
+  return request<Api.Common.PageResponse<Api.Aiplatform.KeepRunningAction>>({
+    url: `/aiplatform/projects/${id}/keep-running-actions`,
+    method: 'get',
+    params
+  });
 }
 
 /**
@@ -237,46 +248,27 @@ export function fetchSetAiplatformProductionSupplement(projectId: string, data: 
   });
 }
 
-/** POST /aiplatform/billing/grant——账户/项目池赠送。 */
-export function fetchAiplatformBillingGrant(data: Api.Aiplatform.BillingGrantCommand) {
-  return request<Api.Aiplatform.BillingActionResponse>({
-    url: '/aiplatform/billing/grant',
-    method: 'post',
-    data
+/** GET /aiplatform/projects/{projectId}/billing——项目余额与扣减源只读（项目池可 null；404 PRJ_001 原文透传）。 */
+export function fetchGetAiplatformProjectBilling(projectId: string) {
+  return request<Api.Aiplatform.ProjectBilling>({
+    url: `/aiplatform/projects/${projectId}/billing`,
+    method: 'get'
   });
 }
 
-/** POST /aiplatform/billing/manual-topups——手动充值录入（对公转账三字段必填）。 */
-export function fetchAiplatformBillingManualTopup(data: Api.Aiplatform.BillingManualTopupCommand) {
-  return request<Api.Aiplatform.BillingActionResponse>({
-    url: '/aiplatform/billing/manual-topups',
-    method: 'post',
-    data
-  });
-}
-
-/** POST /aiplatform/billing/adjustments——余额调整（非零带符号、原因必填）。 */
-export function fetchAiplatformBillingAdjust(data: Api.Aiplatform.BillingBalanceAdjustCommand) {
-  return request<Api.Aiplatform.BillingActionResponse>({
-    url: '/aiplatform/billing/adjustments',
-    method: 'post',
-    data
-  });
-}
-
-/** POST /aiplatform/billing/projects/{projectId}/deduction-source——扣减源调整（不动账）。 */
-export function fetchAiplatformBillingDeductionSource(
+/** POST /aiplatform/projects/{projectId}/billing/deduction-source——扣减源调整（不动账；source=1 须带 accountId；billing:deduction-source）。 */
+export function fetchReselectAiplatformProjectDeductionSource(
   projectId: string,
   data: Api.Aiplatform.BillingReselectSourceCommand
 ) {
   return request<Api.Aiplatform.BillingActionResponse>({
-    url: `/aiplatform/billing/projects/${projectId}/deduction-source`,
+    url: `/aiplatform/projects/${projectId}/billing/deduction-source`,
     method: 'post',
     data
   });
 }
 
-/** POST /aiplatform/billing/params/{paramKey}——计费运营参数调整（回执 data null）。 */
+/** POST /aiplatform/billing/params/{paramKey}——计费运营参数调整（回执 data null；billing:param）。 */
 export function fetchAiplatformBillingAdjustParam(paramKey: string, data: Api.Aiplatform.BillingAdjustParamCommand) {
   return request<null>({
     url: `/aiplatform/billing/params/${encodeURIComponent(paramKey)}`,
@@ -296,7 +288,7 @@ export function fetchReclaimAiplatformProject(id: string) {
   return request<Api.Aiplatform.ReclaimResponse>({ url: `/aiplatform/projects/${id}/reclaim`, method: 'post' });
 }
 
-/** GET /aiplatform/workspaces——沙箱清单（desired/actual 单选可组合；分页 1-based，size 上界 100——实态逐行探查，观测页不必贪大）。 */
+/** GET /aiplatform/workspaces——沙箱清单（desired/actual 单选可组合＋projectId 精确；分页 1-based，size 上界 100——实态逐行探查，观测页不必贪大）。 */
 export function fetchGetAiplatformWorkspaceList(params: Api.Aiplatform.WorkspaceSearchParams) {
   return request<Api.Common.PageResponse<Api.Aiplatform.WorkspaceSummary>>({
     url: '/aiplatform/workspaces',

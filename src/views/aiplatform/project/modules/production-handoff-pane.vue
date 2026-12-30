@@ -144,6 +144,10 @@ load();
 
     <div class="desc-table">
       <div class="desc-row">
+        <div class="desc-label">{{ $t('page.aiplatform.production.projectName') }}</div>
+        <div class="desc-value">{{ detail.projectName ?? '—' }}</div>
+      </div>
+      <div class="desc-row">
         <div class="desc-label">{{ $t('page.aiplatform.production.contact') }}</div>
         <div class="desc-value whitespace-pre-wrap">{{ detail.contact ?? '—' }}</div>
       </div>

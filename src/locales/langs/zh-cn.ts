@@ -1201,6 +1201,7 @@ const local: App.I18n.Schema = {
       production: {
         tab: '生产承接',
         empty: '暂无生产承接（开工条件满足后系统建档）',
+        projectName: '项目',
         status: '承接状态',
         contact: '交付联系人',
         nextStep: '下一步说明',
@@ -1245,24 +1246,69 @@ const local: App.I18n.Schema = {
       project: {
         title: '项目管理',
         detailTitle: '项目详情',
+        back: '返回项目列表',
+        noPermission: '当前账号无权查看项目（缺少 admin:aiplatform:project:read 权限）',
+        loadErrorTitle: '项目详情加载失败',
         projectId: '项目 ID',
         name: '项目',
         owner: '归属账号',
+        ownerAccountId: '归属账号',
+        ownerGuest: '访客',
         type: '类型',
         status: '状态',
+        containerStatus: '容器状态',
+        preview: '预览链接',
+        previewOpen: '打开预览',
+        previewCopy: '复制链接',
+        previewCopied: '预览链接已复制',
+        previewHibernatedHint: '项目容器处于休眠，首次打开预览可能需要等待容器启动',
+        previewNotGenerated: '尚未生成（无预览链接）',
         archived: '归档',
         archivedYes: '是',
         archivedNo: '否',
         createdAt: '创建时间',
         updatedAt: '更新时间',
         detail: '详情',
-        /** 一键回收（#105）：详情抽屉回收钮——项目连同工作区全删，按 project:reclaim 码显隐 */
+        /** 一键回收（#105）：详情页回收钮——项目连同工作区全删，按 project:reclaim 码显隐 */
         reclaim: '回收项目',
         reclaimConfirm: {
           title: '回收项目',
           tip: '项目连同工作区全删：在飞 run 先级联停止 → 工作区销毁 → 项目真删；受理即删，不可恢复'
         },
-        /** 保持运行（#132）：清单列/三态筛选/详情展示与开关动作（写码 project:keep-running） */
+        /** 项目详情七页签（query `tab` 值：overview／conversation／prd／versions／files／production／billing） */
+        detailTabs: {
+          overview: '概览',
+          conversation: '对话',
+          prd: 'PRD',
+          versions: '版本',
+          files: '文件',
+          production: '生产承接',
+          billing: '资金'
+        },
+        /** 项目归属账号可搜索下拉（项目清单筛选与资金签扣减源改选共用） */
+        userSelect: {
+          placeholder: '选择平台用户（可搜索）',
+          fallbackPlaceholder: '账户 ID（无用户查看权限，手输）'
+        },
+        /** 容器状态六档筛选文案（行内展示仍直读 containerStatusName） */
+        containerStatusEnum: {
+          notGenerated: '未生成',
+          starting: '启动中',
+          sealed: '已封存',
+          hibernated: '休眠',
+          running: '运行中',
+          error: '异常'
+        },
+        /** 保持运行开关操作记录（GET /projects/{id}/keep-running-actions） */
+        keepRunningActions: {
+          title: '保持运行动作记录',
+          empty: '暂无保持运行动作记录',
+          actedAt: '动作时间',
+          action: '动作',
+          note: '备注',
+          operator: '操作者'
+        },
+        /** 保持运行（#132）：清单列/三态筛选/详情展示与开关动作（写码 project:write） */
         keepRunning: {
           column: '保持运行',
           label: '保持运行',
@@ -1297,7 +1343,10 @@ const local: App.I18n.Schema = {
         },
         form: {
           createdRange: '创建时间',
-          externalId: '账号 External ID',
+          keyword: '关键词',
+          keywordPlaceholder: '项目名 / 所属用户显示名',
+          containerStatus: '容器状态',
+          containerStatusPlaceholder: '容器状态（全部）',
           projectId: '项目 ID（精确）'
         },
         statusEnum: {
@@ -1306,14 +1355,6 @@ const local: App.I18n.Schema = {
           archived: '已归档'
         },
         drawer: {
-          tabs: {
-            basic: '基本信息',
-            conversation: '对话史',
-            prd: 'PRD',
-            versions: '版本',
-            files: '交付文件',
-            billing: '计费运营'
-          },
           workspaceId: '工作区 ID',
           prdProducedAt: 'PRD 产出时间',
           generatedAt: '首次生成时间',
@@ -1369,53 +1410,27 @@ const local: App.I18n.Schema = {
           previewUnavailable: '无法预览'
         },
         billing: {
-          title: '计费运营',
           sourceAccount: '账户余额',
           sourceProject: '项目余额',
-          targetPool: '入账目标',
-          targetAccount: '账户池',
-          targetProject: '项目池（当前项目）',
-          accountId: '账户 ID',
-          accountIdPlaceholder: '请输入账户 ID',
-          projectIdLabel: '当前项目 ID',
-          amountFen: '金额（分）',
-          receivedAmountFen: '实到金额（分）',
-          receivedAt: '到账时间',
-          evidence: '入账依据',
-          evidencePlaceholder: '如银行回单号、转账备注等',
-          delta: '调整额（分）',
-          deltaHint: '非零带符号：正数补入/返还，负数追回',
-          reason: '调整原因',
-          reasonPlaceholder: '必填，随流水与动作留痕落档',
-          note: '备注',
-          notePlaceholder: '选填',
+          pool: '项目余额池',
+          poolEmpty: '尚未入池',
           source: '扣减源',
-          paramKey: '参数键',
-          paramKeyPlaceholder: '如 conversion_rate',
-          paramValue: '参数值',
-          grantTitle: '赠送',
-          grantHint: '默认入账户池；入项目池即选定该项目扣减源（动作即选择）',
-          grantSubmit: '确认赠送',
-          manualTopupTitle: '手动充值录入',
-          manualTopupHint: '对公转账仿凭证核验：实到金额、到账时间、依据三项必填',
-          manualTopupSubmit: '提交录入',
-          adjustTitle: '余额调整',
-          adjustHint: '目标池须已存在；调整额非零带符号，原因必填',
-          adjustSubmit: '确认调整',
-          deductionSourceTitle: '扣减源调整',
-          deductionSourceHint: '选账户余额须填账户 ID；源调整不动账（回执流水/池/余额为空）',
-          deductionSourceSubmit: '确认改选',
-          paramTitle: '计费运营参数调整',
-          paramHint: '全局计费参数调整，仅影响此后结算；回执无数据体',
-          paramSubmit: '确认调参',
-          receiptTitle: '最近一次操作回执',
-          receiptActionId: '动作 ID',
-          receiptActionType: '动作类型',
-          receiptEntryId: '流水 ID',
-          receiptPoolId: '池 ID',
-          receiptBalanceAfter: '动作后余额（分）',
-          successAction: '{type}操作成功',
-          successParam: '计费参数已更新'
+          sourceEmpty: '未选择',
+          sourceAccountLabel: '来源账户',
+          sourceSelectedAt: '源选定时间',
+          paidState: '付费状态',
+          paid: '已付费',
+          trial: '试用',
+          modifyTitle: '修改扣减源',
+          modifyHint: '选「账户余额」须用下方可搜索平台用户下拉选定账户；源调整不动账，提交前需二次确认',
+          selectedAccount: '来源账户',
+          projectIdLabel: '项目 ID',
+          newSource: '新扣减源',
+          modifySubmit: '修改扣减源',
+          confirmTitle: '确认修改扣减源',
+          confirmTip: '修改后该项目后续扣减将按新扣减源结算；此操作将留痕记录操作者',
+          confirmSubmit: '确认修改',
+          success: '扣减源已更新'
         },
         success: {
           downloaded: '文件包下载成功'
@@ -1448,7 +1463,9 @@ const local: App.I18n.Schema = {
         keepRunning: '保持运行',
         form: {
           desiredPlaceholder: '期望态（缺省全部）',
-          actualPlaceholder: '容器实态（缺省全部）'
+          actualPlaceholder: '容器实态（缺省全部）',
+          projectId: '项目 ID',
+          projectIdPlaceholder: '项目 ID（精确）'
         },
         desiredEnum: {
           running: '运行',

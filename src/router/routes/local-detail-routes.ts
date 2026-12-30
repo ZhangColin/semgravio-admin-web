@@ -31,6 +31,23 @@ export function createAiplatformLocalDetailRoutes(): RouteRecordRaw[] {
           }
         }
       ]
+    },
+    {
+      path: '/aiplatform/project/:projectId',
+      component: BaseLayout,
+      children: [
+        {
+          name: 'aiplatform_project_detail',
+          path: '',
+          component: () => import('@/views/aiplatform/project/modules/project-detail-page.vue'),
+          meta: {
+            title: '项目详情',
+            i18nKey: 'page.aiplatform.project.detailTitle',
+            activeMenu: 'aiplatform_project',
+            hideInMenu: true
+          }
+        }
+      ]
     }
   ];
 }

@@ -1416,6 +1416,7 @@ declare namespace App {
           production: {
             tab: string;
             empty: string;
+            projectName: string;
             status: string;
             contact: string;
             nextStep: string;
@@ -1460,22 +1461,67 @@ declare namespace App {
           project: {
             title: string;
             detailTitle: string;
+            back: string;
+            noPermission: string;
+            loadErrorTitle: string;
             projectId: string;
             name: string;
             owner: string;
+            ownerAccountId: string;
+            ownerGuest: string;
             type: string;
             status: string;
+            containerStatus: string;
+            preview: string;
+            previewOpen: string;
+            previewCopy: string;
+            previewCopied: string;
+            previewHibernatedHint: string;
+            previewNotGenerated: string;
             archived: string;
             archivedYes: string;
             archivedNo: string;
             createdAt: string;
             updatedAt: string;
             detail: string;
-            /** 一键回收（#105）：详情抽屉回收钮——项目连同工作区全删，按 project:reclaim 码显隐 */
+            /** 一键回收（#105）：详情页回收钮——项目连同工作区全删，按 project:reclaim 码显隐 */
             reclaim: string;
             reclaimConfirm: {
               title: string;
               tip: string;
+            };
+            /** 项目详情七页签（#138） */
+            detailTabs: {
+              overview: string;
+              conversation: string;
+              prd: string;
+              versions: string;
+              files: string;
+              production: string;
+              billing: string;
+            };
+            /** 平台用户可搜索下拉（#138） */
+            userSelect: {
+              placeholder: string;
+              fallbackPlaceholder: string;
+            };
+            /** 容器状态六档筛选文案（#138） */
+            containerStatusEnum: {
+              notGenerated: string;
+              starting: string;
+              sealed: string;
+              hibernated: string;
+              running: string;
+              error: string;
+            };
+            /** 保持运行开关操作记录（#138） */
+            keepRunningActions: {
+              title: string;
+              empty: string;
+              actedAt: string;
+              action: string;
+              note: string;
+              operator: string;
             };
             /** 保持运行（#132）：清单列/三态筛选/详情展示与开关动作 */
             keepRunning: {
@@ -1512,7 +1558,10 @@ declare namespace App {
             };
             form: {
               createdRange: string;
-              externalId: string;
+              keyword: string;
+              keywordPlaceholder: string;
+              containerStatus: string;
+              containerStatusPlaceholder: string;
               projectId: string;
             };
             statusEnum: {
@@ -1521,14 +1570,6 @@ declare namespace App {
               archived: string;
             };
             drawer: {
-              tabs: {
-                basic: string;
-                conversation: string;
-                prd: string;
-                versions: string;
-                files: string;
-                billing: string;
-              };
               workspaceId: string;
               prdProducedAt: string;
               generatedAt: string;
@@ -1584,53 +1625,27 @@ declare namespace App {
               previewUnavailable: string;
             };
             billing: {
-              title: string;
               sourceAccount: string;
               sourceProject: string;
-              targetPool: string;
-              targetAccount: string;
-              targetProject: string;
-              accountId: string;
-              accountIdPlaceholder: string;
-              projectIdLabel: string;
-              amountFen: string;
-              receivedAmountFen: string;
-              receivedAt: string;
-              evidence: string;
-              evidencePlaceholder: string;
-              delta: string;
-              deltaHint: string;
-              reason: string;
-              reasonPlaceholder: string;
-              note: string;
-              notePlaceholder: string;
+              pool: string;
+              poolEmpty: string;
               source: string;
-              paramKey: string;
-              paramKeyPlaceholder: string;
-              paramValue: string;
-              grantTitle: string;
-              grantHint: string;
-              grantSubmit: string;
-              manualTopupTitle: string;
-              manualTopupHint: string;
-              manualTopupSubmit: string;
-              adjustTitle: string;
-              adjustHint: string;
-              adjustSubmit: string;
-              deductionSourceTitle: string;
-              deductionSourceHint: string;
-              deductionSourceSubmit: string;
-              paramTitle: string;
-              paramHint: string;
-              paramSubmit: string;
-              receiptTitle: string;
-              receiptActionId: string;
-              receiptActionType: string;
-              receiptEntryId: string;
-              receiptPoolId: string;
-              receiptBalanceAfter: string;
-              successAction: string;
-              successParam: string;
+              sourceEmpty: string;
+              sourceAccountLabel: string;
+              sourceSelectedAt: string;
+              paidState: string;
+              paid: string;
+              trial: string;
+              modifyTitle: string;
+              modifyHint: string;
+              selectedAccount: string;
+              projectIdLabel: string;
+              newSource: string;
+              modifySubmit: string;
+              confirmTitle: string;
+              confirmTip: string;
+              confirmSubmit: string;
+              success: string;
             };
             success: {
               downloaded: string;
@@ -1664,6 +1679,8 @@ declare namespace App {
             form: {
               desiredPlaceholder: string;
               actualPlaceholder: string;
+              projectId: string;
+              projectIdPlaceholder: string;
             };
             desiredEnum: {
               running: string;

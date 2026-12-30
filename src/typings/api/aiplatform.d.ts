@@ -342,12 +342,24 @@ declare namespace Api {
       event: 'quoted' | 'repriced';
     }
 
+    /** 项目归属类型码：1=账号 2=访客（#133 新契约归属人四字段之一）。 */
+    type ProjectOwnerKind = 1 | 2;
+
+    /** 项目容器状态六档（#133 新契约）：1 未生成 2 启动中 3 已封存 4 休眠 5 运行中 6 异常。 */
+    type ProjectContainerStatus = 1 | 2 | 3 | 4 | 5 | 6;
+
     /** 项目列表行（GET /projects items 元素；清单 TSID 倒序=新项目在前，服务端定死）。 */
     interface ProjectSummary {
       /** TSID → string */
       id: string;
       name: string;
-      /** 归属账号昵称（缺档/无主为 null） */
+      /** 归属账号 id（访客项目为 null） */
+      ownerAccountId: string | null;
+      /** 归属类型码（1=账号 2=访客） */
+      ownerKind: ProjectOwnerKind;
+      /** 归属类型名（账号／访客） */
+      ownerKindName: string;
+      /** 归属账号显示名（访客项目或账号缺档为 null） */
       ownerDisplayName: string | null;
       type: ProjectType;
       typeName: string;
@@ -357,8 +369,51 @@ declare namespace Api {
       archived: boolean;
       /** 保持运行（#132）：true＝平台不自动休眠/封存该项目（只挡自动回收，手动动作照常） */
       keepRunning: boolean;
+      /** 预览链接（纯计算不探测不唤醒；未生成过系统为 null） */
+      previewUrl: string | null;
+      /** 容器状态码（六档） */
+      containerStatus: ProjectContainerStatus;
+      /** 容器状态名（未生成／启动中／已封存／休眠／运行中／异常） */
+      containerStatusName: string;
       createdAt: string;
       updatedAt: string;
+    }
+
+    /** 项目「保持运行」开关动作记录行（GET /projects/{id}/keep-running-actions；新在前）。 */
+    interface KeepRunningAction {
+      id: string;
+      /** 动作码（1=打开 2=关闭） */
+      action: 1 | 2;
+      actionName: string;
+      note: string | null;
+      operatorId: string;
+      operatorName: string | null;
+      actedAt: string;
+    }
+
+    /** 项目余额池（从未入池为 null）。 */
+    interface ProjectBillingPool {
+      poolId: string;
+      /** 余额（分，可为负；Long → JSON string） */
+      balance: string;
+      /** 币种（ISO 4217） */
+      currency: string;
+    }
+
+    /** 项目余额与扣减源只读（GET /projects/{projectId}/billing）。 */
+    interface ProjectBilling {
+      projectId: string;
+      /** 项目余额池（从未入池为 null） */
+      pool: ProjectBillingPool | null;
+      /** 扣减源码（1=账户余额 2=项目余额；未选为 null） */
+      deductionSource: BillingDeductionSource | null;
+      deductionSourceName: string | null;
+      /** 选「账户余额」时的账户定格 id（TSID 字符串；未选或项目源为 null） */
+      sourceAccountId: string | null;
+      sourceAccountName: string | null;
+      sourceSelectedAt: string | null;
+      flippedAt: string | null;
+      paid: boolean;
     }
 
     /** 订单引用（项目详情 activeOrder/latestOrder 内嵌摘要）。 */
@@ -382,7 +437,20 @@ declare namespace Api {
     interface ProjectDetail {
       id: string;
       name: string;
+      /** 归属账号 id（访客项目为 null） */
+      ownerAccountId: string | null;
+      /** 归属类型码（1=账号 2=访客） */
+      ownerKind: ProjectOwnerKind;
+      /** 归属类型名（账号／访客） */
+      ownerKindName: string;
+      /** 归属账号显示名（访客项目或账号缺档为 null） */
       ownerDisplayName: string | null;
+      /** 预览链接（纯计算不探测不唤醒；未生成过系统为 null） */
+      previewUrl: string | null;
+      /** 容器状态码（六档） */
+      containerStatus: ProjectContainerStatus;
+      /** 容器状态名 */
+      containerStatusName: string;
       /** 工作区引用（沙箱域下钻锚点） */
       workspaceId: string;
       type: ProjectType;
@@ -440,6 +508,8 @@ declare namespace Api {
       id: string;
       projectId: string;
       orderId: string;
+      /** 项目名（关联项目缺档为 null） */
+      projectName: string | null;
       status: ProductionStatus;
       statusName: string;
       contact: string | null;
@@ -551,33 +621,7 @@ declare namespace Api {
       balanceAfter: string | null;
     }
 
-    /** POST /billing/grant——赠送（accountId 与 projectId 恰选其一）。 */
-    interface BillingGrantCommand {
-      accountId?: string | null;
-      projectId?: string | null;
-      amountFen: number;
-      note?: string | null;
-    }
-
-    /** POST /billing/manual-topups——手动充值录入（实到金额/到账时间/依据三必填）。 */
-    interface BillingManualTopupCommand {
-      accountId?: string | null;
-      projectId?: string | null;
-      receivedAmountFen: number;
-      receivedAt: string;
-      evidence: string;
-      note?: string | null;
-    }
-
-    /** POST /billing/adjustments——余额调整（池须已存在，delta 非零带符号，reason 必填）。 */
-    interface BillingBalanceAdjustCommand {
-      accountId?: string | null;
-      projectId?: string | null;
-      delta: number;
-      reason: string;
-    }
-
-    /** POST /billing/projects/{projectId}/deduction-source——扣减源调整（source=1 须带 accountId）。 */
+    /** POST /projects/{projectId}/billing/deduction-source——扣减源调整（source=1 须带 accountId；不动账）。 */
     interface BillingReselectSourceCommand {
       source: BillingDeductionSource;
       accountId?: string | null;
@@ -610,7 +654,7 @@ declare namespace Api {
       content: string;
     }
 
-    /** GET /projects 查询参数。分页 1-based 直传；status 三档单选单值直传（缺省=全部）。 */
+    /** GET /projects 查询参数（七维检索，分页 1-based 直传；status 三档单选单值直传）。 */
     interface ProjectSearchParams {
       page: number;
       size: number;
@@ -619,12 +663,16 @@ declare namespace Api {
       /** 创建时间起（含），ISO-8601 本地串（如 2026-09-01T00:00:00） */
       createdFrom?: string;
       createdTo?: string;
-      /** 归属账号 externalId 精确（换算不到＝空清单 200） */
-      externalId?: string;
+      /** 归属账号 id 精确（查无/非数值＝空清单 200） */
+      ownerAccountId?: string;
       /** 项目 id 精确（TSID 十进制；查无/非数值→空清单 200） */
       projectId?: string;
       /** 保持运行筛选（#132：true=开着 / false=关闭；缺省＝不传＝全部） */
       keepRunning?: boolean;
+      /** 关键字：项目名或所属用户显示名包含匹配 */
+      keyword?: string;
+      /** 容器状态六档（1=未生成 2=启动中 3=已封存 4=休眠 5=运行中 6=异常；非法码 400 原文） */
+      containerStatus?: ProjectContainerStatus;
     }
 
     type ProjectFilter = Omit<ProjectSearchParams, 'page' | 'size'>;
@@ -732,6 +780,8 @@ declare namespace Api {
       desired?: WorkspaceDesiredState;
       /** 容器实态单选（1=运行中 2=已停止 3=无容器 4=未知）——漂移清单=desired 1+actual 3 组合 */
       actual?: WorkspaceContainerState;
+      /** 所属项目 id 精确筛选（#133 新契约） */
+      projectId?: string;
     }
 
     type WorkspaceFilter = Omit<WorkspaceSearchParams, 'page' | 'size'>;
@@ -2776,15 +2826,8 @@ declare namespace Api {
       count: string;
     }
 
-    /** 工作台项目行（新 schema 超集：归属四字段＋预览链接＋容器状态两件）。 */
-    interface WorkbenchProjectItem extends ProjectSummary {
-      ownerAccountId: string | null;
-      ownerKind: 1 | 2;
-      ownerKindName: string;
-      previewUrl: string | null;
-      containerStatus: number;
-      containerStatusName: string;
-    }
+    /** 工作台项目行（与项目清单行同形：归属四字段＋预览链接＋容器状态两件）。 */
+    type WorkbenchProjectItem = ProjectSummary;
 
     /** 工作台合同行（新 schema 超集：projectId/projectName）。 */
     interface WorkbenchContractItem extends ContractSummary {

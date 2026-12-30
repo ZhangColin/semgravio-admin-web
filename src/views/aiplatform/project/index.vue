@@ -1,27 +1,35 @@
 <script setup lang="tsx">
 /**
- * AI 平台项目列表页（#58，#56 六域 T2）。
+ * AI 平台项目列表页（#58，#56 六域 T2；#138 七维筛选＋详情改独立页）。
  *
- * 列表 NDataTable（flex-height + sm:h-full）+ 筛选平铺（status 三档单选/创建区间/externalId/projectId 精确/
- * keepRunning 三态）+ 行内「详情」开抽屉六 tab（基本信息/对话史/PRD/版本/交付文件/生产承接）。
- * 保持运行（#132）开关动作在详情抽屉基本信息内（按 project:keep-running 码显隐）；归档项目照读
- * （archived 布尔列直出，不特殊处理）。分页全链 1-based 直传零 ±1。
+ * 列表 NDataTable（flex-height + sm:h-full）+ 筛选平铺七维（status 三档单选／创建区间／项目 id 精确／
+ * keepRunning 三态／keyword／ownerAccountId 可搜索选平台用户／containerStatus 六档）；归属人四字段
+ * （账号可点击跳平台用户详情、访客不可点）；新增容器状态与预览链接列。行「详情」跳独立详情页
+ * `/aiplatform/project/:projectId`（带返回／面包屑、可直达）。归档项目照读（archived 布尔列直出）。
+ * 分页全链 1-based 直传零 ±1。
  */
-import { ref } from 'vue';
-import { NButton, NTag } from 'naive-ui';
-import { projectStatusTagColor } from '@/constants/aiplatform';
-import { fetchGetAiplatformProjectList, fetchReclaimAiplatformProject } from '@/service/api';
+import { computed, ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { NButton, NResult, NTag } from 'naive-ui';
+import {
+  PROJECT_READ_AUTH,
+  projectContainerStatusTagColor,
+  projectStatusTagColor
+} from '@/constants/aiplatform';
+import { fetchGetAiplatformProjectList } from '@/service/api';
+import { useAuth } from '@/hooks/business/auth';
 import { useAppStore } from '@/store/modules/app';
 import { defaultTransform, useNaivePaginatedTable } from '@/hooks/common/table';
 import { $t } from '@/locales';
 import { formatDateTime } from '@/utils/common';
 import AiplatformProjectSearch from './modules/project-search.vue';
-import ProjectDetailDrawer from './modules/project-detail-drawer.vue';
-import ReclaimReceiptModal from '../modules/reclaim-receipt-modal.vue';
 
 defineOptions({ name: 'AiplatformProject' });
 
+const router = useRouter();
 const appStore = useAppStore();
+const { hasAuth } = useAuth();
+const canRead = computed(() => hasAuth(PROJECT_READ_AUTH));
 
 /** 搜索参数 = 分页 + 当前筛选（ProjectSearch 清洗后并入）。 */
 const searchParams = ref<Api.Aiplatform.ProjectSearchParams>({ page: 1, size: 10 });
@@ -29,6 +37,7 @@ const searchParams = ref<Api.Aiplatform.ProjectSearchParams>({ page: 1, size: 10
 const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagination, scrollX } =
   useNaivePaginatedTable({
     api: () => fetchGetAiplatformProjectList(searchParams.value),
+    immediate: canRead.value,
     transform: response => defaultTransform(response),
     onPaginationParamsChange: params => {
       searchParams.value.page = params.page ?? 1;
@@ -53,8 +62,22 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
         key: 'ownerDisplayName',
         title: $t('page.aiplatform.project.owner'),
         align: 'center',
-        width: 110,
-        render: row => row.ownerDisplayName ?? '-'
+        width: 130,
+        render: row => {
+          if (row.ownerKind === 1 && row.ownerAccountId) {
+            return (
+              <NButton
+                text
+                type="primary"
+                class="project-owner-link"
+                onClick={() => router.push(`/aiplatform/user/${row.ownerAccountId}`)}
+              >
+                {row.ownerDisplayName ?? row.ownerAccountId}
+              </NButton>
+            );
+          }
+          return <span class="text-#999">{row.ownerKindName || $t('page.aiplatform.project.ownerGuest')}</span>;
+        }
       },
       {
         key: 'type',
@@ -69,10 +92,40 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
         align: 'center',
         width: 100,
         render: row => (
-          <NTag type={projectStatusTagColor[row.status]} size="small">
+          <NTag type={projectStatusTagColor[row.status] ?? 'default'} size="small">
             {row.statusName}
           </NTag>
         )
+      },
+      {
+        key: 'containerStatus',
+        title: $t('page.aiplatform.project.containerStatus'),
+        align: 'center',
+        width: 110,
+        render: row => (
+          <NTag type={projectContainerStatusTagColor[row.containerStatus] ?? 'default'} size="small">
+            {row.containerStatusName ?? '—'}
+          </NTag>
+        )
+      },
+      {
+        key: 'previewUrl',
+        title: $t('page.aiplatform.project.preview'),
+        align: 'center',
+        width: 100,
+        render: row =>
+          row.previewUrl ? (
+            <a
+              class="project-preview-link"
+              href={row.previewUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {$t('page.aiplatform.project.previewOpen')}
+            </a>
+          ) : (
+            <span class="text-#999">—</span>
+          )
       },
       {
         key: 'archived',
@@ -116,7 +169,7 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
         width: 100,
         fixed: 'right',
         render: row => (
-          <NButton type="primary" ghost size="small" onClick={() => openDetail(row.id)}>
+          <NButton type="primary" ghost size="small" class="project-detail-btn" onClick={() => openDetail(row.id)}>
             {$t('page.aiplatform.project.detail')}
           </NButton>
         )
@@ -134,79 +187,43 @@ function handleSearch(filter: Api.Aiplatform.ProjectFilter) {
   getDataByPage(1);
 }
 
-/* ---- 详情抽屉（四 tab：基本信息/对话史/PRD/版本） ---- */
-const drawerVisible = ref(false);
-const selectedProjectId = ref('');
-
+/** 详情改独立页（#138）：跳 `/aiplatform/project/:projectId`（非菜单本地路由，可直达）。 */
 function openDetail(projectId: string) {
-  selectedProjectId.value = projectId;
-  drawerVisible.value = true;
-}
-
-/* ---- 一键回收（#105）：项目连同工作区全删，受理即删 ---- */
-const reclaimReceipt = ref<Api.Aiplatform.ReclaimResponse | null>(null);
-const reclaimReceiptVisible = ref(false);
-
-/**
- * 项目级回收单点：$dialog 二次确认（确认弹窗展示回收范围——项目连同工作区全删、不可恢复）→
- * 同形回执 modal（residueFree=false 如实呈现「残留归收编通道」，不提供重试）→ 项目已删（关抽屉）
- * + 列表刷新。失败走 onError 统一透传 toast（404 PRJ_001/500 可重试），此处不吞。
- */
-function handleReclaim(projectId: string, projectName: string) {
-  window.$dialog?.warning({
-    title: $t('page.aiplatform.project.reclaimConfirm.title'),
-    content: `${projectName}（${projectId}）\n${$t('page.aiplatform.project.reclaimConfirm.tip')}`,
-    positiveText: $t('common.confirm'),
-    negativeText: $t('common.cancel'),
-    onPositiveClick: async () => {
-      const { data: receipt, error } = await fetchReclaimAiplatformProject(projectId);
-      if (!error && receipt) {
-        reclaimReceipt.value = receipt;
-        reclaimReceiptVisible.value = true;
-        drawerVisible.value = false;
-        getData();
-      }
-    }
-  });
+  router.push(`/aiplatform/project/${projectId}`);
 }
 </script>
 
 <template>
   <div class="min-h-500px flex-col-stretch gap-16px overflow-hidden lt-sm:overflow-auto">
-    <AiplatformProjectSearch @search="handleSearch" />
-    <NCard :title="$t('page.aiplatform.project.title')" :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
-      <template #header-extra>
-        <TableHeaderOperation
-          v-model:columns="columnChecks"
-          :hide-add="true"
-          :hide-delete="true"
-          :loading="loading"
-          @refresh="getData"
-        />
-      </template>
-      <NDataTable
-        :columns="columns"
-        :data="data"
-        size="small"
-        :flex-height="!appStore.isMobile"
-        class="sm:h-full"
-        :scroll-x="scrollX"
-        :loading="loading"
-        remote
-        :row-key="getRowKey"
-        :pagination="mobilePagination"
-      />
+    <NCard v-if="!canRead" :bordered="false" size="small" class="card-wrapper">
+      <NResult status="403" size="small" :title="$t('page.aiplatform.project.noPermission')" />
     </NCard>
 
-    <!-- 详情抽屉：基本信息（订单引用/成本指针/工作区引用）+ 对话史 + PRD + 版本 + 生产承接 -->
-    <ProjectDetailDrawer
-      v-model:visible="drawerVisible"
-      :project-id="selectedProjectId"
-      :external-id="searchParams.externalId ?? null"
-      @reclaim="handleReclaim"
-    />
-
-    <!-- 回收回执（#105：两端点同形回执共用 modal——逐面 CLEAN/RESIDUE/UNKNOWN 如实分示） -->
-    <ReclaimReceiptModal v-model:visible="reclaimReceiptVisible" :receipt="reclaimReceipt" />
+    <template v-else>
+      <AiplatformProjectSearch @search="handleSearch" />
+      <NCard :title="$t('page.aiplatform.project.title')" :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
+        <template #header-extra>
+          <TableHeaderOperation
+            v-model:columns="columnChecks"
+            :hide-add="true"
+            :hide-delete="true"
+            :loading="loading"
+            @refresh="getData"
+          />
+        </template>
+        <NDataTable
+          class="project-table sm:h-full"
+          :columns="columns"
+          :data="data"
+          size="small"
+          :flex-height="!appStore.isMobile"
+          :scroll-x="scrollX"
+          :loading="loading"
+          remote
+          :row-key="getRowKey"
+          :pagination="mobilePagination"
+        />
+      </NCard>
+    </template>
   </div>
 </template>

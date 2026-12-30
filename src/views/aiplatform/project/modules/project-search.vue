@@ -1,17 +1,23 @@
 <script setup lang="ts">
 /**
- * AI 平台项目筛选条（#58；#132 增保持运行三态）——五维检索，字段平铺不折叠（照订单域先例）。
+ * AI 平台项目筛选条（#58；#132 增保持运行三态；#138 七维筛选）——字段平铺不折叠（照订单域先例）。
  *
  * 契约参数（admin :8081 /v3/api-docs `GET /aiplatform/projects`）：
- * status（Integer code **三档单选**单值直传——全部=缺省不传，与订单多选逗号串有意不同）/
- * createdFrom·createdTo（ISO-8601 本地串，含两端）/ externalId（归属账号精确）/
- * projectId（项目 id 精确）/ keepRunning（三态：全部=缺省不传，开着=true，关闭=false）。
+ * status（Integer code 三档单选，全部=缺省不传）/ createdFrom·createdTo（ISO-8601 本地串，含两端）/
+ * ownerAccountId（归属账号 id 精确——可搜索选平台用户）/ projectId（项目 id 精确）/
+ * keepRunning（三态：全部=缺省不传，开着=true，关闭=false）/ keyword（项目名或所属用户显示名）/
+ * containerStatus（容器状态六档 1–6，缺省=全部）。externalId 已随新契约删除。
  */
 import { computed, reactive } from 'vue';
-import { NButton, NDatePicker, NForm, NFormItemGi, NGrid, NInput, NRadioButton, NRadioGroup } from 'naive-ui';
+import { NButton, NDatePicker, NForm, NFormItemGi, NGrid, NInput, NRadioButton, NRadioGroup, NSelect } from 'naive-ui';
 import dayjs from 'dayjs';
-import { projectKeepRunningRadioOptions, projectStatusRadioOptions } from '@/constants/aiplatform';
+import {
+  projectContainerStatusOptions,
+  projectKeepRunningRadioOptions,
+  projectStatusRadioOptions
+} from '@/constants/aiplatform';
 import { $t } from '@/locales';
+import PlatformUserSelect from '../../modules/platform-user-select.vue';
 
 defineOptions({ name: 'AiplatformProjectSearch' });
 
@@ -25,16 +31,20 @@ interface LocalFilter {
   /** 保持运行三态单选（'all'=全部不传参 / 'on'=true / 'off'=false） */
   keepRunning: 'all' | 'on' | 'off';
   createdRange: [number, number] | null;
-  externalId: string | null;
   projectId: string | null;
+  keyword: string;
+  ownerAccountId: string | null;
+  containerStatus: Api.Aiplatform.ProjectContainerStatus | null;
 }
 
 const model = reactive<LocalFilter>({
   status: 'all',
   keepRunning: 'all',
   createdRange: null,
-  externalId: null,
-  projectId: null
+  projectId: null,
+  keyword: '',
+  ownerAccountId: null,
+  containerStatus: null
 });
 
 /** NRadio 选项渲染时翻译（语言切换可响应；number 值不走 translateOptions）。 */
@@ -43,6 +53,9 @@ const statusRadioOptions = computed(() =>
 );
 const keepRunningRadioOptions = computed(() =>
   projectKeepRunningRadioOptions.map(o => ({ ...o, label: $t(o.label) }))
+);
+const containerStatusSelectOptions = computed(() =>
+  projectContainerStatusOptions.map(o => ({ ...o, label: $t(o.label) }))
 );
 
 /** 与 account/payment 域 tsToIso 同形：时间戳 → ISO-8601 本地串。 */
@@ -59,7 +72,9 @@ function buildFilter(): Api.Aiplatform.ProjectFilter {
     filter.createdFrom = tsToIso(model.createdRange[0]);
     filter.createdTo = tsToIso(model.createdRange[1]);
   }
-  if (model.externalId?.trim()) filter.externalId = model.externalId.trim();
+  if (model.keyword.trim()) filter.keyword = model.keyword.trim();
+  if (model.ownerAccountId?.trim()) filter.ownerAccountId = model.ownerAccountId.trim();
+  if (model.containerStatus !== null) filter.containerStatus = model.containerStatus;
   if (model.projectId?.trim()) filter.projectId = model.projectId.trim();
   return filter;
 }
@@ -72,8 +87,10 @@ function handleReset() {
   model.status = 'all';
   model.keepRunning = 'all';
   model.createdRange = null;
-  model.externalId = null;
   model.projectId = null;
+  model.keyword = '';
+  model.ownerAccountId = null;
+  model.containerStatus = null;
   emit('search', {});
 }
 </script>
@@ -99,8 +116,23 @@ function handleReset() {
         <NFormItemGi span="1" :label="$t('page.aiplatform.project.form.createdRange')" path="createdRange">
           <NDatePicker v-model:value="model.createdRange" type="datetimerange" clearable class="w-full" />
         </NFormItemGi>
-        <NFormItemGi span="1" :label="$t('page.aiplatform.project.form.externalId')" path="externalId">
-          <NInput v-model:value="model.externalId" :placeholder="$t('page.aiplatform.project.form.externalId')" clearable />
+        <NFormItemGi span="1" :label="$t('page.aiplatform.project.form.keyword')" path="keyword">
+          <NInput
+            v-model:value="model.keyword"
+            :placeholder="$t('page.aiplatform.project.form.keywordPlaceholder')"
+            clearable
+          />
+        </NFormItemGi>
+        <NFormItemGi span="1" :label="$t('page.aiplatform.project.ownerAccountId')" path="ownerAccountId">
+          <PlatformUserSelect v-model:value="model.ownerAccountId" />
+        </NFormItemGi>
+        <NFormItemGi span="1" :label="$t('page.aiplatform.project.form.containerStatus')" path="containerStatus">
+          <NSelect
+            v-model:value="model.containerStatus"
+            :options="containerStatusSelectOptions"
+            :placeholder="$t('page.aiplatform.project.form.containerStatusPlaceholder')"
+            clearable
+          />
         </NFormItemGi>
         <NFormItemGi span="1" :label="$t('page.aiplatform.project.projectId')" path="projectId">
           <NInput v-model:value="model.projectId" :placeholder="$t('page.aiplatform.project.form.projectId')" clearable />

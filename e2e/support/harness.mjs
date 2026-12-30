@@ -179,7 +179,11 @@ export async function installAiplatformMocks(page, fixtures) {
     failNextCapabilityError: null,
     failNextSafetyRecordError: null,
     /** #137 用户账户三动账写口：下一次 POST 抛对应 BILL 错误信封（'BILL_002'|'BILL_005'|'BILL_021'|'BILL_022'|'BILL_028'） */
-    failNextUserBillingError: null
+    failNextUserBillingError: null,
+    /** #138 项目资金读口：下一次 GET /projects/{id}/billing 抛 'PRJ_001'（404 原文透传靶） */
+    failNextProjectBilling: null,
+    /** #138 扣减源修改：下一次 POST 抛 'BILL_009'|'BILL_024'|'BILL_028' 错误信封 */
+    failNextDeductionSource: null
   };
 
   const json = (route, status, body) =>
@@ -392,7 +396,7 @@ export async function installAiplatformMocks(page, fixtures) {
     return paginate(rows, query);
   }
 
-  /** 项目列表 mock：五维筛选（status 三档单值——与订单多选逗号串有意不同；#132 增 keepRunning 三态），归档照读不特殊处理。 */
+  /** 项目列表 mock（#138 七维筛选）：status 三档单值／keepRunning 三态／ownerAccountId 精确／projectId 精确／keyword 包含／containerStatus 六档／创建时间区间；支持 containerStatus 非法码 400 PRJ_014。 */
   function projectListResponse(query) {
     let rows = [...fixtures.project.PROJECT_ROWS];
     const status = query.get('status');
@@ -402,22 +406,49 @@ export async function installAiplatformMocks(page, fixtures) {
     const keepRunning = query.get('keepRunning');
     if (keepRunning === 'true') rows = rows.filter(row => row.keepRunning === true);
     if (keepRunning === 'false') rows = rows.filter(row => row.keepRunning === false);
-    rows = filterByExternalId(rows, query);
+    const ownerAccountId = query.get('ownerAccountId');
+    if (ownerAccountId) {
+      rows = rows.filter(row => row.ownerAccountId === ownerAccountId);
+    }
     const projectId = query.get('projectId');
     if (projectId) {
       rows = rows.filter(row => row.id === projectId);
+    }
+    const keyword = (query.get('keyword') ?? '').trim().toLowerCase();
+    if (keyword) {
+      rows = rows.filter(
+        row =>
+          String(row.name ?? '').toLowerCase().includes(keyword) ||
+          String(row.ownerDisplayName ?? '').toLowerCase().includes(keyword)
+      );
+    }
+    const containerStatus = query.get('containerStatus');
+    if (containerStatus) {
+      const code = Number(containerStatus);
+      if (!Number.isInteger(code) || code < 1 || code > 6) {
+        return {
+          code: 4014,
+          message: '容器状态取值非法（PRJ_014）',
+          data: null,
+          requestId: 'e2e-mock',
+          errors: null
+        };
+      }
+      rows = rows.filter(row => row.containerStatus === code);
     }
     rows = filterByCreatedRange(rows, query);
     return paginate(rows, query);
   }
 
-  /** 沙箱清单 mock：desired/actual 单选可组合（缺省＝全量），分页 1-based 切片回显。 */
+  /** 沙箱清单 mock：desired/actual 单选可组合＋projectId 精确（缺省＝全量），分页 1-based 切片回显。 */
   function workspaceListResponse(query) {
     let rows = [...fixtures.workspace.WORKSPACE_ROWS];
     const desired = query.get('desired');
     if (desired) rows = rows.filter(row => row.desiredState === Number(desired));
     const actual = query.get('actual');
     if (actual) rows = rows.filter(row => row.containerState === Number(actual));
+    const projectId = query.get('projectId');
+    if (projectId) rows = rows.filter(row => row.project?.projectId === projectId);
     return paginate(rows, query);
   }
 
@@ -2426,64 +2457,80 @@ export async function installAiplatformMocks(page, fixtures) {
       }
     }
 
-    // ---- 项目域 ----
+    // ---- 项目域（#138：七维筛选＋保持运行动作记录＋项目资金读面与扣减源新路径；旧混合写口/旧扣减源路径已退场）----
     if (fixtures.project && path === '/aiplatform/projects' && method === 'GET') {
       return json(route, 200, projectListResponse(url.searchParams));
     }
-    if (fixtures.project && method === 'POST') {
-      if (path === '/aiplatform/billing/grant') {
-        const body = route.request().postDataJSON() ?? {};
-        return json(route, 200, {
-          code: 200,
-          message: 'ok',
-          data: {
-            actionId: '3869300001111001',
-            actionType: 1,
-            actionTypeName: '赠送',
-            entryId: '3869300002222001',
-            poolId: body.projectId ? '3869300003333002' : '3869300003333001',
-            balanceAfter: String(body.amountFen ?? 10000)
-          },
-          requestId: 'e2e-mock',
-          errors: null
-        });
+    if (fixtures.project) {
+      const billingParamMatch = path.match(/^\/aiplatform\/billing\/params\/([^/]+)$/);
+      if (billingParamMatch && method === 'POST') {
+        return json(route, 200, { code: 200, message: 'ok', data: null, requestId: 'e2e-mock', errors: null });
       }
-      if (path === '/aiplatform/billing/manual-topups') {
-        const body = route.request().postDataJSON() ?? {};
-        return json(route, 200, {
-          code: 200,
-          message: 'ok',
-          data: {
-            actionId: '3869300001111002',
-            actionType: 2,
-            actionTypeName: '手动充值',
-            entryId: '3869300002222002',
-            poolId: '3869300003333001',
-            balanceAfter: String(body.receivedAmountFen ?? 500000)
-          },
-          requestId: 'e2e-mock',
-          errors: null
-        });
+      const keepRunningActionsMatch = path.match(/^\/aiplatform\/projects\/([^/]+)\/keep-running-actions$/);
+      if (keepRunningActionsMatch && method === 'GET') {
+        const id = keepRunningActionsMatch[1];
+        if (!fixtures.project.PROJECT_DETAILS[id]) {
+          return json(route, 404, { code: 4001, message: '项目不存在（PRJ_001）', data: null, requestId: 'e2e-mock', errors: null });
+        }
+        const rows = fixtures.project.KEEP_RUNNING_ACTIONS?.[id] ?? [];
+        return json(route, 200, paginate(rows, url.searchParams));
       }
-      if (path === '/aiplatform/billing/adjustments') {
-        const body = route.request().postDataJSON() ?? {};
-        return json(route, 200, {
-          code: 200,
-          message: 'ok',
-          data: {
-            actionId: '3869300001111003',
-            actionType: 3,
-            actionTypeName: '余额调整',
-            entryId: '3869300002222003',
-            poolId: '3869300003333001',
-            balanceAfter: String(500000 + Number(body.delta ?? 0))
-          },
-          requestId: 'e2e-mock',
-          errors: null
-        });
+      const projectBillingMatch = path.match(/^\/aiplatform\/projects\/([^/]+)\/billing$/);
+      if (projectBillingMatch && method === 'GET') {
+        const projectId = projectBillingMatch[1];
+        if (state.failNextProjectBilling === 'PRJ_001') {
+          state.failNextProjectBilling = null;
+          return json(route, 404, { code: 4001, message: '项目不存在（PRJ_001）', data: null, requestId: 'e2e-mock', errors: null });
+        }
+        if (!fixtures.project.PROJECT_DETAILS[projectId]) {
+          return json(route, 404, { code: 4001, message: '项目不存在（PRJ_001）', data: null, requestId: 'e2e-mock', errors: null });
+        }
+        const billing = fixtures.project.PROJECT_BILLINGS?.[projectId] ?? {
+          projectId,
+          pool: null,
+          deductionSource: null,
+          deductionSourceName: null,
+          sourceAccountId: null,
+          sourceAccountName: null,
+          sourceSelectedAt: null,
+          flippedAt: null,
+          paid: false
+        };
+        return json(route, 200, { code: 200, message: 'ok', data: billing, requestId: 'e2e-mock', errors: null });
       }
-      const deductionSourceMatch = path.match(/^\/aiplatform\/billing\/projects\/([^/]+)\/deduction-source$/);
-      if (deductionSourceMatch) {
+      const newDeductionSourceMatch = path.match(/^\/aiplatform\/projects\/([^/]+)\/billing\/deduction-source$/);
+      if (newDeductionSourceMatch && method === 'POST') {
+        const projectId = newDeductionSourceMatch[1];
+        const billing = fixtures.project.PROJECT_BILLINGS?.[projectId];
+        if (!fixtures.project.PROJECT_DETAILS[projectId] || !billing) {
+          return json(route, 404, { code: 4001, message: '项目不存在（PRJ_001）', data: null, requestId: 'e2e-mock', errors: null });
+        }
+        const command = route.request().postDataJSON() ?? {};
+        if (state.failNextDeductionSource) {
+          const code = state.failNextDeductionSource;
+          state.failNextDeductionSource = null;
+          const errMap = {
+            BILL_009: { status: 400, code: 8009, message: '选账户余额须指定账户（BILL_009）' },
+            BILL_024: { status: 400, code: 8024, message: '扣减源取值非法（BILL_024）' },
+            BILL_028: { status: 400, code: 8028, message: '操作者信息缺失（BILL_028）' }
+          };
+          const err = errMap[code] ?? errMap.BILL_024;
+          return json(route, err.status, { code: err.code, message: err.message, data: null, requestId: 'e2e-mock', errors: null });
+        }
+        const source = Number(command.source);
+        if (source !== 1 && source !== 2) {
+          return json(route, 400, { code: 8024, message: '扣减源取值非法（BILL_024）', data: null, requestId: 'e2e-mock', errors: null });
+        }
+        const accountId = command.accountId == null || command.accountId === '' ? null : String(command.accountId);
+        if (source === 1 && !accountId) {
+          return json(route, 400, { code: 8009, message: '选账户余额须指定账户（BILL_009）', data: null, requestId: 'e2e-mock', errors: null });
+        }
+        billing.deductionSource = source;
+        billing.deductionSourceName = source === 1 ? '账户余额' : '项目余额';
+        billing.sourceAccountId = source === 1 ? accountId : null;
+        billing.sourceAccountName =
+          source === 1 ? (findUser(accountId)?.displayName ?? '未知账户') : null;
+        billing.sourceSelectedAt = '2026-12-30T10:30:00';
         return json(route, 200, {
           code: 200,
           message: 'ok',
@@ -2499,12 +2546,6 @@ export async function installAiplatformMocks(page, fixtures) {
           errors: null
         });
       }
-      const billingParamMatch = path.match(/^\/aiplatform\/billing\/params\/([^/]+)$/);
-      if (billingParamMatch) {
-        return json(route, 200, { code: 200, message: 'ok', data: null, requestId: 'e2e-mock', errors: null });
-      }
-    }
-    if (fixtures.project) {
       const projectReclaimMatch = path.match(/^\/aiplatform\/projects\/([^/]+)\/reclaim$/);
       if (projectReclaimMatch && method === 'POST') {
         // 项目级一键回收（#105，BFF #129＝aiplatform #490/ADR-0045）：在飞 run 级联停止→工作区
@@ -2584,6 +2625,19 @@ export async function installAiplatformMocks(page, fixtures) {
         }
         const row = fixtures.project.PROJECT_ROWS.find(p => p.id === id);
         if (row) row.keepRunning = detail.keepRunning;
+        // #138：每次调用（含重复同态）落一条操作记录（新在前）
+        const actionLog = fixtures.project.KEEP_RUNNING_ACTIONS?.[id];
+        if (actionLog) {
+          actionLog.unshift({
+            id: `73971202091029990${String(actionLog.length).padStart(2, '0')}`,
+            action: body.enabled ? 1 : 2,
+            actionName: body.enabled ? '打开' : '关闭',
+            note,
+            operatorId: '1',
+            operatorName: 'E2E Mock',
+            actedAt: '2026-12-30T10:00:00'
+          });
+        }
         return json(route, 200, { code: 200, message: 'ok', data: detail, requestId: 'e2e-mock', errors: null });
       }
       const versionMatch = path.match(/^\/aiplatform\/projects\/([^/]+)\/versions\/([^/]+)$/);

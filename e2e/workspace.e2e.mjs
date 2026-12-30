@@ -88,6 +88,11 @@ async function main() {
 
   // #134 起登录默认落 /workbench（工作台 overview 缺省走 benign data:null，页面空态兜底）；order fixtures 照旧一并挂载
   const { calls, state } = await installAiplatformMocks(page, { order: orderFixtures, workspace: workspaceFixtures });
+  // 权限门控用例用未变异的夹具副本（主流程前面已回收失联行改写了 WORKSPACE_ROWS）
+  const pristineWorkspace = {
+    WORKSPACE_ROWS: structuredClone(workspaceFixtures.WORKSPACE_ROWS),
+    WORKSPACE_DETAILS: structuredClone(workspaceFixtures.WORKSPACE_DETAILS)
+  };
 
   /* ================= 1. 登录 → 侧栏「沙箱管理」菜单点亮 → 直达沙箱页 ================= */
   await page.goto(`${BASE}/auth/login`);
@@ -167,6 +172,17 @@ async function main() {
   await sleep(600);
   q = new URLSearchParams(lastListCall(calls)?.query ?? '');
   h.check('重置后请求不带过滤参数', q.get('desired') === null && q.get('actual') === null, lastListCall(calls)?.query);
+
+  // 3d. #138 新增 projectId 精确筛选
+  await page.getByPlaceholder('项目 ID（精确）').fill('7392120209100200009');
+  await page.getByRole('button', { name: /搜\s*索/ }).click();
+  await sleep(600);
+  q = new URLSearchParams(lastListCall(calls)?.query ?? '');
+  h.check('projectId 精确筛选绑 projectId 且命中 1 行（教研备课知识库）', q.get('projectId') === '7392120209100200009' && (await page.locator(ROW).count()) === 1 && (await page.locator(ROW).first().getByText('教研备课知识库').count()) > 0, lastListCall(calls)?.query);
+  await page.getByRole('button', { name: /重\s*置/ }).click();
+  await sleep(600);
+  q = new URLSearchParams(lastListCall(calls)?.query ?? '');
+  h.check('重置后 projectId 筛选取清且不带参', q.get('projectId') === null && q.get('desired') === null && q.get('actual') === null, lastListCall(calls)?.query);
 
   /* ================= 4. 分页：翻第 2 页 → page=2（1-based） ================= */
   await page.locator('.n-pagination .n-pagination-item', { hasText: /^2$/ }).click();
@@ -360,6 +376,71 @@ async function main() {
   await sleep(600);
   h.check('回收后抽屉关闭（回执收口——残留归收编通道，不再是管理对话对象）', (await page.locator('.n-drawer').count()) === 0);
   h.check('残留行保留在清单（注册表行 UNKNOWN 归收编通道，扫描轮复扫——不静默消失）', (await page.locator(ROW).filter({ hasText: 'ws-7394120209092800001-app' }).count()) === 1);
+
+  /* ================= 12. 写码门控（#138）：workspace:write／workspace:reclaim 各自显隐 ================= */
+  async function withWsPermissions(codes, run) {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    try {
+      const p = await ctx.newPage();
+      p.on('pageerror', err => console.log('  [pageerror]', err.message.split('\n')[0]));
+      const mock = await installAiplatformMocks(p, {
+        workspace: structuredClone(pristineWorkspace),
+        authOverride: { roleCodes: ['OPERATOR'], permissions: codes }
+      });
+      await p.goto(`${BASE}/auth/login`);
+      await p.getByPlaceholder('请输入用户名').fill('operator');
+      await p.getByPlaceholder('请输入密码').fill('Hcy@2026');
+      await p.getByRole('button', { name: /确\s*认/ }).click();
+      await p.waitForURL(/\/workbench/, { timeout: 15000 });
+      await p.goto(`${BASE}/aiplatform/workspace`);
+      await p.locator(ROW).first().waitFor({ timeout: 15000 });
+      await run(p, mock);
+    } finally {
+      await ctx.close();
+    }
+  }
+
+  // 12a. 仅 workspace:read：无「操作」下拉、无「确认回收」，零写请求
+  await withWsPermissions(['admin:aiplatform:workspace:read'], async (p, mock) => {
+    const firstDevRow = p.locator(ROW).filter({ hasText: 'ws-7394120209100500098-app' });
+    const lost = p.locator(ROW).filter({ hasText: 'ws-7394120209092000096-app' });
+    h.check(
+      '仅 workspace:read：DEV 行无「操作」下拉、失联行无「确认回收」',
+      (await firstDevRow.getByRole('button', { name: /操\s*作/ }).count()) === 0 &&
+        (await lost.getByRole('button', { name: /确\s*认\s*回\s*收/ }).count()) === 0
+    );
+    h.check('仅 workspace:read：零写/回收请求', mock.calls.every(c => !/\/workspaces\/[^/]+\/(wake|hibernate|rebuild|seal|reclaim)$/.test(c.path)));
+  });
+
+  // 12b. workspace:read + workspace:write：DEV 行有「操作」下拉，失联行无「确认回收」
+  await withWsPermissions(
+    ['admin:aiplatform:workspace:read', 'admin:aiplatform:workspace:write'],
+    async (p, mock) => {
+      const firstDevRow = p.locator(ROW).filter({ hasText: 'ws-7394120209100500098-app' });
+      const lost = p.locator(ROW).filter({ hasText: 'ws-7394120209092000096-app' });
+      h.check(
+        '有 workspace:write：DEV 行渲染「操作」下拉、失联行无「确认回收」',
+        (await firstDevRow.getByRole('button', { name: /操\s*作/ }).count()) === 1 &&
+          (await lost.getByRole('button', { name: /确\s*认\s*回\s*收/ }).count()) === 0
+      );
+      h.check('有 workspace:write 无 workspace:reclaim：零 reclaim 请求', mock.calls.every(c => !c.path.endsWith('/reclaim')));
+    }
+  );
+
+  // 12c. workspace:read + workspace:reclaim：失联行有「确认回收」，DEV 行无「操作」下拉
+  await withWsPermissions(
+    ['admin:aiplatform:workspace:read', 'admin:aiplatform:workspace:reclaim'],
+    async (p, mock) => {
+      const firstDevRow = p.locator(ROW).filter({ hasText: 'ws-7394120209100500098-app' });
+      const lost = p.locator(ROW).filter({ hasText: 'ws-7394120209092000096-app' });
+      h.check(
+        '有 workspace:reclaim：失联行渲染「确认回收」、DEV 行无「操作」下拉',
+        (await lost.getByRole('button', { name: /确\s*认\s*回\s*收/ }).count()) === 1 &&
+          (await firstDevRow.getByRole('button', { name: /操\s*作/ }).count()) === 0
+      );
+      h.check('有 workspace:reclaim 无 workspace:write：零写请求', mock.calls.every(c => !/\/(wake|hibernate|rebuild|seal)$/.test(c.path)));
+    }
+  );
 }
 
 main()

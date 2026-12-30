@@ -1,11 +1,13 @@
 /**
- * 项目域 E2E mock fixtures（#58；#132 增保持运行 keepRunning/keepRunningNote/keepRunningEnabledAt/
- * keepRunningStarting）——字段形状派生自 admin :8081 `/v3/api-docs`：
- * - `AiplatformProjectSummaryResponse`（列表行：id/name/ownerDisplayName/type·typeName/
- *   status·statusName/archived/keepRunning/createdAt/updatedAt）
+ * 项目域 E2E mock fixtures（#58；#132 增保持运行；#138 追平新契约）——字段形状派生自 admin :8081 `/v3/api-docs`：
+ * - `AiplatformProjectSummaryResponse`（列表行：id/name/归属人四字段 ownerAccountId·ownerKind·
+ *   ownerKindName·ownerDisplayName/type·typeName/status·statusName/archived/keepRunning/
+ *   previewUrl/containerStatus·containerStatusName/createdAt/updatedAt）
  * - `AiplatformProjectDetailResponse`（详情：+ keepRunning/keepRunningNote/keepRunningEnabledAt/
  *   keepRunningStarting/workspaceId/prdProducedAt/generatedAt/
  *   activeOrder·latestOrder 订单引用/costSummary 成本指针【cost 币种桶 + unpriced】）
+ * - `AiplatformKeepRunningActionResponse`（保持运行动作记录，分页新在前：action 1=打开 2=关闭）
+ * - `AiplatformProjectBillingResponse`（项目余额与扣减源只读：pool 可 null／deductionSource／来源账户）
  * - `AiplatformConversationEntryResponse`（对话史 13 键：text/kind·kindName/answered/at +
  *   questionOrdinal〔kind=3 问答卡携带「第 N 问」序号，其余 kind null〕+ failure〔kind=8 失败
  *   留账携带，其余 kind null；前端不渲染〕+ 四载荷 question/closing/attachments/quote——
@@ -31,11 +33,14 @@
  * projectId/projectName（同一批 TSID），运营跨域排查叙事连贯。
  */
 
-/** 列表行（12 条 = 两页 @size10；进行中/已归档混排 + 缺档 owner 一行）。 */
+/** 列表行（12 条 = 两页 @size10；进行中/已归档混排 + 归属人四字段矩阵：账号/访客 + 预览链接/容器状态矩阵）。 */
 export const PROJECT_ROWS = [
   {
     id: '7392120209101200012',
     name: '智能排课助手',
+    ownerAccountId: '7395120209080100002',
+    ownerKind: 1,
+    ownerKindName: '账号',
     ownerDisplayName: '王十二',
     type: 2,
     typeName: '电商',
@@ -43,12 +48,18 @@ export const PROJECT_ROWS = [
     statusName: '进行中',
     keepRunning: true,
     archived: false,
+    previewUrl: 'https://preview.semgravio.test/p/7392120209101200012',
+    containerStatus: 5,
+    containerStatusName: '运行中',
     createdAt: '2026-09-12T09:05:00',
     updatedAt: '2026-09-12T18:40:00'
   },
   {
     id: '7392120209100800011',
     name: '幼儿绘本共读机器人',
+    ownerAccountId: null,
+    ownerKind: 2,
+    ownerKindName: '访客',
     ownerDisplayName: null,
     type: 1,
     typeName: '官网',
@@ -56,12 +67,18 @@ export const PROJECT_ROWS = [
     statusName: '已归档',
     keepRunning: false,
     archived: true,
+    previewUrl: null,
+    containerStatus: 1,
+    containerStatusName: '未生成',
     createdAt: '2026-09-11T15:50:00',
     updatedAt: '2026-09-12T10:02:00'
   },
   {
     id: '7392120209100500010',
     name: '校园社团招新小程序',
+    ownerAccountId: '7395120209080100001',
+    ownerKind: 1,
+    ownerKindName: '账号',
     ownerDisplayName: '赵六',
     type: 1,
     typeName: '官网',
@@ -69,12 +86,18 @@ export const PROJECT_ROWS = [
     statusName: '进行中',
     keepRunning: false,
     archived: false,
+    previewUrl: 'https://preview.semgravio.test/p/7392120209100500010',
+    containerStatus: 5,
+    containerStatusName: '运行中',
     createdAt: '2026-09-11T09:12:00',
     updatedAt: '2026-09-11T20:16:00'
   },
   {
     id: '7392120209100200009',
     name: '教研备课知识库',
+    ownerAccountId: '7395120209080100099',
+    ownerKind: 1,
+    ownerKindName: '账号',
     ownerDisplayName: '钱七',
     type: 2,
     typeName: '电商',
@@ -82,12 +105,18 @@ export const PROJECT_ROWS = [
     statusName: '进行中',
     keepRunning: false,
     archived: false,
+    previewUrl: 'https://preview.semgravio.test/p/7392120209100200009',
+    containerStatus: 4,
+    containerStatusName: '休眠',
     createdAt: '2026-09-10T14:02:00',
     updatedAt: '2026-09-12T11:30:00'
   },
   {
     id: '7392120209092800008',
     name: '家校沟通助手',
+    ownerAccountId: '7395120209080100098',
+    ownerKind: 1,
+    ownerKindName: '账号',
     ownerDisplayName: '孙八',
     type: 1,
     typeName: '官网',
@@ -95,12 +124,18 @@ export const PROJECT_ROWS = [
     statusName: '进行中',
     keepRunning: false,
     archived: false,
+    previewUrl: null,
+    containerStatus: 1,
+    containerStatusName: '未生成',
     createdAt: '2026-09-09T10:48:00',
     updatedAt: '2026-09-09T10:48:00'
   },
   {
     id: '7392120209092500007',
     name: '口算天天练',
+    ownerAccountId: '7395120209080100011',
+    ownerKind: 1,
+    ownerKindName: '账号',
     ownerDisplayName: '周九',
     type: 2,
     typeName: '电商',
@@ -108,12 +143,18 @@ export const PROJECT_ROWS = [
     statusName: '已归档',
     keepRunning: false,
     archived: true,
+    previewUrl: 'https://preview.semgravio.test/p/7392120209092500007',
+    containerStatus: 3,
+    containerStatusName: '已封存',
     createdAt: '2026-09-09T08:30:00',
     updatedAt: '2026-09-10T09:05:00'
   },
   {
     id: '7392120209092000006',
     name: '英语晨读陪练',
+    ownerAccountId: '7395120209080100009',
+    ownerKind: 1,
+    ownerKindName: '账号',
     ownerDisplayName: '吴十',
     type: 1,
     typeName: '官网',
@@ -121,12 +162,18 @@ export const PROJECT_ROWS = [
     statusName: '已归档',
     keepRunning: false,
     archived: true,
+    previewUrl: 'https://preview.semgravio.test/p/7392120209092000006',
+    containerStatus: 2,
+    containerStatusName: '启动中',
     createdAt: '2026-09-08T18:05:00',
     updatedAt: '2026-09-09T16:20:00'
   },
   {
     id: '7392120209091500005',
     name: '实验报告批改助手',
+    ownerAccountId: '7395120209080100008',
+    ownerKind: 1,
+    ownerKindName: '账号',
     ownerDisplayName: '郑十一',
     type: 2,
     typeName: '电商',
@@ -134,12 +181,18 @@ export const PROJECT_ROWS = [
     statusName: '进行中',
     keepRunning: false,
     archived: false,
+    previewUrl: 'https://preview.semgravio.test/p/7392120209091500005',
+    containerStatus: 4,
+    containerStatusName: '休眠',
     createdAt: '2026-09-07T13:22:00',
     updatedAt: '2026-09-07T13:22:00'
   },
   {
     id: '7392120209091000004',
     name: '班会课素材生成器',
+    ownerAccountId: '7395120209080100097',
+    ownerKind: 1,
+    ownerKindName: '账号',
     ownerDisplayName: '王五',
     type: 1,
     typeName: '官网',
@@ -147,12 +200,18 @@ export const PROJECT_ROWS = [
     statusName: '进行中',
     keepRunning: false,
     archived: false,
+    previewUrl: 'https://preview.semgravio.test/p/7392120209091000004',
+    containerStatus: 6,
+    containerStatusName: '异常',
     createdAt: '2026-09-06T09:58:00',
     updatedAt: '2026-09-08T15:44:00'
   },
   {
     id: '7392120209090500003',
     name: '错题本同步工具',
+    ownerAccountId: '7395120209080100096',
+    ownerKind: 1,
+    ownerKindName: '账号',
     ownerDisplayName: '李四',
     type: 2,
     typeName: '电商',
@@ -160,12 +219,18 @@ export const PROJECT_ROWS = [
     statusName: '已归档',
     keepRunning: false,
     archived: true,
+    previewUrl: 'https://preview.semgravio.test/p/7392120209090500003',
+    containerStatus: 3,
+    containerStatusName: '已封存',
     createdAt: '2026-09-05T15:30:00',
     updatedAt: '2026-09-06T10:12:00'
   },
   {
     id: '7392120209090100002',
     name: '听力训练助手',
+    ownerAccountId: '7395120209080100095',
+    ownerKind: 1,
+    ownerKindName: '账号',
     ownerDisplayName: '张三',
     type: 1,
     typeName: '官网',
@@ -173,12 +238,18 @@ export const PROJECT_ROWS = [
     statusName: '进行中',
     keepRunning: false,
     archived: false,
+    previewUrl: 'https://preview.semgravio.test/p/7392120209090100002',
+    containerStatus: 5,
+    containerStatusName: '运行中',
     createdAt: '2026-09-04T09:02:00',
     updatedAt: '2026-09-04T09:02:00'
   },
   {
     id: '7392120209082800001',
     name: '作文批改引擎',
+    ownerAccountId: '7395120209080100095',
+    ownerKind: 1,
+    ownerKindName: '账号',
     ownerDisplayName: '张三',
     type: 2,
     typeName: '电商',
@@ -186,18 +257,27 @@ export const PROJECT_ROWS = [
     statusName: '进行中',
     keepRunning: false,
     archived: false,
+    previewUrl: null,
+    containerStatus: 1,
+    containerStatusName: '未生成',
     createdAt: '2026-09-03T17:10:00',
     updatedAt: '2026-09-05T11:26:00'
   }
 ];
 
-/** 详情（按 id 索引；E2E 打开三个：迭代中主档 / 已支付承接档 / 归档照读档）。 */
+/** 详情（按 id 索引；E2E 打开：迭代中主档 / 已支付承接档 / 归档照读档 / 访客未生成档）。 */
 export const PROJECT_DETAILS = {
-  /** 进行中——activeOrder 未终结（已报价）冻结迭代；对话史/PRD/版本全量演示主档。 */
+  /** 进行中——activeOrder 未终结（已报价）冻结迭代；休眠容器（预览带提示）；对话史/PRD/版本全量演示主档。 */
   '7392120209100200009': {
     id: '7392120209100200009',
     name: '教研备课知识库',
+    ownerAccountId: '7395120209080100099',
+    ownerKind: 1,
+    ownerKindName: '账号',
     ownerDisplayName: '钱七',
+    previewUrl: 'https://preview.semgravio.test/p/7392120209100200009',
+    containerStatus: 4,
+    containerStatusName: '休眠',
     workspaceId: '7394120209100200099',
     type: 2,
     typeName: '电商',
@@ -216,14 +296,20 @@ export const PROJECT_DETAILS = {
     latestOrder: { id: '7393120209100200009', status: 2, statusName: '已报价' },
     // 盖帽布尔三态靶（#97）：null＝provider 未发版窗口「未知」——生产承接 e2e 初始未知断言锚
     needsUserSupplement: null,
-    // 币种桶（admin#75 文档化）：已计价 USD 12.34——详情抽屉 chips 断言锚点
+    // 币种桶（admin#75 文档化）：已计价 USD 12.34——详情概览 chips 断言锚点
     costSummary: { cost: { USD: 12.34 }, unpriced: false }
   },
   /** 进行中——已支付未归档：activeOrder 转空、latestOrder 承接；PRD 未产出（4015 演示）。 */
   '7392120209100500010': {
     id: '7392120209100500010',
     name: '校园社团招新小程序',
+    ownerAccountId: '7395120209080100001',
+    ownerKind: 1,
+    ownerKindName: '账号',
     ownerDisplayName: '赵六',
+    previewUrl: 'https://preview.semgravio.test/p/7392120209100500010',
+    containerStatus: 5,
+    containerStatusName: '运行中',
     workspaceId: '7394120209100500098',
     type: 1,
     typeName: '官网',
@@ -249,7 +335,13 @@ export const PROJECT_DETAILS = {
   '7392120209092500007': {
     id: '7392120209092500007',
     name: '口算天天练',
+    ownerAccountId: '7395120209080100011',
+    ownerKind: 1,
+    ownerKindName: '账号',
     ownerDisplayName: '周九',
+    previewUrl: 'https://preview.semgravio.test/p/7392120209092500007',
+    containerStatus: 3,
+    containerStatusName: '已封存',
     workspaceId: '7394120209092500097',
     type: 2,
     typeName: '电商',
@@ -269,6 +361,142 @@ export const PROJECT_DETAILS = {
     // 盖帽布尔三态靶（#97）：显式 true——三态在 fixtures 层全铺开，归档档不被生产签 e2e 打开
     needsUserSupplement: true,
     costSummary: { cost: { CNY: 5.2 }, unpriced: false }
+  },
+  /** 访客项目＋未生成系统：归属人不可点、头部不显示预览链接、容器状态「未生成」。 */
+  '7392120209100800011': {
+    id: '7392120209100800011',
+    name: '幼儿绘本共读机器人',
+    ownerAccountId: null,
+    ownerKind: 2,
+    ownerKindName: '访客',
+    ownerDisplayName: null,
+    previewUrl: null,
+    containerStatus: 1,
+    containerStatusName: '未生成',
+    workspaceId: '7394120209100800011',
+    type: 1,
+    typeName: '官网',
+    status: 3,
+    statusName: '已归档',
+    archived: true,
+    keepRunning: false,
+    keepRunningNote: null,
+    keepRunningEnabledAt: null,
+    keepRunningStarting: false,
+    createdAt: '2026-09-11T15:50:00',
+    updatedAt: '2026-09-12T10:02:00',
+    prdProducedAt: null,
+    generatedAt: null,
+    activeOrder: null,
+    latestOrder: null,
+    needsUserSupplement: false,
+    costSummary: { cost: {}, unpriced: false }
+  }
+};
+
+/**
+ * 项目「保持运行」开关操作记录（GET /projects/{id}/keep-running-actions；新在前）。
+ * 教研备课知识库 6 条（默认 size=5 → 两页，第 2 页 1 条；action 1=打开 2=关闭 混合、备注可空）。
+ */
+export const KEEP_RUNNING_ACTIONS = {
+  '7392120209100200009': [
+    {
+      id: '7397120209102000006',
+      action: 2,
+      actionName: '关闭',
+      note: '演示结束，恢复自动回收',
+      operatorId: '1',
+      operatorName: '运营甲',
+      actedAt: '2026-12-28T16:00:00'
+    },
+    {
+      id: '7397120209102000005',
+      action: 1,
+      actionName: '打开',
+      note: '长期演示环境，请勿自动回收',
+      operatorId: '1',
+      operatorName: '运营甲',
+      actedAt: '2026-12-20T09:30:00'
+    },
+    {
+      id: '7397120209102000004',
+      action: 2,
+      actionName: '关闭',
+      note: null,
+      operatorId: '2',
+      operatorName: '运营乙',
+      actedAt: '2026-12-15T11:00:00'
+    },
+    {
+      id: '7397120209102000003',
+      action: 1,
+      actionName: '打开',
+      note: '周末活动保活',
+      operatorId: '1',
+      operatorName: '运营甲',
+      actedAt: '2026-12-10T08:00:00'
+    },
+    {
+      id: '7397120209102000002',
+      action: 2,
+      actionName: '关闭',
+      note: '活动结束',
+      operatorId: '2',
+      operatorName: '运营乙',
+      actedAt: '2026-12-05T18:00:00'
+    },
+    {
+      id: '7397120209102000001',
+      action: 1,
+      actionName: '打开',
+      note: null,
+      operatorId: '1',
+      operatorName: '运营甲',
+      actedAt: '2026-12-01T10:00:00'
+    }
+  ],
+  '7392120209100500010': [],
+  '7392120209092500007': []
+};
+
+/**
+ * 项目余额与扣减源只读（GET /projects/{projectId}/billing）。
+ * 0009：账户余额源 + 项目池有余额 + 已付费；0010：从未入池／未选源（全 null，paid=false 试用）；
+ * 0007：项目余额源（已封存）。
+ */
+export const PROJECT_BILLINGS = {
+  '7392120209100200009': {
+    projectId: '7392120209100200009',
+    pool: { poolId: '7396120209102000001', balance: '128800', currency: 'CNY' },
+    deductionSource: 1,
+    deductionSourceName: '账户余额',
+    sourceAccountId: '7395120209080100012',
+    sourceAccountName: '林默',
+    sourceSelectedAt: '2026-12-10T12:00:00',
+    flippedAt: '2026-12-01T09:00:00',
+    paid: true
+  },
+  '7392120209100500010': {
+    projectId: '7392120209100500010',
+    pool: null,
+    deductionSource: null,
+    deductionSourceName: null,
+    sourceAccountId: null,
+    sourceAccountName: null,
+    sourceSelectedAt: null,
+    flippedAt: null,
+    paid: false
+  },
+  '7392120209092500007': {
+    projectId: '7392120209092500007',
+    pool: { poolId: '7396120209102000002', balance: '78000', currency: 'CNY' },
+    deductionSource: 2,
+    deductionSourceName: '项目余额',
+    sourceAccountId: null,
+    sourceAccountName: null,
+    sourceSelectedAt: '2026-09-09T09:00:00',
+    flippedAt: '2026-09-09T08:30:00',
+    paid: true
   }
 };
 

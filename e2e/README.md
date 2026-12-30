@@ -1,4 +1,4 @@
-# E2E 测试 seam（#57 落地，#56 六域共用；#61 扩成本域、#62 扩单价表域、#63 扩素材域、#64 契约增量、#67 扩技能域（#68 指派）、#87 扩合同域、#88 扩供应商账号域（#123 改名：叶 270 新路由键／路径／权限码＋全链 /provider-accounts；#124 余额提醒六操作＋账号行 8 余额字段）、#89 扩付款核验域、#90 扩模型档位域、#91 扩智能体配置档位化、#92 扩生产承接域与订单范围录入、#125 扩能力配置域（叶 350：两能力卡片＋候选队列编排＋留痕）、#126 扩审核计数域（叶 360：按周／类型聚合计数）、#127 扩智能体配置（23 件读面／8 件全量写／20 件留痕／工具双槽位＋槽位写口）、#128 扩模型配置输入模态＋远端清单预填、#129 扩单价表计费项四件＋改价单位数、#130 扩成本页按计费项 byBillingItem＋unpriced 八件、#131 收口（harness 菜单种子 20 叶与真实 /menus/my 逐字段对齐＋权限 86 码）、#132 保持运行开关（项目清单列＋三态筛选＋详情开关与备注＋沙箱所属项目标记，权限 87 码）、#134 工作台页＋默认首页切换（登录默认落 /workbench、旧 /home 404、六块按响应存在渲染＋降级/未采样/子块语义＋快捷入口）、#135 菜单重组＋46 权限码换挂＋动态二级目录路由适配（AI 平台 5 个二级目录分组、面包屑三级、目录路径 404／`/aiplatform` 重定向首叶、全站换挂 46 新码）、#136 退役三叶并入页签（技能管理／单价表／知识观测各 `?tab=` 直达＋刷新保留＋旧深链 404、harness 移除退役三叶、三份旧域 E2E 并入宿主页）、#137 平台用户页＋用户详情独立页＋三账户动账写口（新叶 380、详情本地非菜单路由 `/aiplatform/user/:accountId` 四页签、`IDN_004` 原文、三动账写口元转分／二次确认／必填拦截／回执刷新／`BILL_*` 原文透传、读码与三写码门控））
+# E2E 测试 seam（#57 落地，#56 六域共用；#61 扩成本域、#62 扩单价表域、#63 扩素材域、#64 契约增量、#67 扩技能域（#68 指派）、#87 扩合同域、#88 扩供应商账号域（#123 改名：叶 270 新路由键／路径／权限码＋全链 /provider-accounts；#124 余额提醒六操作＋账号行 8 余额字段）、#89 扩付款核验域、#90 扩模型档位域、#91 扩智能体配置档位化、#92 扩生产承接域与订单范围录入、#125 扩能力配置域（叶 350：两能力卡片＋候选队列编排＋留痕）、#126 扩审核计数域（叶 360：按周／类型聚合计数）、#127 扩智能体配置（23 件读面／8 件全量写／20 件留痕／工具双槽位＋槽位写口）、#128 扩模型配置输入模态＋远端清单预填、#129 扩单价表计费项四件＋改价单位数、#130 扩成本页按计费项 byBillingItem＋unpriced 八件、#131 收口（harness 菜单种子 20 叶与真实 /menus/my 逐字段对齐＋权限 86 码）、#132 保持运行开关（项目清单列＋三态筛选＋详情开关与备注＋沙箱所属项目标记，权限 87 码）、#134 工作台页＋默认首页切换（登录默认落 /workbench、旧 /home 404、六块按响应存在渲染＋降级/未采样/子块语义＋快捷入口）、#135 菜单重组＋46 权限码换挂＋动态二级目录路由适配（AI 平台 5 个二级目录分组、面包屑三级、目录路径 404／`/aiplatform` 重定向首叶、全站换挂 46 新码）、#136 退役三叶并入页签（技能管理／单价表／知识观测各 `?tab=` 直达＋刷新保留＋旧深链 404、harness 移除退役三叶、三份旧域 E2E 并入宿主页）、#137 平台用户页＋用户详情独立页＋三账户动账写口（新叶 380、详情本地非菜单路由 `/aiplatform/user/:accountId` 四页签、`IDN_004` 原文、三动账写口元转分／二次确认／必填拦截／回执刷新／`BILL_*` 原文透传、读码与三写码门控）、#138 项目与沙箱追平（项目七维筛选＋详情独立页 `/aiplatform/project/:projectId` 七页签／资金签只读＋扣减源新路径／保持运行动作记录新读口／沙箱 `projectId` 筛选））
 
 headless Chrome（`playwright-core` 系统 channel，**免下载浏览器**）+ `page.route` 全量 mock。
 mock fixtures 的字段形状**派生自 admin :8081 `/v3/api-docs`**（各域 `support/*-fixtures.mjs` 头注释标明
@@ -36,16 +36,16 @@ e2e/
                            收窄系统单值（全表仅「系统」tag）＋取件只余源码包（无设计资产包按钮、全程零
                            design-package 请求）＋confirmedVersionNo 读面（新单有值／遗留单 null 如实·
                            双版本照读）＋四写口回执同带版本三件（wire 层逐口核））
-  project.e2e.mjs          项目域验收流（列表/筛选/分页/抽屉五 tab：基本信息/对话史（#64 四载荷 +
-                           #132 保持运行列与三态筛选／详情状态·备注·打开时间·正在启动标记／打开备注弹层
-                           ＋PUT 直填／关闭二次确认／PRJ_111·PRJ_110 透传不吞错／project:write 码门控（#135 保持运行并入）；
-                           报价卡 orderId 复制；#114 无会话来源标注＋kind=3「第 N 问」＋kind=8
-                           failure 不渲染）/PRD/版本（#114 三列 versionNo·current·confirmed＋回滚行
-                           无 vN＋详情 closing 恒 null 占位；#120 长提交主题单行省略——行高不撑／单元格
-                           截断／悬浮全文／详情区完整）/交付文件；#92 第六签「生产承接」见
-                           production-handoff.e2e.mjs；#114「计费运营」签五写口挂本文件尾部——逐口
-                           触达＋回执六件渲染与更新＋扣减源不动账三件显「-」）
-  workspace.e2e.mjs        沙箱域验收流（列表/期望态·实态过滤（漂移组合）/抽屉全字段/四写门控/直填+失败 toast；#132 所属项目 keepRunning 时清单与抽屉项目名旁显示「保持运行」标记）
+  project.e2e.mjs          项目域验收流（#138：清单七维筛选（status/createdFrom·To/projectId/keepRunning/
+                           keyword/ownerAccountId/containerStatus）＋externalId 删除＋归属人四字段（访客不可点／
+                           账号跳用户详情）＋容器状态/预览列；详情独立页 `/aiplatform/project/:projectId`
+                           直达/返回/面包屑＋头部预览规则（未生成隐藏／休眠提示／复制／新窗口／零唤醒）＋
+                           七页签 `?tab=` 直达（概览含保持运行开关与动作记录新读口分页新在前／对话 #64 四载荷／
+                           PRD／版本 #114·#120／文件 #59／生产承接见 production-handoff.e2e.mjs／资金签只读
+                           ＋扣减源修改二次确认·用户下拉·新路径 POST·`PRJ_001`·`BILL_*` 原文）；#132 保持运行
+                           开关与错误透传、#105 一键回收、账号档案退场与旧写口/旧路径/旧档案零调用；读码/写码
+                           门控（project:read/write/reclaim、billing:read/deduction-source、production:read））
+  workspace.e2e.mjs        沙箱域验收流（列表/期望态·实态过滤（漂移组合）/抽屉全字段/四写门控/直填+失败 toast；#132 所属项目 keepRunning 时清单与抽屉项目名旁显示「保持运行」标记；#138 新增 projectId 精确筛选＋workspace:write／workspace:reclaim 写码门控）
   cost.e2e.mjs             成本域验收流（时间窗必填/五档 tile/双柱状（「—」桶 tooltip 锚定）/unpriced 卡
                            高亮⇄收起/项目成本表分页/行点击下钻/清窗停查/#64 币种桶四面（含空对象空态）/
                            #109 分模型成本卡与时段带分组/#115 总览与项目行 byBucket 切片桶（双桶直加/缺桶
@@ -80,13 +80,13 @@ e2e/
     order-fixtures.mjs     订单 fixtures（AiplatformOrderSummaryResponse / DetailResponse / OrderResponse
                            形状——清单行 13 件不带 confirmedVersionNo；deliverableType 系统单值；详情版本
                            三件新单（009/008/006）／遗留单（010/005）两态；writeAck＝四写口回执 21 件投影）
-    project-fixtures.mjs   项目 fixtures（ProjectSummary / Detail（costSummary 币种桶 + needsUserSupplement
-                           三态靶——null/false/true 三档铺开，#97）/ Conversation（#64 四载荷 + kind=7；
-                           #114 questionOrdinal「第 N 问」＋kind=8 failure 靶，无 sessionSource）/
-                           Prd / Version（#114 versionNo·current·confirmed 三件套：当前版 v2／已确认 v1／
-                           回滚行 versionNo null；详情 closing 恒 null；首行主题＝多行长文本样本
-                           #120）/ Files / FileContent 形状 +
-                           文件拒读响应；账户运营五写口回执由 harness 就地构造，不在 fixtures）
+    project-fixtures.mjs   项目 fixtures（#138 新形状：ProjectSummary/Detail 归属人四字段＋previewUrl＋
+                           containerStatus 六档矩阵——含访客未生成档、休眠预览档；KEEP_RUNNING_ACTIONS 动作记录
+                           （6 条新在前分页靶）；PROJECT_BILLINGS 资金只读（有池/未入池/项目源）；costSummary
+                           币种桶 + needsUserSupplement 三态靶；Conversation（#64 四载荷 + kind=7；#114
+                           questionOrdinal「第 N 问」＋kind=8 failure 靶）/ Prd / Version（#114 三件套：v2 当前／
+                           v1 已确认／回滚行 null；详情 closing 恒 null；#120 长主题样本）/ Files / FileContent +
+                           文件拒读响应）
     workspace-fixtures.mjs 沙箱 fixtures（WorkspaceSummary / Detail 形状——期望态/实态全状态矩阵；
                            harness applyWorkspaceAction 按 action 变异基档回「动作后观测详情」）
     cost-fixtures.mjs      成本 fixtures（Overview / Unpriced / ProjectCost / Detail 形状——五档
@@ -254,16 +254,17 @@ e2e/
                            applyPaymentNodes/Verify/Reject 就地改——verify＝provider 全额判定
                            镜像（settled≥amount 转已到账、不足回待支付），守卫族
                            ORD_036/037/038/039/041/042/044/045 自然裁决）
-  production-handoff.e2e.mjs 生产承接域验收流（#92 A 批 T3：项目抽屉第六签按 production:read 显隐/
-                           四段 null「—」＋两态 statusName 直读＋留痕新→旧与系统建档/update 五字段
-                           整组替换（空段 null＋预计开始本地 ISO＋basis 必填）＋回执详情与时间线直填
-                           无二次 GET/advance $dialog 必填依据＋409 PRJ_056 透传＋生产中按钮消失/
-                           needs-user-supplement 受控开关＋取消确认零请求＋data=null 回执 toast 后一次
-                           回读；盖帽布尔三态（#97 接线）：详情 null＝未发版窗口明示未知、显式 false
-                           真值直读非未知，已确认值由父抽屉跨切签保留、重开抽屉以详情真值重初始化）
+  production-handoff.e2e.mjs 生产承接域验收流（#92 A 批 T3：项目详情独立页「生产承接」页签按 production:read 显隐/
+                           四段 null「—」＋#138 项目名 projectName 直读（null 如实「—」）＋两态 statusName 直读
+                           ＋留痕新→旧与系统建档/update 五字段整组替换（空段 null＋预计开始本地 ISO＋basis 必填）
+                           ＋回执详情与时间线直填无二次 GET/advance $dialog 必填依据＋409 PRJ_056 透传＋生产中
+                           按钮消失/needs-user-supplement 受控开关＋取消确认零请求＋data=null 回执 toast 后一次
+                           回读；盖帽布尔三态（#97 接线）：详情 null＝未发版窗口明示未知、显式 false 真值直读
+                           非未知，已确认值由父详情页跨切签保留）
   production-handoff-fixtures.mjs 生产承接 fixtures（AiplatformProductionHandoffResponse 形状——
-                           两项目覆盖待安排生产/生产中、四段有值/全 null、信息更新/推进/系统建档留痕；
-                           update/advance 由 harness 就地追加留痕并回完整 detail，supplement 回 data=null）
+                           两项目覆盖待安排生产/生产中、projectName 有值/null、四段有值/全 null、
+                           信息更新/推进/系统建档留痕；update/advance 由 harness 就地追加留痕并回完整
+                           detail，supplement 回 data=null）
   flywheel-fixtures.mjs    飞轮三个数 fixtures（AiplatformFlywheelStatsResponse 自定义分页形状——
                            25 项目行按 projectId 倒序含 10 有命中＋15 无命中、total JSON string "25"、
                            全量 summary 六件独立字面量、空数据零值与 400 错误信封靶）
@@ -355,5 +356,6 @@ externalId 筛选在 ⇒ 抽屉嵌件点亮（GET `/aiplatform/accounts/{externa
   切签写回 query（`router.replace`）、刷新/直达保留、缺省落首签；旧独立路由不加重定向，深链原地 404。
 - 复杂对象独立详情页（#137 起）挂本地非菜单路由（`src/router/routes/local-detail-routes.ts`，随动态模式常量
   路由一起注册、不进菜单树、仍要求登录）；页内读码门控（无码零请求＋403 提示），面包屑靠 `meta.activeMenu`
-  指向列表叶补全；页签仍用 `?tab=`（用户详情＝`overview|billing|actions|projects`，缺省首签 overview）。
+  指向列表叶补全；页签仍用 `?tab=`（用户详情＝`overview|billing|actions|projects`；#138 项目详情＝
+  `overview|conversation|prd|versions|files|production|billing`，缺省首签 overview，无读码页签隐藏且深链回落概览）。
   `authOverride.permissions` 传**权限码字符串数组**（非对象数组，`hasAuth` 直查 `buttons.includes`）。

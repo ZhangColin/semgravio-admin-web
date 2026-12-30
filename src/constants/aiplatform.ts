@@ -40,6 +40,50 @@ export const projectStatusTagColor: Record<Api.Aiplatform.ProjectStatus, NaiveUI
   3: 'default'
 };
 
+/** 项目读权限码（列表与详情页读面共用；#133 新码）。 */
+export const PROJECT_READ_AUTH = 'admin:aiplatform:project:read';
+
+/** 余额与流水读权限码（项目详情「资金」签读面 GET /projects/{id}/billing 共用）。 */
+export const BILLING_READ_AUTH = 'admin:aiplatform:billing:read';
+
+/** 项目详情页签（query `tab` 值；缺省首签 overview）：概览／对话／PRD／版本／文件／生产承接／资金。 */
+export const PROJECT_DETAIL_TABS = [
+  'overview',
+  'conversation',
+  'prd',
+  'versions',
+  'files',
+  'production',
+  'billing'
+] as const;
+
+export type ProjectDetailTab = (typeof PROJECT_DETAIL_TABS)[number];
+
+/**
+ * 项目容器状态六档（#133）：1 未生成 2 启动中 3 已封存 4 休眠 5 运行中 6 异常。
+ * 文案走响应 containerStatusName 直读；本 Record 只配色，options 服务筛选下拉。
+ */
+export const projectContainerStatusTagColor: Record<Api.Aiplatform.ProjectContainerStatus, NaiveUI.ThemeColor> = {
+  1: 'default',
+  2: 'warning',
+  3: 'default',
+  4: 'info',
+  5: 'success',
+  6: 'error'
+};
+
+export const projectContainerStatusOptions: CommonType.Option<
+  Api.Aiplatform.ProjectContainerStatus,
+  App.I18n.I18nKey
+>[] = [
+  { value: 1, label: 'page.aiplatform.project.containerStatusEnum.notGenerated' },
+  { value: 2, label: 'page.aiplatform.project.containerStatusEnum.starting' },
+  { value: 3, label: 'page.aiplatform.project.containerStatusEnum.sealed' },
+  { value: 4, label: 'page.aiplatform.project.containerStatusEnum.hibernated' },
+  { value: 5, label: 'page.aiplatform.project.containerStatusEnum.running' },
+  { value: 6, label: 'page.aiplatform.project.containerStatusEnum.error' }
+];
+
 /**
  * 项目状态筛选三档单选（全部='all' 占位缺省不传参；与订单多选有意不同——provider 项目清单只收单值）。
  * 整数枚举手写 options 先例；「全部」用 'all' 哨兵字符串（NRadio value 不收 null）。

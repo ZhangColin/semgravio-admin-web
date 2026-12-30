@@ -1205,6 +1205,7 @@ const local: App.I18n.Schema = {
       production: {
         tab: 'Production Handoff',
         empty: 'No production handoff yet (created by the system when kickoff conditions are met)',
+        projectName: 'Project',
         status: 'Handoff Status',
         contact: 'Delivery Contact',
         nextStep: 'Next Step',
@@ -1249,24 +1250,69 @@ const local: App.I18n.Schema = {
       project: {
         title: 'Projects',
         detailTitle: 'Project Detail',
+        back: 'Back to Projects',
+        noPermission: 'You do not have permission to view projects (missing admin:aiplatform:project:read)',
+        loadErrorTitle: 'Failed to load project detail',
         projectId: 'Project ID',
         name: 'Project',
         owner: 'Owner',
+        ownerAccountId: 'Owner Account',
+        ownerGuest: 'Guest',
         type: 'Type',
         status: 'Status',
+        containerStatus: 'Container Status',
+        preview: 'Preview Link',
+        previewOpen: 'Open Preview',
+        previewCopy: 'Copy Link',
+        previewCopied: 'Preview link copied',
+        previewHibernatedHint: 'The project container is hibernated; the first preview open may wait for the container to start',
+        previewNotGenerated: 'Not generated yet (no preview link)',
         archived: 'Archived',
         archivedYes: 'Yes',
         archivedNo: 'No',
         createdAt: 'Created At',
         updatedAt: 'Updated At',
         detail: 'Detail',
-        /** One-click reclaim (#105): detail-drawer reclaim button — deletes the project together with its workspace, gated by project:reclaim code */
+        /** One-click reclaim (#105): detail-page reclaim button — deletes the project together with its workspace, gated by project:reclaim code */
         reclaim: 'Reclaim Project',
         reclaimConfirm: {
           title: 'Reclaim Project',
           tip: 'Deletes the project together with its workspace: in-flight runs are stopped first, then the workspace is destroyed, then the project row is hard-deleted. Immediate on acceptance; irreversible'
         },
-        /** Keep Running (#132): list column / tri-state filter / detail display and toggle action (write code project:keep-running) */
+        /** Project detail tabs (query `tab`: overview／conversation／prd／versions／files／production／billing) */
+        detailTabs: {
+          overview: 'Overview',
+          conversation: 'Conversation',
+          prd: 'PRD',
+          versions: 'Versions',
+          files: 'Files',
+          production: 'Production Handoff',
+          billing: 'Billing'
+        },
+        /** Searchable platform-user select (project list owner filter and billing deduction-source form) */
+        userSelect: {
+          placeholder: 'Select platform user (searchable)',
+          fallbackPlaceholder: 'Account ID (manual input; no user read permission)'
+        },
+        /** Container status six-tier filter labels (row display reads containerStatusName directly) */
+        containerStatusEnum: {
+          notGenerated: 'Not generated',
+          starting: 'Starting',
+          sealed: 'Sealed',
+          hibernated: 'Hibernated',
+          running: 'Running',
+          error: 'Error'
+        },
+        /** Keep-running action records (GET /projects/{id}/keep-running-actions) */
+        keepRunningActions: {
+          title: 'Keep Running Action Records',
+          empty: 'No keep running action records',
+          actedAt: 'Acted At',
+          action: 'Action',
+          note: 'Note',
+          operator: 'Operator'
+        },
+        /** Keep Running (#132): list column / tri-state filter / detail display and toggle action (write code project:write) */
         keepRunning: {
           column: 'Keep Running',
           label: 'Keep Running',
@@ -1301,7 +1347,10 @@ const local: App.I18n.Schema = {
         },
         form: {
           createdRange: 'Created At',
-          externalId: 'Account External ID',
+          keyword: 'Keyword',
+          keywordPlaceholder: 'Project name / owner display name',
+          containerStatus: 'Container Status',
+          containerStatusPlaceholder: 'Container status (all)',
           projectId: 'Project ID (exact)'
         },
         statusEnum: {
@@ -1310,14 +1359,6 @@ const local: App.I18n.Schema = {
           archived: 'Archived'
         },
         drawer: {
-          tabs: {
-            basic: 'Basic Info',
-            conversation: 'Conversation',
-            prd: 'PRD',
-            versions: 'Versions',
-            files: 'Delivered Files',
-            billing: 'Billing Ops'
-          },
           workspaceId: 'Workspace ID',
           prdProducedAt: 'PRD Produced At',
           generatedAt: 'First Generated At',
@@ -1373,53 +1414,27 @@ const local: App.I18n.Schema = {
           previewUnavailable: 'Preview unavailable'
         },
         billing: {
-          title: 'Billing Operations',
           sourceAccount: 'Account Balance',
           sourceProject: 'Project Balance',
-          targetPool: 'Target Pool',
-          targetAccount: 'Account Pool',
-          targetProject: 'Project Pool (Current Project)',
-          accountId: 'Account ID',
-          accountIdPlaceholder: 'Enter account ID',
-          projectIdLabel: 'Current Project ID',
-          amountFen: 'Amount (fen)',
-          receivedAmountFen: 'Received Amount (fen)',
-          receivedAt: 'Received At',
-          evidence: 'Evidence',
-          evidencePlaceholder: 'Bank receipt number / transfer note',
-          delta: 'Delta (fen)',
-          deltaHint: 'Non-zero signed integer: positive to credit, negative to deduct',
-          reason: 'Reason',
-          reasonPlaceholder: 'Required, recorded with audit entry',
-          note: 'Note',
-          notePlaceholder: 'Optional',
+          pool: 'Project Balance Pool',
+          poolEmpty: 'Not in any pool yet',
           source: 'Deduction Source',
-          paramKey: 'Param Key',
-          paramKeyPlaceholder: 'e.g. conversion_rate',
-          paramValue: 'Param Value',
-          grantTitle: 'Grant',
-          grantHint: 'Defaults to account pool; crediting project pool selects it as deduction source',
-          grantSubmit: 'Grant',
-          manualTopupTitle: 'Manual Top-up',
-          manualTopupHint: 'Bank transfer verification: amount, received time, and evidence are required',
-          manualTopupSubmit: 'Record Top-up',
-          adjustTitle: 'Balance Adjustment',
-          adjustHint: 'Target pool must exist; non-zero signed delta and reason are required',
-          adjustSubmit: 'Adjust Balance',
-          deductionSourceTitle: 'Deduction Source',
-          deductionSourceHint: 'Account ID required for account balance; does not move funds (entry/pool/balance null)',
-          deductionSourceSubmit: 'Update Source',
-          paramTitle: 'Billing Parameter',
-          paramHint: 'Global billing parameter adjustment; affects future settlements only; returns null data',
-          paramSubmit: 'Update Param',
-          receiptTitle: 'Latest Action Receipt',
-          receiptActionId: 'Action ID',
-          receiptActionType: 'Action Type',
-          receiptEntryId: 'Entry ID',
-          receiptPoolId: 'Pool ID',
-          receiptBalanceAfter: 'Balance After (fen)',
-          successAction: '{type} succeeded',
-          successParam: 'Billing parameter updated'
+          sourceEmpty: 'Not selected',
+          sourceAccountLabel: 'Source Account',
+          sourceSelectedAt: 'Source Selected At',
+          paidState: 'Paid State',
+          paid: 'Paid',
+          trial: 'Trial',
+          modifyTitle: 'Change Deduction Source',
+          modifyHint: 'Account balance requires selecting an account via the searchable platform-user select below; changing the source does not move funds and requires confirmation',
+          selectedAccount: 'Source Account',
+          projectIdLabel: 'Project ID',
+          newSource: 'New Deduction Source',
+          modifySubmit: 'Change Deduction Source',
+          confirmTitle: 'Confirm Deduction Source Change',
+          confirmTip: 'Future deductions for this project will use the new source; the operator will be recorded',
+          confirmSubmit: 'Confirm Change',
+          success: 'Deduction source updated'
         },
         success: {
           downloaded: 'Package downloaded'
@@ -1452,7 +1467,9 @@ const local: App.I18n.Schema = {
         keepRunning: 'Keep Running',
         form: {
           desiredPlaceholder: 'Desired state (all by default)',
-          actualPlaceholder: 'Container state (all by default)'
+          actualPlaceholder: 'Container state (all by default)',
+          projectId: 'Project ID',
+          projectIdPlaceholder: 'Project ID (exact)'
         },
         desiredEnum: {
           running: 'Running',
