@@ -531,7 +531,10 @@ export const AGENT_CONFIG_UPDATE_AUTH = 'admin:aiplatform:agent-config:write';
 /** 工具开关权限码（门控增强工具 NSwitch 可操作；无码 disabled 呈现态；#135：工具面并入 agent-config:write）。 */
 export const AGENT_TOOL_TOGGLE_AUTH = 'admin:aiplatform:agent-config:write';
 
-/* ---- 合同域（#87 A 批 T1——六态人工承接；门控矩阵单点＝workspace 先例）---- */
+/* ---- 合同域（#87 A 批 T1——六态人工承接；门控矩阵单点＝workspace 先例；#141 追平）---- */
+
+/** 合同读权限码（列表与详情独立页读面共用；无码不发请求）。 */
+export const CONTRACT_READ_AUTH = 'admin:aiplatform:contract:read';
 
 /**
  * 合同状态标签色（语义：准备中 info（新稿）/ 待核对与签署 primary（操作主位）/ 签署进行中
@@ -587,7 +590,7 @@ export function availableContractActions(meta: {
 
 /**
  * 合同六写权限码（hasAuth 逐写门控；#135 权限收拢：推进／失败／签署标记／草稿重录并入 contract:write，
- * 撤回／作废保留敏感动作独立码）。
+ * 撤回／作废保留敏感动作独立码；#141：撤回/作废另走二次确认＋原因必填）。
  */
 export const contractWriteAuth: Record<Api.Aiplatform.ContractAction, string> = {
   advance: 'admin:aiplatform:contract:write',

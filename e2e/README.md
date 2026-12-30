@@ -1,4 +1,4 @@
-# E2E 测试 seam（#57 落地，#56 六域共用；#61 扩成本域、#62 扩单价表域、#63 扩素材域、#64 契约增量、#67 扩技能域（#68 指派）、#87 扩合同域、#88 扩供应商账号域（#123 改名：叶 270 新路由键／路径／权限码＋全链 /provider-accounts；#124 余额提醒六操作＋账号行 8 余额字段）、#89 扩付款核验域、#90 扩模型档位域、#91 扩智能体配置档位化、#92 扩生产承接域与订单范围录入、#125 扩能力配置域（叶 350：两能力卡片＋候选队列编排＋留痕）、#126 扩审核计数域（叶 360：按周／类型聚合计数）、#127 扩智能体配置（23 件读面／8 件全量写／20 件留痕／工具双槽位＋槽位写口）、#128 扩模型配置输入模态＋远端清单预填、#129 扩单价表计费项四件＋改价单位数、#130 扩成本页按计费项 byBillingItem＋unpriced 八件、#131 收口（harness 菜单种子 20 叶与真实 /menus/my 逐字段对齐＋权限 86 码）、#132 保持运行开关（项目清单列＋三态筛选＋详情开关与备注＋沙箱所属项目标记，权限 87 码）、#134 工作台页＋默认首页切换（登录默认落 /workbench、旧 /home 404、六块按响应存在渲染＋降级/未采样/子块语义＋快捷入口）、#135 菜单重组＋46 权限码换挂＋动态二级目录路由适配（AI 平台 5 个二级目录分组、面包屑三级、目录路径 404／`/aiplatform` 重定向首叶、全站换挂 46 新码）、#136 退役三叶并入页签（技能管理／单价表／知识观测各 `?tab=` 直达＋刷新保留＋旧深链 404、harness 移除退役三叶、三份旧域 E2E 并入宿主页）、#137 平台用户页＋用户详情独立页＋三账户动账写口（新叶 380、详情本地非菜单路由 `/aiplatform/user/:accountId` 四页签、`IDN_004` 原文、三动账写口元转分／二次确认／必填拦截／回执刷新／`BILL_*` 原文透传、读码与三写码门控）、#138 项目与沙箱追平（项目七维筛选＋详情独立页 `/aiplatform/project/:projectId` 七页签／资金签只读＋扣减源新路径／保持运行动作记录新读口／沙箱 `projectId` 筛选）、#139 余额与流水页（新叶 381：余额池切换／搜索／分页＋点池流水抽屉＋操作记录页签＋计费参数枚举改参，`billing:read`＋`billing:param` 门控）、#140 订单追平＋账号档案嵌件退场（清单五维筛选 keyword／ownerAccountId＋归属人四字段；详情独立页 `/aiplatform/order/:orderId` 两签内嵌付款核验签＋计划顶层项目/归属人；到账核验二次确认；账号档案组件与 `/accounts/{externalId}` 读口删除））
+# E2E 测试 seam（#57 落地，#56 六域共用；#61 扩成本域、#62 扩单价表域、#63 扩素材域、#64 契约增量、#67 扩技能域（#68 指派）、#87 扩合同域、#88 扩供应商账号域（#123 改名：叶 270 新路由键／路径／权限码＋全链 /provider-accounts；#124 余额提醒六操作＋账号行 8 余额字段）、#89 扩付款核验域、#90 扩模型档位域、#91 扩智能体配置档位化、#92 扩生产承接域与订单范围录入、#125 扩能力配置域（叶 350：两能力卡片＋候选队列编排＋留痕）、#126 扩审核计数域（叶 360：按周／类型聚合计数）、#127 扩智能体配置（23 件读面／8 件全量写／20 件留痕／工具双槽位＋槽位写口）、#128 扩模型配置输入模态＋远端清单预填、#129 扩单价表计费项四件＋改价单位数、#130 扩成本页按计费项 byBillingItem＋unpriced 八件、#131 收口（harness 菜单种子 20 叶与真实 /menus/my 逐字段对齐＋权限 86 码）、#132 保持运行开关（项目清单列＋三态筛选＋详情开关与备注＋沙箱所属项目标记，权限 87 码）、#134 工作台页＋默认首页切换（登录默认落 /workbench、旧 /home 404、六块按响应存在渲染＋降级/未采样/子块语义＋快捷入口）、#135 菜单重组＋46 权限码换挂＋动态二级目录路由适配（AI 平台 5 个二级目录分组、面包屑三级、目录路径 404／`/aiplatform` 重定向首叶、全站换挂 46 新码）、#136 退役三叶并入页签（技能管理／单价表／知识观测各 `?tab=` 直达＋刷新保留＋旧深链 404、harness 移除退役三叶、三份旧域 E2E 并入宿主页）、#137 平台用户页＋用户详情独立页＋三账户动账写口（新叶 380、详情本地非菜单路由 `/aiplatform/user/:accountId` 四页签、`IDN_004` 原文、三动账写口元转分／二次确认／必填拦截／回执刷新／`BILL_*` 原文透传、读码与三写码门控）、#138 项目与沙箱追平（项目七维筛选＋详情独立页 `/aiplatform/project/:projectId` 七页签／资金签只读＋扣减源新路径／保持运行动作记录新读口／沙箱 `projectId` 筛选）、#139 余额与流水页（新叶 381：余额池切换／搜索／分页＋点池流水抽屉＋操作记录页签＋计费参数枚举改参，`billing:read`＋`billing:param` 门控）、#140 订单追平＋账号档案嵌件退场（清单五维筛选 keyword／ownerAccountId＋归属人四字段；详情独立页 `/aiplatform/order/:orderId` 两签内嵌付款核验签＋计划顶层项目/归属人；到账核验二次确认；账号档案组件与 `/accounts/{externalId}` 读口删除）、#141 合同追平（清单五维检索 keyword（合同号/项目名/所属用户显示名）＋所属项目两件 projectId/projectName 可跳项目详情；详情独立页 `/aiplatform/contract/:contractId` 保留三段/版本读面/时间线；撤回 contract:withdraw／作废 contract:void 独立码＋二次确认＋原因必填、常规写 contract:write；读码 contract:read 门控））
 
 headless Chrome（`playwright-core` 系统 channel，**免下载浏览器**）+ `page.route` 全量 mock。
 mock fixtures 的字段形状**派生自 admin :8081 `/v3/api-docs`**（各域 `support/*-fixtures.mjs` 头注释标明
@@ -175,23 +175,29 @@ e2e/
                            两行槽位（标题直读 slotName＋同名工具独立＋loading 互不串＋骨架锁死＋缺 toggle
                            码增强禁用）＋PUT /agent-tools/{slot}/{toolName} {enabled}＋成功 toast 回读＋
                            PRJ_034/037·035·036 失败透传且开关不回弹）
-  contract.e2e.mjs        合同域验收流（#87 A 批 T1：清单契约字段（contractNo/id/orderId mono＋
-                           statusName tag＋version＋金额分格式化）/四维筛选（status 多选逗号＋
-                           createdFrom·To＋orderId/contractNo 精确）/分页 1-based/详情抽屉 720
-                           三段（全字段含 needsUpdate tag＋范围快照冻结三段＋双方签署位·时点＋
-                           版本读面（#113 confirmedVersionNo：新合同有值／遗留合同 null 如实·双版本
-                           照读）/PRD 全文/transitions 时间线新→旧）/七写双入口＋六态×动作
-                           门控矩阵（草稿/签署态选项集互异）/advance 末边双签可观测门控（未双签
-                           不出推进钮→落签解锁）＋failNext 竞态 409 ORD_027 透传/sign party 单选＋
-                           已落位 409 ORD_028 幂等拒透传/record 五肢整组（预填·空禁用·v+1·
-                           needsUpdate 清零）/订单抽屉创建合同（常给＋409 ORD_024 透传＋成功
-                           不跳转＋orderId 筛选可达新行＋新合同详情冻结单版本）；#113 七写口回执
-                           同带版本三件（wire 层逐口核））
+  contract.e2e.mjs        合同域验收流（#87 A 批 T1；#141 追平：清单契约字段（contractNo/orderId/
+                           projectId/projectName mono/链接＋statusName tag＋version＋金额分格式化）/
+                           五维筛选（status 多选逗号＋createdFrom·To＋keyword 合同号·项目名·所属
+                           用户显示名大小写不敏感＋orderId/contractNo 精确）/分页 1-based/项目缺档
+                           行如实 -/详情独立页 `/aiplatform/contract/:contractId`（列表跳转·可直达·
+                           返回·面包屑；顶层 projectId/projectName 可跳项目详情；三段全字段含
+                           needsUpdate tag＋范围快照冻结三段＋双方签署位·时点＋版本读面（#113）/
+                           PRD 全文/transitions 时间线；404 ORD_020 原文）/七写双入口＋六态×动作
+                           门控矩阵（草稿/签署态选项集互异）/advance 末边双签可观测门控＋failNext
+                           竞态 409 ORD_027 透传/sign party 单选＋已落位 409 ORD_028 幂等拒透传/
+                           record 五肢整组（v+1·needsUpdate 清零）/撤回作废独立码（contract:withdraw/
+                           contract:void）＋二次确认弹窗（合同号・原因）＋原因必填＋取消留窗/
+                           订单详情创建合同（contract:write 常给＋409 ORD_024 透传＋成功不跳转＋
+                           orderId 筛选可达新行＋新合同详情冻结单版本与顶层项目）；读码 contract:read
+                           门控与读写码独立矩阵；#113 七写口回执同带版本三件（wire 层逐口核））
   contract-fixtures.mjs   合同 fixtures（AiplatformContractSummary/Detail/TransitionResponse 形状——
+                           #141 清单行与详情顶层带 projectId/projectName（缺档 0002 为 null 靶）、
                            六态 12 行（含撤回/作废同态不同动作对行）＋动作六类跨行全覆盖＋
                            Long id 恒 string；版本三件（#113）新合同（挂新单 009 的 0005/0006＋创建
-                           新行）／遗留合同两态；六写与创建变异由 harness applyContract* 行·详情
-                           双端就地改（守卫族自然裁决：ORD_020/021/022/024/025/027/028/031））
+                           新行）／遗留合同两态；harness 合同清单 mock 加 keyword（合同号·项目名·
+                           所属用户显示名，所属用户经订单 fixtures 换算）；六写与创建变异由 harness
+                           applyContract* 行·详情双端就地改（守卫族自然裁决：ORD_020/021/022/024/
+                           025/027/028/031））
   provider-account.e2e.mjs 供应商账号域验收流（#88 初建＋#119 增量＋#123 全链改名＋#124 余额提醒＋#128 远端条目输入模态：菜单「供应商账号」/aiplatform/provider/account＋全链 /provider-accounts 新路径与新权限码＋零旧路径零旧路由负向＋清单无分页全量直灌（含 vendor
                            归一供应商列＋多账号 vendor≠providerKey＋掩码/未配置「—」两态＋enabled tag＋
                            种子行 operator '-'＋余额六列 8 字段两态：未查询/不可查/可用性 —/低余额·标红后端布尔）/

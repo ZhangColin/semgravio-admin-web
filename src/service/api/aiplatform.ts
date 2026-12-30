@@ -605,7 +605,7 @@ export function fetchToggleAiplatformAgentTool(
  * provider（ORD_02x 数字码透传不判码）。七写回执均＝单段合同体（非三段 detail）——前端
  * 不消费此体：toast＋详情回读＋列表刷新。 ---- */
 
-/** GET /aiplatform/contracts——合同清单（四维检索：status 多选/创建时间区间/orderId/contractNo 精确；新在前 TSID 倒序服务端定死，分页 1-based）。 */
+/** GET /aiplatform/contracts——合同清单（五维检索：status 多选/创建时间区间/orderId/contractNo 精确/keyword 合同号·项目名·所属用户显示名；新在前 TSID 倒序服务端定死，分页 1-based）。 */
 export function fetchGetAiplatformContractList(params: Api.Aiplatform.ContractSearchParams) {
   const serialized: Record<string, unknown> = { ...params };
   if (params.status?.length) {
@@ -620,7 +620,7 @@ export function fetchGetAiplatformContractList(params: Api.Aiplatform.ContractSe
   });
 }
 
-/** GET /aiplatform/contracts/{id}——合同详情三段（contract 全字段含 needsUpdate/范围快照冻结三段/双方签署位＋落签时点；PRD 确认版全文；transitions 动作留痕新→旧）。 */
+/** GET /aiplatform/contracts/{id}——合同详情三段（顶层所属项目 projectId/projectName＋contract 全字段含 needsUpdate/范围快照冻结三段/双方签署位＋落签时点；PRD 确认版全文；transitions 动作留痕新→旧）。 */
 export function fetchGetAiplatformContract(id: string) {
   return request<Api.Aiplatform.ContractDetail>({ url: `/aiplatform/contracts/${id}`, method: 'get' });
 }

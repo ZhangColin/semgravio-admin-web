@@ -1107,10 +1107,15 @@ export async function installAiplatformMocks(page, fixtures) {
     if (active) return { error: [409, 5024, '该订单已有活跃合同（ORD_024）'] };
     const created = { ...fixtures.contract.CREATED_CONTRACT, orderId };
     if (order.amount) created.amount = order.amount;
+    created.projectId = order.projectId ?? null;
+    created.projectName = order.projectName ?? null;
     fixtures.contract.CONTRACT_ROWS.unshift(created);
+    const { projectId, projectName, ...contractRow } = created;
     fixtures.contract.CONTRACT_DETAILS[created.id] = {
-      // 详情全字段＝CREATED_DETAIL 预览字段集 + 新行摘要字段（amount/orderId 等以本单为准）
-      contract: { ...fixtures.contract.CREATED_DETAIL.contract, ...created },
+      // 详情顶层所属项目两件（经所属订单换算）＋ contract 全字段＝CREATED_DETAIL 预览字段集 + 新行摘要字段
+      projectId: projectId ?? null,
+      projectName: projectName ?? null,
+      contract: { ...fixtures.contract.CREATED_DETAIL.contract, ...contractRow },
       prdSnapshot: fixtures.contract.CREATED_DETAIL.prdSnapshot,
       transitions: []
     };
@@ -3140,9 +3145,10 @@ export async function installAiplatformMocks(page, fixtures) {
       }
     }
 
-    // ---- 合同域（#87；六态人工承接——清单四维检索/详情三段/创建重建/六写口。
+    // ---- 合同域（#87；#141 五维检索/详情独立页新字段/创建重建/六写口。
     // 守卫族自然裁决（ORD_020/021/022/024/025/027/028/031）＋failNextContractWrite 竞态注入；
-    // 行·详情双端就地变异——列表刷新与抽屉回读均拿到新事实）----
+    // 行·详情双端就地变异——列表刷新与详情回读均拿到新事实；keyword 覆盖合同号·项目名·所属用户
+    // 显示名（所属用户经订单 fixtures 换算，大小写不敏感）----
     if (fixtures.contract) {
       const ord = (status, code, message) => ordError(route, status, code, message);
       const query = url.searchParams;
@@ -3157,6 +3163,20 @@ export async function installAiplatformMocks(page, fixtures) {
         if (orderId) rows = rows.filter(row => row.orderId === orderId);
         const contractNo = query.get('contractNo');
         if (contractNo) rows = rows.filter(row => row.contractNo === contractNo);
+        const keyword = (query.get('keyword') ?? '').trim().toLowerCase();
+        if (keyword) {
+          rows = rows.filter(row => {
+            const matchedOrder =
+              fixtures.order?.ORDER_DETAILS?.[row.orderId] ??
+              fixtures.order?.ORDER_ROWS?.find(o => o.id === row.orderId);
+            const ownerName = matchedOrder?.ownerDisplayName ?? '';
+            return (
+              String(row.contractNo ?? '').toLowerCase().includes(keyword) ||
+              String(row.projectName ?? '').toLowerCase().includes(keyword) ||
+              String(ownerName).toLowerCase().includes(keyword)
+            );
+          });
+        }
         rows = filterByCreatedRange(rows, query);
         return json(route, 200, paginate(rows, query));
       }

@@ -2,7 +2,7 @@
 /**
  * 合同草稿重录弹窗（#87）——「需更新」处置正路：五肢整组（甲乙方/范围/付款计划＋依据）。
  *
- * 仅草稿态（1/2）可达（矩阵门控；3 起 ORD_031 服务端兜底）；抽屉入口预填四预览字段现值、
+ * 仅草稿态（1/2）可达（矩阵门控；3 起 ORD_031 服务端兜底）；详情页入口预填四预览字段现值、
  * 行下拉入口空表单——整组替换语义：**空＝未录入**（提交归一 null，重录后四字段以本次为准）；
  * 同号 version+1、needsUpdate 清零、冻结集取订单现值重新定格（服务端）。basis 必填 ≤1000
  * （ORD_022/023 拦截同六写 modal）；内容长度归 provider（ORD_032：主体 200/其余 2000）。
@@ -16,7 +16,7 @@ import { trimmedOrNull } from '@/utils/common';
 defineOptions({ name: 'ContractRecordModal' });
 
 const props = defineProps<{
-  /** 目标合同（抽屉入口携四预览字段现值预填；行下拉入口仅 id/contractNo——空表单整组录入）。 */
+  /** 目标合同（详情页入口携四预览字段现值预填；行下拉入口仅 id/contractNo——空表单整组录入）。 */
   contract: {
     id: string;
     contractNo: string;
@@ -28,7 +28,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  /** 重录成功（父页 toast＋抽屉回读＋列表刷新）。 */
+  /** 重录成功（父页 toast＋详情页回读＋列表刷新）。 */
   success: [];
 }>();
 

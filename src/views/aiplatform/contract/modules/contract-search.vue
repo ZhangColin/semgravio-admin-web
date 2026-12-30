@@ -1,10 +1,11 @@
 <script setup lang="ts">
 /**
- * AI 平台合同筛选条（#87）——四维检索，字段平铺不折叠（照订单筛选条先例）。
+ * AI 平台合同筛选条（#87；#141 五维检索）——字段平铺不折叠（照订单筛选条先例）。
  *
- * 契约参数（admin HEAD `GET /aiplatform/contracts`）：status（Integer code 多选，提交拼逗号
- * 单值 status=1,5——同订单域 BFF 签名协议）/ createdFrom·createdTo（ISO-8601 本地串，含两端）/
- * orderId（所属订单精确）/ contractNo（合同号精确，SG- 串）。
+ * 契约参数（admin :8081 /v3/api-docs `GET /aiplatform/contracts`）：status（Integer code 多选，
+ * 提交拼逗号单值 status=1,5——同订单域 BFF 签名协议）/ createdFrom·createdTo（ISO-8601 本地串，
+ * 含两端）/ keyword（合同号、项目名或所属用户显示名包含匹配，大小写不敏感）/ orderId（所属订单
+ * 精确）/ contractNo（合同号精确，SG- 串）。
  */
 import { computed, reactive } from 'vue';
 import { NButton, NDatePicker, NForm, NFormItemGi, NGrid, NInput, NSelect } from 'naive-ui';
@@ -22,6 +23,7 @@ interface LocalFilter {
   /** 状态多选（NSelect multiple；六态） */
   status: Api.Aiplatform.ContractStatus[] | null;
   createdRange: [number, number] | null;
+  keyword: string;
   orderId: string | null;
   contractNo: string | null;
 }
@@ -29,6 +31,7 @@ interface LocalFilter {
 const model = reactive<LocalFilter>({
   status: null,
   createdRange: null,
+  keyword: '',
   orderId: null,
   contractNo: null
 });
@@ -43,6 +46,7 @@ function buildFilter(): Api.Aiplatform.ContractFilter {
     filter.createdFrom = tsToIsoLocal(model.createdRange[0]);
     filter.createdTo = tsToIsoLocal(model.createdRange[1]);
   }
+  if (model.keyword.trim()) filter.keyword = model.keyword.trim();
   if (model.orderId?.trim()) filter.orderId = model.orderId.trim();
   if (model.contractNo?.trim()) filter.contractNo = model.contractNo.trim();
   return filter;
@@ -55,6 +59,7 @@ function handleSubmit() {
 function handleReset() {
   model.status = null;
   model.createdRange = null;
+  model.keyword = '';
   model.orderId = null;
   model.contractNo = null;
   emit('search', {});
@@ -76,6 +81,13 @@ function handleReset() {
         </NFormItemGi>
         <NFormItemGi span="1" :label="$t('page.aiplatform.contract.form.createdRange')" path="createdRange">
           <NDatePicker v-model:value="model.createdRange" type="datetimerange" clearable class="w-full" />
+        </NFormItemGi>
+        <NFormItemGi span="1" :label="$t('page.aiplatform.contract.form.keyword')" path="keyword">
+          <NInput
+            v-model:value="model.keyword"
+            :placeholder="$t('page.aiplatform.contract.form.keywordPlaceholder')"
+            clearable
+          />
         </NFormItemGi>
         <NFormItemGi span="1" :label="$t('page.aiplatform.contract.orderId')" path="orderId">
           <NInput v-model:value="model.orderId" :placeholder="$t('page.aiplatform.contract.form.orderId')" clearable />

@@ -1,15 +1,17 @@
 /**
- * 合同域 E2E mock fixtures（#87，#79 A 批 T1）——字段形状派生自 admin HEAD DTO `@Schema`
- * （本地 :8081 未运行，T8 口径读源码）：
- * - `AiplatformContractSummaryResponse`（清单行：id/contractNo/orderId/status·statusName/
- *   version/amount/currency/createdAt——**无 needsUpdate/签署位**，wire 如此）
- * - `AiplatformContractDetailResponse`（详情三段：contract 全字段 + prdSnapshot 全文 +
- *   transitions 时间线新→旧）
+ * 合同域 E2E mock fixtures（#87，#79 A 批 T1；#141 追平新契约）——字段形状派生自本地 BFF
+ * :8081 `/v3/api-docs`：
+ * - `AiplatformContractSummaryResponse`（清单行：id/contractNo/orderId/projectId/projectName/
+ *   status·statusName/version/amount/currency/createdAt——**无 needsUpdate/签署位**，wire 如此）
+ * - `AiplatformContractDetailResponse`（详情：顶层 projectId/projectName + 三段 contract 全字段 +
+ *   prdSnapshot 全文 + transitions 时间线新→旧）
  * - `AiplatformContractTransitionResponse`（留痕行：action 六类/两侧状态/依据/操作者两肢/时间）
  *
- * 契约要点：id/orderId TSID 十进制串、contractNo SG- 串；amount Long（分）JSON **string**；
- * status Integer code 1..6 带 statusName；version int；needsUpdate boolean（仅详情）；
- * 双方签署位 boolean＋落签时点（未签 null）。清单新在前（TSID 倒序）——fixtures 按 id 降序。
+ * 契约要点：id/orderId/projectId TSID 十进制串、contractNo SG- 串；amount Long（分）JSON
+ * **string**；status Integer code 1..6 带 statusName；version int；needsUpdate boolean（仅详情）；
+ * 双方签署位 boolean＋落签时点（未签 null）。所属项目两件经所属订单换算（缺档 null——0002 为
+ * 项目软引用缺档靶）；detail 顶层携带 projectId/projectName，contract 段不再重复。
+ * 清单新在前（TSID 倒序）——fixtures 按 id 降序。
  *
  * 六态样本布局（12 行＝两页 @size10；行-详情成对，harness applyContract* 双端就地变异）：
  * - ……0012 准备中 v2 needsUpdate（重录靶：留痕含草稿重录类）
@@ -57,9 +59,16 @@ function transition(action, from, to, basis, createdAt = '2026-09-20T10:00:00') 
   };
 }
 
-/** 详情三段构造：contract 全字段（清单行超集）+ PRD 全文 + transitions（新→旧）。 */
+/** 详情三段构造：顶层所属项目两件 + contract 全字段（清单行超集）+ PRD 全文 + transitions（新→旧）。 */
 function detail(row, extra, prdSnapshot, transitions) {
-  return { contract: { ...row, ...extra }, prdSnapshot, transitions };
+  const { projectId, projectName, ...contractRow } = row;
+  return {
+    projectId: projectId ?? null,
+    projectName: projectName ?? null,
+    contract: { ...contractRow, ...extra },
+    prdSnapshot,
+    transitions
+  };
 }
 
 /** 合同清单行（降序＝新在前；amount 为分 string）。 */
@@ -68,6 +77,8 @@ export const CONTRACT_ROWS = [
     id: '7396110209101500012',
     contractNo: 'SG-8K3F2A',
     orderId: '7393120209090500003',
+    projectId: '7392120209090500003',
+    projectName: '错题本同步工具',
     status: 1,
     statusName: CONTRACT_STATUS_NAMES[1],
     version: 2,
@@ -79,6 +90,8 @@ export const CONTRACT_ROWS = [
     id: '7396110209101200011',
     contractNo: 'SG-8K2QPD',
     orderId: '7393120209100500010',
+    projectId: '7392120209100500010',
+    projectName: '校园社团招新小程序',
     status: 3,
     statusName: CONTRACT_STATUS_NAMES[3],
     version: 1,
@@ -90,6 +103,8 @@ export const CONTRACT_ROWS = [
     id: '7396110209100800010',
     contractNo: 'SG-8JZMWB',
     orderId: '7393120209091500005',
+    projectId: '7392120209091500005',
+    projectName: '实验报告批改助手',
     status: 2,
     statusName: CONTRACT_STATUS_NAMES[2],
     version: 1,
@@ -101,6 +116,8 @@ export const CONTRACT_ROWS = [
     id: '7396110209100500009',
     contractNo: 'SG-8JYHTE',
     orderId: '7393120209100800011',
+    projectId: '7392120209100800011',
+    projectName: '幼儿绘本共读机器人',
     status: 4,
     statusName: CONTRACT_STATUS_NAMES[4],
     version: 1,
@@ -112,6 +129,8 @@ export const CONTRACT_ROWS = [
     id: '7396110209100200008',
     contractNo: 'SG-8JX4KN',
     orderId: '7393120209092000006',
+    projectId: '7392120209092000006',
+    projectName: '英语晨读陪练',
     status: 5,
     statusName: CONTRACT_STATUS_NAMES[5],
     version: 1,
@@ -123,6 +142,8 @@ export const CONTRACT_ROWS = [
     id: '7396110209092800007',
     contractNo: 'SG-8JVR7C',
     orderId: '7393120209101200012',
+    projectId: '7392120209101200012',
+    projectName: '智能排课助手',
     status: 6,
     statusName: CONTRACT_STATUS_NAMES[6],
     version: 1,
@@ -134,6 +155,8 @@ export const CONTRACT_ROWS = [
     id: '7396110209092500006',
     contractNo: 'SG-8JUQ0Z',
     orderId: '7393120209100200009',
+    projectId: '7392120209100200009',
+    projectName: '教研备课知识库',
     status: 6,
     statusName: CONTRACT_STATUS_NAMES[6],
     version: 1,
@@ -145,6 +168,8 @@ export const CONTRACT_ROWS = [
     id: '7396110209092200005',
     contractNo: 'SG-8JTL5M',
     orderId: '7393120209100200009',
+    projectId: '7392120209100200009',
+    projectName: '教研备课知识库',
     status: 1,
     statusName: CONTRACT_STATUS_NAMES[1],
     version: 1,
@@ -156,6 +181,8 @@ export const CONTRACT_ROWS = [
     id: '7396110209092000004',
     contractNo: 'SG-8JS98X',
     orderId: '7393120209101200012',
+    projectId: '7392120209101200012',
+    projectName: '智能排课助手',
     status: 2,
     statusName: CONTRACT_STATUS_NAMES[2],
     version: 1,
@@ -167,6 +194,8 @@ export const CONTRACT_ROWS = [
     id: '7396110209091500003',
     contractNo: 'SG-8JRW2F',
     orderId: '7393120209082000013',
+    projectId: '7392120209082000013',
+    projectName: '社团招新平台',
     status: 3,
     statusName: CONTRACT_STATUS_NAMES[3],
     version: 1,
@@ -178,6 +207,8 @@ export const CONTRACT_ROWS = [
     id: '7396110209091000002',
     contractNo: 'SG-8JQL6B',
     orderId: '7393120209081500014',
+    projectId: null,
+    projectName: null,
     status: 1,
     statusName: CONTRACT_STATUS_NAMES[1],
     version: 1,
@@ -189,6 +220,8 @@ export const CONTRACT_ROWS = [
     id: '7396110209090500001',
     contractNo: 'SG-8JP31D',
     orderId: '7393120209081000015',
+    projectId: '7392120209081000015',
+    projectName: '作文批改引擎',
     status: 4,
     statusName: CONTRACT_STATUS_NAMES[4],
     version: 1,
@@ -206,7 +239,7 @@ const SCOPE = {
 };
 
 /**
- * 详情（按 id 索引；12 行全配——抽屉任意行可开）。needsUpdate 仅草稿态可 true（0012 改价未重录）。
+ * 详情（按 id 索引；12 行全配——详情独立页任意行可开）。needsUpdate 仅草稿态可 true（0012 改价未重录）。
  */
 export const CONTRACT_DETAILS = {
   '7396110209101500012': detail(
@@ -491,11 +524,13 @@ export const CONTRACT_DETAILS = {
   )
 };
 
-/** 创建/重建新行（订单抽屉「创建合同」成功回执与清单新行——harness unshift 用）。 */
+/** 创建/重建新行（订单详情「创建合同」成功回执与清单新行——harness unshift 用；所属项目随订单换算）。 */
 export const CREATED_CONTRACT = {
   id: '7396110209110100013',
   contractNo: 'SG-8K5W9E',
   orderId: '7393120209092000006',
+  projectId: '7392120209092000006',
+  projectName: '英语晨读陪练',
   status: 1,
   statusName: CONTRACT_STATUS_NAMES[1],
   version: 1,

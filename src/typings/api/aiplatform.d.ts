@@ -1675,16 +1675,21 @@ declare namespace Api {
     type ContractTransitionAction = 1 | 2 | 3 | 4 | 5 | 6;
 
     /**
-     * 合同清单行（GET /contracts items 元素）——**不带** needsUpdate/签署位（wire 如此，
-     * 两字段仅详情可观测）。新在前（TSID 倒序服务端定死）；version 草稿同号重录 +1、重建从 1 起。
+     * 合同清单行（GET /contracts items 元素，与工作台合同条目同形）——**不带** needsUpdate/签署位
+     * （wire 如此，两字段仅详情可观测）；行带所属项目两件（经所属订单换算，软引用缺档 null）。
+     * 新在前（TSID 倒序服务端定死）；version 草稿同号重录 +1、重建从 1 起。
      */
     interface ContractSummary {
       /** 合同标识（TSID 十进制串） */
       id: string;
       /** 合同号（SG- 风格全局唯一，创建即定格） */
       contractNo: string;
-      /** 所属订单标识（TSID 十进制串） */
+      /** 所属订单标识（TSID 十进制串；即订单号，不另设字段） */
       orderId: string;
+      /** 所属项目标识（经所属订单换算，TSID 十进制字符串；缺档 null） */
+      projectId: string | null;
+      /** 项目名（软引用缺档为 null） */
+      projectName: string | null;
       status: ContractStatus;
       statusName: string;
       version: number;
@@ -1735,10 +1740,13 @@ declare namespace Api {
     }
 
     /**
-     * 合同详情（GET /contracts/{id}）——承接核对全量面三段：contract 全字段＋PRD 确认版全文
+     * 合同详情（GET /contracts/{id}）——顶层所属项目两件（经所属订单换算，项目缺档为 null；
+     * orderId 即订单号，不另设订单号字段）＋承接核对全量面三段：contract 全字段＋PRD 确认版全文
      * 冗余拷贝（合同自含，报价/录内容的依据面）＋动作留痕时间线（新→旧 append-only 全量）。
      */
     interface ContractDetail {
+      projectId: string | null;
+      projectName: string | null;
       contract: Contract;
       prdSnapshot: string;
       transitions: ContractTransition[];
@@ -1759,7 +1767,7 @@ declare namespace Api {
       createdAt: string;
     }
 
-    /** GET /contracts 查询参数。分页 1-based 直传；`status` 多选逗号拼接（同订单域 BFF 签名协议）。 */
+    /** GET /contracts 查询参数（五维检索）。分页 1-based 直传；`status` 多选逗号拼接（同订单域 BFF 签名协议）。 */
     interface ContractSearchParams {
       page: number;
       size: number;
@@ -1772,6 +1780,8 @@ declare namespace Api {
       orderId?: string;
       /** 合同号精确（SG- 串） */
       contractNo?: string;
+      /** 关键词（合同号、项目名或所属用户显示名包含匹配，大小写不敏感） */
+      keyword?: string;
     }
 
     type ContractFilter = Omit<ContractSearchParams, 'page' | 'size'>;

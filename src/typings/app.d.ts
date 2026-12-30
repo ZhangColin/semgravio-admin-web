@@ -2495,13 +2495,18 @@ declare namespace App {
               rawStats: string;
             };
           };
-          /** 合同域（#87 A 批 T1——六态人工承接：清单/详情三段/七写）。 */
+          /** 合同域（#87 A 批 T1；#141 追平——五维检索/详情独立页/撤回作废独立码）。 */
           contract: {
             title: string;
             detailTitle: string;
+            back: string;
+            noPermission: string;
+            loadErrorTitle: string;
             contractId: string;
             contractNo: string;
             orderId: string;
+            projectId: string;
+            projectName: string;
             status: string;
             version: string;
             amount: string;
@@ -2512,6 +2517,8 @@ declare namespace App {
             form: {
               status: string;
               createdRange: string;
+              keyword: string;
+              keywordPlaceholder: string;
               orderId: string;
               contractNo: string;
             };
@@ -2559,6 +2566,10 @@ declare namespace App {
               partyA: string;
               partyB: string;
               basisPlaceholder: string;
+              reasonPlaceholder: string;
+              confirmTitle: string;
+              confirmTip: string;
+              confirmAction: string;
             };
             recordModal: {
               title: string;

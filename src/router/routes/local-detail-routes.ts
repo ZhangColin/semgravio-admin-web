@@ -65,6 +65,23 @@ export function createAiplatformLocalDetailRoutes(): RouteRecordRaw[] {
           }
         }
       ]
+    },
+    {
+      path: '/aiplatform/contract/:contractId',
+      component: BaseLayout,
+      children: [
+        {
+          name: 'aiplatform_contract_detail',
+          path: '',
+          component: () => import('@/views/aiplatform/contract/modules/contract-detail-page.vue'),
+          meta: {
+            title: '合同详情',
+            i18nKey: 'page.aiplatform.contract.detailTitle',
+            activeMenu: 'aiplatform_contract',
+            hideInMenu: true
+          }
+        }
+      ]
     }
   ];
 }

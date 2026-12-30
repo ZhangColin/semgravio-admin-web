@@ -2294,9 +2294,14 @@ const local: App.I18n.Schema = {
       contract: {
         title: 'Contracts',
         detailTitle: 'Contract Detail',
+        back: 'Back to Contracts',
+        noPermission: 'You do not have permission to view contracts (missing admin:aiplatform:contract:read)',
+        loadErrorTitle: 'Failed to load contract detail',
         contractId: 'Contract ID',
         contractNo: 'Contract No.',
         orderId: 'Order ID',
+        projectId: 'Project ID',
+        projectName: 'Project',
         status: 'Status',
         version: 'Version',
         amount: 'Amount',
@@ -2307,6 +2312,8 @@ const local: App.I18n.Schema = {
         form: {
           status: 'Status (multi-select)',
           createdRange: 'Created At',
+          keyword: 'Keyword',
+          keywordPlaceholder: 'Contract No. / Project Name / Owner Display Name',
           orderId: 'Order ID (exact)',
           contractNo: 'Contract No. (exact)'
         },
@@ -2353,7 +2360,11 @@ const local: App.I18n.Schema = {
           tip: 'Contract {contractNo} will perform "{action}". The basis will be recorded.',
           partyA: 'Party A (Client)',
           partyB: 'Party B (Provider)',
-          basisPlaceholder: 'Required, up to 1000 characters'
+          basisPlaceholder: 'Required, up to 1000 characters',
+          reasonPlaceholder: 'Reason (required, up to 1000 characters)',
+          confirmTitle: 'Confirm {action} Contract',
+          confirmTip: 'Contract {contractNo} will perform "{action}", reason: {basis}. This action cannot be undone; the trace will record the reason.',
+          confirmAction: 'Confirm {action}'
         },
         recordModal: {
           title: 'Re-record Draft',

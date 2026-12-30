@@ -2292,9 +2292,14 @@ const local: App.I18n.Schema = {
       contract: {
         title: '合同管理',
         detailTitle: '合同详情',
+        back: '返回合同列表',
+        noPermission: '当前账号无权查看合同（缺少 admin:aiplatform:contract:read 权限）',
+        loadErrorTitle: '合同详情加载失败',
         contractId: '合同 ID',
         contractNo: '合同号',
         orderId: '订单号',
+        projectId: '项目 ID',
+        projectName: '项目',
         status: '状态',
         version: '版本',
         amount: '金额',
@@ -2305,6 +2310,8 @@ const local: App.I18n.Schema = {
         form: {
           status: '状态（可多选）',
           createdRange: '创建时间',
+          keyword: '关键词',
+          keywordPlaceholder: '合同号 / 项目名 / 所属用户显示名',
           orderId: '订单号（精确）',
           contractNo: '合同号（精确）'
         },
@@ -2351,7 +2358,11 @@ const local: App.I18n.Schema = {
           tip: '合同 {contractNo} 将执行「{action}」，操作依据将留痕。',
           partyA: '甲方（客户方）',
           partyB: '乙方（服务方）',
-          basisPlaceholder: '必填，至多 1000 字'
+          basisPlaceholder: '必填，至多 1000 字',
+          reasonPlaceholder: '原因（必填，至多 1000 字）',
+          confirmTitle: '确认{action}合同',
+          confirmTip: '合同 {contractNo} 将执行「{action}」，原因：{basis}。该操作不可撤销，留痕将记录原因。',
+          confirmAction: '确认{action}'
         },
         recordModal: {
           title: '草稿重录',
