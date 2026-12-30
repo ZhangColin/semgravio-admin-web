@@ -47,6 +47,7 @@ declare module "@elegant-router/types" {
     "aiplatform_sediment": "/aiplatform/sediment";
     "aiplatform_sediment_draft": "/aiplatform/sediment/draft";
     "aiplatform_skill": "/aiplatform/skill";
+    "aiplatform_user": "/aiplatform/user";
     "aiplatform_workspace": "/aiplatform/workspace";
     "app": "/app";
     "app_list": "/app/list";
@@ -144,6 +145,7 @@ declare module "@elegant-router/types" {
     | "aiplatform_safety_record"
     | "aiplatform_sediment_draft"
     | "aiplatform_skill"
+    | "aiplatform_user"
     | "aiplatform_workspace"
     | "app_list"
     | "manage_menu"

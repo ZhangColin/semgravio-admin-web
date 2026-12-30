@@ -276,7 +276,8 @@ const local: App.I18n.Schema = {
     aiplatform_run: 'Generation',
     aiplatform_run_records: 'Generation Stats',
     aiplatform_safety: 'Safety',
-    aiplatform_safety_record: 'Moderation Counts'
+    aiplatform_safety_record: 'Moderation Counts',
+    aiplatform_user: 'Users'
   },
   page: {
     login: {
@@ -915,6 +916,110 @@ const local: App.I18n.Schema = {
       }
     },
     aiplatform: {
+      user: {
+        title: 'Platform Users',
+        listTitle: 'Platform Users',
+        detailTitle: 'User Detail',
+        back: 'Back to Users',
+        noPermission: 'No permission to view platform users (missing admin:aiplatform:user:read)',
+        loadErrorTitle: 'Failed to load user detail',
+        keyword: 'Keyword',
+        keywordPlaceholder: 'Display name / Login identifier',
+        displayName: 'Display Name',
+        loginIdentifiers: 'Login Identifiers',
+        accountId: 'Account ID',
+        createdAt: 'Registered At',
+        balance: 'Balance (CNY)',
+        projectCount: 'Projects',
+        activeProjectCount: 'Active Projects',
+        archivedProjectCount: 'Archived Projects',
+        language: 'Language',
+        detail: 'View',
+        empty: 'No platform users',
+        provider: {
+          oidc: 'OIDC',
+          email: 'Email',
+          phone: 'Phone'
+        },
+        tab: {
+          overview: 'Overview',
+          billing: 'Balance & Entries',
+          actions: 'Action Records',
+          projects: 'Projects'
+        },
+        entries: {
+          createdAt: 'Time',
+          kindName: 'Type',
+          sourceName: 'Source',
+          amount: 'Amount',
+          balanceAfter: 'Balance After',
+          projectName: 'Project',
+          note: 'Note',
+          operator: 'Operator',
+          empty: 'No entries'
+        },
+        actions: {
+          createdAt: 'Time',
+          actionTypeName: 'Action',
+          amount: 'Amount',
+          balanceBefore: 'Balance Before',
+          balanceAfter: 'Balance After',
+          detail: 'Detail',
+          operator: 'Operator',
+          empty: 'No action records',
+          detailReason: 'Reason',
+          detailReceivedAmount: 'Received Amount',
+          detailReceivedAt: 'Received At',
+          detailEvidence: 'Evidence'
+        },
+        projects: {
+          empty: 'No projects'
+        },
+        action: {
+          grant: 'Grant',
+          manualTopup: 'Manual Top-up',
+          adjust: 'Balance Adjust'
+        },
+        receipt: {
+          title: 'Latest Action Receipt',
+          actionId: 'Action ID',
+          actionType: 'Action Type',
+          entryId: 'Entry ID',
+          poolId: 'Pool ID',
+          balanceAfter: 'Balance After'
+        },
+        modal: {
+          grantTitle: 'Confirm Grant',
+          grantTip: 'High-risk action: the grant credits the user account pool immediately. Verify the amount and note before submitting.',
+          grantAmount: 'Grant Amount (CNY)',
+          grantAmountPlaceholder: 'Positive amount, up to 2 decimals',
+          grantNotePlaceholder: 'Required, e.g. welcome credit purpose',
+          manualTopupTitle: 'Confirm Manual Top-up',
+          manualTopupTip: 'High-risk action: the manual top-up credits the user account pool immediately. Verify the amount, received time and evidence.',
+          receivedAmount: 'Received Amount (CNY)',
+          receivedAmountPlaceholder: 'Positive amount, up to 2 decimals',
+          receivedAt: 'Received At',
+          evidence: 'Evidence',
+          evidencePlaceholder: 'Required, e.g. bank receipt no. or transfer remark',
+          manualTopupNote: 'Note / Reason',
+          manualTopupNotePlaceholder: 'Required, e.g. transfer purpose',
+          adjustTitle: 'Confirm Balance Adjustment',
+          adjustTip: 'High-risk action: the adjustment changes the user account pool balance directly (may go negative). Verify the signed amount and reason.',
+          delta: 'Adjustment Amount (CNY)',
+          deltaPlaceholder: 'Signed non-zero: positive credits/refunds, negative recovers',
+          reason: 'Reason',
+          reasonPlaceholder: 'Required; recorded on entries and action traces',
+          note: 'Note',
+          confirmGrant: 'Confirm Grant',
+          confirmManualTopup: 'Confirm Top-up',
+          confirmAdjust: 'Confirm Adjust'
+        },
+        success: {
+          grant: 'Grant succeeded',
+          manualTopup: 'Manual top-up recorded',
+          adjust: 'Balance adjusted'
+        }
+      },
       order: {
         title: 'Order Management',
         detailTitle: 'Order Detail',

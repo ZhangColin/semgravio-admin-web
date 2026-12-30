@@ -1126,6 +1126,111 @@ declare namespace App {
           };
         };
         aiplatform: {
+          /** 平台用户域（#137——新叶 380 用户列表＋详情独立页四页签＋三账户动账写口）。 */
+          user: {
+            title: string;
+            listTitle: string;
+            detailTitle: string;
+            back: string;
+            noPermission: string;
+            loadErrorTitle: string;
+            keyword: string;
+            keywordPlaceholder: string;
+            displayName: string;
+            loginIdentifiers: string;
+            accountId: string;
+            createdAt: string;
+            balance: string;
+            projectCount: string;
+            activeProjectCount: string;
+            archivedProjectCount: string;
+            language: string;
+            detail: string;
+            empty: string;
+            provider: {
+              oidc: string;
+              email: string;
+              phone: string;
+            };
+            tab: {
+              overview: string;
+              billing: string;
+              actions: string;
+              projects: string;
+            };
+            entries: {
+              createdAt: string;
+              kindName: string;
+              sourceName: string;
+              amount: string;
+              balanceAfter: string;
+              projectName: string;
+              note: string;
+              operator: string;
+              empty: string;
+            };
+            actions: {
+              createdAt: string;
+              actionTypeName: string;
+              amount: string;
+              balanceBefore: string;
+              balanceAfter: string;
+              detail: string;
+              operator: string;
+              empty: string;
+              detailReason: string;
+              detailReceivedAmount: string;
+              detailReceivedAt: string;
+              detailEvidence: string;
+            };
+            projects: {
+              empty: string;
+            };
+            action: {
+              grant: string;
+              manualTopup: string;
+              adjust: string;
+            };
+            receipt: {
+              title: string;
+              actionId: string;
+              actionType: string;
+              entryId: string;
+              poolId: string;
+              balanceAfter: string;
+            };
+            modal: {
+              grantTitle: string;
+              grantTip: string;
+              grantAmount: string;
+              grantAmountPlaceholder: string;
+              grantNotePlaceholder: string;
+              manualTopupTitle: string;
+              manualTopupTip: string;
+              receivedAmount: string;
+              receivedAmountPlaceholder: string;
+              receivedAt: string;
+              evidence: string;
+              evidencePlaceholder: string;
+              manualTopupNote: string;
+              manualTopupNotePlaceholder: string;
+              adjustTitle: string;
+              adjustTip: string;
+              delta: string;
+              deltaPlaceholder: string;
+              reason: string;
+              reasonPlaceholder: string;
+              note: string;
+              confirmGrant: string;
+              confirmManualTopup: string;
+              confirmAdjust: string;
+            };
+            success: {
+              grant: string;
+              manualTopup: string;
+              adjust: string;
+            };
+          };
           order: {
             title: string;
             detailTitle: string;

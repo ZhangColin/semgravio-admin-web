@@ -105,11 +105,11 @@ async function main() {
       (await breadcrumb.locator('.n-breadcrumb-item').count()) >= 3,
     JSON.stringify(breadcrumbText)
   );
-  // #135 目录路径适配：/aiplatform 重定向到首个可落地叶子（mock 树首叶＝项目管理），不指向目录壳
+  // #135/#137 目录路径适配：/aiplatform 重定向到首个可落地叶子（mock 树首叶＝叶 380 用户 sort 1），不指向目录壳
   await page.goto(`${BASE}/aiplatform`);
-  await page.waitForURL(/\/aiplatform\/project/, { timeout: 15000 });
-  await page.locator(ROW).first().waitFor({ timeout: 15000 });
-  h.check('/aiplatform 重定向到首个可落地叶子 /aiplatform/project（不指向目录壳）', page.url().includes('/aiplatform/project'));
+  await page.waitForURL(/\/aiplatform\/user/, { timeout: 15000 });
+  await page.locator('.aiplatform-user-page').waitFor({ timeout: 15000 });
+  h.check('/aiplatform 重定向到首个可落地叶子 /aiplatform/user（不指向目录壳）', page.url().includes('/aiplatform/user'));
   // #135 目录路径直访不渲染空壳／双布局：/aiplatform/operation 未注册路由 → 404（无侧栏空壳、单布局）
   await page.goto(`${BASE}/aiplatform/operation`);
   await sleep(800);

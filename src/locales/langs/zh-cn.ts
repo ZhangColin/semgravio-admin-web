@@ -272,7 +272,8 @@ const local: App.I18n.Schema = {
     aiplatform_run: '生成过程',
     aiplatform_run_records: '生成过程统计',
     aiplatform_safety: '审核',
-    aiplatform_safety_record: '审核计数'
+    aiplatform_safety_record: '审核计数',
+    aiplatform_user: '用户'
   },
   page: {
     login: {
@@ -911,6 +912,110 @@ const local: App.I18n.Schema = {
       }
     },
     aiplatform: {
+      user: {
+        title: '平台用户',
+        listTitle: '平台用户',
+        detailTitle: '用户详情',
+        back: '返回用户列表',
+        noPermission: '当前账号无权查看平台用户（缺少 admin:aiplatform:user:read 权限）',
+        loadErrorTitle: '用户详情加载失败',
+        keyword: '关键词',
+        keywordPlaceholder: '显示名 / 登录标识',
+        displayName: '显示名',
+        loginIdentifiers: '登录标识',
+        accountId: '账户 ID',
+        createdAt: '注册时间',
+        balance: '余额（元）',
+        projectCount: '名下项目数',
+        activeProjectCount: '进行中项目数',
+        archivedProjectCount: '已归档项目数',
+        language: '语言偏好',
+        detail: '详情',
+        empty: '暂无平台用户',
+        provider: {
+          oidc: 'OIDC',
+          email: '邮箱',
+          phone: '手机号'
+        },
+        tab: {
+          overview: '概览',
+          billing: '余额与流水',
+          actions: '操作记录',
+          projects: '名下项目'
+        },
+        entries: {
+          createdAt: '时间',
+          kindName: '类型',
+          sourceName: '来源',
+          amount: '金额',
+          balanceAfter: '变动后余额',
+          projectName: '项目',
+          note: '备注',
+          operator: '操作者',
+          empty: '暂无流水'
+        },
+        actions: {
+          createdAt: '时间',
+          actionTypeName: '操作类型',
+          amount: '金额',
+          balanceBefore: '变动前余额',
+          balanceAfter: '变动后余额',
+          detail: '明细',
+          operator: '操作者',
+          empty: '暂无操作记录',
+          detailReason: '原因',
+          detailReceivedAmount: '实到金额',
+          detailReceivedAt: '到账时间',
+          detailEvidence: '依据'
+        },
+        projects: {
+          empty: '暂无项目'
+        },
+        action: {
+          grant: '赠送',
+          manualTopup: '手动充值',
+          adjust: '余额调整'
+        },
+        receipt: {
+          title: '最近一次操作回执',
+          actionId: '动作 ID',
+          actionType: '动作类型',
+          entryId: '流水 ID',
+          poolId: '池 ID',
+          balanceAfter: '动作后余额'
+        },
+        modal: {
+          grantTitle: '确认赠送',
+          grantTip: '高风险操作：赠送将直接入账用户账户池，提交后立即生效，请核对金额与备注。',
+          grantAmount: '赠送金额（元）',
+          grantAmountPlaceholder: '请输入正数金额（最多两位小数）',
+          grantNotePlaceholder: '必填，如新用户体验金用途',
+          manualTopupTitle: '确认手动充值录入',
+          manualTopupTip: '高风险操作：手动充值将直接入账用户账户池，请核对实到金额、到账时间与依据。',
+          receivedAmount: '实到金额（元）',
+          receivedAmountPlaceholder: '请输入正数金额（最多两位小数）',
+          receivedAt: '到账时间',
+          evidence: '入账依据',
+          evidencePlaceholder: '必填，如银行回单号、转账备注等',
+          manualTopupNote: '备注/原因',
+          manualTopupNotePlaceholder: '必填，如转账用途说明',
+          adjustTitle: '确认余额调整',
+          adjustTip: '高风险操作：余额调整将直接变更用户账户池余额（可为负），请核对带符号金额与原因。',
+          delta: '调整金额（元）',
+          deltaPlaceholder: '带正负号非零：正数补入/返还，负数追回',
+          reason: '调整原因',
+          reasonPlaceholder: '必填，随流水与动作留痕落档',
+          note: '备注',
+          confirmGrant: '确认赠送',
+          confirmManualTopup: '确认录入',
+          confirmAdjust: '确认调整'
+        },
+        success: {
+          grant: '赠送成功',
+          manualTopup: '手动充值录入成功',
+          adjust: '余额调整成功'
+        }
+      },
       order: {
         title: '订单管理',
         detailTitle: '订单详情',

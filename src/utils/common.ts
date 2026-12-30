@@ -65,11 +65,11 @@ export function tsToIsoLocal(ts: number): string {
 }
 
 /**
- * Format a money amount (integer cents) for display as `¥1,234.56`.
+ * Format a money amount (integer cents) for display as `¥1,234.56` (negative renders `-¥1,234.56`).
  *
  * payment 域金额单位为**整数分**（`Long`，北向 JSON 为 **string**——框架全局 Long→ToStringSerializer，
  * admin BFF 同型透传，ADR-0011），故统一 `Number()` 显式转换后 ÷100 展示：
- * 千分位 + 2 位小数 + `¥` 前缀。列表 / 详情 / 仪表盘共用，保证金额展示一致。
+ * 千分位 + 2 位小数 + `¥` 前缀（负值符号前置到 `¥` 之前）。列表 / 详情 / 仪表盘共用，保证金额展示一致。
  *
  * `null` / 空串 / 非数 → 返回 `'-'`（沿用占位约定）。
  *
@@ -79,7 +79,25 @@ export function formatMoney(cents?: number | string | null): string {
   if (cents === null || cents === undefined || cents === '') return '-';
   const n = Number(cents);
   if (Number.isNaN(n)) return '-';
-  return `¥${(n / 100).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const abs = Math.abs(n) / 100;
+  const text = `¥${abs.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return n < 0 ? `-${text}` : text;
+}
+
+/**
+ * Format a signed money amount (integer cents) with explicit sign: `+¥1,234.56` / `-¥5.00` / `¥0.00`.
+ *
+ * 流水「正负号与变动后余额」展示（#137 余额与流水）：正数前置 `+`、负数 `-`、零不带符号。
+ *
+ * @param cents 整数分（Long → JSON string，number 兼容），可空
+ */
+export function formatSignedMoney(cents?: number | string | null): string {
+  if (cents === null || cents === undefined || cents === '') return '-';
+  const n = Number(cents);
+  if (Number.isNaN(n)) return '-';
+  if (n > 0) return `+${formatMoney(n)}`;
+  if (n < 0) return formatMoney(n);
+  return formatMoney(0);
 }
 
 /**
@@ -106,6 +124,21 @@ export function parsePositiveYuan(text: string): number | null {
   if (!/^\d+(\.\d{1,2})?$/.test(text.trim())) return null;
   const n = Number(text);
   return n > 0 ? n : null;
+}
+
+/**
+ * Parse a signed non-zero yuan amount (≤2 decimal places) into a number for balance adjustments.
+ *
+ * 余额调整（#137）：允许前导 `+`／`-`（缺省正数）、非零、≤2 位小数；零／非法返回 `null`
+ * （调用方据此禁用确认钮，确认时 `Math.round(n * 100)` 转整数分）。
+ *
+ * @param text 用户输入原文（trim 后校验）
+ */
+export function parseSignedYuan(text: string): number | null {
+  const trimmed = text.trim();
+  if (!/^[+-]?\d+(\.\d{1,2})?$/.test(trimmed)) return null;
+  const n = Number(trimmed);
+  return n !== 0 ? n : null;
 }
 
 /**

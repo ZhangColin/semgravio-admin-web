@@ -8,6 +8,7 @@ import { fetchGetConstantRoutes, fetchGetUserRoutes, fetchIsRouteExist } from '@
 import { SetupStoreId } from '@/enum';
 import { createStaticRoutes, getAuthVueRoutes } from '@/router/routes';
 import { adaptMenuRoutesForVueRouter, pruneEmptySecondLevelDirectories } from '@/router/routes/menu-adapter';
+import { createAiplatformLocalDetailRoutes } from '@/router/routes/local-detail-routes';
 import { ROOT_ROUTE } from '@/router/routes/builtin';
 import { getRouteName, getRoutePath } from '@/router/elegant/transform';
 import { useAuthStore } from '../auth';
@@ -240,10 +241,12 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
     // #135：二级菜单目录（routeName 含下划线、component=layout.base）在注册 Vue 路由前剥离并提升子叶，
     // 目录壳不再成为可导航空壳／双布局；侧栏分组与面包屑仍用保留目录层级的菜单树驱动。
     const vueRoutes = getAuthVueRoutes(adaptMenuRoutesForVueRouter(sortRoutes));
+    // #137：本地常驻详情路由（非菜单，随动态模式的常量路由一起注册；static 回退不追平新页）。
+    const localDetailRoutes = authRouteMode.value === 'dynamic' ? createAiplatformLocalDetailRoutes() : [];
 
     resetVueRoutes();
 
-    addRoutesToVueRouter(vueRoutes);
+    addRoutesToVueRouter([...vueRoutes, ...localDetailRoutes]);
 
     getGlobalMenus(pruneEmptySecondLevelDirectories(sortRoutes));
 

@@ -2867,5 +2867,140 @@ declare namespace Api {
       keepRunningStartingProjects?: WorkbenchKeepRunningStartingProjectsBlock;
       inProgressContractsOrders?: WorkbenchInProgressContractsOrdersBlock;
     }
+
+    /* ---- 平台用户域（#137——BFF User 域五读口＋用户路径三动账写口；契约正本 admin :8081 /v3/api-docs）---- */
+
+    /** 登录方式码（1=OIDC 2=EMAIL 3=PHONE）；providerName 方式名随行直读（OIDC／邮箱／手机号）。 */
+    type LoginProvider = 1 | 2 | 3;
+
+    /** 登录标识（一个账号可多条：OIDC／邮箱／手机号）。 */
+    interface LoginIdentifier {
+      provider: LoginProvider;
+      providerName: string | null;
+      identifier: string;
+    }
+
+    /** GET /users 行（AiplatformUserSummaryResponse）：balance（分）/projectCount 为 Long → JSON string。 */
+    interface UserSummary {
+      accountId: string;
+      displayName: string;
+      loginIdentifiers: LoginIdentifier[] | null;
+      language: string | null;
+      createdAt: string;
+      /** 账户池余额（分；无池为 0） */
+      balance: string;
+      /** 名下项目数（含已归档） */
+      projectCount: string;
+    }
+
+    /** GET /users/{accountId}（AiplatformUserDetailResponse）：清单字段全量＋活跃/归档项目数。 */
+    interface UserDetail extends UserSummary {
+      activeProjectCount: string;
+      archivedProjectCount: string;
+    }
+
+    /** GET /users 查询参数（1-based 分页；keyword 匹配显示名或任一登录标识，大小写不敏感）。 */
+    interface UserSearchParams {
+      page: number;
+      size: number;
+      keyword?: string;
+    }
+
+    type UserFilter = Omit<UserSearchParams, 'page' | 'size'>;
+
+    /** 用户详情名下项目行（GET /users/{accountId}/projects；与项目清单新行形状同形）。 */
+    interface UserProjectSummary {
+      id: string;
+      name: string;
+      ownerAccountId: string | null;
+      /** 归属类型码（1=账号 2=访客） */
+      ownerKind: 1 | 2;
+      ownerKindName: string;
+      ownerDisplayName: string | null;
+      type: ProjectType;
+      typeName: string;
+      status: ProjectStatus;
+      statusName: string;
+      archived: boolean;
+      createdAt: string;
+      updatedAt: string;
+      keepRunning: boolean;
+      previewUrl: string | null;
+      containerStatus: number;
+      containerStatusName: string;
+    }
+
+    /** 流水行（GET /users/{accountId}/billing/entries 与全平台 entries 同形）。 */
+    interface BillingEntry {
+      entryId: string;
+      poolId: string;
+      /** 行种类码（1=入账 2=扣减 3=调整） */
+      kind: 1 | 2 | 3;
+      kindName: string;
+      /** 入账来源码（仅入账行有值：1=自助充值 2=赠送 3=手动充值；扣减与调整行为 null） */
+      source: 1 | 2 | 3 | null;
+      sourceName: string | null;
+      /** 金额（分，带符号：入账正、扣减负、调整可正可负） */
+      amount: string;
+      /** 行落定后池余额（分，可负） */
+      balanceAfter: string;
+      currency: string;
+      accountId: string | null;
+      accountName: string | null;
+      projectId: string | null;
+      projectName: string | null;
+      note: string | null;
+      operatorId: string | null;
+      operatorName: string | null;
+      createdAt: string;
+    }
+
+    /** 操作记录 detail 原样（手动充值=receivedAmount/receivedAt/evidence；余额调整=reason；赠送达 null）。 */
+    interface BillingActionDetail {
+      reason?: string | null;
+      evidence?: string | null;
+      receivedAmount?: string | null;
+      receivedAt?: string | null;
+    }
+
+    /** 运营操作记录行（GET /users/{accountId}/billing/actions 与全平台 actions 同形）。 */
+    interface BillingActionRecord {
+      id: string;
+      actionType: BillingActionType;
+      actionTypeName: string;
+      accountId: string | null;
+      accountName: string | null;
+      projectId: string | null;
+      projectName: string | null;
+      poolId: string | null;
+      /** 金额（分；赠送/充值恒正、调整带符号、扣减源调整为 null） */
+      amount: string | null;
+      balanceBefore: string | null;
+      balanceAfter: string | null;
+      detail: BillingActionDetail | null;
+      operatorId: string | null;
+      operatorName: string | null;
+      createdAt: string;
+    }
+
+    /** POST /users/{accountId}/billing/grant——用户账户赠送（amountFen 正整数，note 备注）。 */
+    interface UserBillingGrantCommand {
+      amountFen: number;
+      note?: string | null;
+    }
+
+    /** POST /users/{accountId}/billing/manual-topups——用户账户手动充值（实到金额/到账时间/依据三必填）。 */
+    interface UserBillingManualTopupCommand {
+      receivedAmountFen: number;
+      receivedAt: string;
+      evidence: string;
+      note?: string | null;
+    }
+
+    /** POST /users/{accountId}/billing/adjustments——用户账户余额调整（delta 非零带符号，reason 必填）。 */
+    interface UserBillingAdjustCommand {
+      delta: number;
+      reason: string;
+    }
   }
 }

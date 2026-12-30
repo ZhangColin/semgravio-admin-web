@@ -846,3 +846,20 @@ export const workbenchQuickEntries: { key: string; label: App.I18n.I18nKey; path
   },
   { key: 'resource', label: 'page.workbench.quick.resource', path: '/aiplatform/resource', auth: 'admin:aiplatform:resource:read' }
 ];
+
+/* ---- 平台用户域（#137——新叶 380 用户列表＋详情独立页四页签＋三账户动账写口）---- */
+
+/** 平台用户读权限码（列表与详情读面共用）。 */
+export const USER_READ_AUTH = 'admin:aiplatform:user:read';
+
+/** 用户详情页签（query `tab` 值：overview／billing／actions／projects；缺省首签 overview）。 */
+export const USER_DETAIL_TABS = ['overview', 'billing', 'actions', 'projects'] as const;
+
+export type UserDetailTab = (typeof USER_DETAIL_TABS)[number];
+
+/** 登录方式码兜底标签（providerName 缺省时用；1=OIDC 2=EMAIL 3=PHONE）。 */
+export const loginProviderFallbackLabel: Record<Api.Aiplatform.LoginProvider, App.I18n.I18nKey> = {
+  1: 'page.aiplatform.user.provider.oidc',
+  2: 'page.aiplatform.user.provider.email',
+  3: 'page.aiplatform.user.provider.phone'
+};

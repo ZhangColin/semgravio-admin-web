@@ -1072,3 +1072,81 @@ export function fetchGetAiplatformSafetyRecordWeeklyCounts(params: Api.Aiplatfor
 export function fetchGetAiplatformWorkbenchOverview() {
   return request<Api.Aiplatform.WorkbenchOverview>({ url: '/aiplatform/workbench/overview', method: 'get' });
 }
+
+/* ---- 平台用户域（#137——BFF #160／aiplatform 平台用户五读口＋用户路径三动账写口）：
+ * 读码 user:read；三动账写口各挂独立敏感码 billing:grant／billing:manual-topup／billing:adjust；
+ * 金额一律元输入两位小数 → 提交转整数分；操作者头由 BFF 自动透传（前端不发）。 ---- */
+
+/** GET /aiplatform/users——平台用户清单（keyword 匹配显示名或任一登录标识，大小写不敏感；分页 1-based 新在前）。 */
+export function fetchGetAiplatformUserList(params: Api.Aiplatform.UserSearchParams) {
+  return request<Api.Common.PageResponse<Api.Aiplatform.UserSummary>>({
+    url: '/aiplatform/users',
+    method: 'get',
+    params
+  });
+}
+
+/** GET /aiplatform/users/{accountId}——平台用户详情（404 IDN_004→6004 走 onError 原文透传）。 */
+export function fetchGetAiplatformUserDetail(accountId: string) {
+  return request<Api.Aiplatform.UserDetail>({
+    url: `/aiplatform/users/${encodeURIComponent(accountId)}`,
+    method: 'get'
+  });
+}
+
+/** GET /aiplatform/users/{accountId}/projects——平台用户名下项目（与项目清单同形，分页 1-based；查无账号空页 200）。 */
+export function fetchGetAiplatformUserProjects(accountId: string, params: { page: number; size: number }) {
+  return request<Api.Common.PageResponse<Api.Aiplatform.UserProjectSummary>>({
+    url: `/aiplatform/users/${encodeURIComponent(accountId)}/projects`,
+    method: 'get',
+    params
+  });
+}
+
+/** GET /aiplatform/users/{accountId}/billing/entries——平台用户流水（新在前，分页 1-based；amount 带符号）。 */
+export function fetchGetAiplatformUserBillingEntries(accountId: string, params: { page: number; size: number }) {
+  return request<Api.Common.PageResponse<Api.Aiplatform.BillingEntry>>({
+    url: `/aiplatform/users/${encodeURIComponent(accountId)}/billing/entries`,
+    method: 'get',
+    params
+  });
+}
+
+/** GET /aiplatform/users/{accountId}/billing/actions——平台用户运营操作记录（新在前，分页 1-based）。 */
+export function fetchGetAiplatformUserBillingActions(accountId: string, params: { page: number; size: number }) {
+  return request<Api.Common.PageResponse<Api.Aiplatform.BillingActionRecord>>({
+    url: `/aiplatform/users/${encodeURIComponent(accountId)}/billing/actions`,
+    method: 'get',
+    params
+  });
+}
+
+/** POST /aiplatform/users/{accountId}/billing/grant——用户账户赠送（回执六件；错误信封走 onError 原文透传）。 */
+export function fetchGrantAiplatformUserBilling(accountId: string, data: Api.Aiplatform.UserBillingGrantCommand) {
+  return request<Api.Aiplatform.BillingActionResponse>({
+    url: `/aiplatform/users/${encodeURIComponent(accountId)}/billing/grant`,
+    method: 'post',
+    data
+  });
+}
+
+/** POST /aiplatform/users/{accountId}/billing/manual-topups——用户账户手动充值录入（实到金额/到账时间/依据三必填）。 */
+export function fetchManualTopupAiplatformUserBilling(
+  accountId: string,
+  data: Api.Aiplatform.UserBillingManualTopupCommand
+) {
+  return request<Api.Aiplatform.BillingActionResponse>({
+    url: `/aiplatform/users/${encodeURIComponent(accountId)}/billing/manual-topups`,
+    method: 'post',
+    data
+  });
+}
+
+/** POST /aiplatform/users/{accountId}/billing/adjustments——用户账户余额调整（delta 非零带符号，reason 必填）。 */
+export function fetchAdjustAiplatformUserBilling(accountId: string, data: Api.Aiplatform.UserBillingAdjustCommand) {
+  return request<Api.Aiplatform.BillingActionResponse>({
+    url: `/aiplatform/users/${encodeURIComponent(accountId)}/billing/adjustments`,
+    method: 'post',
+    data
+  });
+}

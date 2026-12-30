@@ -293,6 +293,15 @@ export const generatedRoutes: GeneratedRoute[] = [
         }
       },
       {
+        name: 'aiplatform_user',
+        path: '/aiplatform/user',
+        component: 'view.aiplatform_user',
+        meta: {
+          title: 'aiplatform_user',
+          i18nKey: 'route.aiplatform_user'
+        }
+      },
+      {
         name: 'aiplatform_workspace',
         path: '/aiplatform/workspace',
         component: 'view.aiplatform_workspace',

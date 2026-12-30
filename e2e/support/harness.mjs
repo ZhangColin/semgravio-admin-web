@@ -106,7 +106,7 @@ export function gridVersions(scope) {
  * 安装 /proxy-default/** 全量 mock（auth / menus.my / aiplatform 各域）。
  *
  * @param page playwright page
- * @param fixtures { order?, project?, workspace?, cost?, priceEntry?, material?, skill?, contract?, providerAccount?, modelConfig?, capabilityConfig?, payment?, sedimentDraft?, timeBandRule?, resource?, flywheel?, knowledge?, runRecords?, safetyRecord?, workbench?, authOverride? } 各域 fixtures（见 support/*-fixtures.mjs；域缺省＝不挂该域路由；workbench＝{ OVERVIEW }，按 authOverride 读码过滤块）
+ * @param fixtures { order?, project?, workspace?, cost?, priceEntry?, material?, skill?, contract?, providerAccount?, modelConfig?, capabilityConfig?, payment?, sedimentDraft?, timeBandRule?, resource?, flywheel?, knowledge?, runRecords?, safetyRecord?, workbench?, user?, authOverride? } 各域 fixtures（见 support/*-fixtures.mjs；域缺省＝不挂该域路由；workbench＝{ OVERVIEW }，按 authOverride 读码过滤块；user＝用户域 fixtures，覆盖用户五读口＋三动账写口）
  * @returns {{calls: Array, state: {failNextQuote: boolean, failNextWorkspaceWrite: boolean, failNextReprice: boolean, failNextRepriceError: string | null, failNextMaterialWrite: boolean, failNextSkillInstall: boolean, failNextSkillWrite: boolean, failNextSkillUninstall: boolean, failNextSkillUpdate: boolean, failNextSkillAssign: boolean, failNextAgentConfigUpdate: boolean, failNextAgentConfigMissingConfig: boolean, failNextAgentConfigDisabledConfig: boolean, failNextAgentConfigDecimalLimit: boolean, failNextAgentToolToggle: boolean, failNextAgentToolError: string | null, delayNextAgentToolToggleMs: number, failNextContractWrite: boolean, failNextProviderDelete: boolean, failNextRemotePull: boolean, failNextConfigCreate: boolean, failNextConfigDelete: boolean, delayNextConfigList: boolean, failNextPaymentNodes: boolean, failNextPaymentVerify: boolean, failNextSweep: boolean, sweepRegistryUnreachable: boolean, dockerUnreachable: boolean, neverSampled: boolean, lastSweepNone: boolean, failNextSafetyRecordError: string | null }}}
  *          calls=拦截到的请求流水（断言查询参数用）；state.failNext*＝下一次对应写抛业务错误信封
  *          （quote/workspaceWrite/reprice 抛 409，material 抛 400/404，skill 按动作族抛 502/400/409/409/400，
@@ -177,7 +177,9 @@ export async function installAiplatformMocks(page, fixtures) {
     failNextBalanceAlerts: false,
     emptyBalanceAlerts: false,
     failNextCapabilityError: null,
-    failNextSafetyRecordError: null
+    failNextSafetyRecordError: null,
+    /** #137 用户账户三动账写口：下一次 POST 抛对应 BILL 错误信封（'BILL_002'|'BILL_005'|'BILL_021'|'BILL_022'|'BILL_028'） */
+    failNextUserBillingError: null
   };
 
   const json = (route, status, body) =>
@@ -223,6 +225,153 @@ export async function installAiplatformMocks(page, fixtures) {
       },
       requestId: 'e2e-mock',
       errors: null
+    };
+  }
+
+  /* ---- 平台用户域（#137）辅助：五读口＋三动账写口就地变异 ---- */
+
+  /** 用户域写口错误信封表（BILL_* 原文透传靶）。 */
+  const USER_BILLING_ERRORS = {
+    'BILL_002': { status: 400, code: 8002, message: '金额须为正数（BILL_002）' },
+    'BILL_003': { status: 400, code: 8003, message: '调整额须为非零带符号金额（BILL_003）' },
+    'BILL_005': { status: 400, code: 8005, message: '余额调整原因必填（BILL_005）' },
+    'BILL_006': { status: 400, code: 8006, message: '备注或原因超过 500 字（BILL_006）' },
+    'BILL_021': { status: 400, code: 8021, message: '手动充值实到金额、到账时间与依据均为必填（BILL_021）' },
+    'BILL_022': { status: 404, code: 8022, message: '账户余额池不存在，请先入账（BILL_022）' },
+    'BILL_028': { status: 400, code: 8028, message: '操作者信息缺失（BILL_028）' }
+  };
+
+  /** 写口落痕时间（新流水/新动作统一固定时刻，E2E 断言锚点）。 */
+  const USER_WRITE_AT = '2026-12-30T10:30:00';
+  let userEntrySeq = 5;
+  let userActionSeq = 5;
+
+  function findUser(accountId) {
+    return fixtures.user?.USERS.find(row => row.accountId === accountId) ?? null;
+  }
+
+  function userDetailOf(row) {
+    const extras = fixtures.user.USER_DETAIL_EXTRAS?.[row.accountId] ?? {};
+    return {
+      ...row,
+      activeProjectCount: extras.activeProjectCount ?? '0',
+      archivedProjectCount: extras.archivedProjectCount ?? '0'
+    };
+  }
+
+  function userPoolOf(accountId) {
+    return fixtures.user.USER_POOLS?.[accountId] ?? '7396120209210100001';
+  }
+
+  /**
+   * 账户动账写口公共变异：校验通过后同一事务落流水行＋动作留痕＋更新余额，回执六件。
+   * @param kind 'grant' | 'manualTopup' | 'adjust'
+   */
+  function applyUserBilling(accountId, user, kind, command) {
+    const before = Number(user.balance);
+    const poolId = userPoolOf(accountId);
+    let after = before;
+    let amount;
+    let actionType;
+    let actionTypeName;
+    let entryKind;
+    let entryKindName;
+    let source = null;
+    let sourceName = null;
+    let note = null;
+    let detail = null;
+
+    if (kind === 'grant') {
+      const fen = Number(command.amountFen);
+      after = before + fen;
+      amount = String(fen);
+      actionType = 1;
+      actionTypeName = '赠送';
+      entryKind = 1;
+      entryKindName = '入账';
+      source = 2;
+      sourceName = '赠送';
+      note = command.note?.trim() || null;
+    } else if (kind === 'manualTopup') {
+      const fen = Number(command.receivedAmountFen);
+      after = before + fen;
+      amount = String(fen);
+      actionType = 2;
+      actionTypeName = '手动充值';
+      entryKind = 1;
+      entryKindName = '入账';
+      source = 3;
+      sourceName = '手动充值';
+      note = command.note?.trim() || '对公转账手动充值';
+      detail = {
+        receivedAmount: String(fen),
+        receivedAt: command.receivedAt,
+        evidence: String(command.evidence).trim()
+      };
+    } else {
+      const delta = Number(command.delta);
+      after = before + delta;
+      amount = String(delta);
+      actionType = 3;
+      actionTypeName = '余额调整';
+      entryKind = 3;
+      entryKindName = '调整';
+      note = String(command.reason).trim();
+      detail = { reason: String(command.reason).trim() };
+    }
+
+    user.balance = String(after);
+
+    const entry = {
+      entryId: `73941202092001000${String(userEntrySeq).padStart(2, '0')}`,
+      poolId,
+      kind: entryKind,
+      kindName: entryKindName,
+      source,
+      sourceName,
+      amount,
+      balanceAfter: String(after),
+      currency: 'CNY',
+      accountId,
+      accountName: user.displayName,
+      projectId: null,
+      projectName: null,
+      note,
+      operatorId: '1',
+      operatorName: 'E2E Mock',
+      createdAt: USER_WRITE_AT
+    };
+    userEntrySeq += 1;
+
+    const action = {
+      id: `73971202092201000${String(userActionSeq).padStart(2, '0')}`,
+      actionType,
+      actionTypeName,
+      accountId,
+      accountName: user.displayName,
+      projectId: null,
+      projectName: null,
+      poolId,
+      amount,
+      balanceBefore: String(before),
+      balanceAfter: String(after),
+      detail,
+      operatorId: '1',
+      operatorName: 'E2E Mock',
+      createdAt: USER_WRITE_AT
+    };
+    userActionSeq += 1;
+
+    fixtures.user.USER_BILLING_ENTRIES.unshift(entry);
+    fixtures.user.USER_BILLING_ACTIONS.unshift(action);
+
+    return {
+      actionId: action.id,
+      actionType,
+      actionTypeName,
+      entryId: entry.entryId,
+      poolId,
+      balanceAfter: String(after)
     };
   }
 
@@ -1631,7 +1780,13 @@ export async function installAiplatformMocks(page, fixtures) {
     const url = new URL(route.request().url());
     const path = url.pathname.replace('/proxy-default', '');
     const method = route.request().method();
-    calls.push({ method, path, query: url.search, body: route.request().postData() });
+    calls.push({
+      method,
+      path,
+      query: url.search,
+      body: route.request().postData(),
+      headers: route.request().headers()
+    });
 
     // ---- 认证 ----
     if (path === '/auth/login' && method === 'POST') {
@@ -1728,9 +1883,10 @@ export async function installAiplatformMocks(page, fixtures) {
               status: 1
             },
             {
-              // #135 分组树：AI 平台下 5 个二级目录（370–374）+ 17 个既有叶与真实 /menus/my 逐字段对齐；
+              // #135 分组树：AI 平台下 5 个二级目录（370–374）+ 既有叶与真实 /menus/my 逐字段对齐；
               // #136 退役三叶（230 指派配置／310 时段规则／320 飞轮三个数）已移除（能力并入对应页签）；
-              // 新叶 380 用户／381 余额与流水由后续票加入。
+              // #137 加入新叶 380 用户（真实 /menus/my：menuName 用户／icon carbon:user-profile／sort 1）；
+              // 新叶 381 余额与流水由 #139 加入。
               id: '82',
               menuName: 'AI 平台',
               routeName: 'aiplatform',
@@ -1758,6 +1914,20 @@ export async function installAiplatformMocks(page, fixtures) {
                   menuType: 1,
                   status: 1,
                   children: [
+                    {
+                      id: '380',
+                      menuName: '用户',
+                      routeName: 'aiplatform_user',
+                      routePath: '/aiplatform/user',
+                      component: 'view.aiplatform_user',
+                      icon: 'carbon:user-profile',
+                      iconType: 1,
+                      i18nKey: 'route.aiplatform_user',
+                      parentId: '370',
+                      sortOrder: 1,
+                      menuType: 2,
+                      status: 1
+                    },
                     {
                       id: '170',
                       menuName: '项目管理',
@@ -3680,6 +3850,114 @@ export async function installAiplatformMocks(page, fixtures) {
         }
         }
       }
+
+    // ---- 平台用户域（#137——五读口＋用户路径三动账写口；旧混合写口 /billing/* 不在此域）----
+    if (fixtures.user && path === '/aiplatform/users' && method === 'GET') {
+      let rows = [...fixtures.user.USERS];
+      const keyword = (url.searchParams.get('keyword') ?? '').trim().toLowerCase();
+      if (keyword) {
+        rows = rows.filter(row => {
+          const nameHit = String(row.displayName ?? '').toLowerCase().includes(keyword);
+          const idHit = (row.loginIdentifiers ?? []).some(item =>
+            String(item.identifier ?? '').toLowerCase().includes(keyword)
+          );
+          return nameHit || idHit;
+        });
+      }
+      // 新在前（TSID 倒序，服务端定死）——fixture 按 accountId 倒序维护，mock 不重排
+      return json(route, 200, paginate(rows, url.searchParams));
+    }
+    if (fixtures.user) {
+      const userBillingEntriesMatch = path.match(/^\/aiplatform\/users\/([^/]+)\/billing\/entries$/);
+      if (userBillingEntriesMatch && method === 'GET') {
+        const accountId = userBillingEntriesMatch[1];
+        const rows = fixtures.user.USER_BILLING_ENTRIES.filter(row => row.accountId === accountId);
+        return json(route, 200, paginate(rows, url.searchParams));
+      }
+      const userBillingActionsMatch = path.match(/^\/aiplatform\/users\/([^/]+)\/billing\/actions$/);
+      if (userBillingActionsMatch && method === 'GET') {
+        const accountId = userBillingActionsMatch[1];
+        const rows = fixtures.user.USER_BILLING_ACTIONS.filter(row => row.accountId === accountId);
+        return json(route, 200, paginate(rows, url.searchParams));
+      }
+      const userBillingWriteMatch = path.match(
+        /^\/aiplatform\/users\/([^/]+)\/billing\/(grant|manual-topups|adjustments)$/
+      );
+      if (userBillingWriteMatch && method === 'POST') {
+        const [, accountId, action] = userBillingWriteMatch;
+        const user = findUser(accountId);
+        const fail = (status, code, message) =>
+          json(route, status, { code, message, data: null, requestId: 'e2e-mock', errors: null });
+        if (!user) return fail(404, 6004, '账号不存在（IDN_004）');
+        if (state.failNextUserBillingError) {
+          const err = USER_BILLING_ERRORS[state.failNextUserBillingError] ?? USER_BILLING_ERRORS['BILL_028'];
+          state.failNextUserBillingError = null;
+          return fail(err.status, err.code, err.message);
+        }
+        const command = JSON.parse(route.request().postData() ?? '{}');
+        const str = value => (value == null ? '' : String(value).trim());
+        const ok = data => json(route, 200, { code: 200, message: 'ok', data, requestId: 'e2e-mock', errors: null });
+
+        if (action === 'grant') {
+          if (
+            command.amountFen == null ||
+            !Number.isInteger(Number(command.amountFen)) ||
+            Number(command.amountFen) <= 0
+          ) {
+            return fail(400, 8002, '赠送金额须为正整数（分）（BILL_002）');
+          }
+          if (str(command.note).length > 500) return fail(400, 8006, '备注超过 500 字（BILL_006）');
+          return ok(applyUserBilling(accountId, user, 'grant', command));
+        }
+        if (action === 'manual-topups') {
+          if (command.receivedAmountFen == null || !str(command.receivedAt) || !str(command.evidence)) {
+            return fail(400, 8021, '手动充值实到金额、到账时间与依据均为必填（BILL_021）');
+          }
+          if (
+            !Number.isInteger(Number(command.receivedAmountFen)) ||
+            Number(command.receivedAmountFen) <= 0
+          ) {
+            return fail(400, 8002, '实到金额须为正整数（分）（BILL_002）');
+          }
+          if (str(command.evidence).length > 500 || str(command.note).length > 500) {
+            return fail(400, 8006, '备注或依据超过 500 字（BILL_006）');
+          }
+          return ok(applyUserBilling(accountId, user, 'manualTopup', command));
+        }
+        const delta = Number(command.delta);
+        if (command.delta == null || !Number.isInteger(delta) || delta === 0) {
+          return fail(400, 8003, '调整额须为非零带符号金额（分）（BILL_003）');
+        }
+        if (!str(command.reason)) return fail(400, 8005, '余额调整原因必填（BILL_005）');
+        if (str(command.reason).length > 500) return fail(400, 8006, '原因超过 500 字（BILL_006）');
+        return ok(applyUserBilling(accountId, user, 'adjust', command));
+      }
+      const userProjectsMatch = path.match(/^\/aiplatform\/users\/([^/]+)\/projects$/);
+      if (userProjectsMatch && method === 'GET') {
+        const rows = fixtures.user.USER_PROJECTS?.[userProjectsMatch[1]] ?? [];
+        return json(route, 200, paginate(rows, url.searchParams));
+      }
+      const userDetailMatch = path.match(/^\/aiplatform\/users\/([^/]+)$/);
+      if (userDetailMatch && method === 'GET') {
+        const user = findUser(userDetailMatch[1]);
+        if (!user) {
+          return json(route, 404, {
+            code: 6004,
+            message: '账号不存在（IDN_004）',
+            data: null,
+            requestId: 'e2e-mock',
+            errors: null
+          });
+        }
+        return json(route, 200, {
+          code: 200,
+          message: 'ok',
+          data: userDetailOf(user),
+          requestId: 'e2e-mock',
+          errors: null
+        });
+      }
+    }
 
     // ---- 账号域（#56 收口：有码无页——嵌件端点，恒挂载不按域 fixtures 门控）----
     const accountMatch = path.match(/^\/aiplatform\/accounts\/([^/]+)$/);

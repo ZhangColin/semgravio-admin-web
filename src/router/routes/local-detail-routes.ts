@@ -1,0 +1,36 @@
+import type { RouteRecordRaw } from 'vue-router';
+import BaseLayout from '@/layouts/base-layout/index.vue';
+
+/**
+ * 本地常驻详情路由（非菜单，手写，不改 `src/router/elegant/*` 生成产物；#137 起）。
+ *
+ * 复杂对象的独立详情页不进菜单树、也不进 `GET /menus/my` 动态树，但需「登录即可直达」并随
+ * 动态模式的常量路由一起注册：在 route store 的 `handleConstantAndAuthRoutes` 里追加到注册表
+ * （每次重置/初始化路由都在场，避免被 resetVueRoutes 清掉）。meta 不带 `constant: true`——
+ * 路由守卫仍校验登录；页内按读码 `hasAuth` 门控（无读码不发请求、呈现无权提示）。
+ * `meta.activeMenu` 指向所属列表页路由键，全局面包屑据此补全「目录 → 列表 → 详情」层级。
+ *
+ * 路径约定（#133 spec）：`/aiplatform/<domain>/:id`；后续项目／订单／合同／供应商账号／技能／
+ * 智能体配置／模型配置／能力配置详情页按票追加于此。
+ */
+export function createAiplatformLocalDetailRoutes(): RouteRecordRaw[] {
+  return [
+    {
+      path: '/aiplatform/user/:accountId',
+      component: BaseLayout,
+      children: [
+        {
+          name: 'aiplatform_user_detail',
+          path: '',
+          component: () => import('@/views/aiplatform/user/modules/user-detail-page.vue'),
+          meta: {
+            title: '用户详情',
+            i18nKey: 'page.aiplatform.user.detailTitle',
+            activeMenu: 'aiplatform_user',
+            hideInMenu: true
+          }
+        }
+      ]
+    }
+  ];
+}
