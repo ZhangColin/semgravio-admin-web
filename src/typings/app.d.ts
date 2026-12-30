@@ -2035,6 +2035,9 @@ declare namespace App {
               assignment: string;
             };
             detailTitle: string;
+            back: string;
+            noPermission: string;
+            loadErrorTitle: string;
             id: string;
             name: string;
             description: string;
@@ -2630,6 +2633,23 @@ declare namespace App {
           /** 供应商账号域（#88 初建／#123 全链改名——供应商账号 CRUD/掩码口径/远端清单拉取对照＋内嵌入库/留痕）。 */
           providerAccount: {
             title: string;
+            detailTitle: string;
+            back: string;
+            noPermission: string;
+            loadErrorTitle: string;
+            detail: string;
+            detailTabs: {
+              overview: string;
+              alerts: string;
+            };
+            detailSection: {
+              basic: string;
+              balance: string;
+            };
+            detailAction: {
+              traces: string;
+            };
+            updatedAt: string;
             providerKey: string;
             vendor: string;
             baseUrl: string;

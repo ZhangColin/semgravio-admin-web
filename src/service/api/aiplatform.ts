@@ -460,9 +460,17 @@ export function fetchGetAiplatformSkillList() {
   return request<Api.Aiplatform.SkillSummary[]>({ url: '/aiplatform/skills', method: 'get' });
 }
 
+/**
+ * 技能柄路径段编码（#145）：id 为 opaque 串（内置 `builtin:` 前缀含冒号），路径段须 URL 编码
+ * （路由 `/aiplatform/skill/:id` 与 API `/aiplatform/skills/{id}` 同口径）。
+ */
+function encodeSkillId(id: string) {
+  return encodeURIComponent(id);
+}
+
 /** GET /aiplatform/skills/{id}——技能详情（frontmatter 全量 + 正文全文＝安装审核面；查无 404 SKL_001）。 */
 export function fetchGetAiplatformSkill(id: string) {
-  return request<Api.Aiplatform.SkillDetail>({ url: `/aiplatform/skills/${id}`, method: 'get' });
+  return request<Api.Aiplatform.SkillDetail>({ url: `/aiplatform/skills/${encodeSkillId(id)}`, method: 'get' });
 }
 
 /** POST /aiplatform/skills/install——安装技能包（git 快照固化；clone 走网络可能慢）。回执＝本次装入条目。 */
@@ -472,17 +480,17 @@ export function fetchInstallAiplatformSkill(data: Api.Aiplatform.InstallSkillCom
 
 /** DELETE /aiplatform/skills/{id}——卸载技能（库行删除不可逆；有指派在身 409 SKL_008 先解绑）。回执＝删除前终态。 */
 export function fetchUninstallAiplatformSkill(id: string) {
-  return request<Api.Aiplatform.SkillSummary>({ url: `/aiplatform/skills/${id}`, method: 'delete' });
+  return request<Api.Aiplatform.SkillSummary>({ url: `/aiplatform/skills/${encodeSkillId(id)}`, method: 'delete' });
 }
 
 /** POST /aiplatform/skills/{id}/disable——停用技能（可逆开关；对内置行可达与否归 provider 裁决透传）。 */
 export function fetchDisableAiplatformSkill(id: string) {
-  return request<Api.Aiplatform.SkillSummary>({ url: `/aiplatform/skills/${id}/disable`, method: 'post' });
+  return request<Api.Aiplatform.SkillSummary>({ url: `/aiplatform/skills/${encodeSkillId(id)}/disable`, method: 'post' });
 }
 
 /** POST /aiplatform/skills/{id}/enable——启用技能（停用的可逆侧；重复启用幂等）。 */
 export function fetchEnableAiplatformSkill(id: string) {
-  return request<Api.Aiplatform.SkillSummary>({ url: `/aiplatform/skills/${id}/enable`, method: 'post' });
+  return request<Api.Aiplatform.SkillSummary>({ url: `/aiplatform/skills/${encodeSkillId(id)}/enable`, method: 'post' });
 }
 
 /** POST /aiplatform/skills/update——显式更新技能包（重拉快照＋版本留痕；远端已删且有指派 409 SKL_013 整体拒绝）。 */
@@ -668,12 +676,20 @@ export function fetchRecordAiplatformContract(id: string, data: Api.Aiplatform.C
  * 余额提醒 6 端点）：providerKey＝协议路由前缀路径段寻址（无 id）；清单无分页全量直灌（技能页先例）。
  * apiKey 全链只写不读明文（铁律）
  * ——读面/留痕一律掩码（尾 4 位，null＝未配置），写面唯一明文口＝创建/更新表单。单行 GET 与
- * 清单行同形（清单即全量）故不另设调用面；换 key/baseUrl 即时生效不重启（模型实例缓存键含
+ * 清单行同形（#145 详情独立页寻址读口）。换 key/baseUrl 即时生效不重启（模型实例缓存键含
  * 供应商账号指纹）。写回执＝供应商账号行（apiKeyMasked，不消费：toast＋刷新）；DELETE 回 data=null。---- */
 
 /** GET /aiplatform/provider-accounts——供应商账号清单（无分页全量、按键序；apiKey 只出掩码形）。 */
 export function fetchGetAiplatformProviderAccountList() {
   return request<Api.Aiplatform.ProviderAccount[]>({ url: '/aiplatform/provider-accounts', method: 'get' });
+}
+
+/** GET /aiplatform/provider-accounts/{providerKey}——供应商账号单行读面（#145 详情独立页；掩码形同清单；不存在 404 PRJ_065）。 */
+export function fetchGetAiplatformProviderAccount(providerKey: string) {
+  return request<Api.Aiplatform.ProviderAccount>({
+    url: `/aiplatform/provider-accounts/${encodeURIComponent(providerKey)}`,
+    method: 'get'
+  });
 }
 
 /** POST /aiplatform/provider-accounts——创建供应商账号（apiKey 收全量值＝写面唯一明文口；null/空白＝暂不配置）。键撞 409 PRJ_067、baseUrl 缺 400 PRJ_069。回执＝新供应商账号行（掩码形，不消费）。 */

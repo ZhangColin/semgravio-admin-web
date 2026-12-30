@@ -385,7 +385,10 @@ export const materialWriteAuth: Record<Api.Aiplatform.MaterialAction, string> = 
   delete: 'admin:aiplatform:material:write'
 };
 
-/* ---- 技能域（#67）---- */
+/* ---- 技能域（#67；#145 技能详情独立页）---- */
+
+/** 技能读码（#145：列表与详情读面共用；无读码不发请求、呈现 403 无权提示）。 */
+export const SKILL_READ_AUTH = 'admin:aiplatform:skill:read';
 
 /** 技能状态标签色（语义：启用成功（装配候选）/ 停用终态灰——与素材域同构）。 */
 export const skillStatusTagColor: Record<Api.Aiplatform.SkillStatus, NaiveUI.ThemeColor> = {
@@ -652,7 +655,15 @@ export const PRODUCTION_UPDATE_AUTH = 'admin:aiplatform:production:write';
 export const PRODUCTION_ADVANCE_AUTH = 'admin:aiplatform:production:write';
 export const PRODUCTION_SUPPLEMENT_AUTH = 'admin:aiplatform:production:write';
 
-/* ---- 供应商账号域（#88 初建／#123 全链改名——供应商账号 CRUD/远端清单拉取对照/留痕；读写分权、每写一码）---- */
+/* ---- 供应商账号域（#88 初建／#123 全链改名／#145 详情独立页——供应商账号 CRUD/远端清单拉取对照/留痕；读写分权、每写一码）---- */
+
+/** 供应商账号读码（#145：列表与详情读面共用；无读码不发请求、呈现 403 无权提示）。 */
+export const PROVIDER_ACCOUNT_READ_AUTH = 'admin:aiplatform:provider-account:read';
+
+/** 供应商账号详情页签（#145：概览／余额提醒两签；query `tab` 值，首签 overview）。 */
+export const PROVIDER_ACCOUNT_DETAIL_TABS = ['overview', 'alerts'] as const;
+
+export type ProviderAccountDetailTab = (typeof PROVIDER_ACCOUNT_DETAIL_TABS)[number];
 
 /** 供应商账号三写动作（权限码 Record 的键约束；读面四端点共用 read 一码不逐项门控）。 */
 export type ProviderAccountAction = 'create' | 'update' | 'delete';

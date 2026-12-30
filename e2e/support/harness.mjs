@@ -3877,7 +3877,9 @@ export async function installAiplatformMocks(page, fixtures) {
       }
       const sklToggleMatch = path.match(/^\/aiplatform\/skills\/([^/]+)\/(disable|enable)$/);
       if (sklToggleMatch && method === 'POST') {
-        const row = fixtures.skill.SKILL_ROWS.find(r => r.id === sklToggleMatch[1]);
+        // #145：技能柄路径段 URL 编码（builtin: 前缀）；解码还原 opaque 原值再匹配 fixtures
+        const toggleId = decodeURIComponent(sklToggleMatch[1]);
+        const row = fixtures.skill.SKILL_ROWS.find(r => r.id === toggleId);
         if (!row) return skl404();
         if (state.failNextSkillWrite) {
           state.failNextSkillWrite = false;
@@ -3888,7 +3890,8 @@ export async function installAiplatformMocks(page, fixtures) {
       }
       const sklIdMatch = path.match(/^\/aiplatform\/skills\/([^/]+)$/);
       if (sklIdMatch && method === 'DELETE') {
-        const row = fixtures.skill.SKILL_ROWS.find(r => r.id === sklIdMatch[1]);
+        const deleteId = decodeURIComponent(sklIdMatch[1]);
+        const row = fixtures.skill.SKILL_ROWS.find(r => r.id === deleteId);
         if (!row) return skl404();
         if (state.failNextSkillUninstall) {
           state.failNextSkillUninstall = false;
@@ -3898,7 +3901,7 @@ export async function installAiplatformMocks(page, fixtures) {
         return json(route, 200, { code: 200, message: 'ok', data: applySkillUninstall(row), requestId: 'e2e-mock', errors: null });
       }
       if (sklIdMatch && method === 'GET') {
-        const detail = fixtures.skill.SKILL_DETAILS[sklIdMatch[1]];
+        const detail = fixtures.skill.SKILL_DETAILS[decodeURIComponent(sklIdMatch[1])];
         if (detail) return json(route, 200, { code: 200, message: 'ok', data: detail, requestId: 'e2e-mock', errors: null });
         return skl404();
       }

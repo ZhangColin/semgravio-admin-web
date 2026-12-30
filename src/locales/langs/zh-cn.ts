@@ -1825,6 +1825,9 @@ const local: App.I18n.Schema = {
           assignment: '指派配置'
         },
         detailTitle: '技能详情',
+        back: '返回技能管理',
+        noPermission: '当前账号无权查看技能管理（缺少 admin:aiplatform:skill:read 权限）',
+        loadErrorTitle: '技能加载失败',
         id: '技能柄',
         name: '技能名',
         description: '描述',
@@ -2422,6 +2425,23 @@ const local: App.I18n.Schema = {
       },
       providerAccount: {
         title: '供应商账号',
+        detailTitle: '供应商账号详情',
+        back: '返回供应商账号',
+        noPermission: '当前账号无权查看供应商账号（缺少 admin:aiplatform:provider-account:read 权限）',
+        loadErrorTitle: '供应商账号加载失败',
+        detail: '详情',
+        detailTabs: {
+          overview: '概览',
+          alerts: '余额提醒'
+        },
+        detailSection: {
+          basic: '账号资料',
+          balance: '余额字段'
+        },
+        detailAction: {
+          traces: '变更留痕'
+        },
+        updatedAt: '更新时间',
         providerKey: '供应商账号键',
         vendor: '归一供应商',
         baseUrl: '接入地址',

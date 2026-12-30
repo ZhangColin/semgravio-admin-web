@@ -16,11 +16,15 @@
  *
  * #136：NTabs 两签（技能列表／指派配置），`?tab=list|assignment` query 直达＋刷新保留（缺省首签
  * list）；display-directive 缺省 if＝切签卸载重挂，指派配置页签进入即加载选项与对应槽位预填。
+ * #145：详情改独立页 `/aiplatform/skill/:id`（列表行点击／「详情」钮进入，opaque id 经
+ * encodeURIComponent 入路由；全字段／frontmatter／正文／资源与动作收口详情页）；本页保留技能列表
+ * 与指派配置两签；读码 `skill:read` 门控（无码不发请求、呈现 403 无权提示）。
  */
-import { ref } from 'vue';
-import { NButton, NDropdown, NTag } from 'naive-ui';
+import { computed, ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { NButton, NDropdown, NResult, NTag } from 'naive-ui';
 import type { DropdownOption } from 'naive-ui';
-import { SKILL_MANAGE_TABS, skillStatusTagColor, skillWriteAuth } from '@/constants/aiplatform';
+import { SKILL_MANAGE_TABS, SKILL_READ_AUTH, skillStatusTagColor, skillWriteAuth } from '@/constants/aiplatform';
 import type { SkillManageTab } from '@/constants/aiplatform';
 import {
   fetchDisableAiplatformSkill,
@@ -34,14 +38,15 @@ import { useQueryTab } from '@/hooks/common/query-tab';
 import { useNaiveTable } from '@/hooks/common/table';
 import { $t } from '@/locales';
 import SkillAssignmentPane from './modules/skill-assignment-pane.vue';
-import SkillDetailDrawer from './modules/skill-detail-drawer.vue';
 import SkillInstallModal from './modules/skill-install-modal.vue';
 import SkillTracesDrawer from './modules/skill-traces-drawer.vue';
 import SkillUpdateReceiptModal from './modules/skill-update-receipt-modal.vue';
 
 defineOptions({ name: 'AiplatformSkill' });
 
+const router = useRouter();
 const { hasAuth } = useAuth();
+const canRead = computed(() => hasAuth(SKILL_READ_AUTH));
 const { activeTab, setTab } = useQueryTab(SKILL_MANAGE_TABS, 'list');
 
 function onTabUpdate(value: string | number) {
@@ -67,6 +72,7 @@ const WRITE_FETCH: Record<RowWriteAction, (id: string) => ReturnType<typeof fetc
 /** 清单无分页（有界目录）——useNaiveTable 非分页形：全量数组直灌。 */
 const { columns, columnChecks, data, getData, loading, scrollX } = useNaiveTable({
   api: () => fetchGetAiplatformSkillList(),
+  immediate: canRead.value,
   transform: response => (response.error ? [] : response.data),
   columns: () => [
     {
@@ -171,6 +177,18 @@ function getRowKey(row: Api.Aiplatform.SkillSummary) {
   return row.id;
 }
 
+/** 行点击进入详情页（按钮点击不触发——行内操作钮优先）。 */
+function rowProps(row: Api.Aiplatform.SkillSummary) {
+  return {
+    style: 'cursor: pointer',
+    onClick: (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('button, a')) return;
+      openDetail(row.id);
+    }
+  };
+}
+
 /**
  * 行下拉选项矩阵：停用⇄启用互斥（按 status）＋ 更新/卸载/留痕仅安装行（source=2）；
  * 四写逐码 hasAuth（留痕是读动作不门控）。
@@ -193,13 +211,9 @@ function rowOptions(row: Api.Aiplatform.SkillSummary): DropdownOption[] {
   return opts;
 }
 
-/* ---- 详情抽屉（安装审核面：基本信息 + frontmatter + 正文全文） ---- */
-const drawerVisible = ref(false);
-const selectedSkillId = ref('');
-
+/* ---- 详情独立页（#145：opaque id 路径段 URL 编码；`builtin:` 前缀经 encodeURIComponent 入路由） ---- */
 function openDetail(skillId: string) {
-  selectedSkillId.value = skillId;
-  drawerVisible.value = true;
+  router.push(`/aiplatform/skill/${encodeURIComponent(skillId)}`);
 }
 
 /* ---- 安装 modal（回执态：装入条目表） ---- */
@@ -278,50 +292,54 @@ function handleUpdate(sourcePackage: string) {
 
 <template>
   <div class="min-h-500px flex-col-stretch gap-16px">
-    <NCard :title="$t('page.aiplatform.skill.title')" :bordered="false" size="small" class="card-wrapper">
-      <!-- display-directive 缺省 if：切签卸载重挂＝进入/切签即加载对应页签数据 -->
-      <NTabs :value="activeTab" type="line" @update:value="onTabUpdate">
-        <NTabPane name="list" :tab="$t('page.aiplatform.skill.tab.list')">
-          <div class="flex-col-stretch gap-12px">
-            <div class="flex items-center justify-end gap-8px">
-              <!-- 安装入口（hasAuth install 门控；清单无检索面——契约无过滤参数） -->
-              <NButton v-if="hasAuth(skillWriteAuth.install)" type="primary" size="small" @click="installVisible = true">
-                {{ $t('page.aiplatform.skill.install') }}
-              </NButton>
-              <TableHeaderOperation
-                v-model:columns="columnChecks"
-                :hide-add="true"
-                :hide-delete="true"
-                :loading="loading"
-                @refresh="getData"
-              />
-            </div>
-            <NDataTable
-              :columns="columns"
-              :data="data"
-              size="small"
-              :scroll-x="scrollX"
-              :loading="loading"
-              :row-key="getRowKey"
-            />
-          </div>
-        </NTabPane>
-        <NTabPane name="assignment" :tab="$t('page.aiplatform.skill.tab.assignment')">
-          <SkillAssignmentPane />
-        </NTabPane>
-      </NTabs>
+    <NCard v-if="!canRead" :bordered="false" size="small" class="card-wrapper skill-list-denied">
+      <NResult status="403" size="small" :title="$t('page.aiplatform.skill.noPermission')" />
     </NCard>
 
-    <!-- 详情抽屉（安装审核面：基本信息全字段 + frontmatter 键值 + 正文全文） -->
-    <SkillDetailDrawer v-model:visible="drawerVisible" :skill-id="selectedSkillId" />
+    <template v-else>
+      <NCard :title="$t('page.aiplatform.skill.title')" :bordered="false" size="small" class="card-wrapper">
+        <!-- display-directive 缺省 if：切签卸载重挂＝进入/切签即加载对应页签数据 -->
+        <NTabs :value="activeTab" type="line" @update:value="onTabUpdate">
+          <NTabPane name="list" :tab="$t('page.aiplatform.skill.tab.list')">
+            <div class="flex-col-stretch gap-12px">
+              <div class="flex items-center justify-end gap-8px">
+                <!-- 安装入口（hasAuth install 门控；清单无检索面——契约无过滤参数） -->
+                <NButton v-if="hasAuth(skillWriteAuth.install)" type="primary" size="small" @click="installVisible = true">
+                  {{ $t('page.aiplatform.skill.install') }}
+                </NButton>
+                <TableHeaderOperation
+                  v-model:columns="columnChecks"
+                  :hide-add="true"
+                  :hide-delete="true"
+                  :loading="loading"
+                  @refresh="getData"
+                />
+              </div>
+              <NDataTable
+                :columns="columns"
+                :data="data"
+                size="small"
+                :scroll-x="scrollX"
+                :loading="loading"
+                :row-key="getRowKey"
+                :row-props="rowProps"
+              />
+            </div>
+          </NTabPane>
+          <NTabPane name="assignment" :tab="$t('page.aiplatform.skill.tab.assignment')">
+            <SkillAssignmentPane />
+          </NTabPane>
+        </NTabs>
+      </NCard>
 
-    <!-- 安装 modal（单步表单；成功不关窗切回执态） -->
-    <SkillInstallModal v-model:visible="installVisible" @success="getData" />
+      <!-- 安装 modal（单步表单；成功不关窗切回执态） -->
+      <SkillInstallModal v-model:visible="installVisible" @success="getData" />
 
-    <!-- 更新回执 modal（from→to + 移除名单 + 终态行集） -->
-    <SkillUpdateReceiptModal v-model:visible="updateReceiptVisible" :receipt="updateReceipt" />
+      <!-- 更新回执 modal（from→to + 移除名单 + 终态行集） -->
+      <SkillUpdateReceiptModal v-model:visible="updateReceiptVisible" :receipt="updateReceipt" />
 
-    <!-- 更新留痕抽屉（按来源包时间线，倒序） -->
-    <SkillTracesDrawer v-model:visible="tracesVisible" :source-package="tracesSourcePackage" />
+      <!-- 更新留痕抽屉（按来源包时间线，倒序） -->
+      <SkillTracesDrawer v-model:visible="tracesVisible" :source-package="tracesSourcePackage" />
+    </template>
   </div>
 </template>

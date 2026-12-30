@@ -1828,6 +1828,9 @@ const local: App.I18n.Schema = {
           assignment: 'Skill Assignment'
         },
         detailTitle: 'Skill Detail',
+        back: 'Back to Skill Management',
+        noPermission: 'No permission to view skill management (missing admin:aiplatform:skill:read)',
+        loadErrorTitle: 'Failed to load skill',
         id: 'Skill Handle',
         name: 'Skill Name',
         description: 'Description',
@@ -2424,6 +2427,23 @@ const local: App.I18n.Schema = {
       },
       providerAccount: {
         title: 'Provider Accounts',
+        detailTitle: 'Provider Account Detail',
+        back: 'Back to Provider Accounts',
+        noPermission: 'No permission to view provider accounts (missing admin:aiplatform:provider-account:read)',
+        loadErrorTitle: 'Failed to load provider account',
+        detail: 'Detail',
+        detailTabs: {
+          overview: 'Overview',
+          alerts: 'Balance Alerts'
+        },
+        detailSection: {
+          basic: 'Account Profile',
+          balance: 'Balance Fields'
+        },
+        detailAction: {
+          traces: 'Change Traces'
+        },
+        updatedAt: 'Updated At',
         providerKey: 'Provider Account Key',
         vendor: 'Vendor',
         baseUrl: 'Base URL',

@@ -1,17 +1,21 @@
 /**
- * AI 平台供应商账号域 E2E（#88 初建；#119 增量；#123 全链改名供应商账号域——叶 270 新路由键／路径／权限码／API 前缀）——headless Chrome + page.route 全量 mock
- * （fixtures 派生自 admin :8081 `/v3/api-docs`，见 support/provider-account-fixtures.mjs）。
+ * AI 平台供应商账号域 E2E（#88 初建；#119 增量；#123 全链改名供应商账号域——叶 270 新路由键／路径／权限码／API 前缀；
+ * #145 详情独立页）——headless Chrome + page.route 全量 mock（fixtures 派生自 admin :8081 `/v3/api-docs`，
+ * 见 support/provider-account-fixtures.mjs）。
  *
- * 覆盖验收（#88/#119）：清单无分页全量直灌（含 vendor 归一供应商列＋同供应商多账号 vendor≠providerKey
- * ＋掩码/未配置两态列渲染）/ 创建 modal（5 件命令：vendor 缺省＝providerKey 同值、显式填 vendor、
- * 非法 vendor 400 PRJ_087 透传；apiKey 明文＝写面唯一明文口；回执不消费 toast＋刷新）/ 更新 modal
- * （4 件命令：vendor 缺省＝保持现值、显式改 vendor、baseUrl 预填终态替换、apiKey 留空＝保持 placeholder
- * 明示、enabled 预填显式传）/ 删除 $dialog（409 PRJ_072＝4072 新文案「该供应商账号仍被模型配置或候选行引用」
- * 自然＋竞态双路透传）/ 远端清单拉取（#128 条目输入模态列＋入库表单预填与携带数组；行动作→POST 真拉、loading 诚实、502 PRJ_077 透传不静默→对照
- * drawer 条目表 trackedConfigKeys＋staleConfigs＋configKey 新命名在场、旧命名不在场、key 空 400 PRJ_076）/
- * 入库＝drawer 内嵌轻量表单（勾选＋行内语义键→POST /model-configs、providerKey＝本供应商账号、modelName 预填；
- * 无跨页跳转）/ 留痕 drawer 时间倒序 12 件含 old/newVendor＋apiKey 快照恒掩码＋per-trace 回滚预填
- * oldVendor·oldBaseUrl / apiKey 明文不出现在任何读面/留痕/断言（铁律钉子）。
+ * 覆盖验收（#88/#119/#124/#145）：
+ * - 清单无分页全量直灌（含 vendor 归一供应商列＋同供应商多账号 vendor≠providerKey＋掩码/未配置两态列渲染
+ *   ＋余额六列）；行点击／「详情」钮进入独立详情页 `/aiplatform/provider/account/:providerKey`（非菜单本地路由，
+ *   直达／返回／面包屑；`?tab=overview|alerts` 直达／刷新保留）。
+ * - 详情页承载全部原功能：概览（账号资料全字段＋余额字段八件）／余额提醒签（余额告警条＋收件邮箱设置＋设置留痕）；
+ *   头部行动作编辑（轻量弹窗）／删除（二次确认）／拉取清单（远端模型清单抽屉）／变更留痕（变更留痕抽屉＋回滚预填）；
+ *   概览行动作立即查询余额／设阈值（轻量弹窗）。写口统一挂 provider-account:write；读码 provider-account:read 门控
+ *   （无码零请求 403）；对照清单入库沿用 model-config:write。
+ * - 创建 modal（列表页保留创建入口，5 件命令：vendor 缺省＝providerKey 同值、显式填 vendor、非法 vendor 400 PRJ_087 透传；
+ *   apiKey 明文＝写面唯一明文口；回执不消费 toast＋刷新）；更新 modal（4 件命令）；删除 409 PRJ_072 自然＋竞态双路透传；
+ *   远端清单拉取（#128 输入模态列＋入库表单预填与携带数组；POST 真拉、502 PRJ_077 透传、400 PRJ_076）；入库
+ *   （勾选＋行内语义键→POST /model-configs、409 PRJ_068 留建议态）；留痕 drawer（时间倒序 12 件、掩码恒显、回滚预填）；
+ *   余额提醒（告警条、8 字段两态、设阈值、收件邮箱保存/清空、设置留痕）；apiKey 明文不出现在任何读面/留痕（铁律钉子）。
  *
  * 前置：dev server 跑在 :3001（`pnpm dev`）。运行：`node e2e/provider-account.e2e.mjs`。
  */
@@ -22,6 +26,7 @@ import * as providerAccountFixtures from './support/provider-account-fixtures.mj
 
 const BASE = 'http://localhost:3001';
 const ROW = '.n-data-table-tbody .n-data-table-tr';
+const DETAIL_ROOT = '.aiplatform-provider-account-detail-page';
 
 /** 锚行（fixtures 单一事实源——断言用具体样本值）。 */
 const VOLC = providerAccountFixtures.PROVIDER_ACCOUNT_ROWS[3]; // volcengine 主用（vendor=volcengine、掩码 ab12、启用、陈运营）
@@ -48,6 +53,47 @@ async function assertNoPlaintextKeyAnywhere(page, where) {
   h.check(`铁律：${where} 无 apiKey 明文`, !body.includes(TYPED_KEY), `页面文本意外含明文（${where}）`);
 }
 
+/** 直达详情页（#145：非菜单本地路由 `/aiplatform/provider/account/:providerKey`）并等详情网格／错误态。 */
+async function gotoDetail(page, providerKey, query = '') {
+  await page.goto(`${BASE}/aiplatform/provider/account/${encodeURIComponent(providerKey)}${query}`);
+  await page
+    .locator(`${DETAIL_ROOT} .provider-detail-tabs-card, ${DETAIL_ROOT} .provider-detail-error`)
+    .first()
+    .waitFor({ timeout: 15000 });
+  await sleep(300);
+}
+
+/** 概览签字段读数（账号资料＋余额字段）。 */
+async function detailFields(page) {
+  const text = async selector => ((await page.locator(selector).first().innerText()) ?? '').trim();
+  return {
+    providerKey: await text('.provider-basic-providerKey'),
+    vendor: await text('.provider-basic-vendor'),
+    baseUrl: await text('.provider-basic-baseUrl'),
+    apiKeyMasked: await text('.provider-basic-apiKeyMasked'),
+    enabled: await text('.provider-basic-enabled'),
+    operator: await text('.provider-basic-operator'),
+    updatedAt: await text('.provider-basic-updatedAt'),
+    queryable: await text('.provider-balance-queryable'),
+    amount: await text('.provider-balance-amount'),
+    available: await text('.provider-balance-available'),
+    threshold: await text('.provider-balance-threshold'),
+    status: await text('.provider-balance-status'),
+    checkedAt: await text('.provider-balance-checkedAt')
+  };
+}
+
+/** 切签（详情页 `?tab=`）。 */
+async function openTab(page, label) {
+  await page.locator('.n-tabs-tab').filter({ hasText: label }).first().click();
+  await sleep(400);
+}
+
+/** 当前激活页签文本。 */
+async function activeTabText(page) {
+  return ((await page.locator('.n-tabs-tab--active').first().textContent()) ?? '').trim();
+}
+
 async function main() {
   try {
     const res = await fetch(BASE);
@@ -62,6 +108,8 @@ async function main() {
   page.on('pageerror', err => console.log('  [pageerror]', err.message.split('\n')[0]));
 
   const { calls, state } = await installAiplatformMocks(page, { order: orderFixtures, providerAccount: providerAccountFixtures });
+  const modal = page.locator('.n-modal');
+  const drawer = page.locator('.n-drawer');
 
   /* ================= 1. 登录 → 动态菜单「供应商账号」（V31 改名叶 270）→ 直达供应商账号页 ================= */
   await page.goto(`${BASE}/auth/login`);
@@ -85,17 +133,27 @@ async function main() {
   await page.locator(ROW).first().waitFor({ timeout: 15000 });
   h.check('落 /aiplatform/provider/account 且列表渲染', page.url().includes('/aiplatform/provider/account'));
 
-  /* ================= 2. 清单契约字段渲染（无分页全量直灌，8 件含 vendor 列） ================= */
+  /* ================= 2. 清单契约字段渲染（无分页全量直灌，16 件含 vendor 列＋余额六列） ================= */
   h.check('全量 4 行直灌（无分页）', (await page.locator(ROW).count()) === 4, `实际 ${await page.locator(ROW).count()} 行`);
   const listCall = lastListCall(calls);
   h.check('清单请求无分页参数（全量直灌）', listCall?.query === '' || listCall?.query === null, listCall?.query);
   h.check('无分页器渲染', (await page.locator('.n-pagination').count()) === 0);
   const theadText = (await page.locator('.n-data-table-thead').textContent()) ?? '';
   h.check('清单表头含「归一供应商」列', theadText.includes('归一供应商'), theadText);
+  h.check(
+    '列表页不再渲染余额告警条／收件邮箱设置卡／立即查询余额（均移入详情页）',
+    (await page.locator('.balance-alert-bar').count()) === 0 &&
+      (await page.locator('.balance-settings-card').count()) === 0 &&
+      (await page.getByRole('button', { name: /立即查询余额/ }).count()) === 0
+  );
 
   // 按键序首行 deepseek：vendor=deepseek、掩码 cd34 mono、种子行操作者 '-'、启用 tag
   const deepRow = rowByKey(page, 'deepseek');
-  h.check('首行键序 deepseek：vendor=deepseek＋baseUrl 渲染', (await deepRow.locator('td').nth(1).textContent())?.trim() === 'deepseek' && (await deepRow.getByText('https://api.deepseek.com/v1').count()) > 0);
+  h.check(
+    '首行键序 deepseek：vendor=deepseek＋baseUrl 渲染',
+    (await deepRow.locator('td').nth(1).textContent())?.trim() === 'deepseek' &&
+      (await deepRow.getByText('https://api.deepseek.com/v1').count()) > 0
+  );
   h.check('掩码 key mono 渲染（****cd34）', (await deepRow.getByText('****cd34').count()) > 0);
   h.check('种子行操作者占位（-）', (await deepRow.getByText('-', { exact: true }).count()) > 0);
   h.check('启用 tag（启用）', (await deepRow.locator('.n-tag', { hasText: '启用' }).count()) > 0);
@@ -113,9 +171,77 @@ async function main() {
   h.check('停用 tag（停用）', (await moonRow.locator('.n-tag', { hasText: '停用' }).count()) > 0);
   await assertNoPlaintextKeyAnywhere(page, '清单读面');
 
-  /* ================= 3. 创建供应商账号（5 件）：vendor 缺省＝providerKey 同值＋显式填 vendor＋非法 400 PRJ_087 ================= */
+  /* ================= 2b. #145 详情独立页入口：列表行点击／详情钮 → 直达／面包屑／返回／页签刷新保留 ================= */
+  // 列表行点击（非按钮单元格）进入详情
+  await rowByKey(page, 'volcengine').locator('td').nth(2).click();
+  await page.waitForURL(/\/aiplatform\/provider\/account\/volcengine$/, { timeout: 15000 });
+  await page.locator(`${DETAIL_ROOT} .provider-basic-grid`).waitFor({ timeout: 15000 });
+  h.check('列表行点击进入详情独立页 /aiplatform/provider/account/:providerKey', new URL(page.url()).pathname === '/aiplatform/provider/account/volcengine');
+  const detailBreadcrumb = ((await page.locator('.n-breadcrumb').first().innerText().catch(() => '')) ?? '').trim();
+  h.check(
+    '详情页面包屑含 供应商账号 与 供应商账号详情',
+    detailBreadcrumb.includes('供应商账号') && detailBreadcrumb.includes('供应商账号详情'),
+    detailBreadcrumb
+  );
+  const detailHeader = await page.locator('.provider-detail-header').innerText();
+  h.check('头部：供应商账号详情标题＋账号键＋启用 tag＋行动作', detailHeader.includes('供应商账号详情') && detailHeader.includes('volcengine') && detailHeader.includes('启用'));
+  h.check('详情页走单行读口 GET /provider-accounts/volcengine', calls.some(c => c.method === 'GET' && c.path === '/aiplatform/provider-accounts/volcengine'));
+  const volcDetail = await detailFields(page);
+  h.check(
+    '详情概览：账号资料全字段（providerKey/vendor/baseUrl/掩码/启用/最近写者/更新时间）',
+    volcDetail.providerKey === 'volcengine' &&
+      volcDetail.vendor === 'volcengine' &&
+      volcDetail.baseUrl === VOLC.baseUrl &&
+      volcDetail.apiKeyMasked === '****ab12' &&
+      volcDetail.enabled === '启用' &&
+      volcDetail.operator === '陈运营' &&
+      volcDetail.updatedAt === '2026-10-20 10:00:00',
+    JSON.stringify(volcDetail)
+  );
+  h.check(
+    '详情概览：余额字段八件（可查／5.80 CNY／不可用／200.00 元／低余额＋标红／查询时间）',
+    volcDetail.queryable === '可查' &&
+      volcDetail.amount === '5.80 CNY' &&
+      volcDetail.available === '不可用' &&
+      volcDetail.threshold === '200.00 元' &&
+      volcDetail.status.includes('低余额') &&
+      volcDetail.status.includes('标红') &&
+      volcDetail.checkedAt === '2026-11-03 09:30:00',
+    JSON.stringify(volcDetail)
+  );
+  await assertNoPlaintextKeyAnywhere(page, '详情读面');
+  // 返回按钮回列表
+  await page.locator('.provider-back-btn').click();
+  await page.locator(ROW).first().waitFor({ timeout: 15000 });
+  h.check('详情返回按钮回到供应商账号列表', new URL(page.url()).pathname === '/aiplatform/provider/account');
+  // 详情「详情」钮入口（deepseek）
+  await rowByKey(page, 'deepseek').locator('.provider-detail-btn').click();
+  await page.waitForURL(/\/aiplatform\/provider\/account\/deepseek$/, { timeout: 15000 });
+  await page.locator(`${DETAIL_ROOT} .provider-basic-grid`).waitFor({ timeout: 15000 });
+  h.check('列表「详情」钮进入详情独立页', new URL(page.url()).pathname === '/aiplatform/provider/account/deepseek');
+  // 页签直达＋刷新保留（?tab=alerts）；未收录 tab 回落首签
+  await gotoDetail(page, 'volcengine', '?tab=alerts');
+  h.check('详情页签 ?tab=alerts 直达（激活「余额提醒」）', (await activeTabText(page)) === '余额提醒', await activeTabText(page));
+  await page.locator('.balance-alert-bar').waitFor({ timeout: 5000 });
+  await page.reload();
+  await page.locator(`${DETAIL_ROOT} .provider-detail-tabs-card`).waitFor({ timeout: 15000 });
+  await sleep(500);
+  h.check('刷新保留页签（?tab=alerts 仍激活余额提醒）', new URL(page.url()).searchParams.get('tab') === 'alerts' && (await activeTabText(page)) === '余额提醒');
+  await openTab(page, '概览');
+  h.check('切签写回 query（tab=overview）', new URL(page.url()).searchParams.get('tab') === 'overview', page.url());
+  await gotoDetail(page, 'volcengine', '?tab=bogus');
+  h.check('未收录 tab 回落首签概览', (await activeTabText(page)) === '概览', await activeTabText(page));
+  // 不存在账号：404 PRJ_065 原文页内展示
+  await page.goto(`${BASE}/aiplatform/provider/account/unknown-provider`);
+  await page.locator(`${DETAIL_ROOT} .provider-detail-error`).waitFor({ timeout: 15000 });
+  const unknownText = await page.locator(`${DETAIL_ROOT} .provider-detail-error`).innerText();
+  h.check('不存在账号详情 404 PRJ_065 原文页内展示', unknownText.includes('PRJ_065'), unknownText);
+  h.check('错误态仍带返回按钮', (await page.locator('.provider-back-btn').count()) === 1);
+  await page.goto(`${BASE}/aiplatform/provider/account`);
+  await page.locator(ROW).first().waitFor({ timeout: 15000 });
+
+  /* ================= 3. 创建供应商账号（列表页，5 件）：vendor 缺省＝providerKey 同值＋显式填 vendor＋非法 400 PRJ_087 ================= */
   await page.getByRole('button', { name: /创建供应商账号/ }).click();
-  const modal = page.locator('.n-modal');
   await modal.getByText('创建供应商账号').first().waitFor({ timeout: 5000 });
   // 空表单确认禁用（providerKey/baseUrl 必填先行拦截——PRJ_067/069 服务端兜底）
   h.check('空表单确认禁用', await modal.getByRole('button', { name: /确认创建/ }).isDisabled());
@@ -167,9 +293,9 @@ async function main() {
   const volcBackupRow = rowByKey(page, 'volcengine-backup');
   h.check('显式 vendor 入列（volcengine-backup 行 vendor 列＝volcengine）', (await volcBackupRow.locator('td').nth(1).textContent())?.trim() === 'volcengine');
 
-  /* ================= 4. 更新供应商账号（4 件）：vendor 缺省＝保持现值＋baseUrl 终态替换预填＋apiKey 留空＝保持＋enabled 显式传 ================= */
-  await rowByKey(page, 'volcengine').getByRole('button', { name: /操\s*作/ }).click();
-  await page.locator('.n-dropdown-option', { hasText: '编辑' }).click();
+  /* ================= 4. 更新供应商账号（详情页编辑弹窗，4 件）：vendor 缺省＝保持现值＋baseUrl 终态替换预填＋apiKey 留空＝保持＋enabled 显式传 ================= */
+  await gotoDetail(page, 'volcengine');
+  await page.locator('.provider-action-edit').click();
   await modal.getByText('编辑供应商账号').first().waitFor({ timeout: 5000 });
   // 寻址键不可改：固定显 mono 直读、无输入框
   h.check('更新 modal providerKey 固定显（无输入框）', (await modal.getByText('volcengine').count()) > 0 && (await modal.getByPlaceholder('协议路由前缀，如 volcengine').count()) === 0);
@@ -190,13 +316,21 @@ async function main() {
   const savedToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('已保存')));
   h.check('更新成功 toast（回执不消费）', Boolean(savedToast));
   await sleep(600);
-  const volcRow2 = rowByKey(page, 'volcengine');
-  h.check('刷新后 baseUrl 新值入列且 vendor 保持 volcengine', (await volcRow2.getByText('api/v3-next').count()) > 0 && (await volcRow2.locator('td').nth(1).textContent())?.trim() === 'volcengine');
-  h.check('apiKey 留空＝保持（掩码不变 ****ab12）', (await volcRow2.getByText('****ab12').count()) > 0);
+  const volcAfterEdit = await detailFields(page);
+  h.check(
+    '详情回读 baseUrl 新值且 vendor 保持 volcengine＋apiKey 掩码不变 ****ab12',
+    volcAfterEdit.baseUrl === 'https://ark.cn-beijing.volces.com/api/v3-next' &&
+      volcAfterEdit.vendor === 'volcengine' &&
+      volcAfterEdit.apiKeyMasked === '****ab12',
+    JSON.stringify(volcAfterEdit)
+  );
+  await page.locator('.provider-back-btn').click();
+  await page.locator(ROW).first().waitFor({ timeout: 15000 });
+  h.check('返回列表后行 baseUrl 新值入列且 vendor 保持 volcengine', (await rowByKey(page, 'volcengine').getByText('api/v3-next').count()) > 0 && (await rowByKey(page, 'volcengine').locator('td').nth(1).textContent())?.trim() === 'volcengine');
 
-  /* ================= 5. 换 key＋显式改 vendor：apiKey 全量新值＋vendor 变更留痕靶 ================= */
-  await rowByKey(page, 'volcengine').getByRole('button', { name: /操\s*作/ }).click();
-  await page.locator('.n-dropdown-option', { hasText: '编辑' }).click();
+  /* ================= 5. 换 key＋显式改 vendor（详情页）：apiKey 全量新值＋vendor 变更留痕靶 ================= */
+  await gotoDetail(page, 'volcengine');
+  await page.locator('.provider-action-edit').click();
   await modal.getByText('编辑供应商账号').first().waitFor({ timeout: 5000 });
   await modal.getByPlaceholder(/留空＝保持现值.*volcengine/).fill('volc-cn');
   await modal.getByPlaceholder('留空＝保持现值；填全量新值＝换 key').fill(TYPED_KEY);
@@ -206,13 +340,17 @@ async function main() {
   h.check('换 key＋改 vendor 命令体：vendor=volc-cn＋apiKey 全量明文（非掩码形）', rotateBody?.vendor === 'volc-cn' && typeof rotateBody?.apiKey === 'string' && rotateBody.apiKey.length > 0 && !rotateBody.apiKey.includes('****'));
   await waitForMessage(page, msgs => msgs.some(m => m.includes('已保存')));
   await sleep(600);
-  h.check('刷新后 vendor 翻新（volc-cn）＋掩码变更回读（****ab12 → ****9f2k）', (await rowByKey(page, 'volcengine').locator('td').nth(1).textContent())?.trim() === 'volc-cn' && (await rowByKey(page, 'volcengine').getByText('****9f2k').count()) > 0);
+  const volcRotated = await detailFields(page);
+  h.check(
+    '详情回读 vendor 翻新（volc-cn）＋掩码变更（****ab12 → ****9f2k）',
+    volcRotated.vendor === 'volc-cn' && volcRotated.apiKeyMasked === '****9f2k',
+    JSON.stringify(volcRotated)
+  );
   await assertNoPlaintextKeyAnywhere(page, '换 key 后读面');
 
-  /* ================= 6. 删除：$dialog 确认＋被配置/候选行引用 409 PRJ_072（4072）新文案透传＋删成刷新 ================= */
-  // 6a. 被引用供应商账号（volcengine 挂 volc-main-pro/volc-embed 两配置）→ 409 4072 新文案透传、行留列
-  await rowByKey(page, 'volcengine').getByRole('button', { name: /操\s*作/ }).click();
-  await page.locator('.n-dropdown-option', { hasText: '删除' }).click();
+  /* ================= 6. 删除（详情页 $dialog 确认）：被引用 409 PRJ_072 透传留页＋竞态＋删成回列表 ================= */
+  // 6a. 被引用供应商账号（volcengine 挂 volc-main-pro/volc-embed 两配置）→ 409 4072 新文案透传、留页
+  await page.locator('.provider-action-delete').click();
   const dialog = page.locator('.n-dialog');
   await dialog.getByText('删除供应商账号').waitFor({ timeout: 5000 });
   h.check('删除确认框：键名对账（volcengine）', (await dialog.getByText('volcengine').count()) > 0);
@@ -221,40 +359,42 @@ async function main() {
   const refToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('该供应商账号仍被模型配置或候选行引用') && m.includes('PRJ_072')));
   h.check('被引用 409 4072 新文案透传 toast（含「该供应商账号仍被模型配置或候选行引用」）', Boolean(refToast), JSON.stringify(refToast));
   await sleep(500);
-  h.check('被拒后行留列（volcengine）', (await rowByKey(page, 'volcengine').count()) > 0);
-  // 引用关系不在清单读面（前端无从前置观测）——DELETE 照发、provider 409 裁决透传
+  h.check('被拒后留在详情页（URL 仍 volcengine）', new URL(page.url()).pathname === '/aiplatform/provider/account/volcengine');
+  h.check('被拒后详情仍渲染（volcengine）', (await detailFields(page)).providerKey === 'volcengine');
+  // 引用关系不在读面（前端无从前置观测）——DELETE 照发、provider 409 裁决透传
   h.check('DELETE 已发出（守卫全在 provider）', calls.some(c => c.method === 'DELETE' && c.path === '/aiplatform/provider-accounts/volcengine'));
 
-  // 6b. 无引用供应商账号（zhipu）＋竞态注入 409 4072 → 新文案透传、行留列
+  // 6b. 无引用供应商账号（zhipu）＋竞态注入 409 4072 → 新文案透传、留页
   state.failNextProviderDelete = true;
-  await rowByKey(page, 'zhipu').getByRole('button', { name: /操\s*作/ }).click();
-  await page.locator('.n-dropdown-option', { hasText: '删除' }).click();
+  await gotoDetail(page, 'zhipu');
+  await page.locator('.provider-action-delete').click();
   await dialog.getByText('删除供应商账号').waitFor({ timeout: 5000 });
   await dialog.getByRole('button', { name: /确\s*认/ }).click();
   const raceToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('该供应商账号仍被模型配置或候选行引用') && m.includes('PRJ_072')));
   h.check('竞态注入 409 4072 新文案透传 toast', Boolean(raceToast), JSON.stringify(raceToast));
   await sleep(500);
-  h.check('竞态被拒后行留列（zhipu）', (await rowByKey(page, 'zhipu').count()) > 0);
+  h.check('竞态被拒后留在 zhipu 详情页', new URL(page.url()).pathname === '/aiplatform/provider/account/zhipu' && (await detailFields(page)).providerKey === 'zhipu');
 
-  // 6c. 删成：toast＋行消失＋清单刷新（DELETE 回 data=null 信封即回执）
-  await rowByKey(page, 'zhipu').getByRole('button', { name: /操\s*作/ }).click();
-  await page.locator('.n-dropdown-option', { hasText: '删除' }).click();
+  // 6c. 删成：toast＋回列表＋行消失（DELETE 回 data=null 信封即回执）
+  await page.locator('.provider-action-delete').click();
   await dialog.getByText('删除供应商账号').waitFor({ timeout: 5000 });
   await dialog.getByRole('button', { name: /确\s*认/ }).click();
   const deletedToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('已删除')));
   h.check('删成 toast＋DELETE 端点命中', Boolean(deletedToast) && calls.some(c => c.method === 'DELETE' && c.path === '/aiplatform/provider-accounts/zhipu'));
+  await page.waitForURL(url => url.pathname === '/aiplatform/provider/account', { timeout: 15000 });
+  await page.locator(ROW).first().waitFor({ timeout: 15000 });
   await sleep(600);
-  h.check('删后行消失、清单回 5 行（含 volcengine-backup）', (await rowByKey(page, 'zhipu').count()) === 0 && (await page.locator(ROW).count()) === 5);
+  h.check('删成自动回列表＋行消失、清单回 5 行（含 volcengine-backup）', (await rowByKey(page, 'zhipu').count()) === 0 && (await page.locator(ROW).count()) === 5);
 
-  /* ================= 7. 远端清单拉取：行动作 POST 真拉 → 对照 drawer（trackedConfigKeys/staleConfigs/configKey 新命名） ================= */
+  /* ================= 7. 远端清单拉取（详情页行动作）：POST 真拉 → 对照 drawer（trackedConfigKeys/staleConfigs/configKey 新命名） ================= */
   let lastCatalogWire = null;
   page.on('response', async resp => {
     if (resp.request().method() === 'POST' && resp.url().includes('/aiplatform/provider-accounts/volcengine/remote-models') && resp.ok()) {
       lastCatalogWire = (await resp.json().catch(() => null))?.data ?? null;
     }
   });
-  const drawer = page.locator('.n-drawer');
-  await rowByKey(page, 'volcengine').getByRole('button', { name: /拉取清单/ }).click();
+  await gotoDetail(page, 'volcengine');
+  await page.locator('.provider-action-pull').click();
   await drawer.getByText('远端模型清单对照').first().waitFor({ timeout: 10000 });
   await sleep(600);
   h.check('拉取走 POST remote-models（真拉）', calls.some(c => c.method === 'POST' && c.path === '/aiplatform/provider-accounts/volcengine/remote-models'));
@@ -312,7 +452,7 @@ async function main() {
 
   // 重开＝再拉一次（每次全量真拉无缓存——pull 计数递增）
   const pullsBefore = calls.filter(c => c.method === 'POST' && c.path === '/aiplatform/provider-accounts/volcengine/remote-models').length;
-  await rowByKey(page, 'volcengine').getByRole('button', { name: /拉取清单/ }).click();
+  await page.locator('.provider-action-pull').click();
   await drawer.getByText('远端模型清单对照').first().waitFor({ timeout: 10000 });
   await sleep(600);
   h.check('重开再拉无缓存（POST 递增）', calls.filter(c => c.method === 'POST' && c.path === '/aiplatform/provider-accounts/volcengine/remote-models').length === pullsBefore + 1);
@@ -320,8 +460,9 @@ async function main() {
   await sleep(400);
 
   /* ================= 8. 拉取失败路径：502 PRJ_077 透传不静默＋key 空 400 PRJ_076 ================= */
+  await gotoDetail(page, 'deepseek');
   state.failNextRemotePull = true;
-  await rowByKey(page, 'deepseek').getByRole('button', { name: /拉取清单/ }).click();
+  await page.locator('.provider-action-pull').click();
   const pullFailToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('PRJ_077')));
   h.check('上游不可用 502 PRJ_077 透传 toast', Boolean(pullFailToast));
   await sleep(400);
@@ -331,7 +472,8 @@ async function main() {
   await sleep(400);
 
   // 供应商账号 key 空（moonshot 未配置）→ 400 PRJ_076 不打上游
-  await rowByKey(page, 'moonshot').getByRole('button', { name: /拉取清单/ }).click();
+  await gotoDetail(page, 'moonshot');
+  await page.locator('.provider-action-pull').click();
   const keylessToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('PRJ_076')));
   h.check('key 空 400 PRJ_076 透传 toast', Boolean(keylessToast));
   await sleep(400);
@@ -339,7 +481,8 @@ async function main() {
   await sleep(400);
 
   /* ================= 9. 入库＝drawer 内嵌轻量表单：勾选＋行内语义键 → 直接建配置 ================= */
-  await rowByKey(page, 'volcengine').getByRole('button', { name: /拉取清单/ }).click();
+  await gotoDetail(page, 'volcengine');
+  await page.locator('.provider-action-pull').click();
   await drawer.getByText('远端模型清单对照').first().waitFor({ timeout: 10000 });
   await sleep(600);
   const catalogRows = drawer.locator('.n-data-table-tbody .n-data-table-tr');
@@ -385,8 +528,9 @@ async function main() {
   await sleep(400);
 
   /* ================= 10. 入库失败：409 PRJ_068 透传、条目留建议态可修正重试 ================= */
+  await gotoDetail(page, 'deepseek');
   state.failNextConfigCreate = true;
-  await rowByKey(page, 'deepseek').getByRole('button', { name: /拉取清单/ }).click();
+  await page.locator('.provider-action-pull').click();
   await drawer.getByText('远端模型清单对照').first().waitFor({ timeout: 10000 });
   await sleep(600);
   const dsRows = drawer.locator('.n-data-table-tbody .n-data-table-tr');
@@ -395,10 +539,7 @@ async function main() {
   const reasonerModalityCell = reasonerEntry.locator('.n-data-table-td').nth(4);
   h.check('供应商未给模态（空数组）条目列显「—」', (await reasonerModalityCell.innerText()).trim() === '—');
   const reasonerIngestCell = reasonerEntry.locator('.n-data-table-td').nth(6);
-  h.check(
-    '空模态条目入库表单预填空标签',
-    (await reasonerIngestCell.locator('.n-tag__content').count()) === 0
-  );
+  h.check('空模态条目入库表单预填空标签', (await reasonerIngestCell.locator('.n-tag__content').count()) === 0);
   const chatIngestCell = chatEntry.locator('.n-data-table-td').nth(6);
   h.check(
     'deepseek-chat 入库表单预填单模态 text',
@@ -421,9 +562,9 @@ async function main() {
   await drawer.locator('.n-base-close').first().click();
   await sleep(400);
 
-  /* ================= 11. 留痕 drawer（12 件含 old/newVendor）：时间倒序＋apiKey 快照恒掩码＋创建痕标注 ================= */
-  await rowByKey(page, 'volcengine').getByRole('button', { name: /操\s*作/ }).click();
-  await page.locator('.n-dropdown-option', { hasText: '留痕' }).click();
+  /* ================= 11. 变更留痕 drawer（详情页行动作；12 件含 old/newVendor）：时间倒序＋apiKey 快照恒掩码＋创建痕标注 ================= */
+  await gotoDetail(page, 'volcengine');
+  await page.locator('.provider-action-traces').click();
   await drawer.getByText('供应商账号变更留痕').first().waitFor({ timeout: 10000 });
   await sleep(600);
   h.check('留痕走 GET traces', calls.some(c => c.method === 'GET' && c.path === '/aiplatform/provider-accounts/volcengine/traces'));
@@ -466,44 +607,18 @@ async function main() {
   await sleep(400);
 
   // V80 前历史痕（moonshot oldVendor/newVendor 双 null）：不渲染「归一供应商」脏变化行
-  await rowByKey(page, 'moonshot').getByRole('button', { name: /操\s*作/ }).click();
-  await page.locator('.n-dropdown-option', { hasText: '留痕' }).click();
+  await gotoDetail(page, 'moonshot');
+  await page.locator('.provider-action-traces').click();
   await drawer.getByText('供应商账号变更留痕').first().waitFor({ timeout: 10000 });
   await sleep(500);
   h.check('V80 前历史痕（vendor 双 null）不渲染归一供应商变化行', (await drawer.getByText('归一供应商').count()) === 0);
   await drawer.locator('.n-base-close').first().click();
   await sleep(400);
 
-  /* ================= 14. 余额提醒读面（#124）：顶部告警条＋账号行 8 余额字段＋收件邮箱设置回显＋设置留痕 ================= */
-  const alertBar = page.locator('.balance-alert-bar');
-  await alertBar.waitFor({ timeout: 5000 });
-  const alertRows = alertBar.locator('.balance-alert-row');
-  h.check('顶部告警条呈现（存在告警项）', (await alertRows.count()) === 2, `实际 ${await alertRows.count()} 条`);
-  const volcAlert = alertRows.filter({ hasText: 'volcengine' });
-  const volcAlertText = (await volcAlert.innerText()) ?? '';
-  h.check(
-    '告警条 volcengine 行：账号键＋余额及币种＋阈值＋低余额/标红标签＋查询时间',
-    volcAlertText.includes('5.80 CNY') &&
-      volcAlertText.includes('200.00 元') &&
-      volcAlertText.includes('低余额') &&
-      volcAlertText.includes('标红') &&
-      volcAlertText.includes('2026-11-03 09:30:00'),
-    volcAlertText
-  );
-  const ds2Alert = alertRows.filter({ hasText: 'deepseek-2' });
-  const ds2AlertText = (await ds2Alert.innerText()) ?? '';
-  h.check(
-    '告警条 deepseek-2 行：仅低余额（不误标红）＋余额/阈值/查询时间',
-    ds2AlertText.includes('35.00 CNY') &&
-      ds2AlertText.includes('100.00 元') &&
-      ds2AlertText.includes('低余额') &&
-      !ds2AlertText.includes('标红') &&
-      ds2AlertText.includes('2026-11-03 09:15:00'),
-    ds2AlertText
-  );
-  const alertTexts = await alertRows.allInnerTexts();
-  h.check('告警条只列后端返回的告警账号（deepseek/moonshot 不出现）', alertTexts.length === 2 && alertTexts.some(t => t.includes('volcengine')) && alertTexts.some(t => t.includes('deepseek-2')) && !alertTexts.some(t => t.startsWith('deepseek ')), JSON.stringify(alertTexts));
-
+  /* ================= 14. 余额提醒读面（#124／#145 移入详情页）：列表余额列＋详情告警条＋收件邮箱设置回显＋设置留痕 ================= */
+  await page.goto(`${BASE}/aiplatform/provider/account`);
+  await page.locator(ROW).first().waitFor({ timeout: 15000 });
+  await sleep(400);
   // 账号行 8 余额字段列（列序：providerKey,vendor,baseUrl,apiKeyMasked,enabled,operator, 6 queryable,7 balance,8 available,9 threshold,10 status,11 checkedAt, 12 operate）
   const tableHead = (await page.locator('.n-data-table-thead').textContent()) ?? '';
   h.check(
@@ -534,11 +649,7 @@ async function main() {
     JSON.stringify(deepCells)
   );
   const moonCells = await cellTexts('moonshot');
-  h.check(
-    'moonshot 行：balanceQueryable=false 显示「不可查」',
-    moonCells.queryable === '不可查' && moonCells.balance === '不可查',
-    JSON.stringify(moonCells)
-  );
+  h.check('moonshot 行：balanceQueryable=false 显示「不可查」', moonCells.queryable === '不可查' && moonCells.balance === '不可查', JSON.stringify(moonCells));
   const deep2Cells = await cellTexts('deepseek-2');
   h.check(
     'deepseek-2 行：余额＋币种 35.00 CNY、可用、仅低余额 tag、查询时间格式化',
@@ -563,7 +674,41 @@ async function main() {
     JSON.stringify(volcCells)
   );
 
-  // 收件邮箱设置区回显（当前邮箱／操作者／更新时间；输入预填＋保存/清空钮）
+  // 详情页余额提醒签：余额告警条＋收件邮箱设置区回显
+  await gotoDetail(page, 'volcengine', '?tab=alerts');
+  const alertBar = page.locator('.balance-alert-bar');
+  await alertBar.waitFor({ timeout: 5000 });
+  const alertRows = alertBar.locator('.balance-alert-row');
+  h.check('顶部告警条呈现（存在告警项）', (await alertRows.count()) === 2, `实际 ${await alertRows.count()} 条`);
+  const volcAlert = alertRows.filter({ hasText: 'volcengine' });
+  const volcAlertText = (await volcAlert.innerText()) ?? '';
+  h.check(
+    '告警条 volcengine 行：账号键＋余额及币种＋阈值＋低余额/标红标签＋查询时间',
+    volcAlertText.includes('5.80 CNY') &&
+      volcAlertText.includes('200.00 元') &&
+      volcAlertText.includes('低余额') &&
+      volcAlertText.includes('标红') &&
+      volcAlertText.includes('2026-11-03 09:30:00'),
+    volcAlertText
+  );
+  const ds2Alert = alertRows.filter({ hasText: 'deepseek-2' });
+  const ds2AlertText = (await ds2Alert.innerText()) ?? '';
+  h.check(
+    '告警条 deepseek-2 行：仅低余额（不误标红）＋余额/阈值/查询时间',
+    ds2AlertText.includes('35.00 CNY') &&
+      ds2AlertText.includes('100.00 元') &&
+      ds2AlertText.includes('低余额') &&
+      !ds2AlertText.includes('标红') &&
+      ds2AlertText.includes('2026-11-03 09:15:00'),
+    ds2AlertText
+  );
+  const alertTexts = await alertRows.allInnerTexts();
+  h.check(
+    '告警条只列后端返回的告警账号（deepseek/moonshot 不出现）',
+    alertTexts.length === 2 && alertTexts.some(t => t.includes('volcengine')) && alertTexts.some(t => t.includes('deepseek-2')) && !alertTexts.some(t => t.startsWith('deepseek ')),
+    JSON.stringify(alertTexts)
+  );
+
   const settingsCard = page.locator('.balance-settings-card');
   await settingsCard.waitFor({ timeout: 5000 });
   const settingsEmail = ((await settingsCard.locator('.balance-settings-email').textContent()) ?? '').trim();
@@ -576,7 +721,11 @@ async function main() {
   );
   const emailInput = settingsCard.getByPlaceholder(/告警收件邮箱/);
   h.check('收件邮箱输入预填当前邮箱', (await emailInput.inputValue()) === 'ops@semgravio.com');
-  h.check('收件邮箱保存钮与清空钮在场', (await settingsCard.getByRole('button', { name: /保\s*存/ }).count()) === 1 && (await settingsCard.getByRole('button', { name: /清\s*空/ }).count()) === 1);
+  h.check(
+    '收件邮箱保存钮与清空钮在场',
+    (await settingsCard.getByRole('button', { name: /保\s*存/ }).count()) === 1 &&
+      (await settingsCard.getByRole('button', { name: /清\s*空/ }).count()) === 1
+  );
 
   // 设置留痕抽屉：时间倒序、kindName 直读、id 数字、providerKey null 显「—」、旧值→新值、操作者与时间
   await settingsCard.getByRole('button', { name: /设置留痕/ }).click();
@@ -623,16 +772,14 @@ async function main() {
   await drawer.locator('.n-base-close').first().click();
   await sleep(400);
 
-  /* ================= 15. 设阈值（#124）：行内弹窗预填＋{threshold}＋回执刷新该行＋重读告警＋错误原文透传 ================= */
+  /* ================= 15. 设阈值（#124）：详情页弹窗预填＋{threshold}＋回执刷新本账号＋重读告警＋错误原文透传 ================= */
+  await gotoDetail(page, 'deepseek');
   const thresholdInput = modal.getByPlaceholder('大于 0 的金额，最多两位小数');
-  const openThreshold = async key => {
-    await rowByKey(page, key).getByRole('button', { name: /操\s*作/ }).click();
-    await page.locator('.n-dropdown-option', { hasText: '设阈值' }).click();
-    await modal.getByText('设置余额阈值').first().waitFor({ timeout: 5000 });
-  };
+  const singleGetsBeforeThreshold = calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/provider-accounts/deepseek').length;
   const listGetsBeforeThreshold = calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/provider-accounts').length;
   const alertsGetsBeforeThreshold = calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/provider-accounts/balance-alerts').length;
-  await openThreshold('deepseek');
+  await page.locator('.provider-action-threshold').click();
+  await modal.getByText('设置余额阈值').first().waitFor({ timeout: 5000 });
   h.check('阈值弹窗预填当前阈值（100）', (await thresholdInput.inputValue()) === '100', await thresholdInput.inputValue());
   h.check('阈值弹窗展示供应商账号键（deepseek）', (await modal.getByText('deepseek').count()) > 0);
   await thresholdInput.fill('');
@@ -652,10 +799,12 @@ async function main() {
     thresholdCall?.body
   );
   h.check('阈值弹窗提交后关闭', (await modal.count()) === 0 || !(await modal.isVisible()));
-  h.check('deepseek 行阈值经回执刷新为 250.00 元', (await cellTexts('deepseek')).threshold === '250.00 元', JSON.stringify(await cellTexts('deepseek')));
+  const deepThresholdAfter = await detailFields(page);
+  h.check('deepseek 详情阈值经回执刷新为 250.00 元', deepThresholdAfter.threshold === '250.00 元', JSON.stringify(deepThresholdAfter));
   h.check(
-    '阈值成功不另发清单 GET（用回执刷新行）',
-    calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/provider-accounts').length === listGetsBeforeThreshold
+    '阈值成功不另发单行读／清单 GET（用回执刷新）',
+    calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/provider-accounts/deepseek').length === singleGetsBeforeThreshold &&
+      calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/provider-accounts').length === listGetsBeforeThreshold
   );
   h.check(
     '阈值成功后重读告警（GET balance-alerts 递增）',
@@ -663,7 +812,8 @@ async function main() {
   );
 
   // 失败透传：400 PRJ_107 / 404 PRJ_065 / 400 PRJ_034 均 toast 后端原文、弹窗留态可修正
-  await openThreshold('deepseek');
+  await page.locator('.provider-action-threshold').click();
+  await modal.getByText('设置余额阈值').first().waitFor({ timeout: 5000 });
   h.check('重开阈值弹窗预填回执新值（250）', (await thresholdInput.inputValue()) === '250', await thresholdInput.inputValue());
   await thresholdInput.fill('300');
   state.failNextBalanceThresholdError = 'PRJ_107';
@@ -679,11 +829,13 @@ async function main() {
   const t034Toast = await waitForMessage(page, msgs => msgs.some(m => m.includes('PRJ_034')));
   h.check('阈值失败 400 PRJ_034 toast 显示后端原文＋弹窗保留', Boolean(t034Toast) && (await modal.isVisible()), JSON.stringify(t034Toast));
   await sleep(500);
-  h.check('阈值失败后行仍为 250.00 元（不乐观改行）', (await cellTexts('deepseek')).threshold === '250.00 元');
+  h.check('阈值失败后详情仍为 250.00 元（不乐观改行）', (await detailFields(page)).threshold === '250.00 元');
   await modal.getByRole('button', { name: /取\s*消/ }).click();
   await sleep(400);
 
   /* ================= 16. 收件邮箱设置（#124）：保存/清空 {recipientEmail}＋回执刷新＋重读告警＋错误透传 ================= */
+  await openTab(page, '余额提醒');
+  await settingsCard.waitFor({ timeout: 5000 });
   const settingsGetsBefore = calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/provider-accounts/balance-alert-settings').length;
   const alertsGetsBeforeEmail = calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/provider-accounts/balance-alerts').length;
   await emailInput.fill('alerts@semgravio.com');
@@ -795,27 +947,29 @@ async function main() {
   await drawer.locator('.n-base-close').first().click();
   await sleep(400);
 
-  /* ================= 17. 立即查询余额（#124）：回执整列表替换＋重读告警；告警读面失败/空告警不伪造 ================= */
+  /* ================= 17. 立即查询余额（#124）：回执刷新本账号详情＋重读告警；告警读面失败/空告警不伪造 ================= */
+  await openTab(page, '概览');
+  const singleGetsBeforeRefresh = calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/provider-accounts/deepseek').length;
   const listGetsBeforeRefresh = calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/provider-accounts').length;
   const alertsGetsBeforeRefresh = calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/provider-accounts/balance-alerts').length;
-  await page.getByRole('button', { name: /立即查询余额/ }).click();
+  await page.locator('.provider-action-refresh').click();
   const refreshToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('余额已刷新')));
   h.check('立即查询余额成功 toast', Boolean(refreshToast));
   await sleep(600);
   h.check('立即查询走 POST balances/refresh', calls.some(c => c.method === 'POST' && c.path === '/aiplatform/provider-accounts/balances/refresh'));
   h.check(
-    '查询成功用回执整列表替换（不另发清单 GET）＋行数保持 5',
-    calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/provider-accounts').length === listGetsBeforeRefresh &&
-      (await page.locator(ROW).count()) === 5
+    '查询成功用回执刷新本账号详情（不另发单行读／清单 GET）',
+    calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/provider-accounts/deepseek').length === singleGetsBeforeRefresh &&
+      calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/provider-accounts').length === listGetsBeforeRefresh
   );
   h.check(
     '查询成功重读告警（GET balance-alerts 递增）',
     calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/provider-accounts/balance-alerts').length === alertsGetsBeforeRefresh + 1
   );
-  const deepAfterRefresh = await cellTexts('deepseek');
+  const deepAfterRefresh = await detailFields(page);
   h.check(
-    '回执刷新行：deepseek 由未查询 → 88.50 CNY 可用＋低余额（阈值 250.00 元保留）＋查询时间',
-    deepAfterRefresh.balance === '88.50 CNY' &&
+    '回执刷新 deepseek 详情：未查询 → 88.50 CNY 可用＋低余额（阈值 250.00 元保留）＋查询时间',
+    deepAfterRefresh.amount === '88.50 CNY' &&
       deepAfterRefresh.available === '可用' &&
       deepAfterRefresh.threshold === '250.00 元' &&
       deepAfterRefresh.status.includes('低余额') &&
@@ -823,6 +977,10 @@ async function main() {
       deepAfterRefresh.checkedAt === '2026-11-03 12:30:00',
     JSON.stringify(deepAfterRefresh)
   );
+  // 清单读面同步新事实（返回列表重读：deepseek/deepseek-2/volcengine 行）
+  await page.goto(`${BASE}/aiplatform/provider/account`);
+  await page.locator(ROW).first().waitFor({ timeout: 15000 });
+  await sleep(400);
   const deep2AfterRefresh = await cellTexts('deepseek-2');
   h.check(
     '回执刷新行：deepseek-2 转 150.00 CNY 健康（状态「—」）',
@@ -845,6 +1003,7 @@ async function main() {
   const moonAfterRefresh = await cellTexts('moonshot');
   h.check('不可查账号刷新后保持不可查/空值占位（不伪装）', moonAfterRefresh.queryable === '不可查' && moonAfterRefresh.balance === '不可查' && moonAfterRefresh.checkedAt === '—', JSON.stringify(moonAfterRefresh));
   // 告警条随重读更新：deepseek 新增为告警、deepseek-2 转健康退出告警，volcengine 仍在
+  await gotoDetail(page, 'deepseek', '?tab=alerts');
   const alertRowsAfterRefresh = alertBar.locator('.balance-alert-row');
   h.check('重读后告警条仍 2 条且收件邮箱未配置提示在场', (await alertRowsAfterRefresh.count()) === 2 && (await alertBar.locator('.balance-alert-unconfigured').count()) === 1);
   const deepAlertAfterRefresh = alertBar.locator('.balance-alert-row[data-key="deepseek"]');
@@ -860,21 +1019,32 @@ async function main() {
     `${deepAlertText} / ${JSON.stringify(await alertRowsAfterRefresh.allInnerTexts())}`
   );
 
-  // 告警读面失败：toast 透传后端原文，告警条隐藏不沿用旧帧/不伪造数据，清单仍正常
+  // 告警读面失败：toast 透传后端原文，告警条隐藏不沿用旧帧/不伪造数据，详情仍正常
+  await openTab(page, '概览');
   state.failNextBalanceAlerts = true;
-  await page.getByRole('button', { name: /立即查询余额/ }).click();
+  await page.locator('.provider-action-refresh').click();
   const alertFailToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('余额告警查询失败')));
   await sleep(600);
   h.check('告警读面失败 toast 显示后端原文', Boolean(alertFailToast), JSON.stringify(alertFailToast));
+  await openTab(page, '余额提醒');
   h.check('告警读面失败告警条隐藏（不伪造数据）', (await page.locator('.balance-alert-bar').count()) === 0);
+  await openTab(page, '概览');
+  h.check('告警读面失败详情仍正常渲染（deepseek 余额字段在场）', (await detailFields(page)).providerKey === 'deepseek');
+  await page.goto(`${BASE}/aiplatform/provider/account`);
+  await page.locator(ROW).first().waitFor({ timeout: 15000 });
   h.check('告警读面失败清单仍正常渲染（5 行）', (await page.locator(ROW).count()) === 5);
 
-  // 无告警：告警条不显示（即使行内仍有低余额/标红标签）
+  // 无告警：告警条不显示（即使详情/行内仍有低余额/标红标签）
+  await gotoDetail(page, 'deepseek');
   state.emptyBalanceAlerts = true;
-  await page.getByRole('button', { name: /立即查询余额/ }).click();
+  await page.locator('.provider-action-refresh').click();
   await waitForMessage(page, msgs => msgs.some(m => m.includes('余额已刷新')));
   await sleep(600);
+  await openTab(page, '余额提醒');
   h.check('无告警项时不显示告警条', (await page.locator('.balance-alert-bar').count()) === 0);
+  await page.goto(`${BASE}/aiplatform/provider/account`);
+  await page.locator(ROW).first().waitFor({ timeout: 15000 });
+  await sleep(400);
   h.check('无告警时行内余额状态仍如实呈现（volcengine 低余额/标红）', (await cellTexts('volcengine')).status.includes('标红'));
   state.emptyBalanceAlerts = false;
 
@@ -888,9 +1058,9 @@ async function main() {
   await sleep(800);
   h.check('旧 /aiplatform/model/provider 不可达（无供应商账号清单渲染）', (await page.locator(ROW).count()) === 0);
 
-  /* ================= 18. 权限码门控（#124；#135 收拢）：provider-account:write 单写码门控（原 balance-* 三码并入） ================= */
+  /* ================= 18. 权限码门控（#124／#145）：provider-account:write 单写码门控＋provider-account:read 读码门控 ================= */
   const BASE_READ_PERMISSIONS = ['admin:aiplatform:order:read', 'admin:aiplatform:provider-account:read'];
-  const withPermissions = async (permissions, checkFn) => {
+  const withPermissions = async (permissions, checkFn, { waitRows = true } = {}) => {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const p = await ctx.newPage();
     const mock = await installAiplatformMocks(p, {
@@ -904,8 +1074,12 @@ async function main() {
     await p.getByRole('button', { name: /确\s*认/ }).click();
     await p.waitForURL(/\/workbench/, { timeout: 15000 });
     await p.goto(`${BASE}/aiplatform/provider/account`);
-    await p.locator(ROW).first().waitFor({ timeout: 15000 });
-    await sleep(600);
+    if (waitRows) {
+      await p.locator(ROW).first().waitFor({ timeout: 15000 });
+      await sleep(600);
+    } else {
+      await sleep(800);
+    }
     try {
       await checkFn(p, mock);
     } finally {
@@ -913,47 +1087,77 @@ async function main() {
     }
   };
 
-  // 18a. 仅 read（无 write）：写入口全隐藏（创建／立即查询余额／收件邮箱输入保存清空／行内编辑·设阈值·删除），留痕读入口可见
+  // 18a. 仅 read（无 write）：列表创建钮隐藏；详情写入口全隐藏（编辑／删除／设阈值／立即查询余额／收件邮箱输入保存清空），读动作留痕/拉取清单可见
   await withPermissions(BASE_READ_PERMISSIONS, async rPage => {
+    h.check('仅 read 码：列表创建钮隐藏、详情钮可见', (await rPage.getByRole('button', { name: /创建供应商账号/ }).count()) === 0 && (await rPage.locator(`${ROW} .provider-detail-btn`).count()) === 5);
+    await rPage.locator(ROW).first().locator('.provider-detail-btn').click();
+    await rPage.locator(`${DETAIL_ROOT} .provider-basic-grid`).waitFor({ timeout: 15000 });
     h.check(
-      '仅 read 码：立即查询余额钮、创建钮与收件邮箱输入/保存/清空隐藏',
-      (await rPage.getByRole('button', { name: /立即查询余额/ }).count()) === 0 &&
-        (await rPage.getByRole('button', { name: /创建供应商账号/ }).count()) === 0 &&
+      '仅 read 码：详情写入口全隐藏（编辑／删除／设阈值／立即查询余额），读动作拉取清单／变更留痕可见',
+      (await rPage.locator('.provider-action-edit').count()) === 0 &&
+        (await rPage.locator('.provider-action-delete').count()) === 0 &&
+        (await rPage.locator('.provider-action-threshold').count()) === 0 &&
+        (await rPage.locator('.provider-action-refresh').count()) === 0 &&
+        (await rPage.locator('.provider-action-pull').count()) === 1 &&
+        (await rPage.locator('.provider-action-traces').count()) === 1
+    );
+    await openTab(rPage, '余额提醒');
+    h.check(
+      '仅 read 码：收件邮箱设置区输入与保存/清空隐藏（回显照常）',
+      (await rPage.locator('.balance-settings-card').count()) === 1 &&
         (await rPage.getByPlaceholder('告警收件邮箱').count()) === 0 &&
         (await rPage.locator('.balance-settings-card').getByRole('button', { name: /保\s*存/ }).count()) === 0 &&
-        (await rPage.locator('.balance-settings-card').getByRole('button', { name: /清\s*空/ }).count()) === 0
-    );
-    await rPage.locator(ROW).first().getByRole('button', { name: /操\s*作/ }).click();
-    await sleep(300);
-    h.check(
-      '仅 read 码：行内编辑/设阈值/删除入口隐藏，留痕读入口可见',
-      (await rPage.locator('.n-dropdown-option', { hasText: '设阈值' }).count()) === 0 &&
-        (await rPage.locator('.n-dropdown-option', { hasText: '编辑' }).count()) === 0 &&
-        (await rPage.locator('.n-dropdown-option', { hasText: '删除' }).count()) === 0 &&
-        (await rPage.locator('.n-dropdown-option', { hasText: '留痕' }).count()) === 1
+        (await rPage.locator('.balance-settings-card').getByRole('button', { name: /清\s*空/ }).count()) === 0 &&
+        (await rPage.locator('.balance-settings-card').getByRole('button', { name: /设置留痕/ }).count()) === 1
     );
   });
 
-  // 18b. read + provider-account:write：创建／立即查询余额／收件邮箱写口／行内编辑·设阈值·删除全在场
+  // 18b. read + provider-account:write：列表创建钮＋详情写入口／收件邮箱写口全在场
   await withPermissions([...BASE_READ_PERMISSIONS, 'admin:aiplatform:provider-account:write'], async wPage => {
+    h.check('read + provider-account:write：列表创建钮在场', (await wPage.getByRole('button', { name: /创建供应商账号/ }).count()) === 1);
+    await wPage.locator(ROW).first().locator('.provider-detail-btn').click();
+    await wPage.locator(`${DETAIL_ROOT} .provider-basic-grid`).waitFor({ timeout: 15000 });
     h.check(
-      'read + provider-account:write：立即查询余额、创建钮与收件邮箱输入/保存/清空在场',
-      (await wPage.getByRole('button', { name: /立即查询余额/ }).count()) === 1 &&
-        (await wPage.getByRole('button', { name: /创建供应商账号/ }).count()) === 1 &&
-        (await wPage.getByPlaceholder('告警收件邮箱').count()) === 1 &&
+      'read + provider-account:write：详情编辑／删除／设阈值／立即查询余额／拉取清单／变更留痕全在场',
+      (await wPage.locator('.provider-action-edit').count()) === 1 &&
+        (await wPage.locator('.provider-action-delete').count()) === 1 &&
+        (await wPage.locator('.provider-action-threshold').count()) === 1 &&
+        (await wPage.locator('.provider-action-refresh').count()) === 1 &&
+        (await wPage.locator('.provider-action-pull').count()) === 1 &&
+        (await wPage.locator('.provider-action-traces').count()) === 1
+    );
+    await openTab(wPage, '余额提醒');
+    h.check(
+      'read + provider-account:write：收件邮箱输入/保存/清空在场',
+      (await wPage.getByPlaceholder('告警收件邮箱').count()) === 1 &&
         (await wPage.locator('.balance-settings-card').getByRole('button', { name: /保\s*存/ }).count()) === 1 &&
         (await wPage.locator('.balance-settings-card').getByRole('button', { name: /清\s*空/ }).count()) === 1
     );
-    await wPage.locator(ROW).first().getByRole('button', { name: /操\s*作/ }).click();
-    await sleep(300);
-    h.check(
-      'read + provider-account:write：行内编辑/设阈值/删除/留痕入口全在场',
-      (await wPage.locator('.n-dropdown-option', { hasText: '编辑' }).count()) === 1 &&
-        (await wPage.locator('.n-dropdown-option', { hasText: '设阈值' }).count()) === 1 &&
-        (await wPage.locator('.n-dropdown-option', { hasText: '删除' }).count()) === 1 &&
-        (await wPage.locator('.n-dropdown-option', { hasText: '留痕' }).count()) === 1
-    );
   });
+
+  // 18c. 无 read 码（即使带 write 码）：列表与详情均 403 无权提示、零读口请求
+  await withPermissions(
+    ['admin:aiplatform:order:read', 'admin:aiplatform:provider-account:write'],
+    async (nrPage, nrMock) => {
+      h.check(
+        '缺 read 码：列表 403 无权提示（含缺码说明）且零列表请求',
+        (await nrPage.locator('.provider-list-denied').count()) === 1 &&
+          ((await nrPage.locator('.provider-list-denied').innerText()) ?? '').includes('admin:aiplatform:provider-account:read') &&
+          nrMock.calls.every(c => c.path !== '/aiplatform/provider-accounts')
+      );
+      const readPathsBefore = nrMock.calls.length;
+      await nrPage.goto(`${BASE}/aiplatform/provider/account/deepseek`);
+      await nrPage.locator(`${DETAIL_ROOT} .provider-detail-denied`).waitFor({ timeout: 15000 });
+      await sleep(500);
+      const afterCalls = nrMock.calls.slice(readPathsBefore);
+      h.check(
+        '缺 read 码：详情 403 无权提示且零单行读／告警请求',
+        ((await nrPage.locator(`${DETAIL_ROOT} .provider-detail-denied`).innerText()) ?? '').includes('admin:aiplatform:provider-account:read') &&
+          afterCalls.every(c => !c.path.startsWith('/aiplatform/provider-accounts'))
+      );
+    },
+    { waitRows: false }
+  );
 }
 
 main()

@@ -85,6 +85,44 @@ export function createAiplatformLocalDetailRoutes(): RouteRecordRaw[] {
       ]
     },
     {
+      // #145 供应商账号详情：providerKey 路径段寻址（协议路由前缀；encodeURIComponent 编码）。
+      path: '/aiplatform/provider/account/:providerKey',
+      component: BaseLayout,
+      children: [
+        {
+          name: 'aiplatform_provider_account_detail',
+          path: '',
+          component: () => import('@/views/aiplatform/provider_account/modules/provider-account-detail-page.vue'),
+          meta: {
+            title: '供应商账号详情',
+            i18nKey: 'page.aiplatform.providerAccount.detailTitle',
+            activeMenu: 'aiplatform_provider_account',
+            hideInMenu: true
+          }
+        }
+      ]
+    },
+    {
+      // #145 技能详情：id 为 opaque 串（可含 `builtin:` 前缀），路由段 URL 编码。
+      // 自定义参数正则排除退役旧深链 `/aiplatform/skill/assignment`（保持原地 404，不重定向）——
+      // vue-router tokenizer 以第一个未转义 `)` 结束自定义正则，内层需转义。
+      path: '/aiplatform/skill/:id((?!assignment\\).+)',
+      component: BaseLayout,
+      children: [
+        {
+          name: 'aiplatform_skill_detail',
+          path: '',
+          component: () => import('@/views/aiplatform/skill/modules/skill-detail-page.vue'),
+          meta: {
+            title: '技能详情',
+            i18nKey: 'page.aiplatform.skill.detailTitle',
+            activeMenu: 'aiplatform_skill',
+            hideInMenu: true
+          }
+        }
+      ]
+    },
+    {
       // #142 待核验付款清单（非菜单本地路由，与工作台 pendingPaymentVouchers.entry.routePath 一致）：
       // 路由名 parentKey（aiplatform_finance）＝activeMenu → 面包屑「AI 平台 → 资金与成本 → 待核验付款清单」。
       path: '/aiplatform/payment/pending',

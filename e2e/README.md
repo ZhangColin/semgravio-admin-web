@@ -1,4 +1,4 @@
-# E2E 测试 seam（#57 落地，#56 六域共用；#61 扩成本域、#62 扩单价表域、#63 扩素材域、#64 契约增量、#67 扩技能域（#68 指派）、#87 扩合同域、#88 扩供应商账号域（#123 改名：叶 270 新路由键／路径／权限码＋全链 /provider-accounts；#124 余额提醒六操作＋账号行 8 余额字段）、#89 扩付款核验域、#90 扩模型档位域、#91 扩智能体配置档位化、#92 扩生产承接域与订单范围录入、#125 扩能力配置域（叶 350：两能力卡片＋候选队列编排＋留痕）、#126 扩审核计数域（叶 360：按周／类型聚合计数）、#127 扩智能体配置（23 件读面／8 件全量写／20 件留痕／工具双槽位＋槽位写口）、#128 扩模型配置输入模态＋远端清单预填、#129 扩单价表计费项四件＋改价单位数、#130 扩成本页按计费项 byBillingItem＋unpriced 八件、#131 收口（harness 菜单种子 20 叶与真实 /menus/my 逐字段对齐＋权限 86 码）、#132 保持运行开关（项目清单列＋三态筛选＋详情开关与备注＋沙箱所属项目标记，权限 87 码）、#134 工作台页＋默认首页切换（登录默认落 /workbench、旧 /home 404、六块按响应存在渲染＋降级/未采样/子块语义＋快捷入口）、#135 菜单重组＋46 权限码换挂＋动态二级目录路由适配（AI 平台 5 个二级目录分组、面包屑三级、目录路径 404／`/aiplatform` 重定向首叶、全站换挂 46 新码）、#136 退役三叶并入页签（技能管理／单价表／知识观测各 `?tab=` 直达＋刷新保留＋旧深链 404、harness 移除退役三叶、三份旧域 E2E 并入宿主页）、#137 平台用户页＋用户详情独立页＋三账户动账写口（新叶 380、详情本地非菜单路由 `/aiplatform/user/:accountId` 四页签、`IDN_004` 原文、三动账写口元转分／二次确认／必填拦截／回执刷新／`BILL_*` 原文透传、读码与三写码门控）、#138 项目与沙箱追平（项目七维筛选＋详情独立页 `/aiplatform/project/:projectId` 七页签／资金签只读＋扣减源新路径／保持运行动作记录新读口／沙箱 `projectId` 筛选）、#139 余额与流水页（新叶 381：余额池切换／搜索／分页＋点池流水抽屉＋操作记录页签＋计费参数枚举改参，`billing:read`＋`billing:param` 门控）、#140 订单追平＋账号档案嵌件退场（清单五维筛选 keyword／ownerAccountId＋归属人四字段；详情独立页 `/aiplatform/order/:orderId` 两签内嵌付款核验签＋计划顶层项目/归属人；到账核验二次确认；账号档案组件与 `/accounts/{externalId}` 读口删除）、#141 合同追平（清单五维检索 keyword（合同号/项目名/所属用户显示名）＋所属项目两件 projectId/projectName 可跳项目详情；详情独立页 `/aiplatform/contract/:contractId` 保留三段/版本读面/时间线；撤回 contract:withdraw／作废 contract:void 独立码＋二次确认＋原因必填、常规写 contract:write；读码 contract:read 门控）、#142 待核验付款清单页（非菜单本地路由 `/aiplatform/payment/pending` 与工作台 entry 一致：`payment:read` 门控／分页 1-based／服务端 submittedAt 升序原样呈现不重排／行字段齐全（金额元·时间格式化）／行点击跳订单详情付款核验签带 `?tab=payment&nodeId=` 定位／项目名·账户名可跳详情（访客不可点）／空页 200 空态／工作台条目查询高亮目标行／返回工作台＋面包屑三级）、#143 内容与知识域追平（素材／标注 keyword 标题包含匹配＋标注 projectName〔保留 sourceProjectName〕＋命中留痕/飞轮 projectName 可点击跳项目详情＋飞轮 keyword total/summary 随筛选口径＋三页项目筛选改可搜索项目下拉〔选项源项目清单，projectId 精确，清空不传；无 project:read 降级手输〕＋读写码门控）、#144 成本与观测域追平（成本项目表行补 projectName 可点击跳项目详情〔缺档 null 如实「-」不可点〕＋表内 keyword 项目名包含匹配〔只重查清单、窗口变更保留已应用关键字〕；生成过程统计 errors 的 byProject[] 补 projectName 呈现〔缺档 null 降级只显 projectId〕＋ projectId 筛选改可搜索项目下拉〔选项源项目清单，提交精确、清空不传，仅 errors 口携带〕））
+# E2E 测试 seam（#57 落地，#56 六域共用；#61 扩成本域、#62 扩单价表域、#63 扩素材域、#64 契约增量、#67 扩技能域（#68 指派）、#87 扩合同域、#88 扩供应商账号域（#123 改名：叶 270 新路由键／路径／权限码＋全链 /provider-accounts；#124 余额提醒六操作＋账号行 8 余额字段）、#89 扩付款核验域、#90 扩模型档位域、#91 扩智能体配置档位化、#92 扩生产承接域与订单范围录入、#125 扩能力配置域（叶 350：两能力卡片＋候选队列编排＋留痕）、#126 扩审核计数域（叶 360：按周／类型聚合计数）、#127 扩智能体配置（23 件读面／8 件全量写／20 件留痕／工具双槽位＋槽位写口）、#128 扩模型配置输入模态＋远端清单预填、#129 扩单价表计费项四件＋改价单位数、#130 扩成本页按计费项 byBillingItem＋unpriced 八件、#131 收口（harness 菜单种子 20 叶与真实 /menus/my 逐字段对齐＋权限 86 码）、#132 保持运行开关（项目清单列＋三态筛选＋详情开关与备注＋沙箱所属项目标记，权限 87 码）、#134 工作台页＋默认首页切换（登录默认落 /workbench、旧 /home 404、六块按响应存在渲染＋降级/未采样/子块语义＋快捷入口）、#135 菜单重组＋46 权限码换挂＋动态二级目录路由适配（AI 平台 5 个二级目录分组、面包屑三级、目录路径 404／`/aiplatform` 重定向首叶、全站换挂 46 新码）、#136 退役三叶并入页签（技能管理／单价表／知识观测各 `?tab=` 直达＋刷新保留＋旧深链 404、harness 移除退役三叶、三份旧域 E2E 并入宿主页）、#137 平台用户页＋用户详情独立页＋三账户动账写口（新叶 380、详情本地非菜单路由 `/aiplatform/user/:accountId` 四页签、`IDN_004` 原文、三动账写口元转分／二次确认／必填拦截／回执刷新／`BILL_*` 原文透传、读码与三写码门控）、#138 项目与沙箱追平（项目七维筛选＋详情独立页 `/aiplatform/project/:projectId` 七页签／资金签只读＋扣减源新路径／保持运行动作记录新读口／沙箱 `projectId` 筛选）、#139 余额与流水页（新叶 381：余额池切换／搜索／分页＋点池流水抽屉＋操作记录页签＋计费参数枚举改参，`billing:read`＋`billing:param` 门控）、#140 订单追平＋账号档案嵌件退场（清单五维筛选 keyword／ownerAccountId＋归属人四字段；详情独立页 `/aiplatform/order/:orderId` 两签内嵌付款核验签＋计划顶层项目/归属人；到账核验二次确认；账号档案组件与 `/accounts/{externalId}` 读口删除）、#141 合同追平（清单五维检索 keyword（合同号/项目名/所属用户显示名）＋所属项目两件 projectId/projectName 可跳项目详情；详情独立页 `/aiplatform/contract/:contractId` 保留三段/版本读面/时间线；撤回 contract:withdraw／作废 contract:void 独立码＋二次确认＋原因必填、常规写 contract:write；读码 contract:read 门控）、#142 待核验付款清单页（非菜单本地路由 `/aiplatform/payment/pending` 与工作台 entry 一致：`payment:read` 门控／分页 1-based／服务端 submittedAt 升序原样呈现不重排／行字段齐全（金额元·时间格式化）／行点击跳订单详情付款核验签带 `?tab=payment&nodeId=` 定位／项目名·账户名可跳详情（访客不可点）／空页 200 空态／工作台条目查询高亮目标行／返回工作台＋面包屑三级）、#143 内容与知识域追平（素材／标注 keyword 标题包含匹配＋标注 projectName〔保留 sourceProjectName〕＋命中留痕/飞轮 projectName 可点击跳项目详情＋飞轮 keyword total/summary 随筛选口径＋三页项目筛选改可搜索项目下拉〔选项源项目清单，projectId 精确，清空不传；无 project:read 降级手输〕＋读写码门控）、#144 成本与观测域追平（成本项目表行补 projectName 可点击跳项目详情〔缺档 null 如实「-」不可点〕＋表内 keyword 项目名包含匹配〔只重查清单、窗口变更保留已应用关键字〕；生成过程统计 errors 的 byProject[] 补 projectName 呈现〔缺档 null 降级只显 projectId〕＋ projectId 筛选改可搜索项目下拉〔选项源项目清单，提交精确、清空不传，仅 errors 口携带〕）、#145 配置类复杂对象独立详情页（上）：供应商账号详情 `/aiplatform/provider/account/:providerKey`（非菜单本地路由；概览／余额提醒两签 `?tab=` 直达＋刷新保留；列表行点击／详情钮进入、返回／面包屑；账号资料＋余额字段＋提醒〔刷新／阈值／收件邮箱设置与留痕〕＋远端清单＋变更留痕＋编辑／删除全部收口详情页；读码 provider-account:read、写口 provider-account:write 门控）＋技能详情 `/aiplatform/skill/:id`（non-menu 本地路由；`builtin:` 前缀路径段 URL 编码／回显还原；全字段＋frontmatter＋正文＋资源＋停用⇄启用／更新／卸载／留痕动作；技能管理保留技能列表＋指派配置两签；读码 skill:read、写口 skill:write 门控））
 
 headless Chrome（`playwright-core` 系统 channel，**免下载浏览器**）+ `page.route` 全量 mock。
 mock fixtures 的字段形状**派生自 admin :8081 `/v3/api-docs`**（各域 `support/*-fixtures.mjs` 头注释标明
@@ -87,7 +87,9 @@ e2e/
                            headers 供操作者头不透传断言）；
                            installAiplatformMocks(page, { order?, project?, workspace?, cost?, priceEntry?, ... })
                            域 fixtures 可选挂载；#140 移除账号档案 ACCOUNT_PROFILES / externalId 筛选/
-                           /accounts/{externalId} 端点 mock（订单列表改 keyword／ownerAccountId 过滤））
+                           /accounts/{externalId} 端点 mock（订单列表改 keyword／ownerAccountId 过滤）；
+                           #145 供应商账号单行 GET 复用既有 mock，技能路径段 decodeURIComponent 还原
+                           `builtin:` opaque 柄后匹配详情／启停／卸载 fixtures）
                            ＋断言小工具：waitForMessage（toast 轮询）/ gridValue·gridVersions（抽屉栅格
                            label 右邻取值、版本三行取值）/ collectReceipts＋hasVersions（订单/合同写回执
                            按 path 收集、版本三件核对——回执不渲染，只能 wire 层核；钉的是 mock 回执投影
@@ -161,16 +163,19 @@ e2e/
   skill.e2e.mjs           技能管理页验收流（#136 两签合并：技能列表／指派配置，默认首签、?tab= 直达＋
                            刷新保留＋切签加载、旧 /aiplatform/skill/assignment 404）
                            ＋技能列表（清单契约字段（无分页、内置在前、null 占位、可更新三态）/
-                           详情抽屉三节（全字段 + frontmatter 四型值格式化 + 正文全文）/安装单步表单
-                           （tag 手输落参 + 回执态不关窗 + 失败留窗 502 SKL_004）/动作矩阵门控（互斥 +
-                           安装行专属）/停用⇄启用/卸载（409 SKL_008 透传）/显式更新（回执 from→to +
+                           #145 详情独立页 `/aiplatform/skill/:id`（列表详情钮／行点击／直达／返回／面包屑／
+                           刷新保留定位；全字段 + frontmatter 四型值 + 正文全文 + scripts/ 资源折叠 +
+                           `builtin:` 前缀路由段与 API 路径段 URL 编码＋回显还原；404 SKL_001 原文；详情动作
+                           矩阵停用⇄启用／更新／卸载／留痕＋no-op 更新回执＋SKL_008 透传）/安装单步表单
+                           （tag 手输落参 + 回执态不关窗 + 失败留窗 502 SKL_004）/列表动作矩阵门控（互斥 +
+                           安装行专属）/停用⇄启用/卸载（详情页不可逆确认＋回列表行消失；409 SKL_008 透传）/显式更新（回执 from→to +
                            移除名单 + 终态行集 + from==to 幂等呈现 + 409 SKL_013 透传）/更新留痕
                            （按来源包 query 时间线倒序 + 空态））
                            ＋指派配置（#68：两签 label 端侧映射（#112 subagent 槽已拆）＋
                            切签/进入加载 GET 预填/选项表不列 builtin＋停用行可勾与警示色实态/
                            增减保存 PUT 整包＋toast 无确认＋回读刷新/空勾选＝清空/空→非空/
                            失败注入 400 SKL_011 透传；#112 撤预检：无预检钮＋全程零 precheck 请求）
-                           ＋skill:write 门控（缺写码：安装钮／行操作下拉／指派保存钮不出现、读面照常）
+                           ＋skill:read 读码门控（无读码列表与详情 403 零请求）＋skill:write 写码门控（缺写码：安装钮／行操作下拉／指派保存钮／详情动作钮不出现、读面与留痕照常）
   agent-config.e2e.mjs    智能体配置验收流（#69/#118/#127：两座 main/executor 无 designer＋页面级一次
                            模型配置清单/停用配置不可选＋已绑定停用警示/23 件读面（安全审核开关＋三上限
                            生效值/覆盖标记/代码缺省预览 0／180／500000000＋增强工具开关存储态＋无覆盖行
@@ -205,7 +210,7 @@ e2e/
                            所属用户显示名，所属用户经订单 fixtures 换算）；六写与创建变异由 harness
                            applyContract* 行·详情双端就地改（守卫族自然裁决：ORD_020/021/022/024/
                            025/027/028/031））
-  provider-account.e2e.mjs 供应商账号域验收流（#88 初建＋#119 增量＋#123 全链改名＋#124 余额提醒＋#128 远端条目输入模态：菜单「供应商账号」/aiplatform/provider/account＋全链 /provider-accounts 新路径与新权限码＋零旧路径零旧路由负向＋清单无分页全量直灌（含 vendor
+  provider-account.e2e.mjs 供应商账号域验收流（#88 初建＋#119 增量＋#123 全链改名＋#124 余额提醒＋#128 远端条目输入模态＋#145 详情独立页：列表行点击／详情钮 → `/aiplatform/provider/account/:providerKey`（非菜单本地路由；直达／返回／面包屑；`?tab=overview|alerts` 直达＋刷新保留＋未收录回落首签；单行读口 GET；404 PRJ_065 原文）；详情概览（账号资料全字段＋余额字段八件）／余额提醒签（告警条＋收件邮箱设置＋设置留痕）；头部行动作编辑／删除／拉取清单／变更留痕＋概览行动作立即查询余额／设阈值；菜单「供应商账号」/aiplatform/provider/account＋全链 /provider-accounts 新路径与新权限码＋零旧路径零旧路由负向＋清单无分页全量直灌（含 vendor
                            归一供应商列＋多账号 vendor≠providerKey＋掩码/未配置「—」两态＋enabled tag＋
                            种子行 operator '-'＋余额六列 8 字段两态：未查询/不可查/可用性 —/低余额·标红后端布尔）/
                            #124 顶部告警条（有告警逐条账号键·余额＋币种·阈值·标签·查询时间／无告警与读面失败隐藏／
@@ -226,7 +231,7 @@ e2e/
                            随 POST 携带 inputModalities 数组）/入库＝drawer 内嵌轻量表单（勾选＋行内语义键
                            →POST /model-configs＋409 PRJ_068 留建议态）/留痕 drawer（12 件时间倒序含
                            old/newVendor＋V80 前双 null 不脏显＋掩码对＋创建痕标注＋回滚预填 oldVendor/
-                           oldBaseUrl 且 apiKey 恒空）＋全链明文负向钉子（读面/留痕））
+                           oldBaseUrl 且 apiKey 恒空）＋全链明文负向钉子（读面/留痕）＋provider-account:read 读码门控（无码列表与详情 403 零请求））
   provider-account-fixtures.mjs 供应商账号 fixtures（AiplatformProviderAccount/Trace/RemoteCatalog/
                            ModelConfigResponse 形状＋#124 余额 8 字段样本与 BALANCE_ALERT_SETTINGS/
                            BALANCE_ALERT_TRACES（id 为 JSON number）/BALANCE_REFRESH_RESULTS——账号四行含
@@ -418,5 +423,7 @@ e2e/
 - 复杂对象独立详情页（#137 起）挂本地非菜单路由（`src/router/routes/local-detail-routes.ts`，随动态模式常量
   路由一起注册、不进菜单树、仍要求登录）；页内读码门控（无码零请求＋403 提示），面包屑靠 `meta.activeMenu`
   指向列表叶补全；页签仍用 `?tab=`（用户详情＝`overview|billing|actions|projects`；#138 项目详情＝
-  `overview|conversation|prd|versions|files|production|billing`，缺省首签 overview，无读码页签隐藏且深链回落概览）。
+  `overview|conversation|prd|versions|files|production|billing`；#145 供应商账号详情＝`overview|alerts`，缺省首签 overview，
+  无读码页签隐藏且深链回落概览；#145 技能详情 `/aiplatform/skill/:id` 路由参数正则排除退役深链 `assignment` 保持 404，
+  opaque 柄含 `builtin:` 前缀时路由段与 API 路径段均 `encodeURIComponent` 编码、harness 解码还原）。
   `authOverride.permissions` 传**权限码字符串数组**（非对象数组，`hasAuth` 直查 `buttons.includes`）。

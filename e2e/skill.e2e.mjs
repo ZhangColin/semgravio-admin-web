@@ -9,7 +9,8 @@
  * 门控 `skill:write`（无写码：安装钮／行操作下拉／指派保存钮不出现，读面照常）。
  *
  * 技能列表（#67 十条）：清单渲染契约字段（无分页控件、内置在前、内置行 `-` 占位、可更新标记
- * true/false/null 三态）/ 详情抽屉三节（基本信息全字段 + frontmatter 泛型键值四型值 + 正文全文）/
+ * true/false/null 三态）/ #145 详情独立页 `/aiplatform/skill/:id`（入口／直达／返回／面包屑／刷新保留定位＋
+ * 基本信息全字段 + frontmatter 泛型键值四型值 + 正文全文 + 资源折叠＋builtin: 路径段编码回显／详情动作矩阵与门控）/
  * 安装单步表单（repoUrl + 排除目录段 tag 手输 → POST body 断言；成功不关窗切回执态「本次装入
  * N 项」+ 完成即关 + 父页刷新；失败 502 SKL_004 留窗透传）/ 动作矩阵门控（停用⇄启用互斥 +
  * 更新/卸载/留痕仅安装行——内置行仅停用）/ 停用⇄启用 / 卸载（确认 + toast + 行消失；409 SKL_008
@@ -48,6 +49,23 @@ let browser = null;
 /** 取 calls 里最后一条技能清单请求。 */
 function lastListCall(calls) {
   return calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/skills').at(-1);
+}
+
+const DETAIL_ROOT = '.aiplatform-skill-detail-page';
+
+/** 直达技能详情独立页（#145：路由段 encodeURIComponent；`builtin:` 前缀编码为 builtin%3A…）。 */
+async function gotoSkillDetail(page, skillId, query = '') {
+  await page.goto(`${BASE}/aiplatform/skill/${encodeURIComponent(skillId)}${query}`);
+  await page
+    .locator(`${DETAIL_ROOT} .skill-detail-body, ${DETAIL_ROOT} .skill-detail-error`)
+    .first()
+    .waitFor({ timeout: 15000 });
+  await sleep(300);
+}
+
+/** 取元素文本（trim；不存在空串）。 */
+async function detailText(page, selector) {
+  return ((await page.locator(selector).first().innerText().catch(() => '')) ?? '').trim();
 }
 
 /** 取 calls 里指定槽位指派读面（GET）请求数。 */
@@ -132,6 +150,7 @@ async function main() {
 
   // order fixtures 一并挂载（域间关联先例）；#134 起登录默认落 /workbench
   const { calls, state } = await installAiplatformMocks(page, { order: orderFixtures, skill: skillFixtures });
+  const dialog = page.locator('.n-dialog');
 
   /* ================= 1. 登录 → 侧栏「技能管理」菜单点亮（指派配置退役叶不在树） ================= */
   await page.goto(`${BASE}/auth/login`);
@@ -332,51 +351,187 @@ async function main() {
   const disabledRow = page.locator(ROW).filter({ hasText: 'csv-analyzer' });
   h.check('停用行：statusName 直读（停用 tag）+ 操作者', (await disabledRow.locator('.n-tag', { hasText: '停用' }).count()) > 0 && (await disabledRow.getByText('陈运营').count()) > 0);
 
-  /* ================= 14. 详情抽屉（审核面三节：基本信息全字段 + frontmatter 四型值 + 正文全文） ================= */
+  /* ================= 14. 详情独立页（#145）：入口/直达/返回/面包屑/刷新定位/全字段/frontmatter/正文/资源/builtin 编码/404 ================= */
+  const detailRoot = page.locator(DETAIL_ROOT);
   await installedRow.getByRole('button', { name: /详\s*情/ }).click();
-  const drawer = page.locator('.n-drawer');
-  await drawer.getByText('技能详情').first().waitFor({ timeout: 5000 });
-  await drawer.getByText(skillFixtures.CONTENT_MARK).waitFor({ timeout: 5000 });
-  h.check('抽屉一节：基本信息全字段（id mono＝TSID 十进制串 opaque 直显 + 名称 + 状态 tag）', (await drawer.getByText(DISABLE_ID).count()) > 0 && (await drawer.getByText('pdf-export').count()) > 0 && (await drawer.locator('.n-tag', { hasText: '启用' }).count()) > 0);
-  h.check('抽屉一节：来源/来源包/版本/操作者/可更新', (await drawer.getByText('安装').count()) > 0 && (await drawer.getByText(skillFixtures.PACK_A).count()) > 0 && (await drawer.getByText(skillFixtures.PACK_A_FROM).count()) > 0 && (await drawer.getByText('可更新').count()) > 0);
-  h.check('抽屉二节：frontmatter 原始键直出 + string/number 值', (await drawer.getByText('license', { exact: true }).count()) > 0 && (await drawer.getByText('MIT').count()) > 0 && (await drawer.getByText('version', { exact: true }).count()) > 0);
-  h.check('抽屉二节：数组值逗号并 + 布尔直读 + 对象 JSON 串', (await drawer.getByText('Read, Write, Bash').count()) > 0 && (await drawer.getByText('{"owner":"acme","tier":"gold"}').count()) > 0);
-  h.check('抽屉三节：正文全文锚点 + 多段呈现', (await drawer.getByText('## 使用约束').count()) > 0);
+  await page.waitForURL(new RegExp(`/aiplatform/skill/${DISABLE_ID}$`), { timeout: 15000 });
+  await page.locator(`${DETAIL_ROOT} .skill-detail-body`).waitFor({ timeout: 15000 });
+  h.check('列表「详情」跳独立详情页 /aiplatform/skill/:id', new URL(page.url()).pathname === `/aiplatform/skill/${DISABLE_ID}`);
+  const skillBreadcrumb = ((await page.locator('.n-breadcrumb').first().innerText().catch(() => '')) ?? '').trim();
+  h.check('技能详情页面包屑含 技能管理 与 技能详情', skillBreadcrumb.includes('技能管理') && skillBreadcrumb.includes('技能详情'), skillBreadcrumb);
+  await detailRoot.getByText(skillFixtures.CONTENT_MARK).waitFor({ timeout: 5000 });
+  h.check('详情页走 GET /skills/{id}', calls.some(c => c.method === 'GET' && c.path === `/aiplatform/skills/${DISABLE_ID}`));
+  h.check(
+    '详情头部：标题＋技能名＋opaque 柄直显＋状态 tag',
+    (await detailText(page, '.skill-detail-header')).includes('技能详情') &&
+      (await detailText(page, '.skill-detail-name')) === 'pdf-export' &&
+      (await detailText(page, '.skill-detail-id')) === DISABLE_ID &&
+      (await detailText(page, '.skill-detail-status')) === '启用'
+  );
+  h.check('详情一：基本信息全字段（id mono＝TSID 十进制串 opaque 直显 + 名称 + 状态 tag）', (await detailRoot.getByText(DISABLE_ID).count()) > 0 && (await detailRoot.getByText('pdf-export').count()) > 0 && (await detailRoot.locator('.n-tag', { hasText: '启用' }).count()) > 0);
+  h.check('详情一：来源/来源包/版本/操作者/可更新', (await detailRoot.getByText('安装').count()) > 0 && (await detailRoot.getByText(skillFixtures.PACK_A).count()) > 0 && (await detailRoot.getByText(skillFixtures.PACK_A_FROM).count()) > 0 && (await detailRoot.getByText('可更新').count()) > 0);
+  h.check('详情二：frontmatter 原始键直出 + string/number 值', (await detailRoot.getByText('license', { exact: true }).count()) > 0 && (await detailRoot.getByText('MIT').count()) > 0 && (await detailRoot.getByText('version', { exact: true }).count()) > 0);
+  h.check('详情二：数组值逗号并 + 布尔直读 + 对象 JSON 串', (await detailRoot.getByText('Read, Write, Bash').count()) > 0 && (await detailRoot.getByText('{"owner":"acme","tier":"gold"}').count()) > 0);
+  h.check('详情三：正文全文锚点 + 多段呈现', (await detailRoot.getByText('## 使用约束').count()) > 0);
   // 使用计数观测面（#71）：loadCount "12345" → 千分位；lastLoadedAt 同步直显（LocalDateTime 不折算）
-  h.check('抽屉一节：使用次数千分位（12345 → 12,345）', (await drawer.getByText('12,345').count()) > 0);
-  h.check('抽屉一节：最近使用时刻直显', (await drawer.getByText('2026-09-21 06:40:00').count()) > 0);
-  // 抽屉四节：resources NCollapse（默认全收起——头在、内容不见；点开见全文）
-  h.check('抽屉四节：scripts/ 资源节渲染（默认收起）', (await drawer.getByText('scripts/ 资源').count()) > 0 && (await drawer.getByText('E2E-RESOURCE-ANCHOR').count()) === 0);
-  await drawer.getByText('scripts/export.sh').click();
+  h.check('详情一：使用次数千分位（12345 → 12,345）', (await detailRoot.getByText('12,345').count()) > 0);
+  h.check('详情一：最近使用时刻直显', (await detailRoot.getByText('2026-09-21 06:40:00').count()) > 0);
+  // 详情四：resources NCollapse（默认全收起——头在、内容不见；点开见全文）
+  h.check('详情四：scripts/ 资源节渲染（默认收起）', (await detailRoot.getByText('scripts/ 资源').count()) > 0 && (await detailRoot.getByText('E2E-RESOURCE-ANCHOR').count()) === 0);
+  await detailRoot.getByText('scripts/export.sh').click();
   await sleep(400);
-  h.check('抽屉四节：展开面板见资源全文（pre 代码块）', (await drawer.getByText('E2E-RESOURCE-ANCHOR').count()) > 0);
-  await page.keyboard.press('Escape');
-  await sleep(600);
-  h.check('抽屉已关（行操作可达）', !(await page.locator('.n-drawer').isVisible()));
-  // 内置行详情：builtin: 柄两形制直显（opaque 串不数值化；exact 避开 pre 正文首行撞串）
-  // ＋ loadCount null →「内置不适用」两行（#71 三态之一）＋ 无 resources 节
-  await page.locator(ROW).filter({ hasText: 'web-search' }).getByRole('button', { name: /详\s*情/ }).click();
-  await drawer.getByText('builtin:web-search', { exact: true }).waitFor({ timeout: 5000 });
-  await drawer.getByText(skillFixtures.CONTENT_MARK).waitFor({ timeout: 5000 });
-  h.check('内置行抽屉：builtin: 柄两形制直显', (await drawer.getByText('builtin:web-search', { exact: true }).count()) > 0);
-  h.check('内置行抽屉：使用次数/最近使用＝「内置不适用」（null 三态）', (await drawer.getByText('内置不适用').count()) === 2);
-  h.check('内置行抽屉：无 scripts/ 资源节（空对象不渲染）', (await drawer.getByText('scripts/ 资源').count()) === 0);
-  await page.keyboard.press('Escape');
-  await sleep(600);
+  h.check('详情四：展开面板见资源全文（pre 代码块）', (await detailRoot.getByText('E2E-RESOURCE-ANCHOR').count()) > 0);
+  // 返回技能管理列表
+  await page.locator('.skill-back-btn').click();
+  await page.locator(ROW).first().waitFor({ timeout: 15000 });
+  h.check('详情返回按钮回到技能管理列表', new URL(page.url()).pathname === '/aiplatform/skill');
+  // 刷新保留定位（直达＋刷新仍在本技能详情，重新加载详情读口）
+  const detailGetsBeforeReload = calls.filter(c => c.method === 'GET' && c.path === `/aiplatform/skills/${DISABLE_ID}`).length;
+  await gotoSkillDetail(page, DISABLE_ID);
+  h.check('技能详情独立页可直达（URL 保留）', new URL(page.url()).pathname === `/aiplatform/skill/${DISABLE_ID}`);
+  await page.reload();
+  await page.locator(`${DETAIL_ROOT} .skill-detail-body`).waitFor({ timeout: 15000 });
+  await detailRoot.getByText(skillFixtures.CONTENT_MARK).waitFor({ timeout: 5000 });
+  h.check('刷新保留详情定位（id 不变＋重新加载详情读口）', new URL(page.url()).pathname === `/aiplatform/skill/${DISABLE_ID}` && calls.filter(c => c.method === 'GET' && c.path === `/aiplatform/skills/${DISABLE_ID}`).length > detailGetsBeforeReload);
+  await page.locator('.skill-back-btn').click();
+  await page.locator(ROW).first().waitFor({ timeout: 15000 });
+
+  // 列表行点击进入详情（非按钮单元格）
+  await page.locator(ROW).filter({ hasText: 'doc-writer' }).locator('td').first().click();
+  await page.waitForURL(new RegExp(`/aiplatform/skill/${EMPTY_SLOT_ROW_ID}$`), { timeout: 15000 });
+  await page.locator(`${DETAIL_ROOT} .skill-detail-body`).waitFor({ timeout: 15000 });
+  h.check('列表行点击进入技能详情页', new URL(page.url()).pathname === `/aiplatform/skill/${EMPTY_SLOT_ROW_ID}`);
   // 新装行详情：loadCount "0" →「从未加载」两行（#71 三态之二；lastLoadedAt null 同步）
-  await page.locator(ROW).filter({ hasText: 'doc-writer' }).getByRole('button', { name: /详\s*情/ }).click();
-  await drawer.getByText(skillFixtures.CONTENT_MARK).waitFor({ timeout: 5000 });
-  h.check('新装行抽屉：使用次数/最近使用＝「从未加载」（"0" 三态）', (await drawer.getByText('从未加载').count()) === 2);
-  await page.keyboard.press('Escape');
-  await sleep(600);
+  await detailRoot.getByText(skillFixtures.CONTENT_MARK).waitFor({ timeout: 5000 });
+  h.check('新装行详情：使用次数/最近使用＝「从未加载」（"0" 三态）', (await detailRoot.getByText('从未加载').count()) === 2);
+  await page.locator('.skill-back-btn').click();
+  await page.locator(ROW).first().waitFor({ timeout: 15000 });
+
   // 自产行详情：sourcePackage/version 如实直读 self（核对面如实——与清单扫视面分治）＋ 无 scripts
-  await page.locator(ROW).filter({ hasText: 'api-doc-gen' }).getByRole('button', { name: /详\s*情/ }).click();
-  await drawer.getByText(skillFixtures.CONTENT_MARK).waitFor({ timeout: 5000 });
-  h.check('自产行抽屉：来源包/版本如实直读 self', (await drawer.getByText('self', { exact: true }).count()) === 2);
-  h.check('自产行抽屉：使用次数 5（loadCount 实值）', (await drawer.getByText('2026-09-22 02:15:00').count()) > 0 && (await drawer.getByText('内置不适用').count()) === 0);
-  h.check('自产行抽屉：无 scripts/ 资源节（a-only 无 scripts）', (await drawer.getByText('scripts/ 资源').count()) === 0);
-  await page.keyboard.press('Escape');
+  await gotoSkillDetail(page, skillFixtures.SELF_SKILL_ID);
+  await detailRoot.getByText(skillFixtures.CONTENT_MARK).waitFor({ timeout: 5000 });
+  h.check('自产行详情：来源包/版本如实直读 self', (await detailRoot.getByText('self', { exact: true }).count()) === 2);
+  h.check('自产行详情：使用次数 5（loadCount 实值）', (await detailRoot.getByText('2026-09-22 02:15:00').count()) > 0 && (await detailRoot.getByText('内置不适用').count()) === 0);
+  h.check('自产行详情：无 scripts/ 资源节（a-only 无 scripts）', (await detailRoot.getByText('scripts/ 资源').count()) === 0);
+  // 内置行详情：builtin: 柄两形制直显（opaque 串不数值化）＋路由段 URL 编码（builtin%3A…）＋无 resources 节
+  await page.goto(`${BASE}/aiplatform/skill`);
+  await page.locator(ROW).first().waitFor({ timeout: 15000 });
+  await page.locator(ROW).filter({ hasText: 'web-search' }).getByRole('button', { name: /详\s*情/ }).click();
+  await page.waitForURL(/\/aiplatform\/skill\/builtin%3Aweb-search$/, { timeout: 15000 });
+  await page.locator(`${DETAIL_ROOT} .skill-detail-body`).waitFor({ timeout: 15000 });
+  h.check('技能 id 含 builtin: 前缀：路由段 URL 编码（/aiplatform/skill/builtin%3Aweb-search）', new URL(page.url()).pathname === '/aiplatform/skill/builtin%3Aweb-search');
+  h.check('技能详情 API 路径段同步编码（GET /skills/builtin%3Aweb-search）', calls.some(c => c.method === 'GET' && c.path === '/aiplatform/skills/builtin%3Aweb-search'));
+  await detailRoot.getByText(skillFixtures.CONTENT_MARK).waitFor({ timeout: 5000 });
+  h.check('内置行详情：builtin: 柄回显还原 opaque 原值（builtin:web-search）', (await detailRoot.getByText('builtin:web-search', { exact: true }).count()) > 0 && (await detailText(page, '.skill-detail-id')) === 'builtin:web-search');
+  h.check('内置行详情：使用次数/最近使用＝「内置不适用」（null 三态）', (await detailRoot.getByText('内置不适用').count()) === 2);
+  h.check('内置行详情：无 scripts/ 资源节（空对象不渲染）', (await detailRoot.getByText('scripts/ 资源').count()) === 0);
+  // 编码详情页刷新保留定位（重新回显同一 opaque 柄）
+  await page.reload();
+  await page.locator(`${DETAIL_ROOT} .skill-detail-body`).waitFor({ timeout: 15000 });
+  h.check('builtin: 详情刷新保留编码路由与回显', new URL(page.url()).pathname === '/aiplatform/skill/builtin%3Aweb-search' && (await detailRoot.getByText('builtin:web-search', { exact: true }).count()) > 0);
+  // 未知技能：404 SKL_001 原文页内展示＋返回按钮在场
+  await page.goto(`${BASE}/aiplatform/skill/999999999999`);
+  await page.locator(`${DETAIL_ROOT} .skill-detail-error`).waitFor({ timeout: 15000 });
+  const skillErrText = await page.locator(`${DETAIL_ROOT} .skill-detail-error`).innerText();
+  h.check('查无技能详情 404 SKL_001 原文页内展示', skillErrText.includes('SKL_001'), skillErrText);
+  h.check('技能详情错误态仍带返回按钮', (await page.locator('.skill-back-btn').count()) === 1);
+
+  /* ================= 14b. 详情页动作矩阵与服务：停用⇄启用／留痕／更新（no-op）／卸载失败门控 ================= */
+  await gotoSkillDetail(page, DISABLE_ID);
+  await detailRoot.getByText(skillFixtures.CONTENT_MARK).waitFor({ timeout: 5000 });
+  h.check(
+    '安装行详情：安装／停用／更新／卸载／留痕按钮全在场',
+    (await page.locator('.skill-action-install').count()) === 1 &&
+      (await page.locator('.skill-action-toggle').count()) === 1 &&
+      (await detailText(page, '.skill-action-toggle')) === '停用' &&
+      (await page.locator('.skill-action-update').count()) === 1 &&
+      (await page.locator('.skill-action-uninstall').count()) === 1 &&
+      (await page.locator('.skill-action-traces').count()) === 1
+  );
+  // 详情页安装入口（复用安装单步表单 modal；取消即收口）
+  await page.locator('.skill-action-install').click();
+  await page.locator('.n-modal').getByText('安装技能').first().waitFor({ timeout: 5000 });
+  await page.locator('.n-modal').getByRole('button', { name: /取\s*消/ }).click();
+  await sleep(400);
+  h.check('详情安装入口打开安装表单 modal 且可取消关闭', (await page.locator('.n-modal').isVisible()) === false);
+  // 详情页停用→启用（二次确认＋回读刷新）
+  const detailGetsBeforeToggle = calls.filter(c => c.method === 'GET' && c.path === `/aiplatform/skills/${DISABLE_ID}`).length;
+  await page.locator('.skill-action-toggle').click();
+  await dialog.getByText('停用技能').waitFor({ timeout: 5000 });
+  h.check('详情停用确认框：目标对账（技能名）+ 可逆提示', (await dialog.getByText('目标：pdf-export').count()) > 0 && (await dialog.getByText('可逆').count()) > 0);
+  await dialog.getByRole('button', { name: /确\s*认/ }).click();
+  const detailDisabledToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('技能已停用')));
+  h.check('详情停用成功 toast + POST disable 端点', Boolean(detailDisabledToast) && calls.some(c => c.method === 'POST' && c.path === `/aiplatform/skills/${DISABLE_ID}/disable`));
   await sleep(600);
+  h.check(
+    '详情停用后回读：状态翻停用＋按钮切启用',
+    (await detailText(page, '.skill-detail-status')) === '停用' &&
+      (await detailText(page, '.skill-action-toggle')) === '启用' &&
+      calls.filter(c => c.method === 'GET' && c.path === `/aiplatform/skills/${DISABLE_ID}`).length === detailGetsBeforeToggle + 1
+  );
+  await page.locator('.skill-action-toggle').click();
+  await dialog.getByText('启用技能').waitFor({ timeout: 5000 });
+  await dialog.getByRole('button', { name: /确\s*认/ }).click();
+  const detailEnabledToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('技能已启用')));
+  h.check('详情启用成功 toast + POST enable 端点', Boolean(detailEnabledToast) && calls.some(c => c.method === 'POST' && c.path === `/aiplatform/skills/${DISABLE_ID}/enable`));
+  await sleep(600);
+  h.check('详情启用后回读：状态恢复启用＋按钮切停用', (await detailText(page, '.skill-detail-status')) === '启用' && (await detailText(page, '.skill-action-toggle')) === '停用');
+  // 详情页留痕抽屉（按来源包 query、倒序；更新前预排 2 条）
+  await page.locator('.skill-action-traces').click();
+  const pageDrawer = page.locator('.n-drawer');
+  await pageDrawer.getByText('更新留痕').first().waitFor({ timeout: 5000 });
+  await sleep(600);
+  const detailTracesCall = calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/skills/update-traces').at(-1);
+  h.check('详情留痕按来源包 query（sourcePackage 必传）', new URLSearchParams(detailTracesCall?.query ?? '').get('sourcePackage') === skillFixtures.PACK_A, detailTracesCall?.query);
+  const detailTimelineItems = pageDrawer.locator('.n-timeline .n-timeline-item');
+  await detailTimelineItems.first().waitFor({ timeout: 5000 });
+  h.check('详情留痕时间线 2 条（更新前预排）', (await detailTimelineItems.count()) === 2, `实际 ${await detailTimelineItems.count()} 条`);
+  await pageDrawer.locator('.n-base-close').first().click();
+  await sleep(400);
+  await page.goto(`${BASE}/aiplatform/skill`);
+  await page.locator(ROW).first().waitFor({ timeout: 15000 });
+
+  // 详情页显式更新（no-op from==to）：doc-writer 详情 → 确认 → 回执态 modal → 完成 → 详情回读
+  await gotoSkillDetail(page, EMPTY_SLOT_ROW_ID);
+  await detailRoot.getByText(skillFixtures.CONTENT_MARK).waitFor({ timeout: 5000 });
+  await page.locator('.skill-action-update').click();
+  await dialog.getByText('更新技能包').waitFor({ timeout: 5000 });
+  h.check('详情更新确认框：来源包对账（PACK_C）', (await dialog.getByText(`来源包：${skillFixtures.PACK_C}`).count()) > 0);
+  await dialog.getByRole('button', { name: /确\s*认/ }).click();
+  await page.locator('.n-modal').getByText('更新完成').first().waitFor({ timeout: 5000 });
+  h.check('详情更新回执态：no-op 显式「远端未前进，未落痕」', (await page.locator('.n-modal').getByText('远端未前进，未落痕').count()) > 0);
+  await page.locator('.n-modal').getByRole('button', { name: /完\s*成/ }).click();
+  await sleep(600);
+  h.check('详情更新完成后仍停留在本技能详情并回读', new URL(page.url()).pathname === `/aiplatform/skill/${EMPTY_SLOT_ROW_ID}` && (await detailRoot.getByText(skillFixtures.CONTENT_MARK).count()) > 0);
+  // 详情页卸载失败：409 SKL_008 透传、留详情
+  state.failNextSkillUninstall = true;
+  await page.locator('.skill-action-uninstall').click();
+  await dialog.getByText('卸载技能').waitFor({ timeout: 5000 });
+  await dialog.getByRole('button', { name: /确\s*认/ }).click();
+  const detailUninstallFailToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('SKL_008')));
+  h.check('详情卸载失败 toast 透传 provider message（SKL_008）', Boolean(detailUninstallFailToast), JSON.stringify(detailUninstallFailToast));
+  await sleep(600);
+  h.check('详情卸载失败后仍在详情页且内容保留', new URL(page.url()).pathname === `/aiplatform/skill/${EMPTY_SLOT_ROW_ID}` && (await detailRoot.getByText(skillFixtures.CONTENT_MARK).count()) > 0);
+  // 内置行详情：仅停用（无更新/卸载/留痕）
+  await gotoSkillDetail(page, 'builtin:web-search');
+  h.check(
+    '内置行详情：仅停用按钮（更新／卸载／留痕不可达不出现）',
+    (await page.locator('.skill-action-toggle').count()) === 1 &&
+      (await page.locator('.skill-action-update').count()) === 0 &&
+      (await page.locator('.skill-action-uninstall').count()) === 0 &&
+      (await page.locator('.skill-action-traces').count()) === 0
+  );
+  // 自产行详情：仅停用
+  await gotoSkillDetail(page, skillFixtures.SELF_SKILL_ID);
+  h.check(
+    '自产行详情：仅停用按钮（更新／卸载／留痕不可达不出现）',
+    (await page.locator('.skill-action-toggle').count()) === 1 &&
+      (await page.locator('.skill-action-update').count()) === 0 &&
+      (await page.locator('.skill-action-uninstall').count()) === 0 &&
+      (await page.locator('.skill-action-traces').count()) === 0
+  );
+  await page.goto(`${BASE}/aiplatform/skill`);
+  await page.locator(ROW).first().waitFor({ timeout: 15000 });
 
   /* ================= 15. 动作矩阵门控：互斥 + 安装行专属（不可达不出现） ================= */
   const builtinRow = page.locator(ROW).filter({ hasText: 'web-search' });
@@ -392,7 +547,6 @@ async function main() {
 
   /* ================= 16. 停用链：确认（目标对账）→ POST disable → toast + 行态翻转 ================= */
   await pickRowAction(page, installedRow, '停用');
-  const dialog = page.locator('.n-dialog');
   await dialog.getByText('停用技能').waitFor({ timeout: 5000 });
   h.check('停用确认框：目标对账（技能名）+ 可逆提示', (await dialog.getByText('目标：pdf-export').count()) > 0 && (await dialog.getByText('可逆').count()) > 0);
   await dialog.getByRole('button', { name: /确\s*认/ }).click();
@@ -410,16 +564,19 @@ async function main() {
   await sleep(600);
   h.check('启用后行恢复启用态（tag）', (await disabledRow.locator('.n-tag', { hasText: '启用' }).count()) > 0);
 
-  /* ================= 18. 卸载链：不可逆确认 → DELETE → toast + 行消失（回执不消费） ================= */
-  const uninstallRow = page.locator(ROW).filter({ hasText: 'seo-audit' });
-  await pickRowAction(page, uninstallRow, '卸载');
+  /* ================= 18. 卸载链（详情页）：不可逆确认 → DELETE → toast + 回列表行消失（回执不消费） ================= */
+  await gotoSkillDetail(page, UNINSTALL_ID);
+  await detailRoot.getByText('seo-audit').first().waitFor({ timeout: 5000 });
+  await page.locator('.skill-action-uninstall').click();
   await dialog.getByText('卸载技能').waitFor({ timeout: 5000 });
   h.check('卸载确认框：目标对账 + 指派守卫提示（先解绑）', (await dialog.getByText('目标：seo-audit').count()) > 0 && (await dialog.getByText('先解绑').count()) > 0);
   await dialog.getByRole('button', { name: /确\s*认/ }).click();
   const uninstalledToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('技能已卸载')));
   h.check('卸载成功 toast（回执不消费）+ DELETE 端点', Boolean(uninstalledToast) && calls.some(c => c.method === 'DELETE' && c.path === `/aiplatform/skills/${UNINSTALL_ID}`));
+  await page.waitForURL(url => url.pathname === '/aiplatform/skill', { timeout: 15000 });
+  await page.locator(ROW).first().waitFor({ timeout: 15000 });
   await sleep(600);
-  h.check('卸载后行消失（清单 8 行）', (await page.locator(ROW).filter({ hasText: 'seo-audit' }).count()) === 0 && (await page.locator(ROW).count()) === 8, `实际 ${await page.locator(ROW).count()} 行`);
+  h.check('卸载后自动回列表且行消失（清单 8 行）', (await page.locator(ROW).filter({ hasText: 'seo-audit' }).count()) === 0 && (await page.locator(ROW).count()) === 8, `实际 ${await page.locator(ROW).count()} 行`);
 
   /* ================= 19. 卸载失败链：409 SKL_008 透传 toast、行保留 ================= */
   state.failNextSkillUninstall = true;
@@ -524,7 +681,7 @@ async function main() {
   await page.locator('.n-drawer').getByText('暂无更新留痕').waitFor({ timeout: 5000 });
   h.check('未更新过来源包：留痕空态', true);
 
-  /* ================= 26. 写码门控 skill:write：无写码时安装钮／行操作下拉／指派保存钮不出现，读面照常 ================= */
+  /* ================= 26. 代码门控 skill:read／skill:write：无写码时写入口不出现、读面照常；无读码 403 零请求 ================= */
   const noWriteContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const noWritePage = await noWriteContext.newPage();
   const noWriteMock = await installAiplatformMocks(noWritePage, {
@@ -532,7 +689,7 @@ async function main() {
     skill: skillFixtures,
     authOverride: {
       roleCodes: ['OPERATOR'],
-      permissions: [{ code: 'admin:aiplatform:skill:read', name: 'AI 平台 / 技能管理查看' }]
+      permissions: ['admin:aiplatform:skill:read']
     }
   });
   await noWritePage.goto(`${BASE}/auth/login`);
@@ -559,8 +716,57 @@ async function main() {
     (await noWriteBuiltinRow.getByRole('button', { name: /^操\s*作$/ }).count()) === 0 &&
       (await noWriteBuiltinRow.getByRole('button', { name: /详\s*情/ }).count()) === 1
   );
+  // 技能详情页：读面照常、写动作按钮不出现、留痕读动作照常
+  await noWritePage.goto(`${BASE}/aiplatform/skill/${DISABLE_ID}`);
+  await noWritePage.locator(`${DETAIL_ROOT} .skill-detail-body`).waitFor({ timeout: 15000 });
+  await noWritePage.locator(DETAIL_ROOT).getByText(skillFixtures.CONTENT_MARK).waitFor({ timeout: 5000 });
+  h.check(
+    '缺 skill:write：详情页读面照常（内容在场）但安装／停用／更新／卸载写按钮不出现、留痕按钮照常',
+    (await noWritePage.locator('.skill-action-install').count()) === 0 &&
+      (await noWritePage.locator('.skill-action-toggle').count()) === 0 &&
+      (await noWritePage.locator('.skill-action-update').count()) === 0 &&
+      (await noWritePage.locator('.skill-action-uninstall').count()) === 0 &&
+      (await noWritePage.locator('.skill-action-traces').count()) === 1
+  );
   h.check('缺 skill:write：写动作零写请求（全程无 POST/PUT/DELETE /skills）', noWriteMock.calls.every(c => c.method === 'GET' || !c.path.startsWith('/aiplatform/skills')));
   await noWriteContext.close();
+
+  // 无 skill:read 码（即使带 write 码）：列表与详情均 403 无权提示、零读口请求
+  const noReadContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const noReadPage = await noReadContext.newPage();
+  const noReadMock = await installAiplatformMocks(noReadPage, {
+    order: orderFixtures,
+    skill: skillFixtures,
+    authOverride: {
+      roleCodes: ['OPERATOR'],
+      permissions: ['admin:aiplatform:order:read', 'admin:aiplatform:skill:write']
+    }
+  });
+  await noReadPage.goto(`${BASE}/auth/login`);
+  await noReadPage.getByPlaceholder('请输入用户名').fill('operator');
+  await noReadPage.getByPlaceholder('请输入密码').fill('Hcy@2026');
+  await noReadPage.getByRole('button', { name: /确\s*认/ }).click();
+  await noReadPage.waitForURL(/\/workbench/, { timeout: 15000 });
+  await noReadPage.goto(`${BASE}/aiplatform/skill`);
+  await noReadPage.locator('.skill-list-denied').waitFor({ timeout: 15000 });
+  await sleep(500);
+  h.check(
+    '缺 skill:read：列表 403 无权提示（含缺码说明）且零技能请求',
+    ((await noReadPage.locator('.skill-list-denied').innerText()) ?? '').includes('admin:aiplatform:skill:read') &&
+      noReadMock.calls.every(c => !c.path.startsWith('/aiplatform/skills'))
+  );
+  const noReadCallsBefore = noReadMock.calls.length;
+  await noReadPage.goto(`${BASE}/aiplatform/skill/${DISABLE_ID}`);
+  await noReadPage.locator(`${DETAIL_ROOT} .skill-detail-denied`).waitFor({ timeout: 15000 });
+  await sleep(500);
+  h.check(
+    '缺 skill:read：详情 403 无权提示且零详情读口请求',
+    ((await noReadPage.locator(`${DETAIL_ROOT} .skill-detail-denied`).innerText()) ?? '').includes('admin:aiplatform:skill:read') &&
+      noReadMock.calls
+        .slice(noReadCallsBefore)
+        .every(c => !c.path.startsWith('/aiplatform/skills'))
+  );
+  await noReadContext.close();
 
   /* ================= 27. 空选项集引导：零安装行 → NEmpty＋跳技能管理（无裸空表、无保存钮） ================= */
   // 构造「从未安装过技能」实态：清单只余内置/自产行（builtin 不列选项集，source 过滤后为空——真链
