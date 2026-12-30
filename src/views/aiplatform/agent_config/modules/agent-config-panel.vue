@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * 智能体配置面板（#69 初建；#118 原地精简；#127 追平 #122——23 件读面＋8 件全量 PUT＋20 件留痕）。
+ * 智能体配置面板（#69 初建；#118 原地精简；#127 追平 #122——23 件读面＋8 件全量 PUT；#146 移入详情页「配置」签）。
  *
  * 读面 23 件全量呈现：生效值两件（systemPrompt/modelConfigKey）＋覆盖标记 tag（已覆盖/枚举默认）＋
  * 枚举默认预览（defaultSystemPrompt 弹层/defaultModelConfigKey 内联）＋增强工具开关两件存储态
@@ -11,19 +11,17 @@
  * PUT 8 件全量终态语义：表单初始化拉齐 23 件，保存回传恰好 8 件（未修改的安全开关与上限携带当前值，
  * 未覆盖且等于默认的字段传 null 防误写覆盖，0 显式保留为 0、空输入传 null；小数在输入层拦截）；
  * 「清空覆盖」为字段级显式按钮（将对应覆盖置 null、其余七件保持已保存态发 8 件全量 PUT 回落默认）。
- * 留痕 20 件只渲染 old≠new 的变化项（null 显「（默认）」、上限 0 显「不限」）；回滚＝确认后 old 八件快照 PUT 写回。
+ * 变更留痕与回滚另置详情页「变更留痕」签（agent-config-traces-panel）。
  */
 import { computed, onMounted, reactive, ref } from 'vue';
 import { AGENT_CONFIG_UPDATE_AUTH, agentKeyLabel } from '@/constants/aiplatform';
 import {
   fetchGetAiplatformAgentConfig,
-  fetchGetAiplatformAgentConfigTraces,
   fetchUpdateAiplatformAgentConfig
 } from '@/service/api';
 import { useAuth } from '@/hooks/business/auth';
 import { $t } from '@/locales';
 import { formatDateTime } from '@/utils/common';
-import { AGENT_TRACE_FIELD_LABEL, agentTraceChangedFields, formatAgentTraceValue } from './agent-config-trace';
 import ModelConfigSelect from './model-config-select.vue';
 
 defineOptions({ name: 'AgentConfigPanel' });
@@ -93,7 +91,6 @@ const loading = ref(false);
 const saving = ref(false);
 const clearingField = ref<ClearableField | null>(null);
 const config = ref<Api.Aiplatform.AgentConfig | null>(null);
-const traces = ref<Api.Aiplatform.AgentConfigTrace[]>([]);
 
 /** 编辑态（初始化从 GET 23 件读面拉齐；保存时按 8 件全量 PUT 提交；上限以数字串编辑以区分空与 0）。 */
 const form = reactive<{
@@ -132,26 +129,22 @@ const lastWriteText = computed(() => {
   });
 });
 
-/** 进入即并行拉 23 件读面＋20 件留痕；成功拉齐编辑态（失败走 onError 透传，卡面留空态）。 */
+/** 进入即拉 23 件读面；成功拉齐编辑态（失败走 onError 透传，卡面留空态）。 */
 async function load() {
   loading.value = true;
-  const [configRes, tracesRes] = await Promise.all([
-    fetchGetAiplatformAgentConfig(props.agentKey),
-    fetchGetAiplatformAgentConfigTraces(props.agentKey)
-  ]);
-  if (!configRes.error && configRes.data) {
-    config.value = configRes.data;
-    form.systemPrompt = configRes.data.systemPrompt;
-    form.modelConfigKey = configRes.data.modelConfigKey;
-    form.webSearchEnabled = configRes.data.webSearchEnabled;
-    form.fetchUrlEnabled = configRes.data.fetchUrlEnabled;
-    form.safetyCheckEnabled = configRes.data.safetyCheckEnabled;
-    form.roundsLimit = String(configRes.data.roundsLimit);
-    form.durationLimitMinutes = String(configRes.data.durationLimitMinutes);
-    form.promptTokensLimit = String(configRes.data.promptTokensLimit);
-  }
-  if (!tracesRes.error) traces.value = tracesRes.data ?? [];
+  const { data, error } = await fetchGetAiplatformAgentConfig(props.agentKey);
   loading.value = false;
+  if (!error && data) {
+    config.value = data;
+    form.systemPrompt = data.systemPrompt;
+    form.modelConfigKey = data.modelConfigKey;
+    form.webSearchEnabled = data.webSearchEnabled;
+    form.fetchUrlEnabled = data.fetchUrlEnabled;
+    form.safetyCheckEnabled = data.safetyCheckEnabled;
+    form.roundsLimit = String(data.roundsLimit);
+    form.durationLimitMinutes = String(data.durationLimitMinutes);
+    form.promptTokensLimit = String(data.promptTokensLimit);
+  }
 }
 
 /** 上限输入层拦截：仅非负整数（小数/负号/字母在输入层即拒，不进入表单值）。 */
@@ -245,32 +238,6 @@ async function handleClearOverride(field: ClearableField) {
     );
     load();
   }
-}
-
-/** 回滚＝把该次变更前 old 八件快照 PUT 写回（一次新变更、将留新痕）→ toast＋双卡刷新。 */
-function handleRollback(trace: Api.Aiplatform.AgentConfigTrace) {
-  window.$dialog?.warning({
-    title: $t('page.aiplatform.agentConfig.traces.rollbackTitle'),
-    content: $t('page.aiplatform.agentConfig.traces.rollbackTip'),
-    positiveText: $t('common.confirm'),
-    negativeText: $t('common.cancel'),
-    onPositiveClick: async () => {
-      const { error: err } = await fetchUpdateAiplatformAgentConfig(props.agentKey, {
-        systemPrompt: trace.oldSystemPrompt,
-        modelConfigKey: trace.oldModelConfigKey,
-        webSearchEnabled: trace.oldWebSearchEnabled,
-        fetchUrlEnabled: trace.oldFetchUrlEnabled,
-        safetyCheckEnabled: trace.oldSafetyCheckEnabled,
-        roundsLimit: trace.oldRoundsLimit,
-        durationLimitMinutes: trace.oldDurationLimitMinutes,
-        promptTokensLimit: trace.oldPromptTokensLimit
-      });
-      if (!err) {
-        window.$message?.success($t('page.aiplatform.agentConfig.traces.rolledBack'));
-        load();
-      }
-    }
-  });
 }
 
 onMounted(load);
@@ -481,49 +448,6 @@ onMounted(load);
           </NButton>
         </div>
       </template>
-    </NCard>
-
-    <!-- 留痕时间线卡（20 件）：倒序、只渲染变化项、null 显（默认）、上限 0 显不限、8 件快照回滚 -->
-    <NCard :title="$t('page.aiplatform.agentConfig.traces.title')" :bordered="false" size="small">
-      <div v-if="loading" class="flex-center min-h-120px">
-        <NSpin />
-      </div>
-      <div v-else-if="traces.length" class="pt-8px">
-        <NTimeline size="large">
-          <NTimelineItem v-for="trace in traces" :key="trace.id" type="info" :time="formatDateTime(trace.operatedAt)">
-            <template v-if="agentTraceChangedFields(trace).length">
-              <div v-for="field in agentTraceChangedFields(trace)" :key="field.key" class="mt-2px text-13px">
-                <span class="text-[var(--n-text-color-3)]">{{ $t(AGENT_TRACE_FIELD_LABEL[field.key]) }}：</span>
-                <span
-                  class="inline-block max-w-480px truncate align-middle font-mono"
-                  :title="formatAgentTraceValue(field.key, field.from)"
-                >
-                  {{ formatAgentTraceValue(field.key, field.from) }}
-                </span>
-                <span class="mx-4px">→</span>
-                <span
-                  class="inline-block max-w-480px truncate align-middle font-mono"
-                  :title="formatAgentTraceValue(field.key, field.to)"
-                >
-                  {{ formatAgentTraceValue(field.key, field.to) }}
-                </span>
-              </div>
-            </template>
-            <div v-else class="mt-2px text-12px text-gray-400">
-              {{ $t('page.aiplatform.agentConfig.traces.noVisibleChange') }}
-            </div>
-            <div class="mt-4px flex items-center justify-between">
-              <span class="text-12px text-[var(--n-text-color-3)]">{{ trace.operatorName }}</span>
-              <NButton v-if="canUpdate" size="tiny" quaternary type="warning" @click="handleRollback(trace)">
-                {{ $t('page.aiplatform.agentConfig.traces.rollback') }}
-              </NButton>
-            </div>
-          </NTimelineItem>
-        </NTimeline>
-      </div>
-      <div v-else class="flex-center min-h-120px text-14px text-gray-400">
-        {{ $t('page.aiplatform.agentConfig.traces.empty') }}
-      </div>
     </NCard>
   </div>
 </template>

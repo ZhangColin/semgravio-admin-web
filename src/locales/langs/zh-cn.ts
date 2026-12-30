@@ -1921,6 +1921,26 @@ const local: App.I18n.Schema = {
       /** 智能体配置页（#69 初建；#118 两座＋13 件读面＋4 件全量 PUT＋边缘四把＋工具面；#127 追平——23 件读面／8 件全量写／20 件留痕／工具双槽位）。 */
       agentConfig: {
         title: '智能体配置',
+        detailTitle: '智能体配置详情',
+        back: '返回智能体配置',
+        noPermission: '当前账号无权查看智能体配置（缺少 admin:aiplatform:agent-config:read 权限）',
+        notFoundTitle: '智能体配置不存在',
+        notFoundTip: '未知的配置键：{agentKey}',
+        detail: '详情',
+        detailTabs: {
+          config: '配置',
+          traces: '变更留痕',
+          edge: '边缘调用点',
+          tools: '工具面'
+        },
+        list: {
+          agentKey: '配置键',
+          agentName: '名称',
+          modelConfigKey: '生效模型配置',
+          systemPrompt: '系统提示词',
+          lastWrite: '最近写者',
+          updatedAt: '更新时间'
+        },
         tab: {
           tools: '工具面',
           edge: '边缘调用点'
@@ -2584,6 +2604,17 @@ const local: App.I18n.Schema = {
       },
       /** 能力配置域（#125——BFF #149 镜像 aiplatform #708：两能力卡片＋候选队列编排＋编排留痕）。 */
       capabilityConfig: {
+        title: '能力配置',
+        detailTitle: '能力配置详情',
+        back: '返回能力配置',
+        loadErrorTitle: '能力配置加载失败',
+        notFoundTitle: '能力配置不存在',
+        notFoundTip: '未找到能力键「{capabilityKey}」对应的能力配置。',
+        detail: '详情',
+        detailTabs: {
+          candidates: '候选队列',
+          traces: '编排留痕'
+        },
         noPermission: '当前账号无权查看能力配置（缺少 admin:aiplatform:capability-config:read 权限）',
         queueHint: '优先级升序，小者先；首位即首选；含停用行。',
         refresh: '刷新队列',
@@ -2591,6 +2622,10 @@ const local: App.I18n.Schema = {
         traces: '编排留痕',
         create: '新增候选',
         columns: {
+          displayName: '能力名称',
+          capabilityKey: '能力键',
+          candidateCount: '候选数',
+          primaryCandidate: '首选候选',
           priority: '优先级',
           providerKey: '账号键',
           vendor: '归一供应商',
@@ -2671,6 +2706,20 @@ const local: App.I18n.Schema = {
       },
       modelConfig: {
         title: '模型配置',
+        detailTitle: '模型配置详情',
+        back: '返回模型配置',
+        noPermission: '当前账号无权查看模型配置（缺少 admin:aiplatform:model-config:read 权限）',
+        loadErrorTitle: '模型配置加载失败',
+        deletedTitle: '配置已删除',
+        deletedTip: '配置已删除；可在下方变更留痕中按旧值回滚重建。',
+        detail: '详情',
+        updatedAt: '更新时间',
+        detailTabs: {
+          overview: '概览',
+          candidates: '候选队列',
+          candidateTraces: '编排留痕',
+          traces: '变更留痕'
+        },
         configKey: '语义键',
         providerKey: '所属供应商账号',
         modelName: '实际模型名',

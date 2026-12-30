@@ -531,7 +531,7 @@ export const agentToolKindTagColor: Record<Api.Aiplatform.AgentToolKind, NaiveUI
   HARNESS_BUILTIN: 'default'
 };
 
-/** 配置读权限码（仅边缘调用点签显隐；两座与工具面签不设页内门控）。 */
+/** 配置读权限码（#146：列表页与详情页读面门控；无码不发请求、呈现 403 无权提示）。 */
 export const AGENT_CONFIG_READ_AUTH = 'admin:aiplatform:agent-config:read';
 
 /** 配置写权限码（#135：配置更新收拢至 agent-config:write；门控编辑卡保存钮、显式清空覆盖钮与留痕条目「回滚」）。 */
@@ -539,6 +539,11 @@ export const AGENT_CONFIG_UPDATE_AUTH = 'admin:aiplatform:agent-config:write';
 
 /** 工具开关权限码（门控增强工具 NSwitch 可操作；无码 disabled 呈现态；#135：工具面并入 agent-config:write）。 */
 export const AGENT_TOOL_TOGGLE_AUTH = 'admin:aiplatform:agent-config:write';
+
+/** 智能体配置详情页签（#146：配置／变更留痕／边缘调用点／工具面四签；query `tab` 值，首签 config）。 */
+export const AGENT_CONFIG_DETAIL_TABS = ['config', 'traces', 'edge', 'tools'] as const;
+
+export type AgentConfigDetailTab = (typeof AGENT_CONFIG_DETAIL_TABS)[number];
 
 /* ---- 合同域（#87 A 批 T1——六态人工承接；门控矩阵单点＝workspace 先例；#141 追平）---- */
 
@@ -683,7 +688,15 @@ export const providerAccountBalanceAuth = {
 } as const;
 
 /* ---- 模型配置域（#111——#554 档位域整体改名、旧码族不留双写；CRUD/停用态/留痕回滚；
- * 读写分权、每写一码）---- */
+ * 读写分权、每写一码；#146 详情独立页）---- */
+
+/** 模型配置读权限码（#146：列表与详情读面共用；无码不发请求、呈现 403 无权提示）。 */
+export const MODEL_CONFIG_READ_AUTH = 'admin:aiplatform:model-config:read';
+
+/** 模型配置详情页签（#146：概览／候选队列／编排留痕／变更留痕四签；query `tab` 值，首签 overview）。 */
+export const MODEL_CONFIG_DETAIL_TABS = ['overview', 'candidates', 'candidate-traces', 'traces'] as const;
+
+export type ModelConfigDetailTab = (typeof MODEL_CONFIG_DETAIL_TABS)[number];
 
 /** 配置三写动作（权限码 Record 的键约束；读面三端点共用 read 一码不逐项门控）。 */
 export type ModelConfigAction = 'create' | 'update' | 'delete';
@@ -845,6 +858,11 @@ export const RUN_RECORD_KIND_RECORD: Record<number, App.I18n.I18nKey> = {
 
 /** 能力配置读权限码（hasAuth 门控用；清单/候选队列/留痕三读共用一码，与菜单叶 350 RBAC 口径同源）。 */
 export const CAPABILITY_CONFIG_READ_AUTH = 'admin:aiplatform:capability-config:read';
+
+/** 能力配置详情页签（#146：候选队列／编排留痕两签；query `tab` 值，首签 candidates）。 */
+export const CAPABILITY_CONFIG_DETAIL_TABS = ['candidates', 'traces'] as const;
+
+export type CapabilityConfigDetailTab = (typeof CAPABILITY_CONFIG_DETAIL_TABS)[number];
 
 /** 能力配置三写动作（权限码 Record 的键约束）。 */
 export type CapabilityConfigAction = 'create' | 'update' | 'delete';

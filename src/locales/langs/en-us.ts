@@ -1923,6 +1923,26 @@ const local: App.I18n.Schema = {
       /** Agent config page (#69; #118 two agents, 13-field read model, 4-field full PUT, four edge points, tools; #127 23-field read/8-field full PUT/20-field traces/two-slot tools). */
       agentConfig: {
         title: 'Agent Config',
+        detailTitle: 'Agent Config Detail',
+        back: 'Back to Agent Configs',
+        noPermission: 'No permission to view agent config (missing admin:aiplatform:agent-config:read)',
+        notFoundTitle: 'Agent config not found',
+        notFoundTip: 'Unknown config key: {agentKey}',
+        detail: 'Detail',
+        detailTabs: {
+          config: 'Config',
+          traces: 'Change Traces',
+          edge: 'Edge Calls',
+          tools: 'Tools'
+        },
+        list: {
+          agentKey: 'Config Key',
+          agentName: 'Name',
+          modelConfigKey: 'Effective Model Config',
+          systemPrompt: 'System Prompt',
+          lastWrite: 'Last Write',
+          updatedAt: 'Updated At'
+        },
         tab: {
           tools: 'Tools',
           edge: 'Edge Calls'
@@ -2586,6 +2606,17 @@ const local: App.I18n.Schema = {
       },
       /** Capability config domain (#125 — BFF #149 mirror of aiplatform #708: two capability cards + candidate queue orchestration + traces). */
       capabilityConfig: {
+        title: 'Capability Config',
+        detailTitle: 'Capability Config Detail',
+        back: 'Back to Capability Config',
+        loadErrorTitle: 'Failed to load capability config',
+        notFoundTitle: 'Capability config not found',
+        notFoundTip: 'No capability config found for capability key "{capabilityKey}".',
+        detail: 'Detail',
+        detailTabs: {
+          candidates: 'Candidate Queue',
+          traces: 'Orchestration Traces'
+        },
         noPermission: 'You do not have permission to view capability config (missing admin:aiplatform:capability-config:read)',
         queueHint: 'Lower priority first; the first candidate is primary; disabled rows are kept in the queue.',
         refresh: 'Refresh Queue',
@@ -2593,6 +2624,10 @@ const local: App.I18n.Schema = {
         traces: 'Traces',
         create: 'Add Candidate',
         columns: {
+          displayName: 'Capability Name',
+          capabilityKey: 'Capability Key',
+          candidateCount: 'Candidates',
+          primaryCandidate: 'Primary Candidate',
           priority: 'Priority',
           providerKey: 'Account Key',
           vendor: 'Normalized Vendor',
@@ -2673,6 +2708,20 @@ const local: App.I18n.Schema = {
       },
       modelConfig: {
         title: 'Model Configs',
+        detailTitle: 'Model Config Detail',
+        back: 'Back to Model Configs',
+        noPermission: 'No permission to view model configs (missing admin:aiplatform:model-config:read)',
+        loadErrorTitle: 'Failed to load model config',
+        deletedTitle: 'Config deleted',
+        deletedTip: 'This config has been deleted; roll back a trace below to recreate it from old values.',
+        detail: 'Detail',
+        updatedAt: 'Updated At',
+        detailTabs: {
+          overview: 'Overview',
+          candidates: 'Candidate Queue',
+          candidateTraces: 'Orchestration Traces',
+          traces: 'Change Traces'
+        },
         configKey: 'Config Key',
         providerKey: 'Provider Account',
         modelName: 'Model Name',

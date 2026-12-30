@@ -123,6 +123,60 @@ export function createAiplatformLocalDetailRoutes(): RouteRecordRaw[] {
       ]
     },
     {
+      // #146 模型配置详情：configKey 路径段寻址（概览／候选队列／编排留痕／变更留痕四签）。
+      path: '/aiplatform/model/config/:configKey',
+      component: BaseLayout,
+      children: [
+        {
+          name: 'aiplatform_model_config_detail',
+          path: '',
+          component: () => import('@/views/aiplatform/model_config/modules/model-config-detail-page.vue'),
+          meta: {
+            title: '模型配置详情',
+            i18nKey: 'page.aiplatform.modelConfig.detailTitle',
+            activeMenu: 'aiplatform_model_config',
+            hideInMenu: true
+          }
+        }
+      ]
+    },
+    {
+      // #146 能力配置详情：capabilityKey 路径段寻址（无单行读口，清单取对应能力）。
+      path: '/aiplatform/capability/config/:capabilityKey',
+      component: BaseLayout,
+      children: [
+        {
+          name: 'aiplatform_capability_config_detail',
+          path: '',
+          component: () => import('@/views/aiplatform/capability_config/modules/capability-config-detail-page.vue'),
+          meta: {
+            title: '能力配置详情',
+            i18nKey: 'page.aiplatform.capabilityConfig.detailTitle',
+            activeMenu: 'aiplatform_capability_config',
+            hideInMenu: true
+          }
+        }
+      ]
+    },
+    {
+      // #146 智能体配置详情：agentKey（main／executor）路径段寻址（配置／变更留痕／边缘调用点／工具面四签）。
+      path: '/aiplatform/agent/config/:agentKey',
+      component: BaseLayout,
+      children: [
+        {
+          name: 'aiplatform_agent_config_detail',
+          path: '',
+          component: () => import('@/views/aiplatform/agent_config/modules/agent-config-detail-page.vue'),
+          meta: {
+            title: '智能体配置详情',
+            i18nKey: 'page.aiplatform.agentConfig.detailTitle',
+            activeMenu: 'aiplatform_agent_config',
+            hideInMenu: true
+          }
+        }
+      ]
+    },
+    {
       // #142 待核验付款清单（非菜单本地路由，与工作台 pendingPaymentVouchers.entry.routePath 一致）：
       // 路由名 parentKey（aiplatform_finance）＝activeMenu → 面包屑「AI 平台 → 资金与成本 → 待核验付款清单」。
       path: '/aiplatform/payment/pending',

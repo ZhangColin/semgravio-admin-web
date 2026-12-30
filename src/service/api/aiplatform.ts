@@ -762,6 +762,14 @@ export function fetchGetAiplatformModelConfigList() {
   return request<Api.Aiplatform.ModelConfig[]>({ url: '/aiplatform/model-configs', method: 'get' });
 }
 
+/** GET /aiplatform/model-configs/{configKey}——配置单行读面（#146 详情独立页；不存在 404 PRJ_066）。 */
+export function fetchGetAiplatformModelConfig(configKey: string) {
+  return request<Api.Aiplatform.ModelConfig>({
+    url: `/aiplatform/model-configs/${encodeURIComponent(configKey)}`,
+    method: 'get'
+  });
+}
+
 /** PUT /aiplatform/model-configs/{configKey}——配置更新（providerKey/modelName/displayName 终态替换——升模型版本/换供应商即改指向、全部绑定自动跟上；displayName null＝清空回落语义键；enabled/thinkingEnabled 缺省＝保持现值）。配置不存在 404 PRJ_066。回执＝更新后行（不消费：toast＋刷新）。 */
 export function fetchUpdateAiplatformModelConfig(configKey: string, data: Api.Aiplatform.ModelConfigUpdateCommand) {
   return request<Api.Aiplatform.ModelConfig>({ url: `/aiplatform/model-configs/${configKey}`, method: 'put', data });

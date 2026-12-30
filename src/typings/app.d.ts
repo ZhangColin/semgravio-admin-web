@@ -2130,6 +2130,26 @@ declare namespace App {
           /** 智能体配置页（#69 初建；#118 两座＋13 件读面＋4 件全量 PUT＋边缘四把＋工具面；#127 23 件读面／8 件全量写／20 件留痕／工具双槽位）。 */
           agentConfig: {
             title: string;
+            detailTitle: string;
+            back: string;
+            noPermission: string;
+            notFoundTitle: string;
+            notFoundTip: string;
+            detail: string;
+            detailTabs: {
+              config: string;
+              traces: string;
+              edge: string;
+              tools: string;
+            };
+            list: {
+              agentKey: string;
+              agentName: string;
+              modelConfigKey: string;
+              systemPrompt: string;
+              lastWrite: string;
+              updatedAt: string;
+            };
             tab: {
               tools: string;
               edge: string;
@@ -2792,6 +2812,17 @@ declare namespace App {
           };
           /** 能力配置域（#125——BFF #149 镜像 aiplatform #708：两能力卡片＋候选队列编排＋留痕抽屉）。 */
           capabilityConfig: {
+            title: string;
+            detailTitle: string;
+            back: string;
+            loadErrorTitle: string;
+            notFoundTitle: string;
+            notFoundTip: string;
+            detail: string;
+            detailTabs: {
+              candidates: string;
+              traces: string;
+            };
             noPermission: string;
             queueHint: string;
             refresh: string;
@@ -2799,6 +2830,10 @@ declare namespace App {
             traces: string;
             create: string;
             columns: {
+              displayName: string;
+              capabilityKey: string;
+              candidateCount: string;
+              primaryCandidate: string;
               priority: string;
               providerKey: string;
               vendor: string;
@@ -2880,6 +2915,20 @@ declare namespace App {
           /** 模型配置域（#111——#554 改名替换模型档位域：配置 CRUD/深度思考开关/留痕＋per-trace 回滚＋候选队列抽屉）。 */
           modelConfig: {
             title: string;
+            detailTitle: string;
+            back: string;
+            noPermission: string;
+            loadErrorTitle: string;
+            deletedTitle: string;
+            deletedTip: string;
+            detail: string;
+            updatedAt: string;
+            detailTabs: {
+              overview: string;
+              candidates: string;
+              candidateTraces: string;
+              traces: string;
+            };
             configKey: string;
             providerKey: string;
             modelName: string;
