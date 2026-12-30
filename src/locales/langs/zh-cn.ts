@@ -1407,6 +1407,11 @@ const local: App.I18n.Schema = {
           placeholder: '选择平台用户（可搜索）',
           fallbackPlaceholder: '账户 ID（无用户查看权限，手输）'
         },
+        /** 项目可搜索下拉（#143：素材／标注／知识观测项目筛选共用） */
+        projectSelect: {
+          placeholder: '选择项目（可搜索）',
+          fallbackPlaceholder: '项目 ID（无项目查看权限，手输）'
+        },
         /** 容器状态六档筛选文案（行内展示仍直读 containerStatusName） */
         containerStatusEnum: {
           notGenerated: '未生成',
@@ -1760,6 +1765,7 @@ const local: App.I18n.Schema = {
       },
       material: {
         title: '知识素材',
+        noPermission: '当前账号无权查看知识素材（缺少 admin:aiplatform:material:read 权限）',
         detailTitle: '素材详情',
         id: '素材 ID',
         kind: '类别',
@@ -1783,7 +1789,9 @@ const local: App.I18n.Schema = {
         form: {
           statusPlaceholder: '状态（缺省全部）',
           sunkRange: '沉淀时间区间',
-          projectIdPlaceholder: '来源项目 ID 精确'
+          keyword: '关键字',
+          keywordPlaceholder: '标题包含匹配',
+          projectIdPlaceholder: '选择来源项目（可搜索）'
         },
         drawer: {
           content: '素材全文（PRD）'
@@ -2102,9 +2110,13 @@ const local: App.I18n.Schema = {
       /** 飞轮三个数（#116——BFF #145 镜像 aiplatform #643／ADR-0058：全量分组汇总对比卡＋按项目分页表）。 */
       flywheel: {
         title: '飞轮三个数',
-        subtitle: '全量项目口径（不随分页变化）· 只看趋势，不打分不设目标',
+        subtitle: '按筛选口径（不随分页变化）· 只看趋势，不打分不设目标',
         noPermission: '当前账号无权查看飞轮三个数（缺少 admin:aiplatform:knowledge:read 权限）',
         loadError: '飞轮三个数加载失败',
+        filter: {
+          keyword: '项目名关键字',
+          keywordPlaceholder: '项目名包含匹配'
+        },
         summary: {
           withHitTitle: '有命中组',
           withoutHitTitle: '无命中组',
@@ -2149,13 +2161,14 @@ const local: App.I18n.Schema = {
         filter: {
           title: '命中留痕筛选',
           projectId: '项目 ID',
-          projectIdPlaceholder: '项目 ID 精确匹配',
+          projectIdPlaceholder: '选择项目（可搜索）',
           timeRange: '检索时间（闭区间）'
         },
         table: {
           title: '命中留痕',
           id: '留痕 ID',
           projectId: '项目 ID',
+          projectName: '项目名',
           recordedAt: '检索时间',
           state: '检索状态',
           hits: '命中条目',
@@ -2761,6 +2774,7 @@ const local: App.I18n.Schema = {
       /** 数据标注页（#102——知识线 sediment-drafts 5 端点；行字段/抽屉文案独立成段）。 */
       sedimentDraft: {
         title: '标注队列',
+        noPermission: '当前账号无权查看数据标注（缺少 admin:aiplatform:sediment-draft:read 权限）',
         filterTitle: '标注队列检索',
         detailTitle: '草稿详情',
         basic: '基本信息',
@@ -2770,6 +2784,7 @@ const local: App.I18n.Schema = {
         summary: '摘要',
         slot: '来源槽位',
         projectId: '来源项目',
+        projectName: '项目名',
         runId: '来源 Run',
         sourceProjectName: '来源项目名',
         sourceVersionNo: '来源版本',
@@ -2818,7 +2833,9 @@ const local: App.I18n.Schema = {
           description: '说明'
         },
         filter: {
-          projectIdPlaceholder: '来源项目 id（畸形值按不过滤处理）',
+          keyword: '关键字',
+          keywordPlaceholder: '标题包含匹配',
+          projectIdPlaceholder: '选择来源项目（可搜索）',
           kindPlaceholder: '全部类别',
           statusPlaceholder: '在途（缺省）／清空看全部'
         },

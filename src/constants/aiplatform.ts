@@ -363,6 +363,9 @@ export const timeBandRuleWriteAuth: Record<Api.Aiplatform.TimeBandRuleAction, st
 
 /* ---- 素材域（#63）---- */
 
+/** 素材读码（#143：无读码不发请求、呈现 403 无权提示）。 */
+export const MATERIAL_READ_AUTH = 'admin:aiplatform:material:read';
+
 /** 素材状态标签色（语义：启用成功（命中中）/ 停用终态灰（已退出命中））。 */
 export const materialStatusTagColor: Record<Api.Aiplatform.MaterialStatus, NaiveUI.ThemeColor> = {
   1: 'success',
@@ -405,6 +408,9 @@ export const skillWriteAuth: Record<Api.Aiplatform.SkillAction, string> = {
 };
 
 /* ---- 沉淀草稿域（#102 数据标注）---- */
+
+/** 标注读码（#143：无读码不发请求、呈现 403 无权提示）。 */
+export const SEDIMENT_DRAFT_READ_AUTH = 'admin:aiplatform:sediment-draft:read';
 
 /** 沉淀类别 label（端侧三值映射——响应无 *Name；队列列/改标签下拉/成功 toast 插值共用单点）。 */
 export const sedimentDraftKindLabel: Record<Api.Aiplatform.SedimentKind, App.I18n.I18nKey> = {

@@ -1,11 +1,14 @@
 <script setup lang="tsx">
 /**
  * AI 平台数据标注页（#102 初建；#119 增量——来源回溯四件、删 inflightSlot/KNW_012、slot 三把
- * 含「事后提炼」）——事后提炼沉淀草稿的人审队列（人审是知识入库的主质量闸——未审核草稿不参与任何检索）。
+ * 含「事后提炼」；#143 追平——projectName 行与详情／标题关键字／项目可搜索下拉／关联项目名可点击
+ * 跳项目详情／读码 sediment-draft:read 门控）——事后提炼沉淀草稿的人审队列（人审是知识入库的主质量闸——
+ * 未审核草稿不参与任何检索）。
  *
- * 队列 NDataTable（flex-height + sm:h-full）＋筛选条三过滤（projectId 宽松精确/kind/status，
- * **缺省待办视角 status=1**——队列缺省含终态行留档可查，可清空切「全部」）＋分页 1-based
- * 直传零 ±1。行含血统三件/来源回溯四件（存量行 null 如实占位「—」）/scanVerdict tag/status tag/创建时刻。
+ * 队列 NDataTable（flex-height + sm:h-full）＋筛选条四过滤（projectId 可搜索项目下拉/kind/status/
+ * keyword 标题包含，**缺省待办视角 status=1**——队列缺省含终态行留档可查，可清空切「全部」）＋
+ * 分页 1-based 直传零 ±1。行含血统三件/项目名 projectName（缺档 null 如实「—」）/来源回溯四件
+ * （存量行 null 如实占位「—」，来源项目名保留）/scanVerdict tag/status tag/创建时刻。
  *
  * 三键（激活/拒绝/改标签）**按钮态由行 status 驱动**：仅在途（1）可按，终态行置灰（重按
  * 必 409 KNW_009）＋逐写码 hasAuth `v-if`（行内与抽屉动作条双入口，收口单点）。激活＝
@@ -14,9 +17,11 @@
  * KNW_010 兜底）；改标签＝NModal 下拉三类＋同类别幂等 no-op（不占名额）。写后（成功/失败）
  * 无条件刷新队列（不判码也解他端审结 stale）＋成功时同目标抽屉回读终态（终态留档）。
  */
-import { ref } from 'vue';
-import { NButton, NTag } from 'naive-ui';
+import { computed, ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { NButton, NResult, NTag } from 'naive-ui';
 import {
+  SEDIMENT_DRAFT_READ_AUTH,
   sedimentDraftKindLabel,
   sedimentDraftScanVerdictLabel,
   sedimentDraftScanVerdictTagColor,
@@ -40,8 +45,10 @@ import SedimentDraftRelabelModal from './modules/sediment-draft-relabel-modal.vu
 
 defineOptions({ name: 'AiplatformSedimentDraft' });
 
+const router = useRouter();
 const appStore = useAppStore();
 const { hasAuth } = useAuth();
+const canRead = computed(() => hasAuth(SEDIMENT_DRAFT_READ_AUTH));
 
 /** 搜索参数 = 分页 + 当前筛选（SedimentDraftSearch 清洗后并入；**缺省待办视角 status=1**）。 */
 const searchParams = ref<Api.Aiplatform.SedimentDraftSearchParams>({ page: 1, size: 10, status: 1 });
@@ -55,6 +62,7 @@ function formatSlot(slot: Api.Aiplatform.SedimentSlot): string {
 const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagination, scrollX } =
   useNaivePaginatedTable({
     api: () => fetchGetAiplatformSedimentDraftList(searchParams.value),
+    immediate: canRead.value,
     transform: response => defaultTransform(response),
     onPaginationParamsChange: params => {
       searchParams.value.page = params.page ?? 1;
@@ -94,6 +102,27 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
         render: row => <span class="font-mono">{row.projectId}</span>
       },
       {
+        // 项目档案现名（#143；缺档 null 如实占位「—」；非空可点击跳项目详情）
+        key: 'projectName',
+        title: $t('page.aiplatform.sedimentDraft.projectName'),
+        align: 'center',
+        minWidth: 140,
+        ellipsis: { tooltip: true },
+        render: row =>
+          row.projectName ? (
+            <NButton
+              text
+              type="primary"
+              class="sediment-project-link"
+              onClick={() => router.push(`/aiplatform/project/${row.projectId}`)}
+            >
+              {row.projectName}
+            </NButton>
+          ) : (
+            <span class="text-gray-400">—</span>
+          )
+      },
+      {
         // 血统三件之一（run 级溯源锚）
         key: 'runId',
         title: $t('page.aiplatform.sedimentDraft.runId'),
@@ -117,7 +146,19 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
         align: 'center',
         minWidth: 130,
         ellipsis: { tooltip: true },
-        render: row => (row.sourceProjectName ? row.sourceProjectName : <span class="text-gray-400">—</span>)
+        render: row =>
+          row.sourceProjectName ? (
+            <NButton
+              text
+              type="primary"
+              class="sediment-source-project-link"
+              onClick={() => router.push(`/aiplatform/project/${row.projectId}`)}
+            >
+              {row.sourceProjectName}
+            </NButton>
+          ) : (
+            <span class="text-gray-400">—</span>
+          )
       },
       {
         key: 'sourceVersionNo',
@@ -313,7 +354,11 @@ function reloadDrawerIfSame(draftId: string) {
 </script>
 
 <template>
-  <div class="min-h-500px flex-col-stretch gap-16px overflow-hidden lt-sm:overflow-auto">
+  <NCard v-if="!canRead" :bordered="false" size="small" class="card-wrapper sediment-list-denied">
+    <NResult status="403" size="small" :title="$t('page.aiplatform.sedimentDraft.noPermission')" />
+  </NCard>
+
+  <div v-else class="min-h-500px flex-col-stretch gap-16px overflow-hidden lt-sm:overflow-auto">
     <AiplatformSedimentDraftSearch @search="handleSearch" />
     <NCard :title="$t('page.aiplatform.sedimentDraft.title')" :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
       <template #header-extra>

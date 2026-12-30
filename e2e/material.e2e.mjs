@@ -1,6 +1,10 @@
 /**
- * AI 平台素材域 E2E（#63 验收）——headless Chrome（playwright-core 系统 channel，免下载浏览器）
+ * AI 平台素材域 E2E（#63 验收；#143 追平）——headless Chrome（playwright-core 系统 channel，免下载浏览器）
  * + page.route 全量 mock（fixtures 派生自 /v3/api-docs，见 support/material-fixtures.mjs）。
+ *
+ * #143 追平验收：keyword 标题包含匹配（购物车 → 1 行）；项目筛选改可搜索项目下拉（选项源
+ * GET /aiplatform/projects，提交 projectId 精确、清空不传）；projectName 可点击跳项目详情
+ * （列表与抽屉）；读码 material:read 门控（无码零请求＋403；仅读无写入口）；写码 material:write 门控。
  *
  * 覆盖验收（#63 六条）：清单渲染契约字段（kind 裸值 PRD 直显 + operator 两列 + statusName 直读）/
  * status 单选·沉淀时间闭区间（Instant UTC 带 Z 本地折算）·projectId 精确筛选、分页 1-based /
@@ -13,6 +17,7 @@
 import { chromium } from 'playwright-core';
 import { createHarness, installAiplatformMocks, sleep, waitForMessage } from './support/harness.mjs';
 import * as orderFixtures from './support/order-fixtures.mjs';
+import * as projectFixtures from './support/project-fixtures.mjs';
 import * as materialFixtures from './support/material-fixtures.mjs';
 
 const BASE = 'http://localhost:3001';
@@ -34,6 +39,11 @@ function lastListCall(calls) {
   return calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/materials').at(-1);
 }
 
+/** 取 calls 里最后一条项目清单请求（项目下拉选项源断言用）。 */
+function lastProjectCall(calls) {
+  return calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/projects').at(-1);
+}
+
 /** ISO Instant（UTC 带 Z）→ 本地时区 'YYYY-MM-DD HH:mm:ss'（镜像页侧 formatDateTime 折算）。 */
 const pad = n => String(n).padStart(2, '0');
 function localFmt(instant) {
@@ -52,6 +62,28 @@ async function fillRange(page, start, end) {
   await rangeInputs.nth(1).press('Tab');
 }
 
+/** 可搜索项目下拉：点开 → 输入关键词 → 选目标项。 */
+async function pickProject(page, scope, keyword, label) {
+  const select = scope.locator('.n-select').first();
+  await select.click();
+  await sleep(250);
+  const input = scope.locator('input').first();
+  await input.fill(keyword);
+  await sleep(600);
+  await page.locator('.n-base-select-option', { hasText: label }).first().click();
+  await sleep(200);
+}
+
+/** 登录并等默认落点 /workbench。 */
+async function login(page) {
+  await page.goto(`${BASE}/auth/login`);
+  await page.getByPlaceholder('请输入用户名').fill('admin');
+  await page.getByPlaceholder('请输入密码').fill('Hcy@2026');
+  await page.getByRole('button', { name: /确\s*认/ }).click();
+  await page.waitForURL(/\/workbench/, { timeout: 15000 });
+  await page.locator('[role=menuitem], [role=treeitem]').first().waitFor({ timeout: 10000 });
+}
+
 async function main() {
   // ---- 前置：dev server 须在 :3001（CORS 只放行 3001，残留旧 server 会顺延 3002） ----
   try {
@@ -66,16 +98,15 @@ async function main() {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   page.on('pageerror', err => console.log('  [pageerror]', err.message.split('\n')[0]));
 
-  // order fixtures 一并挂载（域间关联先例）；#134 起登录默认落 /workbench
-  const { calls, state } = await installAiplatformMocks(page, { order: orderFixtures, material: materialFixtures });
+  // order fixtures 一并挂载（域间关联先例）；#143 project fixtures 挂项目下拉选项源与项目详情跳转靶
+  const { calls, state } = await installAiplatformMocks(page, {
+    order: orderFixtures,
+    project: projectFixtures,
+    material: materialFixtures
+  });
 
   /* ================= 1. 登录 → 侧栏「知识素材」菜单点亮 → 直达素材页 ================= */
-  await page.goto(`${BASE}/auth/login`);
-  await page.getByPlaceholder('请输入用户名').fill('admin');
-  await page.getByPlaceholder('请输入密码').fill('Hcy@2026');
-  await page.getByRole('button', { name: /确\s*认/ }).click();
-  await page.waitForURL(/\/workbench/, { timeout: 15000 });
-  await page.locator('[role=menuitem], [role=treeitem]').first().waitFor({ timeout: 10000 });
+  await login(page);
   // #134 登录默认落 /workbench（AI 平台目录非当前路径默认折叠）——展开后再断言叶子菜单在场
   await page.locator('#__GLOBAL_SIDER_MENU__').getByText('AI 平台', { exact: true }).first().click();
   await sleep(300);
@@ -89,13 +120,19 @@ async function main() {
   await page.locator(ROW).first().waitFor({ timeout: 15000 });
   h.check('落 /aiplatform/material 且列表渲染', page.url().includes('/aiplatform/material'));
 
-  /* ================= 2. 清单渲染契约字段（kind 裸值 + statusName 直读 + operator 两列） ================= */
+  /* ================= 2. 清单渲染契约字段（kind 裸值 + statusName 直读 + operator 两列 + 项目名链接） ================= */
   h.check('列表首屏渲染 10 行（size=10）', (await page.locator(ROW).count()) === 10);
   const listCall = lastListCall(calls);
   h.check(
     '初始请求 page=1&size=10、无过滤参数（1-based 直传）',
-    listCall?.query.includes('page=1') && listCall?.query.includes('size=10') && !listCall?.query.includes('status') && !listCall?.query.includes('projectId'),
+    listCall?.query.includes('page=1') && listCall?.query.includes('size=10') && !listCall?.query.includes('status') && !listCall?.query.includes('projectId') && !listCall?.query.includes('keyword'),
     listCall?.query
+  );
+  const mountProjectCall = lastProjectCall(calls);
+  h.check(
+    '项目下拉选项源＝GET /aiplatform/projects（首屏 page=1&size=20）',
+    Boolean(mountProjectCall) && mountProjectCall.query.includes('page=1') && mountProjectCall.query.includes('size=20'),
+    mountProjectCall?.query
   );
   // 首行 = 最新沉淀（沉淀倒序服务端定死）：全契约字段
   const firstRow = page.locator(ROW).first();
@@ -104,7 +141,12 @@ async function main() {
     '首行：id + kind 裸值（PRD 直显）+ title（两列各一）',
     (await firstRow.getByText('357801000000000001').count()) > 0 && (await firstRow.getByText('PRD', { exact: true }).count()) === 2
   );
-  h.check('首行：来源项目引用两行（名 + id mono）', (await firstRow.getByText('王十二的官网').count()) > 0 && (await firstRow.getByText('357701050000000010').count()) > 0);
+  h.check('首行：来源项目引用两行（名 + id mono）', (await firstRow.getByText('教研备课知识库').count()) > 0 && (await firstRow.getByText('7392120209100200009').count()) > 0);
+  h.check(
+    '首行：projectName 可点击链接（material-project-link）',
+    (await firstRow.locator('.material-project-link').count()) === 1 &&
+      (await firstRow.locator('.material-project-link').innerText()).trim() === '教研备课知识库'
+  );
   h.check('首行：statusName 直读（启用 tag）', (await firstRow.locator('.n-tag', { hasText: '启用' }).count()) > 0);
   h.check('首行：sunkAt 本地折算', (await firstRow.getByText(localFmt('2026-09-15T02:00:00Z')).count()) > 0);
   h.check('首行：未治理操作者占位（-）', (await firstRow.getByText('-', { exact: true }).count()) > 0);
@@ -118,26 +160,78 @@ async function main() {
   const enabledRow = page.locator(ROW).filter({ hasText: DISABLE_ID });
   h.check('启用行：按状态门控——停用按钮在、启用按钮不出现', (await enabledRow.getByRole('button', { name: /停\s*用/ }).count()) > 0 && (await enabledRow.getByRole('button', { name: /启\s*用/ }).count()) === 0);
 
-  /* ================= 3. status 单选 + projectId 精确过滤 + 重置 ================= */
+  /* ================= 2b. 列表 projectName 点击跳项目详情 ================= */
+  await firstRow.locator('.material-project-link').click();
+  await page.waitForURL(/\/aiplatform\/project\/7392120209100200009$/, { timeout: 15000 });
+  await page.locator('.aiplatform-project-detail-page').waitFor({ timeout: 15000 });
+  h.check('列表 projectName 点击跳项目详情（/aiplatform/project/:projectId）', new URL(page.url()).pathname === '/aiplatform/project/7392120209100200009');
+  await page.goto(`${BASE}/aiplatform/material`);
+  await page.locator(ROW).first().waitFor({ timeout: 15000 });
+
+  /* ================= 3. keyword 标题搜索 + status + 项目下拉（可搜索／精确／清空不传）+ 重置 ================= */
+  // 3a. keyword 标题包含匹配（购物车 → 1 行 002）
+  await page.getByPlaceholder('标题包含匹配').fill(materialFixtures.KEYWORD_MARK);
+  await page.getByRole('button', { name: /搜\s*索/ }).click();
+  await sleep(600);
+  let q = new URLSearchParams(lastListCall(calls)?.query ?? '');
+  h.check(
+    'keyword 标题包含过滤绑定 keyword=购物车 且命中 1 行（电商购物车 PRD）',
+    q.get('keyword') === materialFixtures.KEYWORD_MARK &&
+      (await page.locator(ROW).count()) === 1 &&
+      (await page.locator(ROW).first().getByText('电商购物车 PRD').count()) > 0,
+    lastListCall(calls)?.query
+  );
+  await page.getByRole('button', { name: /重\s*置/ }).click();
+  await sleep(600);
+  q = new URLSearchParams(lastListCall(calls)?.query ?? '');
+  h.check('重置后关键字参数清除', q.get('keyword') === null && (await page.locator(ROW).count()) === 10, lastListCall(calls)?.query);
+
+  // 3b. status=停用（4 行）
   await page.locator('.n-form .n-select').first().click();
   await page.locator('.n-base-select-option', { hasText: '停用' }).first().click();
   await page.getByRole('button', { name: /搜\s*索/ }).click();
   await sleep(600);
-  let q = new URLSearchParams(lastListCall(calls)?.query ?? '');
+  q = new URLSearchParams(lastListCall(calls)?.query ?? '');
   h.check('status 单选过滤绑定 status=2（单值直传，非逗号串）', q.get('status') === '2', lastListCall(calls)?.query);
   h.check('停用过滤命中 4 行', (await page.locator(ROW).count()) === 4, `实际 ${await page.locator(ROW).count()} 行`);
 
-  await page.getByPlaceholder('来源项目 ID 精确').fill(materialFixtures.COMBO_PROJECT_ID);
+  // 3c. 项目可搜索下拉：远程搜索「口算」→ 选口算天天练 → 与 status 可组合
+  const projectItem = page.locator('.n-form-item', { hasText: '来源项目' }).first();
+  await pickProject(page, projectItem, '口算', '口算天天练');
+  const projectSearchCall = lastProjectCall(calls);
+  h.check(
+    '项目下拉远程搜索走 GET /aiplatform/projects?keyword=口算',
+    Boolean(projectSearchCall) && projectSearchCall.query.includes('keyword=' + encodeURIComponent('口算')),
+    projectSearchCall?.query
+  );
   await page.getByRole('button', { name: /搜\s*索/ }).click();
   await sleep(600);
   q = new URLSearchParams(lastListCall(calls)?.query ?? '');
-  h.check('projectId 精确过滤绑定（与 status 可组合）', q.get('projectId') === materialFixtures.COMBO_PROJECT_ID && q.get('status') === '2', lastListCall(calls)?.query);
-  h.check('组合过滤命中 1 行（停用 ∩ 项目 012 = 005）', (await page.locator(ROW).count()) === 1, `实际 ${await page.locator(ROW).count()} 行`);
+  h.check(
+    'projectId 精确过滤绑定所选项目 id（与 status 可组合）',
+    q.get('projectId') === materialFixtures.COMBO_PROJECT_ID && q.get('status') === '2',
+    lastListCall(calls)?.query
+  );
+  h.check('组合过滤命中 1 行（停用 ∩ 口算天天练 = 005）', (await page.locator(ROW).count()) === 1, `实际 ${await page.locator(ROW).count()} 行`);
+
+  // 3d. 清空项目下拉 → 搜索不带 projectId（清空即不传；status 保留）
+  const projectSelection = projectItem.locator('.n-base-selection').first();
+  await projectSelection.hover();
+  await projectSelection.locator('.n-base-clear').click({ force: true });
+  await sleep(300);
+  await page.getByRole('button', { name: /搜\s*索/ }).click();
+  await sleep(600);
+  q = new URLSearchParams(lastListCall(calls)?.query ?? '');
+  h.check(
+    '项目下拉清空后搜索不带 projectId（status 保留，命中 4 行）',
+    q.get('projectId') === null && q.get('status') === '2' && (await page.locator(ROW).count()) === 4,
+    lastListCall(calls)?.query
+  );
 
   await page.getByRole('button', { name: /重\s*置/ }).click();
   await sleep(600);
   q = new URLSearchParams(lastListCall(calls)?.query ?? '');
-  h.check('重置后请求不带过滤参数', q.get('status') === null && q.get('projectId') === null, lastListCall(calls)?.query);
+  h.check('重置后请求不带过滤参数', q.get('status') === null && q.get('projectId') === null && q.get('keyword') === null, lastListCall(calls)?.query);
 
   /* ================= 4. 沉淀时间闭区间过滤（Instant UTC 带 Z 本地折算） ================= */
   // 窗 [2026-09-01 00:00, 2026-09-30 23:59] 本地——时区无关命中全部 9 月行（8 月两行排除）
@@ -161,13 +255,17 @@ async function main() {
   await page.locator('.n-pagination .n-pagination-item', { hasText: /^1$/ }).click();
   await sleep(600);
 
-  /* ================= 6. 详情抽屉：元数据全字段 + content 全文 ================= */
+  /* ================= 6. 详情抽屉：元数据全字段 + projectName 链接 + content 全文 ================= */
   await page.locator(ROW).filter({ hasText: DISABLE_ID }).getByRole('button', { name: /详\s*情/ }).click();
   const drawer = page.locator('.n-drawer');
   await drawer.getByText('素材详情').first().waitFor({ timeout: 5000 });
   // 元数据异步加载（抽屉开启即拉详情）——等 content 锚点出现再断言（id 串会撞 pre 首行，锚点用 CONTENT_MARK）
   await drawer.getByText(materialFixtures.CONTENT_MARK).waitFor({ timeout: 5000 });
-  h.check('抽屉：元数据 id/kind/标题/项目引用渲染', (await drawer.getByText(DISABLE_ID).count()) > 0 && (await drawer.getByText('王十二的官网').count()) > 0);
+  h.check('抽屉：元数据 id/kind/标题/项目引用渲染', (await drawer.getByText(DISABLE_ID).count()) > 0 && (await drawer.getByText('教研备课知识库').count()) > 0);
+  h.check(
+    '抽屉：projectName 可点击链接',
+    (await drawer.locator('.material-project-link').count()) === 1 && (await drawer.locator('.material-project-link').innerText()).trim() === '教研备课知识库'
+  );
   h.check('抽屉：statusName 直读（启用 tag）+ 沉淀时间本地折算', (await drawer.locator('.n-tag', { hasText: '启用' }).count()) > 0 && (await drawer.getByText(localFmt('2026-09-13T08:00:00Z')).count()) > 0);
   h.check('抽屉：未治理操作者占位（-）', (await drawer.getByText('-', { exact: true }).count()) > 0);
   h.check('抽屉：content 全文锚点 + 多段呈现（段落断=切点）', (await drawer.getByText(materialFixtures.CONTENT_MARK).count()) > 0 && (await drawer.getByText('## 验收').count()) > 0);
@@ -227,6 +325,70 @@ async function main() {
   h.check('失败 toast 透传 provider message（KNW_006）', Boolean(failToast), JSON.stringify(failToast));
   await sleep(600);
   h.check('失败后行状态不变（仍启用 tag）', (await page.locator(ROW).filter({ hasText: '357801000000000004' }).locator('.n-tag', { hasText: '启用' }).count()) > 0);
+
+  /* ================= 11. 读/写权限门控 ================= */
+  const permCodes = codes => ({ roleCodes: ['OPERATOR'], permissions: codes });
+  async function withPermissions(codes, run) {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    try {
+      const p = await ctx.newPage();
+      p.on('pageerror', err => console.log('  [pageerror]', err.message.split('\n')[0]));
+      const mock = await installAiplatformMocks(p, {
+        order: orderFixtures,
+        project: projectFixtures,
+        material: materialFixtures,
+        authOverride: permCodes(codes)
+      });
+      await login(p);
+      await run(p, mock);
+    } finally {
+      await ctx.close();
+    }
+  }
+
+  // 11a. 无 material:read：403 无权提示＋素材与项目清单零请求
+  await withPermissions(['admin:aiplatform:order:read'], async (p, mock) => {
+    await p.goto(`${BASE}/aiplatform/material`);
+    await p.getByText(/admin:aiplatform:material:read/).waitFor({ timeout: 10000 });
+    await sleep(400);
+    const materialCalls = mock.calls.filter(c => c.path.startsWith('/aiplatform/materials'));
+    const projectCalls = mock.calls.filter(c => c.path === '/aiplatform/projects');
+    h.check(
+      '无 material:read：403 无权提示＋素材与项目清单零请求',
+      materialCalls.length === 0 && projectCalls.length === 0 && (await p.locator(ROW).count()) === 0,
+      `material=${materialCalls.length} project=${projectCalls.length}`
+    );
+  });
+
+  // 11b. 仅 material:read：读面照常＋写按钮全部不出现＋零写请求；无 project:read 时项目下拉降级手输
+  await withPermissions(['admin:aiplatform:material:read'], async (p, mock) => {
+    await p.goto(`${BASE}/aiplatform/material`);
+    await p.locator(ROW).first().waitFor({ timeout: 15000 });
+    await sleep(400);
+    const writeBtns = await p.locator(ROW).getByRole('button', { name: /停\s*用|启\s*用|删\s*除/ }).count();
+    const writes = mock.calls.filter(c => c.method !== 'GET' && c.path.startsWith('/aiplatform/materials'));
+    const projectCalls = mock.calls.filter(c => c.path === '/aiplatform/projects');
+    const fallbackInput = p.getByPlaceholder('项目 ID（无项目查看权限，手输）');
+    h.check(
+      '仅 material:read：列表可读、写按钮全部不出现、零写请求',
+      writeBtns === 0 && writes.length === 0 && (await p.locator(ROW).count()) === 10,
+      `writeBtns=${writeBtns} writes=${writes.length}`
+    );
+    h.check(
+      '仅 material:read（无 project:read）：项目下拉不发项目清单请求，降级手输项目 ID',
+      projectCalls.length === 0 && (await fallbackInput.count()) === 1,
+      `projectCalls=${projectCalls.length}`
+    );
+    // 详情抽屉亦无写按钮
+    await p.locator(ROW).first().getByRole('button', { name: /详\s*情/ }).click();
+    const deniedDrawer = p.locator('.n-drawer');
+    await deniedDrawer.getByText('素材详情').first().waitFor({ timeout: 5000 });
+    await deniedDrawer.getByText(materialFixtures.CONTENT_MARK).waitFor({ timeout: 5000 });
+    h.check(
+      '仅 material:read：详情抽屉动作条无写按钮',
+      (await deniedDrawer.getByRole('button', { name: /停\s*用|启\s*用|删\s*除/ }).count()) === 0
+    );
+  });
 }
 
 main()

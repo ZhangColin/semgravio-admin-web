@@ -1,9 +1,11 @@
 /**
- * AI 平台知识观测域 mock fixtures（#117 验收——BFF #145 镜像 aiplatform #639）——
+ * AI 平台知识观测域 mock fixtures（#117 验收——BFF #145 镜像 aiplatform #639；#143 追平——
+ * 命中留痕行补 projectName〔项目档案现名；缺档 null〕、项目 id 对齐 project-fixtures）——
  * 字段形状对照 admin :8081 `/v3/api-docs`：
  * - `AiplatformVectorHealthResponse`（available / checkedAt / elapsedMs〔long→JSON string〕）
  * - `PageResponse<AiplatformKnowledgeRetrievalResponse>`（items / total〔JSON string〕/ page / size；
- *   每行 id / projectId / recordedAt / degraded / hits〔kind / sourceProjectName / title / chunk〕）
+ *   每行 id / projectId / projectName / recordedAt / degraded / hits〔kind / sourceProjectName /
+ *   title / chunk〕）
  *
  * - 探活两态：HEALTH_AVAILABLE（200, available=true, elapsedMs="18"）与 HEALTH_UNAVAILABLE
  *   （200, available=false, elapsedMs="1503"——探活失败只报不可用照常 200）。
@@ -11,8 +13,9 @@
  *   - 覆盖三态：① 正常命中（degraded=false, hits 非空，含多命中与单命中，kind 覆盖 CASE/MODULE/RULE）
  *             ② 真没有（degraded=false, hits=[]）
  *             ③ 服务挂了降级（degraded=true, hits=[]）
- *   - 覆盖两维过滤：projectId 精确（FILTER_PROJECT_ID 命中 3 行，查无返回空 200）；
- *     from/to 闭区间含两端（BOUNDARY_FROM 与 BOUNDARY_TO 均精确落在行上，验证闭区间包含两端）。
+ *   - 覆盖两维过滤：projectId 精确（FILTER_PROJECT_ID＝教研备课知识库 命中 3 行；EMPTY_PROJECT_ID
+ *     查无返回空 200）；from/to 闭区间含两端（BOUNDARY_FROM 与 BOUNDARY_TO 均精确落在行上）。
+ *   - projectName：FILTER_PROJECT_ID 行呈「教研备课知识库」；行 011 缺档为 null 靶。
  */
 
 export const HEALTH_AVAILABLE = {
@@ -27,8 +30,9 @@ export const HEALTH_UNAVAILABLE = {
   elapsedMs: '1503'
 };
 
-export const FILTER_PROJECT_ID = '7395120209080200025';
-export const NONEXISTENT_PROJECT_ID = '7395120209080999999';
+export const FILTER_PROJECT_ID = '7392120209100200009';
+/** 项目下拉可选项但知识留痕无行（错题本同步工具）——「查无空 200」靶。 */
+export const EMPTY_PROJECT_ID = '7392120209090500003';
 
 /** 闭区间边界靶：精确命中 Row 5 (to) 与 Row 8 (from)，共 4 行（Row 5..8，含两端）。 */
 export const BOUNDARY_FROM = '2026-11-10T03:00:00Z';
@@ -39,6 +43,7 @@ export const KNOWLEDGE_RETRIEVAL_ROWS = [
   {
     id: '7410010000000000012',
     projectId: FILTER_PROJECT_ID,
+    projectName: '教研备课知识库',
     recordedAt: '2026-11-20T10:00:00Z',
     degraded: false,
     hits: [
@@ -59,6 +64,7 @@ export const KNOWLEDGE_RETRIEVAL_ROWS = [
   {
     id: '7410010000000000011',
     projectId: '7395120209080200024',
+    projectName: null,
     recordedAt: '2026-11-19T12:00:00Z',
     degraded: false,
     hits: []
@@ -66,13 +72,15 @@ export const KNOWLEDGE_RETRIEVAL_ROWS = [
   {
     id: '7410010000000000010',
     projectId: FILTER_PROJECT_ID,
+    projectName: '教研备课知识库',
     recordedAt: '2026-11-18T08:30:00Z',
     degraded: true,
     hits: []
   },
   {
     id: '7410010000000000009',
-    projectId: '7395120209080200023',
+    projectId: '7392120209100500010',
+    projectName: '校园社团招新小程序',
     recordedAt: '2026-11-16T07:20:00Z',
     degraded: false,
     hits: [
@@ -86,7 +94,8 @@ export const KNOWLEDGE_RETRIEVAL_ROWS = [
   },
   {
     id: '7410010000000000008',
-    projectId: '7395120209080200022',
+    projectId: '7392120209092500007',
+    projectName: '口算天天练',
     recordedAt: '2026-11-15T11:00:00Z',
     degraded: false,
     hits: []
@@ -95,6 +104,7 @@ export const KNOWLEDGE_RETRIEVAL_ROWS = [
   {
     id: '7410010000000000007',
     projectId: FILTER_PROJECT_ID,
+    projectName: '教研备课知识库',
     recordedAt: BOUNDARY_TO,
     degraded: false,
     hits: [
@@ -108,14 +118,16 @@ export const KNOWLEDGE_RETRIEVAL_ROWS = [
   },
   {
     id: '7410010000000000006',
-    projectId: '7395120209080200021',
+    projectId: '7392120209092800008',
+    projectName: '家校沟通助手',
     recordedAt: '2026-11-13T05:45:00Z',
     degraded: true,
     hits: []
   },
   {
     id: '7410010000000000005',
-    projectId: '7395120209080200020',
+    projectId: '7392120209092000006',
+    projectName: '英语晨读陪练',
     recordedAt: '2026-11-11T16:10:00Z',
     degraded: false,
     hits: [
@@ -130,14 +142,16 @@ export const KNOWLEDGE_RETRIEVAL_ROWS = [
   // ---- 闭区间 [BOUNDARY_FROM, BOUNDARY_TO] 精确下界（含本行）----
   {
     id: '7410010000000000004',
-    projectId: '7395120209080200019',
+    projectId: '7392120209091500005',
+    projectName: '实验报告批改助手',
     recordedAt: BOUNDARY_FROM,
     degraded: false,
     hits: []
   },
   {
     id: '7410010000000000003',
-    projectId: '7395120209080200018',
+    projectId: '7392120209100800011',
+    projectName: '幼儿绘本共读机器人',
     recordedAt: '2026-11-05T04:00:00Z',
     degraded: false,
     hits: [
@@ -152,7 +166,8 @@ export const KNOWLEDGE_RETRIEVAL_ROWS = [
   // ---- 第 2 页（size=10 时 items[10..11]）----
   {
     id: '7410010000000000002',
-    projectId: '7395120209080200017',
+    projectId: '7392120209101200012',
+    projectName: '智能排课助手',
     recordedAt: '2026-10-20T04:00:00Z',
     degraded: false,
     hits: [
@@ -166,7 +181,8 @@ export const KNOWLEDGE_RETRIEVAL_ROWS = [
   },
   {
     id: '7410010000000000001',
-    projectId: '7395120209080200016',
+    projectId: '7392120209091000004',
+    projectName: '班会课素材生成器',
     recordedAt: '2026-10-15T09:00:00Z',
     degraded: true,
     hits: []

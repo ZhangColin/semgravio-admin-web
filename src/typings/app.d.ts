@@ -1622,6 +1622,11 @@ declare namespace App {
               placeholder: string;
               fallbackPlaceholder: string;
             };
+            /** 项目可搜索下拉（#143） */
+            projectSelect: {
+              placeholder: string;
+              fallbackPlaceholder: string;
+            };
             /** 容器状态六档筛选文案（#138） */
             containerStatusEnum: {
               notGenerated: string;
@@ -1971,6 +1976,7 @@ declare namespace App {
           };
           material: {
             title: string;
+            noPermission: string;
             detailTitle: string;
             id: string;
             kind: string;
@@ -1994,6 +2000,8 @@ declare namespace App {
             form: {
               statusPlaceholder: string;
               sunkRange: string;
+              keyword: string;
+              keywordPlaceholder: string;
               projectIdPlaceholder: string;
             };
             drawer: {
@@ -2312,6 +2320,10 @@ declare namespace App {
             subtitle: string;
             noPermission: string;
             loadError: string;
+            filter: {
+              keyword: string;
+              keywordPlaceholder: string;
+            };
             summary: {
               withHitTitle: string;
               withoutHitTitle: string;
@@ -2363,6 +2375,7 @@ declare namespace App {
               title: string;
               id: string;
               projectId: string;
+              projectName: string;
               recordedAt: string;
               state: string;
               hits: string;
@@ -2969,6 +2982,7 @@ declare namespace App {
           };
           sedimentDraft: {
             title: string;
+            noPermission: string;
             filterTitle: string;
             detailTitle: string;
             basic: string;
@@ -2978,6 +2992,7 @@ declare namespace App {
             summary: string;
             slot: string;
             projectId: string;
+            projectName: string;
             runId: string;
             sourceProjectName: string;
             sourceVersionNo: string;
@@ -3026,6 +3041,8 @@ declare namespace App {
               description: string;
             };
             filter: {
+              keyword: string;
+              keywordPlaceholder: string;
               projectIdPlaceholder: string;
               kindPlaceholder: string;
               statusPlaceholder: string;

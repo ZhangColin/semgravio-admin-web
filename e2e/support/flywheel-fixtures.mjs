@@ -1,15 +1,19 @@
 /**
- * AI 平台飞轮三个数域 mock fixtures（#116 验收——BFF #145 镜像 aiplatform #643／ADR-0058）——
+ * AI 平台飞轮三个数域 mock fixtures（#116 验收——BFF #145 镜像 aiplatform #643／ADR-0058；
+ * #143 keyword 筛选——项目名包含匹配，total／summary 按筛选后口径）——
  * 字段形状对照 admin :8081 `/v3/api-docs` `AiplatformFlywheelStatsResponse`（自定义分页对象
  * `{items, total, page, size, summary}`，非 cartisan `PageResponse`）。
  *
  * - `total` 为 JSON string（provider primitive long 经 cartisan-web ToStringSerializer 出 string）。
  * - 行序服务端定死＝项目 id 倒序（新项目在前）；25 行覆盖默认 size=20 两页（20 + 5）及
  *   改页大小 size=10 三页（10 + 10 + 5）。
- * - `summary` 为全量 25 个项目口径（10 个有命中 + 15 个无命中），翻页与改页大小均不变：
+ * - `summary` 为筛选后项目口径（无 keyword＝全量 25 个项目：10 个有命中 + 15 个无命中），
+ *   翻页与改页大小均不变；harness 按 keyword 筛选后行重算 total/summary（全量口径
+ *   10/2.5/0.8 与 15/4.2/1.6 由 E2E 独立字面量断言）：
  *   - 有命中组（10 项）：modificationRounds 总计 25（平均 2.5）、missedRounds 总计 8（平均 0.8）。
  *   - 无命中组（15 项）：modificationRounds 总计 63（平均 4.2）、missedRounds 总计 24（平均 1.6）。
- *   数据与 summary 逐项对齐，且均来自独立字面量（非运行时现算）。
+ *   首行 projectId/name 对齐 project-fixtures（教研备课知识库）——projectName 可点击跳详情靶；
+ *   全量关键字「知识库」唯一命中首行（summary 随筛选后口径：有命中 1/3.00/1.00，无命中 0）。
  * - 空数据返回零值（items 空、total "0"、summary 六件全 0）；错误信封按 provider 框架 400。
  */
 
@@ -23,8 +27,8 @@
  */
 export const FLYWHEEL_ROWS = [
   {
-    projectId: '7395120209080200025',
-    projectName: '智慧园区一期',
+    projectId: '7392120209100200009',
+    projectName: '教研备课知识库',
     modificationRounds: 3,
     missedRounds: 1,
     hitCount: 4,
@@ -249,16 +253,6 @@ export const FLYWHEEL_ROWS = [
     hasHit: false
   }
 ];
-
-/** 全量 25 项目口径 summary（与分页无关，翻页/改页大小恒定）。 */
-export const FLYWHEEL_SUMMARY = {
-  withHitProjectCount: 10,
-  withoutHitProjectCount: 15,
-  withHitAverageModificationRounds: 2.5,
-  withHitAverageMissedRounds: 0.8,
-  withoutHitAverageModificationRounds: 4.2,
-  withoutHitAverageMissedRounds: 1.6
-};
 
 /** 空数据口径（provider 返零值不报错）。 */
 export const FLYWHEEL_EMPTY_SUMMARY = {

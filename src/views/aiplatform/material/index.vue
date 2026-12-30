@@ -1,16 +1,19 @@
 <script setup lang="tsx">
 /**
- * AI 平台知识素材列表页（#63，#56 六域 T7）。
+ * AI 平台知识素材列表页（#63，#56 六域 T7；#143 追平——keyword 标题搜索／项目可搜索下拉／
+ * projectName 可点击跳项目详情／读码 material:read 门控）。
  *
  * 治理工作面：列表 NDataTable（flex-height + sm:h-full）+ 筛选平铺（status 单选/沉淀时间闭区间/
- * 来源项目 id 精确）。停用⇄启用按状态门控切换（启用态行只给停用、停用态行只给启用——可逆开关；
- * 重复操作幂等由服务端兜底）+ 删除（不可逆治理移除，$dialog 二次确认）。写回执是 summary——
+ * 标题关键字/来源项目可搜索下拉）。停用⇄启用按状态门控切换（启用态行只给停用、停用态行只给启用——
+ * 可逆开关；重复操作幂等由服务端兜底）+ 删除（不可逆治理移除，$dialog 二次确认）。写回执是 summary——
  * 开着抽屉时 reload 二次回读（区别于沙箱域回执直填）；删除成功若抽屉正开在同目标则随行关闭
- * （素材已不可见，详情 404）。分页全链 1-based 直传零 ±1。
+ * （素材已不可见，详情 404）。分页全链 1-based 直传零 ±1。读码 material:read 门控（无码不发请求、
+ * 呈现 403 无权提示）。
  */
-import { ref } from 'vue';
-import { NButton, NTag } from 'naive-ui';
-import { materialStatusTagColor, materialWriteAuth } from '@/constants/aiplatform';
+import { computed, ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { NButton, NResult, NTag } from 'naive-ui';
+import { MATERIAL_READ_AUTH, materialStatusTagColor, materialWriteAuth } from '@/constants/aiplatform';
 import {
   fetchDeleteAiplatformMaterial,
   fetchDisableAiplatformMaterial,
@@ -27,8 +30,10 @@ import MaterialDetailDrawer from './modules/material-detail-drawer.vue';
 
 defineOptions({ name: 'AiplatformMaterial' });
 
+const router = useRouter();
 const appStore = useAppStore();
 const { hasAuth } = useAuth();
+const canRead = computed(() => hasAuth(MATERIAL_READ_AUTH));
 
 /** 三写请求映射（收口单点；确认文案/成功文案走 i18n `action.*` 同键）。 */
 const WRITE_FETCH: Record<Api.Aiplatform.MaterialAction, (id: string) => ReturnType<typeof fetchDisableAiplatformMaterial>> = {
@@ -43,6 +48,7 @@ const searchParams = ref<Api.Aiplatform.MaterialSearchParams>({ page: 1, size: 1
 const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagination, scrollX } =
   useNaivePaginatedTable({
     api: () => fetchGetAiplatformMaterialList(searchParams.value),
+    immediate: canRead.value,
     transform: response => defaultTransform(response),
     onPaginationParamsChange: params => {
       searchParams.value.page = params.page ?? 1;
@@ -77,7 +83,18 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
         minWidth: 150,
         render: row => (
           <div class="flex flex-col">
-            <span>{row.projectName}</span>
+            {row.projectName ? (
+              <NButton
+                text
+                type="primary"
+                class="material-project-link"
+                onClick={() => router.push(`/aiplatform/project/${row.projectId}`)}
+              >
+                {row.projectName}
+              </NButton>
+            ) : (
+              <span class="text-#999">-</span>
+            )}
             <span class="font-mono text-12px text-gray-400">{row.projectId}</span>
           </div>
         )
@@ -198,7 +215,11 @@ function handleAction(action: Api.Aiplatform.MaterialAction, materialId: string,
 </script>
 
 <template>
-  <div class="min-h-500px flex-col-stretch gap-16px overflow-hidden lt-sm:overflow-auto">
+  <NCard v-if="!canRead" :bordered="false" size="small" class="card-wrapper material-list-denied">
+    <NResult status="403" size="small" :title="$t('page.aiplatform.material.noPermission')" />
+  </NCard>
+
+  <div v-else class="min-h-500px flex-col-stretch gap-16px overflow-hidden lt-sm:overflow-auto">
     <AiplatformMaterialSearch @search="handleSearch" />
     <NCard :title="$t('page.aiplatform.material.title')" :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
       <template #header-extra>

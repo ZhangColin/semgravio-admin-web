@@ -1,7 +1,11 @@
 /**
- * AI 平台知识观测页 E2E（#117 验收；#116 飞轮并入；#136 三签合并）——headless Chrome
+ * AI 平台知识观测页 E2E（#117 验收；#116 飞轮并入；#136 三签合并；#143 追平）——headless Chrome
  * （playwright-core 系统 channel，免下载浏览器）+ page.route 全量 mock（fixtures 派生自
  * /v3/api-docs，见 support/knowledge-fixtures.mjs、support/flywheel-fixtures.mjs）。
+ *
+ * #143 追平验收：命中留痕行补 projectName（可点击跳项目详情，缺档 null 显「-」）；飞轮 keyword
+ * 项目名包含匹配（total／summary 随筛选后口径）；知识观测项目筛选改可搜索项目下拉（选项源
+ * GET /aiplatform/projects，提交 projectId 精确、清空不传）。
  *
  * #136 页签合并验收：知识观测页三签（命中留痕／向量健康／飞轮三个数）、默认首签命中留痕；
  * `?tab=retrievals|health|flywheel` query 直达＋刷新保留＋切签写回 query＋切签加载对应数据；
@@ -12,13 +16,16 @@
  * - 向量健康卡三件（available / checkedAt / elapsedMs〔JSON string〕），探活失败 200 呈现「不可用」
  *   而非报错页；HTTP 502 透传 toast 且健康卡切错误态
  * - 命中留痕表行内 tag 区分三态（已命中 / 无命中「真没有」/ 已降级「服务挂了」），命中条目四件全呈
- * - 过滤：projectId 精确（查无返空 200）＋from/to 检索时间闭区间含两端（ISO-8601 Instant UTC 带 Z）＋组合与重置
+ * - 过滤：projectId 可搜索项目下拉精确（查无返空 200、清空不传）＋from/to 检索时间闭区间含两端
+ *   （ISO-8601 Instant UTC 带 Z）＋组合与重置
  * - 分页 1-based（total JSON string）、表格不开排序（零 sorter、全程零 sort 查询参数）
  * - 错误透传 toast 无重试死循环；权限码 `admin:aiplatform:knowledge:read` 门控（无码零请求＋403 无权提示）
  *
  * 飞轮三个数（#116，BFF #145 镜像 aiplatform #643／ADR-0058，作为飞轮页签验收）：
- * - 上方 summary 有命中／无命中两组对比卡（项目数＋平均修改轮数＋平均没做对轮数），全量口径不随分页/改页大小变化
+ * - 上方 summary 有命中／无命中两组对比卡（项目数＋平均修改轮数＋平均没做对轮数），筛选后口径
+ *   不随分页/改页大小变化
  * - 下方分页表行七件（projectId / projectName / modificationRounds / missedRounds / hitCount / latestHitAt / hasHit）
+ * - keyword 项目名包含匹配（标题/空态/重置）；total／summary 随筛选后口径；projectName 可点击跳项目详情
  * - 自定义分页对象（items/total/page/size＋summary），total 按 JSON string 处理，1-based 翻页与改页大小
  * - 行序服务端定死（项目 id 倒序），表格不开排序（零 sorter、全程零 sort 查询参数）
  * - 空数据返回零值（0 / 0.00）不报错；请求失败 400 原文透传 toast 且无重试死循环
@@ -29,6 +36,7 @@
 import { chromium } from 'playwright-core';
 import { createHarness, installAiplatformMocks, sleep, waitForMessage } from './support/harness.mjs';
 import * as orderFixtures from './support/order-fixtures.mjs';
+import * as projectFixtures from './support/project-fixtures.mjs';
 import * as knowledgeFixtures from './support/knowledge-fixtures.mjs';
 import * as flywheelFixtures from './support/flywheel-fixtures.mjs';
 
@@ -76,6 +84,28 @@ async function checkRetired404(page, path) {
   );
 }
 
+/** 可搜索项目下拉：点开 → 输入关键词 → 选目标项。 */
+async function pickProject(page, scope, keyword, label) {
+  const select = scope.locator('.n-select').first();
+  await select.click();
+  await sleep(250);
+  const input = scope.locator('input').first();
+  await input.fill(keyword);
+  await sleep(600);
+  await page.locator('.n-base-select-option', { hasText: label }).first().click();
+  await sleep(200);
+}
+
+/** 登录并等默认落点 /workbench。 */
+async function login(page) {
+  await page.goto(`${BASE}/auth/login`);
+  await page.getByPlaceholder('请输入用户名').fill('admin');
+  await page.getByPlaceholder('请输入密码').fill('Hcy@2026');
+  await page.getByRole('button', { name: /确\s*认/ }).click();
+  await page.waitForURL(/\/workbench/, { timeout: 15000 });
+  await page.locator('[role=menuitem], [role=treeitem]').first().waitFor({ timeout: 10000 });
+}
+
 /** 校验两组 summary 对比卡呈现目标值（用于翻页/改页大小后确认全量口径不变）。 */
 async function checkSummaryValues(page, expected) {
   const withHitCard = page.locator(WITH_HIT_CARD);
@@ -115,21 +145,18 @@ async function main() {
 
   const { calls, state } = await installAiplatformMocks(page, {
     order: orderFixtures,
+    project: projectFixtures,
     knowledge: knowledgeFixtures,
     flywheel: flywheelFixtures
   });
   const healthCalls = () => calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/knowledge-health');
   const retrievalCalls = () => calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/knowledge-retrievals');
   const statsCalls = () => calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/flywheel-stats');
+  const projectCalls = () => calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/projects');
   const queryOf = call => new URLSearchParams(call?.query ?? '');
 
   /* ================= 1. 登录 → 侧栏「知识观测」菜单点亮（飞轮三个数退役叶不在树） ================= */
-  await page.goto(`${BASE}/auth/login`);
-  await page.getByPlaceholder('请输入用户名').fill('admin');
-  await page.getByPlaceholder('请输入密码').fill('Hcy@2026');
-  await page.getByRole('button', { name: /确\s*认/ }).click();
-  await page.waitForURL(/\/workbench/, { timeout: 15000 });
-  await page.locator('[role=menuitem], [role=treeitem]').first().waitFor({ timeout: 10000 });
+  await login(page);
   // #134 登录默认落 /workbench（AI 平台目录非当前路径默认折叠）——展开后再断言叶子菜单在场
   await page.locator('#__GLOBAL_SIDER_MENU__').getByText('AI 平台', { exact: true }).first().click();
   await sleep(300);
@@ -179,6 +206,11 @@ async function main() {
       firstRetParams.get('sort') === null,
     `actual=${JSON.stringify(retrievalCalls().map(c => c.query))}`
   );
+  h.check(
+    '项目下拉选项源＝GET /aiplatform/projects（首屏 page=1&size=20）',
+    projectCalls().length >= 1 && queryOf(projectCalls()[0]).get('page') === '1' && queryOf(projectCalls()[0]).get('size') === '20',
+    projectCalls()[0]?.query
+  );
 
   // 不开排序：表头零 sorter 控件
   h.check('表格不开排序（表头零 .n-data-table-sorter）', (await page.locator('.n-data-table-sorter').count()) === 0);
@@ -193,9 +225,12 @@ async function main() {
   const row0 = page.locator('tbody tr').nth(0);
   const row0Text = (await row0.textContent()) ?? '';
   h.check(
-    '首行（已命中）：时间 / projectId / id /「已命中」tag / 双命中条目四件（kind·sourceProjectName·title·chunk）',
+    '首行（已命中）：时间 / projectId / projectName 链接 / id /「已命中」tag / 双命中条目四件（kind·sourceProjectName·title·chunk）',
     row0Text.includes(localFmt('2026-11-20T10:00:00Z')) &&
       row0Text.includes(knowledgeFixtures.FILTER_PROJECT_ID) &&
+      row0Text.includes('教研备课知识库') &&
+      (await row0.locator('.knowledge-project-link').count()) === 1 &&
+      (await row0.locator('.knowledge-project-link').innerText()).trim() === '教研备课知识库' &&
       row0Text.includes('7410010000000000012') &&
       (await row0.locator('.n-tag', { hasText: /^已命中$/ }).count()) === 1 &&
       (await row0.locator('.n-tag', { hasText: /^已降级$/ }).count()) === 0 &&
@@ -210,13 +245,18 @@ async function main() {
     row0Text
   );
 
-  // Row 1（真没有：degraded=false 且 hits 空 → 「无命中」tag，区别于「已降级」）
+  // Row 1（真没有：degraded=false 且 hits 空 → 「无命中」tag，区别于「已降级」；projectName 缺档 null → 「-」且不可点）
   const row1 = page.locator('tbody tr').nth(1);
   h.check(
     '次行（真没有：degraded=false＋hits 空）：行内「无命中」tag（非已降级）',
     (await row1.locator('.n-tag', { hasText: /^无命中$/ }).count()) === 1 &&
       (await row1.locator('.n-tag', { hasText: /^已降级$/ }).count()) === 0 &&
       (await row1.getByText('检索正常，无匹配条目').count()) > 0
+  );
+  h.check(
+    '次行 projectName 缺档 null 如实呈「-」且不可点',
+    (await row1.locator('td').nth(2).innerText()).trim() === '-' && (await row1.locator('.knowledge-project-link').count()) === 0,
+    await row1.locator('td').nth(2).innerText()
   );
 
   // Row 2（服务挂了：degraded=true → 「已降级」tag，区别于「无命中」）
@@ -252,14 +292,21 @@ async function main() {
       (await page.locator('tbody tr').count()) === 12
   );
 
-  /* ================= 4. 命中留痕筛选：projectId 精确（含查无空 200）＋from/to 闭区间含两端＋组合＋重置 ================= */
-  // 4.1 projectId 精确过滤 → 命中 3 行
-  await page.getByPlaceholder('项目 ID 精确匹配').fill(knowledgeFixtures.FILTER_PROJECT_ID);
+  /* ================= 4. 命中留痕筛选：项目可搜索下拉精确（含查无空 200、清空不传）＋from/to 闭区间含两端＋组合＋重置 ================= */
+  const projectItem = page.locator('.n-form-item', { hasText: '项目 ID' }).first();
+  // 4.1 项目下拉选教研备课知识库 → 精确过滤命中 3 行；下拉选项远程搜索走项目清单
+  await pickProject(page, projectItem, '教研', '教研备课知识库');
+  const projectSearchCall = projectCalls().at(-1);
+  h.check(
+    '项目下拉远程搜索走 GET /aiplatform/projects?keyword=教研',
+    Boolean(projectSearchCall) && queryOf(projectSearchCall).get('keyword') === '教研',
+    projectSearchCall?.query
+  );
   await page.getByRole('button', { name: /搜\s*索/ }).click();
   await sleep(500);
   let q = queryOf(retrievalCalls().at(-1));
   h.check(
-    'projectId 精确筛选绑定且归第 1 页，命中 3 行',
+    'projectId 精确筛选绑定所选项目 id 且归第 1 页，命中 3 行',
     q.get('projectId') === knowledgeFixtures.FILTER_PROJECT_ID &&
       q.get('page') === '1' &&
       q.get('from') === null &&
@@ -268,15 +315,16 @@ async function main() {
     `query=${retrievalCalls().at(-1)?.query}, rows=${await page.locator('tbody tr').count()}`
   );
 
-  // 4.2 查无 projectId → 空清单 200 不报错
-  await page.getByPlaceholder('项目 ID 精确匹配').fill(knowledgeFixtures.NONEXISTENT_PROJECT_ID);
+  // 4.2 选无留痕项目（错题本同步工具）→ 空清单 200 不报错
+  await pickProject(page, projectItem, '错题本', '错题本同步工具');
   await page.getByRole('button', { name: /搜\s*索/ }).click();
   await page.locator('.n-data-table-empty').waitFor({ timeout: 10000 });
   q = queryOf(retrievalCalls().at(-1));
   h.check(
-    'projectId 查无返回空清单 200 不报错',
-    q.get('projectId') === knowledgeFixtures.NONEXISTENT_PROJECT_ID &&
-      (await page.locator('.n-data-table-empty').count()) === 1
+    'projectId 查无留痕返回空清单 200 不报错',
+    q.get('projectId') === knowledgeFixtures.EMPTY_PROJECT_ID &&
+      (await page.locator('.n-data-table-empty').count()) === 1,
+    retrievalCalls().at(-1)?.query
   );
 
   // 4.3 重置后清参数恢复全量
@@ -311,13 +359,13 @@ async function main() {
     `query=${retrievalCalls().at(-1)?.query}, rows=${await page.locator('tbody tr').count()}`
   );
 
-  // 4.5 projectId + from/to 组合过滤 → 命中 1 行（007）
-  await page.getByPlaceholder('项目 ID 精确匹配').fill(knowledgeFixtures.FILTER_PROJECT_ID);
+  // 4.5 项目下拉 + from/to 组合过滤 → 命中 1 行（007）
+  await pickProject(page, projectItem, '教研', '教研备课知识库');
   await page.getByRole('button', { name: /搜\s*索/ }).click();
   await sleep(500);
   q = queryOf(retrievalCalls().at(-1));
   h.check(
-    'projectId ＋ from/to 组合筛选命中 1 行（7410010000000000007）',
+    '项目下拉选择 ＋ from/to 组合筛选命中 1 行（7410010000000000007）',
     q.get('projectId') === knowledgeFixtures.FILTER_PROJECT_ID &&
       q.get('from') === knowledgeFixtures.BOUNDARY_FROM &&
       q.get('to') === knowledgeFixtures.BOUNDARY_TO &&
@@ -326,12 +374,38 @@ async function main() {
     `query=${retrievalCalls().at(-1)?.query}, rows=${await page.locator('tbody tr').count()}`
   );
 
+  // 4.6 清空项目下拉 → 搜索不带 projectId（清空即不传；from/to 保留，命中 4 行）
+  const projectSelection = projectItem.locator('.n-base-selection').first();
+  await projectSelection.hover();
+  await projectSelection.locator('.n-base-clear').click({ force: true });
+  await sleep(300);
+  await page.getByRole('button', { name: /搜\s*索/ }).click();
+  await sleep(500);
+  q = queryOf(retrievalCalls().at(-1));
+  h.check(
+    '项目下拉清空后搜索不带 projectId（from/to 保留，命中 4 行）',
+    q.get('projectId') === null &&
+      q.get('from') === knowledgeFixtures.BOUNDARY_FROM &&
+      q.get('to') === knowledgeFixtures.BOUNDARY_TO &&
+      (await page.locator('tbody tr').count()) === 4,
+    retrievalCalls().at(-1)?.query
+  );
+
   // 重置恢复
   await page.getByRole('button', { name: /重\s*置/ }).click();
   await page.locator('tbody').getByText('多租户权限隔离方案').waitFor({ timeout: 10000 });
 
   // 全程零 sort 参数
   h.check('全程零 sort 查询参数', retrievalCalls().every(c => queryOf(c).get('sort') === null));
+
+  /* ================= 4b. 命中留痕行 projectName 点击跳项目详情 ================= */
+  await page.locator('tbody tr').first().locator('.knowledge-project-link').click();
+  await page.waitForURL(/\/aiplatform\/project\/7392120209100200009$/, { timeout: 15000 });
+  await page.locator('.aiplatform-project-detail-page').waitFor({ timeout: 15000 });
+  h.check('命中留痕行 projectName 点击跳项目详情（/aiplatform/project/:projectId）', new URL(page.url()).pathname === '/aiplatform/project/7392120209100200009');
+  await page.goto(`${BASE}/aiplatform/knowledge`);
+  await page.locator('tbody tr').first().waitFor({ timeout: 10000 });
+  await sleep(300);
 
   /* ================= 5. 命中留痕错误透传（400 无重试死循环） ================= */
   const retCountBeforeErr = retrievalCalls().length;
@@ -406,10 +480,11 @@ async function main() {
   h.check('切签后激活「飞轮三个数」页签', (await activeTabText(page)) === '飞轮三个数', await activeTabText(page));
 
   const firstParams = queryOf(statsCalls()[0]);
-  h.check('初始一次 flywheel-stats GET（page=1, size=10, 无 sort）',
+  h.check('初始一次 flywheel-stats GET（page=1, size=10, 无 keyword/sort）',
     statsCalls().length === 1 &&
       firstParams.get('page') === '1' &&
       firstParams.get('size') === '10' &&
+      firstParams.get('keyword') === null &&
       firstParams.get('sort') === null,
     `actual=${JSON.stringify(statsCalls().map(c => c.query))}`);
 
@@ -428,16 +503,21 @@ async function main() {
 
   // 行七件逐格校验：首行（有命中）、次行（无命中全零）、第三行（无命中非零修改轮）
   const row0Cells = await page.locator('tbody tr').nth(0).locator('td').allTextContents();
-  h.check('首行七件逐格：projectId / 智慧园区一期 / 3 / 1 / 4 / latestHitAt / 有命中',
+  h.check('首行七件逐格：projectId / 教研备课知识库 / 3 / 1 / 4 / latestHitAt / 有命中',
     row0Cells.length === 7 &&
-      row0Cells[0].trim() === '7395120209080200025' &&
-      row0Cells[1].trim() === '智慧园区一期' &&
+      row0Cells[0].trim() === '7392120209100200009' &&
+      row0Cells[1].trim() === '教研备课知识库' &&
       row0Cells[2].trim() === '3' &&
       row0Cells[3].trim() === '1' &&
       row0Cells[4].trim() === '4' &&
       row0Cells[5].trim() === localFmt('2026-11-20T08:30:00Z') &&
       row0Cells[6].trim() === '有命中',
     JSON.stringify(row0Cells));
+  h.check(
+    '首行 projectName 可点击链接（flywheel-project-link）',
+    (await page.locator('tbody tr').nth(0).locator('.flywheel-project-link').count()) === 1 &&
+      (await page.locator('tbody tr').nth(0).locator('.flywheel-project-link').innerText()).trim() === '教研备课知识库'
+  );
 
   const row1Cells = await page.locator('tbody tr').nth(1).locator('td').allTextContents();
   h.check('次行七件逐格（无命中全零行）：projectId / 旧商城重构 / 0 / 0 / 0 / - / 无命中',
@@ -462,6 +542,62 @@ async function main() {
       row2Cells[5].trim() === '-' &&
       row2Cells[6].trim() === '无命中',
     JSON.stringify(row2Cells));
+
+  /* ================= 7b. 飞轮 keyword 项目名包含匹配：total／summary 随筛选后口径＋重置＋projectName 跳详情 ================= */
+  await page.getByPlaceholder('项目名包含匹配').fill('知识库');
+  await page.getByRole('button', { name: /搜\s*索/ }).click();
+  await page.locator('tbody tr').first().waitFor({ timeout: 10000 });
+  await sleep(300);
+  const kwFlyParams = queryOf(statsCalls().at(-1));
+  h.check(
+    '飞轮 keyword 筛选绑定 keyword=知识库&page=1&size=10 且仅 1 行（教研备课知识库）',
+    kwFlyParams.get('keyword') === '知识库' &&
+      kwFlyParams.get('page') === '1' &&
+      kwFlyParams.get('size') === '10' &&
+      (await page.locator('tbody tr').count()) === 1 &&
+      ((await page.locator('tbody tr').first().textContent()) ?? '').includes('教研备课知识库'),
+    `query=${statsCalls().at(-1)?.query}, rows=${await page.locator('tbody tr').count()}`
+  );
+  h.check(
+    '飞轮 keyword 筛选后 total 随筛选口径（total="1"）',
+    ((await page.locator('.n-pagination').textContent()) ?? '').includes('1')
+  );
+  h.check(
+    '飞轮 keyword 筛选后 summary 随筛选口径（有命中 1/3.00/1.00；无命中 0/0.00/0.00）',
+    await checkSummaryValues(page, {
+      withCount: '1',
+      withMod: '3.00',
+      withMissed: '1.00',
+      withoutCount: '0',
+      withoutMod: '0.00',
+      withoutMissed: '0.00'
+    })
+  );
+  // 重置 → 清 keyword 回全量口径第一页
+  await page.getByRole('button', { name: /重\s*置/ }).click();
+  await page.locator('tbody').getByText('会员积分商城').waitFor({ timeout: 10000 });
+  await sleep(300);
+  const resetFlyParams = queryOf(statsCalls().at(-1));
+  h.check(
+    '飞轮重置后不带 keyword、恢复全量 25 行与全量 summary',
+    resetFlyParams.get('keyword') === null &&
+      resetFlyParams.get('page') === '1' &&
+      (await page.locator('tbody tr').count()) === 10 &&
+      ((await page.locator('.n-pagination').textContent()) ?? '').includes('25') &&
+      (await checkSummaryValues(page, FULL_SUMMARY_EXPECTED)),
+    statsCalls().at(-1)?.query
+  );
+  // projectName 点击跳项目详情
+  await page.locator('tbody tr').first().locator('.flywheel-project-link').click();
+  await page.waitForURL(/\/aiplatform\/project\/7392120209100200009$/, { timeout: 15000 });
+  await page.locator('.aiplatform-project-detail-page').waitFor({ timeout: 15000 });
+  h.check('飞轮 projectName 点击跳项目详情（/aiplatform/project/:projectId）', new URL(page.url()).pathname === '/aiplatform/project/7392120209100200009');
+  await page.goto(`${BASE}/aiplatform/knowledge?tab=flywheel`);
+  await page.locator(WITH_HIT_CARD).waitFor({ timeout: 10000 });
+  await page.locator('tbody tr').first().waitFor({ timeout: 10000 });
+  await sleep(400);
+  h.check('返回飞轮页签恢复全量口径（10 行首屏＋全量 summary）',
+    (await page.locator('tbody tr').count()) === 10 && (await checkSummaryValues(page, FULL_SUMMARY_EXPECTED)));
 
   /* ================= 8. 飞轮翻页与改页大小：1-based 分页 ＋ summary 全量口径不变 ================= */
   // 翻至第 2 页（size=10 → items[10..19]）
@@ -489,7 +625,7 @@ async function main() {
   // 改页大小为 20 条/页 → 自动归第 1 页并发送 page=1&size=20
   await page.locator('.n-pagination .n-base-selection').click();
   await page.locator('.n-base-select-option', { hasText: '20' }).first().click();
-  await page.locator('tbody').getByText('智慧园区一期').waitFor({ timeout: 10000 });
+  await page.locator('tbody').getByText('教研备课知识库').waitFor({ timeout: 10000 });
   const size20FlyParams = queryOf(statsCalls().at(-1));
   h.check('改页大小 20 发送 page=1&size=20 且呈现 20 行',
     size20FlyParams.get('page') === '1' &&
@@ -543,6 +679,7 @@ async function main() {
   const noPermPage = await noPermContext.newPage();
   const noPermMock = await installAiplatformMocks(noPermPage, {
     order: orderFixtures,
+    project: projectFixtures,
     knowledge: knowledgeFixtures,
     flywheel: flywheelFixtures,
     authOverride: {
@@ -563,10 +700,11 @@ async function main() {
     c =>
       c.path === '/aiplatform/knowledge-health' ||
       c.path === '/aiplatform/knowledge-retrievals' ||
-      c.path === '/aiplatform/flywheel-stats'
+      c.path === '/aiplatform/flywheel-stats' ||
+      c.path === '/aiplatform/projects'
   );
   h.check(
-    '无 knowledge:read 码：三读口零请求且呈现 403 无权提示（无健康卡／无飞轮统计）',
+    '无 knowledge:read 码：三读口与项目清单零请求且呈现 403 无权提示（无健康卡／无飞轮统计）',
     noPermKnowledgeCalls.length === 0 &&
       (await noPermPage.locator(HEALTH_CARD).count()) === 0 &&
       (await noPermPage.locator(WITH_HIT_CARD).count()) === 0,
@@ -580,10 +718,11 @@ async function main() {
     c =>
       c.path === '/aiplatform/knowledge-health' ||
       c.path === '/aiplatform/knowledge-retrievals' ||
-      c.path === '/aiplatform/flywheel-stats'
+      c.path === '/aiplatform/flywheel-stats' ||
+      c.path === '/aiplatform/projects'
   );
   h.check(
-    '无 knowledge:read 码：默认首签页同样零请求＋403（不渲染命中留痕表）',
+    '无 knowledge:read 码：默认首签页同样零请求＋403（不渲染命中留痕表、不发项目清单）',
     noPermDefaultCalls.length === 0 && (await noPermPage.locator('tbody tr').count()) === 0,
     `calls=${JSON.stringify(noPermDefaultCalls.map(c => c.path))}`
   );

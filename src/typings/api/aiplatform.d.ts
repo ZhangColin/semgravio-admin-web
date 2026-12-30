@@ -1268,7 +1268,7 @@ declare namespace Api {
       content: string;
     }
 
-    /** GET /materials 查询参数。分页 1-based 直传；status 单选单值（缺省＝全部）。 */
+    /** GET /materials 查询参数。分页 1-based 直传；status 单选单值（缺省＝全部）；keyword 标题包含匹配（#143）。 */
     interface MaterialSearchParams {
       page: number;
       size: number;
@@ -1279,6 +1279,8 @@ declare namespace Api {
       sunkTo?: string;
       /** 来源项目 id 精确（登记面字符串，查无＝空清单 200） */
       projectId?: string;
+      /** 关键字：标题包含匹配（可缺省，缺省＝不限——#143） */
+      keyword?: string;
     }
 
     type MaterialFilter = Omit<MaterialSearchParams, 'page' | 'size'>;
@@ -1318,6 +1320,8 @@ declare namespace Api {
       slot: SedimentSlot;
       /** 来源项目 id（血统三件之一） */
       projectId: string;
+      /** 项目名（按 projectId 回查项目档案现名；项目缺档为 null，不报错；与来源快照 sourceProjectName 并存——#143） */
+      projectName: string | null;
       /** 来源 run 标识（血统三件之一） */
       runId: string;
       /** 来源项目名快照（项目改名/删除后仍可读；存量行 null） */
@@ -1372,6 +1376,8 @@ declare namespace Api {
       projectId?: string;
       kind?: SedimentKind;
       status?: SedimentDraftStatus;
+      /** 关键字：标题包含匹配（可缺省，缺省＝不限——#143） */
+      keyword?: string;
     }
 
     type SedimentDraftFilter = Omit<SedimentDraftSearchParams, 'page' | 'size'>;
@@ -2521,6 +2527,8 @@ declare namespace Api {
     interface FlywheelStatsParams {
       page: number;
       size: number;
+      /** 关键字：项目名包含匹配筛选（可缺省，缺省＝不限；total／summary 按筛选后口径——#143） */
+      keyword?: string;
     }
 
     /**
@@ -2546,7 +2554,7 @@ declare namespace Api {
 
     /**
      * 飞轮三个数分组汇总（`AiplatformFlywheelStatsResponse.GroupSummary` 六件）：
-     * 有命中／无命中两组项目数与两组平均（**全量项目口径，不随分页变化**；组内零项目平均值为 0）。
+     * 有命中／无命中两组项目数与两组平均（**筛选后项目口径，不随分页变化**；组内零项目平均值为 0）。
      */
     interface FlywheelGroupSummary {
       withHitProjectCount: number;
@@ -2569,7 +2577,7 @@ declare namespace Api {
       page: number;
       /** 每页条数（回显 provider 回报值，上界 100） */
       size: number;
-      /** 有命中／无命中分组汇总（全量项目口径，不随分页变化） */
+      /** 有命中／无命中分组汇总（筛选后项目口径，不随分页变化） */
       summary: FlywheelGroupSummary;
     }
 
@@ -2610,6 +2618,8 @@ declare namespace Api {
       id: string;
       /** 检索所属项目（TSID 十进制串） */
       projectId: string;
+      /** 项目名（按 projectId 回查项目档案现名；项目缺档或非数值 id 为 null——#143） */
+      projectName: string | null;
       /** 检索时间（ISO-8601 Instant UTC） */
       recordedAt: string;
       /** 是否降级（true＝服务异常；false 且 hits 空＝真没有） */

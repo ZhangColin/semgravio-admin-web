@@ -1,4 +1,4 @@
-# E2E 测试 seam（#57 落地，#56 六域共用；#61 扩成本域、#62 扩单价表域、#63 扩素材域、#64 契约增量、#67 扩技能域（#68 指派）、#87 扩合同域、#88 扩供应商账号域（#123 改名：叶 270 新路由键／路径／权限码＋全链 /provider-accounts；#124 余额提醒六操作＋账号行 8 余额字段）、#89 扩付款核验域、#90 扩模型档位域、#91 扩智能体配置档位化、#92 扩生产承接域与订单范围录入、#125 扩能力配置域（叶 350：两能力卡片＋候选队列编排＋留痕）、#126 扩审核计数域（叶 360：按周／类型聚合计数）、#127 扩智能体配置（23 件读面／8 件全量写／20 件留痕／工具双槽位＋槽位写口）、#128 扩模型配置输入模态＋远端清单预填、#129 扩单价表计费项四件＋改价单位数、#130 扩成本页按计费项 byBillingItem＋unpriced 八件、#131 收口（harness 菜单种子 20 叶与真实 /menus/my 逐字段对齐＋权限 86 码）、#132 保持运行开关（项目清单列＋三态筛选＋详情开关与备注＋沙箱所属项目标记，权限 87 码）、#134 工作台页＋默认首页切换（登录默认落 /workbench、旧 /home 404、六块按响应存在渲染＋降级/未采样/子块语义＋快捷入口）、#135 菜单重组＋46 权限码换挂＋动态二级目录路由适配（AI 平台 5 个二级目录分组、面包屑三级、目录路径 404／`/aiplatform` 重定向首叶、全站换挂 46 新码）、#136 退役三叶并入页签（技能管理／单价表／知识观测各 `?tab=` 直达＋刷新保留＋旧深链 404、harness 移除退役三叶、三份旧域 E2E 并入宿主页）、#137 平台用户页＋用户详情独立页＋三账户动账写口（新叶 380、详情本地非菜单路由 `/aiplatform/user/:accountId` 四页签、`IDN_004` 原文、三动账写口元转分／二次确认／必填拦截／回执刷新／`BILL_*` 原文透传、读码与三写码门控）、#138 项目与沙箱追平（项目七维筛选＋详情独立页 `/aiplatform/project/:projectId` 七页签／资金签只读＋扣减源新路径／保持运行动作记录新读口／沙箱 `projectId` 筛选）、#139 余额与流水页（新叶 381：余额池切换／搜索／分页＋点池流水抽屉＋操作记录页签＋计费参数枚举改参，`billing:read`＋`billing:param` 门控）、#140 订单追平＋账号档案嵌件退场（清单五维筛选 keyword／ownerAccountId＋归属人四字段；详情独立页 `/aiplatform/order/:orderId` 两签内嵌付款核验签＋计划顶层项目/归属人；到账核验二次确认；账号档案组件与 `/accounts/{externalId}` 读口删除）、#141 合同追平（清单五维检索 keyword（合同号/项目名/所属用户显示名）＋所属项目两件 projectId/projectName 可跳项目详情；详情独立页 `/aiplatform/contract/:contractId` 保留三段/版本读面/时间线；撤回 contract:withdraw／作废 contract:void 独立码＋二次确认＋原因必填、常规写 contract:write；读码 contract:read 门控）、#142 待核验付款清单页（非菜单本地路由 `/aiplatform/payment/pending` 与工作台 entry 一致：`payment:read` 门控／分页 1-based／服务端 submittedAt 升序原样呈现不重排／行字段齐全（金额元·时间格式化）／行点击跳订单详情付款核验签带 `?tab=payment&nodeId=` 定位／项目名·账户名可跳详情（访客不可点）／空页 200 空态／工作台条目查询高亮目标行／返回工作台＋面包屑三级））
+# E2E 测试 seam（#57 落地，#56 六域共用；#61 扩成本域、#62 扩单价表域、#63 扩素材域、#64 契约增量、#67 扩技能域（#68 指派）、#87 扩合同域、#88 扩供应商账号域（#123 改名：叶 270 新路由键／路径／权限码＋全链 /provider-accounts；#124 余额提醒六操作＋账号行 8 余额字段）、#89 扩付款核验域、#90 扩模型档位域、#91 扩智能体配置档位化、#92 扩生产承接域与订单范围录入、#125 扩能力配置域（叶 350：两能力卡片＋候选队列编排＋留痕）、#126 扩审核计数域（叶 360：按周／类型聚合计数）、#127 扩智能体配置（23 件读面／8 件全量写／20 件留痕／工具双槽位＋槽位写口）、#128 扩模型配置输入模态＋远端清单预填、#129 扩单价表计费项四件＋改价单位数、#130 扩成本页按计费项 byBillingItem＋unpriced 八件、#131 收口（harness 菜单种子 20 叶与真实 /menus/my 逐字段对齐＋权限 86 码）、#132 保持运行开关（项目清单列＋三态筛选＋详情开关与备注＋沙箱所属项目标记，权限 87 码）、#134 工作台页＋默认首页切换（登录默认落 /workbench、旧 /home 404、六块按响应存在渲染＋降级/未采样/子块语义＋快捷入口）、#135 菜单重组＋46 权限码换挂＋动态二级目录路由适配（AI 平台 5 个二级目录分组、面包屑三级、目录路径 404／`/aiplatform` 重定向首叶、全站换挂 46 新码）、#136 退役三叶并入页签（技能管理／单价表／知识观测各 `?tab=` 直达＋刷新保留＋旧深链 404、harness 移除退役三叶、三份旧域 E2E 并入宿主页）、#137 平台用户页＋用户详情独立页＋三账户动账写口（新叶 380、详情本地非菜单路由 `/aiplatform/user/:accountId` 四页签、`IDN_004` 原文、三动账写口元转分／二次确认／必填拦截／回执刷新／`BILL_*` 原文透传、读码与三写码门控）、#138 项目与沙箱追平（项目七维筛选＋详情独立页 `/aiplatform/project/:projectId` 七页签／资金签只读＋扣减源新路径／保持运行动作记录新读口／沙箱 `projectId` 筛选）、#139 余额与流水页（新叶 381：余额池切换／搜索／分页＋点池流水抽屉＋操作记录页签＋计费参数枚举改参，`billing:read`＋`billing:param` 门控）、#140 订单追平＋账号档案嵌件退场（清单五维筛选 keyword／ownerAccountId＋归属人四字段；详情独立页 `/aiplatform/order/:orderId` 两签内嵌付款核验签＋计划顶层项目/归属人；到账核验二次确认；账号档案组件与 `/accounts/{externalId}` 读口删除）、#141 合同追平（清单五维检索 keyword（合同号/项目名/所属用户显示名）＋所属项目两件 projectId/projectName 可跳项目详情；详情独立页 `/aiplatform/contract/:contractId` 保留三段/版本读面/时间线；撤回 contract:withdraw／作废 contract:void 独立码＋二次确认＋原因必填、常规写 contract:write；读码 contract:read 门控）、#142 待核验付款清单页（非菜单本地路由 `/aiplatform/payment/pending` 与工作台 entry 一致：`payment:read` 门控／分页 1-based／服务端 submittedAt 升序原样呈现不重排／行字段齐全（金额元·时间格式化）／行点击跳订单详情付款核验签带 `?tab=payment&nodeId=` 定位／项目名·账户名可跳详情（访客不可点）／空页 200 空态／工作台条目查询高亮目标行／返回工作台＋面包屑三级）、#143 内容与知识域追平（素材／标注 keyword 标题包含匹配＋标注 projectName〔保留 sourceProjectName〕＋命中留痕/飞轮 projectName 可点击跳项目详情＋飞轮 keyword total/summary 随筛选口径＋三页项目筛选改可搜索项目下拉〔选项源项目清单，projectId 精确，清空不传；无 project:read 降级手输〕＋读写码门控））
 
 headless Chrome（`playwright-core` 系统 channel，**免下载浏览器**）+ `page.route` 全量 mock。
 mock fixtures 的字段形状**派生自 admin :8081 `/v3/api-docs`**（各域 `support/*-fixtures.mjs` 头注释标明
@@ -118,7 +118,8 @@ e2e/
                            留空沿用被关行；改价/停写变异由 harness 就地改行（刷新后清单如实呈现））
     material-fixtures.mjs  素材 fixtures（AiplatformMaterialSummary/DetailResponse 形状——kind string
                            裸值恒 "PRD"、status 1/2 两态矩阵、沉淀时间 9 月 ×10 vs 8 月 ×2（闭区间
-                           过滤靶）、启停/删除变异由 harness 行·详情同步就地改）
+                           过滤靶）、启停/删除变异由 harness 行·详情同步就地改；#143 projectId/name
+                           对齐 project-fixtures＋行 002 标题「电商购物车 PRD」keyword 靶）
     skill-fixtures.mjs     技能 fixtures（AiplatformSkillSummary/Detail/UpdateTraceResponse 形状——
                            id opaque 串两形制（builtin: 前缀 / TSID 十进制串）、内置 3 + 安装三包
                            （可更新 true/false/null 包级统一）、frontmatter 四型值（string/number/
@@ -150,7 +151,10 @@ e2e/
   material.e2e.mjs        素材域验收流（清单契约字段（kind 裸值 + operator 两列）/status 单选·沉淀
                            时间闭区间（Instant UTC）·projectId 精确过滤/分页 1-based/详情抽屉（元数据 +
                            content 全文）/停用⇄启用按状态门控切换（抽屉 reload 二次回读——回执 summary
-                           无 content）/删除（抽屉随行关闭 + 刷新后不可见）/失败透传 toast）
+                           无 content）/删除（抽屉随行关闭 + 刷新后不可见）/失败透传 toast；#143 keyword
+                           标题包含搜索＋项目可搜索下拉（GET /projects 选项源、projectId 精确、清空不传）
+                           ＋projectName 可点击跳项目详情（列表·抽屉）＋读码 material:read 403／仅读无写入口
+                           ＋写码 material:write 门控）
   skill.e2e.mjs           技能管理页验收流（#136 两签合并：技能列表／指派配置，默认首签、?tab= 直达＋
                            刷新保留＋切签加载、旧 /aiplatform/skill/assignment 404）
                            ＋技能列表（清单契约字段（无分页、内置在前、null 占位、可更新三态）/
@@ -230,17 +234,21 @@ e2e/
                            CRUD/入库/余额刷新与阈值/邮箱设置变异由 harness applyProviderAccount*/applyConfigCreate/
                            余额六口 mock 就地改，failNextBalance* 注入错误——
                            **apiKey 即入即掩（maskApiKey 单点），fixture 永不存明文**（铁律））
-  sediment-draft.e2e.mjs  数据标注域验收流（#102 初建＋#119 增量：队列三过滤＋1-based 分页（缺省
-                           status=1 待办优先、清空切全部看终态、重置回 1）/行 15 件含血统三件＋slot 三把
-                           main·executor·refinement「事后提炼」＋来源回溯四件 sourceProjectName/sourceVersionNo/
-                           sourceCommitHash/sourceSentence（全值＋存量 null 如实占位「—」不臆造 v0）＋
-                           inflightSlot 不在场＋列头「创建时刻」零「自荐」/详情抽屉 22 件（来源回溯四件＋
-                           无 inflightSlot＋findings 七键投影＋payload 占位＋正文 pre＋终态留痕四件）/
-                           激活（$dialog 文案红线）＋拒绝（reason 必填）＋改标签（同类别 no-op、无在途名额
-                           上限零 KNW_012、失败透传 KNW_009＋无条件刷新））
-  sediment-draft-fixtures.mjs 数据标注 fixtures（AiplatformSedimentDraftSummary/DetailResponse 15/22
-                           字段形状——15 行＝在途 11＋终态 4，覆盖 main/executor/refinement 三把 slot 与
-                           来源回溯四件全值/存量全 null 两态；无 inflightSlot、无 KNW_012）
+  sediment-draft.e2e.mjs  数据标注域验收流（#102 初建＋#119 增量＋#143 追平：队列三过滤＋keyword
+                           标题包含匹配（购物车 → 1 行）＋1-based 分页（缺省 status=1 待办优先、清空切全部
+                           看终态、重置回 1）/行含血统三件＋projectName（缺档 null「—」／可点击跳项目详情）
+                           ＋slot 三把 main·executor·refinement「事后提炼」＋来源回溯四件 sourceProjectName
+                           （可点击跳项目详情）·sourceVersionNo·sourceCommitHash·sourceSentence（全值＋存量
+                           null 如实占位「—」不臆造 v0）＋inflightSlot 不在场＋列头「创建时刻」零「自荐」/
+                           项目可搜索下拉（GET /projects 选项源、projectId 精确、清空不传）＋读码
+                           sediment-draft:read 403／仅读无写入口＋写码 sediment-draft:write 门控/详情抽屉
+                           （projectName＋来源项目名链接＋来源回溯四件＋无 inflightSlot＋findings 七键投影
+                           ＋payload 占位＋正文 pre＋终态留痕四件）/激活（$dialog 文案红线）＋拒绝（reason
+                           必填）＋改标签（同类别 no-op、无在途名额上限零 KNW_012、失败透传 KNW_009＋无条件刷新））
+  sediment-draft-fixtures.mjs 数据标注 fixtures（AiplatformSedimentDraftSummary/DetailResponse 字段形状
+                           ——15 行＝在途 11＋终态 4，覆盖 main/executor/refinement 三把 slot 与来源回溯四件
+                           全值/存量全 null 两态；#143 projectName（项目 id/名对齐 project-fixtures；s2 缺档
+                           null 靶）＋标题关键字靶；无 inflightSlot、无 KNW_012）
   model-config.e2e.mjs    模型配置域验收流（#111——#554 改名整体替换模型档位域；#128 输入模态：清单标签/空数组
                            「未填」＋表单预填/增删/自定义＋创建与更新始终显式数组（清空 [] 不归一 null、
                            未修改携带当前数组）＋留痕 old/new 变化项与回滚预填（旧 null 按清空）＋候选队列；
@@ -307,23 +315,29 @@ e2e/
                            detail，supplement 回 data=null）
   flywheel-fixtures.mjs    飞轮三个数 fixtures（AiplatformFlywheelStatsResponse 自定义分页形状——
                            25 项目行按 projectId 倒序含 10 有命中＋15 无命中、total JSON string "25"、
-                           全量 summary 六件独立字面量、空数据零值与 400 错误信封靶）
+                           全量 summary 六件口径（E2E 独立字面量断言）、空数据零值与 400 错误信封靶；
+                           #143 harness 按 keyword 项目名包含过滤重算 total／summary，首行
+                           projectId/name 对齐 project-fixtures 兼 projectName 跳详情靶）
   knowledge.e2e.mjs        知识观测页验收流（#136 三签合并：命中留痕／向量健康／飞轮三个数，默认首签、
                            ?tab= 直达＋刷新保留＋切签加载、旧 /aiplatform/flywheel 404）
                            ＋命中留痕（#117：行内 tag 区分三态（已命中＋四件/无命中「真没有」/已降级
-                           「服务挂了」）/projectId 精确（含查无空 200）＋from·to 检索时间闭区间含两端
-                           （ISO Instant UTC）＋组合与重置/1-based 分页与改页大小/零 sorter＋零 sort 参
-                           数/留痕 400 透传 toast 无重试死循环）
+                           「服务挂了」）/projectId 可搜索项目下拉精确（GET /projects 选项源、查无空 200、
+                           清空不传）＋from·to 检索时间闭区间含两端（ISO Instant UTC）＋组合与重置＋
+                           projectName 行呈现/缺档 null「-」/可点击跳项目详情/1-based 分页与改页大小/
+                           零 sorter＋零 sort 参数/留痕 400 透传 toast 无重试死循环）
                            ＋向量健康（置顶健康卡三件（available/checkedAt/elapsedMs JSON string，探活
                            失败 200 呈不可用而非报错页、HTTP 502 走报错态与 toast））
                            ＋飞轮三个数（#116：上方 summary 有命中·无命中两组对比卡全量口径（翻页与改
                            页大小恒不变）/下方分页表行七件逐格校验（含无命中全零行与非零修改轮行）/
                            total JSON string 喂入分页器＋1-based 翻页与改页大小/表格零 sorter＋全程零
-                           sort 参数/空数据零值不报错/400 透传 toast 无重试死循环）
-                           ＋缺 knowledge:read 门控（#135 飞轮并入、#136 三签共用：零请求＋403 提示）
+                           sort 参数/空数据零值不报错/400 透传 toast 无重试死循环；#143 keyword 项目名
+                           包含匹配→total／summary 随筛选后口径＋重置还原＋projectName 可点击跳详情）
+                           ＋缺 knowledge:read 门控（#135 飞轮并入、#136 三签共用：零请求＋403 提示；
+                           #143 无码项目下拉同样不发 /projects）
   knowledge-fixtures.mjs   知识观测 fixtures（AiplatformVectorHealthResponse 可用/不可用两态＋
                            PageResponse<AiplatformKnowledgeRetrievalResponse> 12 行含三态与精确闭区间
-                           上下界靶＋400/502 错误信封靶）
+                           上下界靶＋400/502 错误信封靶；#143 行补 projectName〔项目 id/名对齐
+                           project-fixtures，行 011 缺档 null 靶〕）
   run-records.e2e.mjs      生成过程统计域验收流（#121：V30 菜单叶 340 侧栏可见＋直达
                            /aiplatform/run/records/一页五聚合口同发且缺省窗口零参数＋生效窗口
                            回显/错误类别行五件＋按项目分布 tag 点击下钻＋未归类排前文案/三信号

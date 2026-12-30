@@ -1411,6 +1411,11 @@ const local: App.I18n.Schema = {
           placeholder: 'Select platform user (searchable)',
           fallbackPlaceholder: 'Account ID (manual input; no user read permission)'
         },
+        /** Searchable project select (#143: shared by material / sediment / knowledge filters) */
+        projectSelect: {
+          placeholder: 'Select project (searchable)',
+          fallbackPlaceholder: 'Project ID (manual input; no project read permission)'
+        },
         /** Container status six-tier filter labels (row display reads containerStatusName directly) */
         containerStatusEnum: {
           notGenerated: 'Not generated',
@@ -1764,6 +1769,7 @@ const local: App.I18n.Schema = {
       },
       material: {
         title: 'Knowledge Materials',
+        noPermission: 'Missing permission admin:aiplatform:material:read to view knowledge materials',
         detailTitle: 'Material Detail',
         id: 'Material ID',
         kind: 'Kind',
@@ -1787,7 +1793,9 @@ const local: App.I18n.Schema = {
         form: {
           statusPlaceholder: 'Status (all by default)',
           sunkRange: 'Sunk Time Range',
-          projectIdPlaceholder: 'Exact source project ID'
+          keyword: 'Keyword',
+          keywordPlaceholder: 'Title contains',
+          projectIdPlaceholder: 'Select source project (searchable)'
         },
         drawer: {
           content: 'Full Text (PRD)'
@@ -2104,9 +2112,13 @@ const local: App.I18n.Schema = {
       /** Flywheel Stats (#116 — BFF #145 mirroring aiplatform #643/ADR-0058: full-scope group summary cards + paginated project table). */
       flywheel: {
         title: 'Flywheel Stats',
-        subtitle: 'All-project scope (invariant across pages) · Trend view only, no scoring or targets',
+        subtitle: 'Filtered scope (invariant across pages) · Trend view only, no scoring or targets',
         noPermission: 'Missing permission admin:aiplatform:knowledge:read to view flywheel stats',
         loadError: 'Failed to load flywheel stats',
+        filter: {
+          keyword: 'Project Name Keyword',
+          keywordPlaceholder: 'Project name contains'
+        },
         summary: {
           withHitTitle: 'With Knowledge Hit',
           withoutHitTitle: 'Without Knowledge Hit',
@@ -2151,13 +2163,14 @@ const local: App.I18n.Schema = {
         filter: {
           title: 'Retrieval Log Filters',
           projectId: 'Project ID',
-          projectIdPlaceholder: 'Exact Project ID',
+          projectIdPlaceholder: 'Select project (searchable)',
           timeRange: 'Recorded At (Closed Interval)'
         },
         table: {
           title: 'Retrieval Logs',
           id: 'Log ID',
           projectId: 'Project ID',
+          projectName: 'Project Name',
           recordedAt: 'Recorded At',
           state: 'Result',
           hits: 'Hits',
@@ -2763,6 +2776,7 @@ const local: App.I18n.Schema = {
       /** Data annotation page (#102 — knowledge-line sediment-drafts, 5 endpoints). */
       sedimentDraft: {
         title: 'Annotation Queue',
+        noPermission: 'Missing permission admin:aiplatform:sediment-draft:read to view data annotation',
         filterTitle: 'Annotation Queue Filters',
         detailTitle: 'Draft Detail',
         basic: 'Basic Info',
@@ -2772,6 +2786,7 @@ const local: App.I18n.Schema = {
         summary: 'Summary',
         slot: 'Source Slot',
         projectId: 'Source Project',
+        projectName: 'Project Name',
         runId: 'Source Run',
         sourceProjectName: 'Source Project Name',
         sourceVersionNo: 'Source Version',
@@ -2820,7 +2835,9 @@ const local: App.I18n.Schema = {
           description: 'Description'
         },
         filter: {
-          projectIdPlaceholder: 'Source project id (malformed values are ignored)',
+          keyword: 'Keyword',
+          keywordPlaceholder: 'Title contains',
+          projectIdPlaceholder: 'Select source project (searchable)',
           kindPlaceholder: 'All kinds',
           statusPlaceholder: 'In-flight (default) / clear for all'
         },

@@ -424,7 +424,7 @@ export function fetchDeactivateAiplatformTimeBandRule(id: string) {
 
 /* ---- 素材域（T7，5 端点；三写回执＝summary——无 content，抽屉开着须二次回读详情）。 */
 
-/** GET /aiplatform/materials——知识素材清单（三维过滤：status 单选/沉淀时间闭区间 Instant UTC/来源项目 id 精确；排序沉淀倒序服务端定死）。 */
+/** GET /aiplatform/materials——知识素材清单（四维过滤：status 单选/沉淀时间闭区间 Instant UTC/来源项目 id 精确/标题关键字；排序沉淀倒序服务端定死）。 */
 export function fetchGetAiplatformMaterialList(params: Api.Aiplatform.MaterialSearchParams) {
   return request<Api.Common.PageResponse<Api.Aiplatform.MaterialSummary>>({
     url: '/aiplatform/materials',
@@ -502,7 +502,7 @@ export function fetchGetAiplatformSkillUpdateTraces(sourcePackage: string) {
 /* ---- 沉淀草稿域（#102 数据标注，知识线 sediment-drafts 5 端点；队列分页 1-based 缺省含终态、id＝TSID 串透传）。 ---- */
 
 /**
- * GET /aiplatform/sediment-drafts——标注队列（projectId 宽松精确/kind·status 单选三过滤可组合，
+ * GET /aiplatform/sediment-drafts——标注队列（projectId 宽松精确/kind·status 单选/标题关键字四过滤可组合，
  * 分页 1-based 缺省 1/20 上界 100；创建时间倒序、缺省含终态行——待办视角须显式 status=1）。
  */
 export function fetchGetAiplatformSedimentDraftList(params: Api.Aiplatform.SedimentDraftSearchParams) {
@@ -899,7 +899,7 @@ export function fetchSweepAiplatformResources() {
  * 纯观测单读口，权限码 knowledge:read（#135 收拢）；自定义分页对象（items/total/page/size＋summary），
  * 非 cartisan PageResponse；total 为 JSON string；行序服务端定死＝项目 id 倒序（无 sort 参数）。---- */
 
-/** GET /aiplatform/flywheel-stats——飞轮三个数统计（按项目分页＋全量分组汇总；只看趋势不打分不设目标）。 */
+/** GET /aiplatform/flywheel-stats——飞轮三个数统计（按项目分页＋分组汇总；keyword 项目名包含匹配，total／summary 随筛选后口径——#143）。 */
 export function fetchGetAiplatformFlywheelStats(params: Api.Aiplatform.FlywheelStatsParams) {
   return request<Api.Aiplatform.FlywheelStatsResponse>({
     url: '/aiplatform/flywheel-stats',
@@ -921,7 +921,7 @@ export function fetchGetAiplatformKnowledgeHealth() {
   });
 }
 
-/** GET /aiplatform/knowledge-retrievals——命中留痕清单（按项目/时间闭区间过滤，分页 1-based）。 */
+/** GET /aiplatform/knowledge-retrievals——命中留痕清单（按项目/时间闭区间过滤，分页 1-based；行带 projectName——#143）。 */
 export function fetchGetAiplatformKnowledgeRetrievals(params: Api.Aiplatform.KnowledgeRetrievalSearchParams) {
   return request<Api.Common.PageResponse<Api.Aiplatform.KnowledgeRetrieval>>({
     url: '/aiplatform/knowledge-retrievals',

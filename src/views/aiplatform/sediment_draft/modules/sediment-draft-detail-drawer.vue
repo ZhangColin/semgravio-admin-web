@@ -12,6 +12,7 @@
  * （写回执是详情形——抽屉开着二次回读拿终态事实，material 先例）。
  */
 import { computed, ref, watch } from 'vue';
+import { useRouter } from 'vue-router';
 import { NButton, NDrawer, NDrawerContent, NSpin, NTag } from 'naive-ui';
 import {
   sedimentDraftKindLabel,
@@ -27,6 +28,8 @@ import { $t } from '@/locales';
 import { formatDateTime } from '@/utils/common';
 
 defineOptions({ name: 'SedimentDraftDetailDrawer' });
+
+const router = useRouter();
 
 const props = defineProps<{
   draftId: string;
@@ -165,12 +168,33 @@ function formatSlot(slot: Api.Aiplatform.SedimentSlot): string {
             <span>{{ detail.summary }}</span>
             <span class="text-right text-#999">{{ $t('page.aiplatform.sedimentDraft.projectId') }}</span>
             <span class="break-all font-mono">{{ detail.projectId }}</span>
+            <span class="text-right text-#999">{{ $t('page.aiplatform.sedimentDraft.projectName') }}</span>
+            <span v-if="detail.projectName">
+              <NButton
+                text
+                type="primary"
+                class="sediment-project-link"
+                @click="router.push(`/aiplatform/project/${detail.projectId}`)"
+              >
+                {{ detail.projectName }}
+              </NButton>
+            </span>
+            <span v-else class="text-gray-400">—</span>
             <span class="text-right text-#999">{{ $t('page.aiplatform.sedimentDraft.runId') }}</span>
             <span class="break-all font-mono">{{ detail.runId }}</span>
             <span class="text-right text-#999">{{ $t('page.aiplatform.sedimentDraft.slot') }}</span>
             <span>{{ formatSlot(detail.slot) }}</span>
             <span class="text-right text-#999">{{ $t('page.aiplatform.sedimentDraft.sourceProjectName') }}</span>
-            <span v-if="detail.sourceProjectName">{{ detail.sourceProjectName }}</span>
+            <span v-if="detail.sourceProjectName">
+              <NButton
+                text
+                type="primary"
+                class="sediment-source-project-link"
+                @click="router.push(`/aiplatform/project/${detail.projectId}`)"
+              >
+                {{ detail.sourceProjectName }}
+              </NButton>
+            </span>
             <span v-else class="text-gray-400">—</span>
             <span class="text-right text-#999">{{ $t('page.aiplatform.sedimentDraft.sourceVersionNo') }}</span>
             <span v-if="detail.sourceVersionNo !== null && detail.sourceVersionNo !== undefined" class="font-mono">v{{ detail.sourceVersionNo }}</span>

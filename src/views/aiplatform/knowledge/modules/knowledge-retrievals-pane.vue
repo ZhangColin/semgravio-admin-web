@@ -8,7 +8,8 @@
  * 权限码 `admin:aiplatform:knowledge:read` 由父页 shell 统一门控（无码不挂载本页签＝零请求＋403 提示）。
  */
 import { ref } from 'vue';
-import { NEllipsis, NTag } from 'naive-ui';
+import { useRouter } from 'vue-router';
+import { NButton, NEllipsis, NTag } from 'naive-ui';
 import { fetchGetAiplatformKnowledgeRetrievals } from '@/service/api';
 import { useNaivePaginatedTable } from '@/hooks/common/table';
 import { $t } from '@/locales';
@@ -16,6 +17,8 @@ import { formatDateTime } from '@/utils/common';
 import AiplatformKnowledgeSearch from './knowledge-search.vue';
 
 defineOptions({ name: 'KnowledgeRetrievalsPane' });
+
+const router = useRouter();
 
 /* ---- 命中留痕分页表（cartisan PageResponse，1-based，无 sort） ---- */
 const searchParams = ref<Api.Aiplatform.KnowledgeRetrievalSearchParams>({ page: 1, size: 10 });
@@ -61,6 +64,27 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
         align: 'center',
         width: 190,
         render: row => <span class="font-mono">{row.projectId}</span>
+      },
+      {
+        // #143 项目名（按 projectId 回查项目档案现名；缺档 null 如实「-」；非空可点击跳项目详情）
+        key: 'projectName',
+        title: $t('page.aiplatform.knowledge.table.projectName'),
+        align: 'center',
+        minWidth: 150,
+        ellipsis: { tooltip: true },
+        render: row =>
+          row.projectName ? (
+            <NButton
+              text
+              type="primary"
+              class="knowledge-project-link"
+              onClick={() => router.push(`/aiplatform/project/${row.projectId}`)}
+            >
+              {row.projectName}
+            </NButton>
+          ) : (
+            <span class="text-#999">-</span>
+          )
       },
       {
         key: 'id',

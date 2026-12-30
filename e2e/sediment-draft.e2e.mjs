@@ -1,22 +1,29 @@
 /**
- * AI 平台沉淀草稿域 E2E（#102 初建；#119 增量验收）——headless Chrome（playwright-core 系统 channel）+
- * page.route 全量 mock（fixtures 派生自 admin :8081 `/v3/api-docs`，见 support/sediment-draft-fixtures.mjs）。
+ * AI 平台沉淀草稿域 E2E（#102 初建；#119 增量验收；#143 追平）——headless Chrome（playwright-core
+ * 系统 channel）+ page.route 全量 mock（fixtures 派生自 admin :8081 `/v3/api-docs`，见
+ * support/sediment-draft-fixtures.mjs）。
  *
- * 覆盖验收（#102/#119）：标注队列三过滤＋分页（缺省待办优先 status=1、可切全部看终态留档；行含
- * 血统三件/slot 三把 main·executor·refinement 含「事后提炼」/来源回溯四件 sourceProjectName·
- * sourceVersionNo·sourceCommitHash·sourceSentence 含存量 null 如实/scanVerdict tag/status/创建时刻；
- * inflightSlot 不在场）/ 详情抽屉（基本信息含来源回溯四件＋存量 null 如实＋无 inflightSlot＋正文全文
- * markdown 照 PRD 面 pre 直读＋payload 恒空占位＋scanFindings 七键投影＋终态留痕四件——在途「待审」/
- * 终态回填）/ 激活（$dialog 升格说明、文案红线不含「可检索」暗示；无请求体；成功 toast 同红线口径）/
- * 拒绝（modal reason 必填前端拦截、服务端空白 400 KNW_010 兜底）/ 改标签（下拉三类＋同类别幂等 no-op；
- * 无在途名额上限与 KNW_012；失败透传 toast＋无条件刷新）/ 三键按钮态随行 status 驱动（终态置灰）＋
- * 失败链透传 toast＋无条件刷新。
+ * #143 追平验收：行与详情补 projectName（保留 sourceProjectName）；keyword 标题包含匹配（购物车 → s2）；
+ * 项目筛选改可搜索项目下拉（选项源 GET /aiplatform/projects，提交 projectId 精确、清空不传）；
+ * projectName／来源项目名可点击跳项目详情（非空时）；读码 sediment-draft:read 门控（无码零请求＋403）；
+ * 写码 sediment-draft:write 门控（仅读无三键、零写请求）。
+ *
+ * 覆盖验收（#102/#119）：标注队列四过滤＋分页（缺省待办优先 status=1、可切全部看终态留档；行含
+ * 血统三件/slot 三把 main·executor·refinement 含「事后提炼」/项目名 projectName/来源回溯四件
+ * sourceProjectName·sourceVersionNo·sourceCommitHash·sourceSentence 含存量 null 如实/scanVerdict
+ * tag/status/创建时刻；inflightSlot 不在场）/ 详情抽屉（基本信息含项目名＋来源回溯四件＋存量 null
+ * 如实＋无 inflightSlot＋正文全文 markdown 照 PRD 面 pre 直读＋payload 恒空占位＋scanFindings 七键
+ * 投影＋终态留痕四件——在途「待审」/终态回填）/ 激活（$dialog 升格说明、文案红线不含「可检索」
+ * 暗示；无请求体；成功 toast 同红线口径）/ 拒绝（modal reason 必填前端拦截、服务端空白 400 KNW_010
+ * 兜底）/ 改标签（下拉三类＋同类别幂等 no-op；无在途名额上限与 KNW_012；失败透传 toast＋无条件刷新）/
+ * 三键按钮态随行 status 驱动（终态置灰）＋失败链透传 toast＋无条件刷新。
  *
  * 前置：dev server 跑在 :3001（`pnpm dev`）。运行：`node e2e/sediment-draft.e2e.mjs`。
  */
 import { chromium } from 'playwright-core';
 import { createHarness, gridValue, installAiplatformMocks, sleep, waitForMessage } from './support/harness.mjs';
 import * as orderFixtures from './support/order-fixtures.mjs';
+import * as projectFixtures from './support/project-fixtures.mjs';
 import * as sedimentFixtures from './support/sediment-draft-fixtures.mjs';
 
 const BASE = 'http://localhost:3001';
@@ -27,6 +34,7 @@ const ACTIVATE_ID = sedimentFixtures.ACTIVATE_ID;
 const REJECT_ID = sedimentFixtures.REJECT_ID;
 const DRAWER_ID = sedimentFixtures.DRAWER_ID;
 const REJECTED_ID = sedimentFixtures.REJECTED_ID;
+const PROJECT_A = sedimentFixtures.PROJECT_A;
 const PROJECT_B = sedimentFixtures.PROJECT_B;
 
 const h = createHarness();
@@ -37,6 +45,11 @@ let browser = null;
 /** 取 calls 里最后一条标注队列 GET（筛选/分页断言用）。 */
 function lastListCall(calls) {
   return calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/sediment-drafts').at(-1);
+}
+
+/** 取 calls 里最后一条项目清单 GET（项目下拉选项源断言用）。 */
+function lastProjectCall(calls) {
+  return calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/projects').at(-1);
 }
 
 /** 队列 GET 计数（无条件刷新断言锚）。 */
@@ -59,6 +72,28 @@ async function settle() {
   await sleep(700);
 }
 
+/** 可搜索项目下拉：点开 → 输入关键词 → 选目标项。 */
+async function pickProject(page, scope, keyword, label) {
+  const select = scope.locator('.n-select').first();
+  await select.click();
+  await sleep(250);
+  const input = scope.locator('input').first();
+  await input.fill(keyword);
+  await sleep(600);
+  await page.locator('.n-base-select-option', { hasText: label }).first().click();
+  await sleep(200);
+}
+
+/** 登录并等默认落点 /workbench。 */
+async function login(page) {
+  await page.goto(`${BASE}/auth/login`);
+  await page.getByPlaceholder('请输入用户名').fill('admin');
+  await page.getByPlaceholder('请输入密码').fill('Hcy@2026');
+  await page.getByRole('button', { name: /确\s*认/ }).click();
+  await page.waitForURL(/\/workbench/, { timeout: 15000 });
+  await page.locator('[role=menuitem], [role=treeitem]').first().waitFor({ timeout: 10000 });
+}
+
 async function main() {
   // ---- 前置：dev server 须在 :3001（CORS 只放行 3001，残留旧 server 会顺延 3002） ----
   try {
@@ -73,16 +108,15 @@ async function main() {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   page.on('pageerror', err => console.log('  [pageerror]', err.message.split('\n')[0]));
 
-  // order fixtures 一并挂载（域间关联先例）；#134 起登录默认落 /workbench
-  const { calls, state } = await installAiplatformMocks(page, { order: orderFixtures, sedimentDraft: sedimentFixtures });
+  // order fixtures 一并挂载（域间关联先例）；#143 project fixtures 挂项目下拉选项源与项目详情跳转靶
+  const { calls, state } = await installAiplatformMocks(page, {
+    order: orderFixtures,
+    project: projectFixtures,
+    sedimentDraft: sedimentFixtures
+  });
 
   /* ================= 1. 登录 → 侧栏「数据标注」叶点亮 → 直达标注页 ================= */
-  await page.goto(`${BASE}/auth/login`);
-  await page.getByPlaceholder('请输入用户名').fill('admin');
-  await page.getByPlaceholder('请输入密码').fill('Hcy@2026');
-  await page.getByRole('button', { name: /确\s*认/ }).click();
-  await page.waitForURL(/\/workbench/, { timeout: 15000 });
-  await page.locator('[role=menuitem], [role=treeitem]').first().waitFor({ timeout: 10000 });
+  await login(page);
   // #134 登录默认落 /workbench（AI 平台目录非当前路径默认折叠）——展开后再断言叶子菜单在场
   await page.locator('#__GLOBAL_SIDER_MENU__').getByText('AI 平台', { exact: true }).first().click();
   await sleep(300);
@@ -96,12 +130,18 @@ async function main() {
   await page.locator(ROW).first().waitFor({ timeout: 15000 });
   h.check('落 /aiplatform/sediment/draft 且队列渲染', page.url().includes('/aiplatform/sediment/draft'));
 
-  /* ================= 2. 缺省待办优先：初始请求 status=1＋分页 1-based；行契约字段 ================= */
+  /* ================= 2. 缺省待办优先：初始请求 status=1＋分页 1-based；行契约字段（含 projectName） ================= */
   const initialCall = lastListCall(calls);
   h.check(
     '初始请求缺省待办视角（status=1&page=1&size=10，1-based 直传）',
     initialCall?.query.includes('status=1') && initialCall?.query.includes('page=1') && initialCall?.query.includes('size=10'),
     initialCall?.query
+  );
+  const mountProjectCall = lastProjectCall(calls);
+  h.check(
+    '项目下拉选项源＝GET /aiplatform/projects（首屏 page=1&size=20）',
+    Boolean(mountProjectCall) && mountProjectCall.query.includes('page=1') && mountProjectCall.query.includes('size=20'),
+    mountProjectCall?.query
   );
   h.check('待办视角 11 行＝首页 10 行', (await page.locator(ROW).count()) === 10, `实际 ${await page.locator(ROW).count()} 行`);
   h.check('分页总数呈现（共 11 条）', (await page.locator('.n-pagination').textContent()).includes('11'));
@@ -112,7 +152,12 @@ async function main() {
   // 血统三件：projectId/runId mono 直读＋槽位三把端侧映射（main/executor/refinement）
   h.check(
     '血统三件：projectId/runId mono 直读',
-    (await firstRow.getByText('7395120209080100501').count()) > 0 && (await firstRow.getByText('run-20261110-0342').count()) > 0
+    (await firstRow.getByText(PROJECT_A).count()) > 0 && (await firstRow.getByText('run-20261110-0342').count()) > 0
+  );
+  h.check(
+    'projectName 列（项目档案现名）可点击链接：教研备课知识库',
+    (await firstRow.locator('.sediment-project-link').count()) === 1 &&
+      (await firstRow.locator('.sediment-project-link').innerText()).trim() === '教研备课知识库'
   );
   h.check('槽位端侧映射（refinement＝事后提炼）', (await firstRow.getByText('事后提炼').count()) > 0);
   const rejectRow = page.locator(ROW).filter({ hasText: '电商购物车功能模块' });
@@ -128,8 +173,16 @@ async function main() {
       (await firstRow.getByText('把顶部导航栏改成深绿色，加上预约入口按钮').count()) > 0
   );
   h.check(
-    '来源回溯四件存量 null 如实占位（s2 四格「—」、零 v0）',
-    (await rejectRow.getByText('—', { exact: true }).count()) >= 4 && (await rejectRow.getByText('v0').count()) === 0
+    '来源项目名列为可点击链接（s1 来源快照「宠物店官网」；与项目名并存）',
+    (await firstRow.locator('.sediment-source-project-link').count()) === 1 &&
+      (await firstRow.locator('.sediment-source-project-link').innerText()).trim() === '宠物店官网'
+  );
+  h.check(
+    '来源回溯四件存量 null 如实占位（s2 四格「—」、零 v0）＋projectName 缺档 null 如实「—」且不可点',
+    (await rejectRow.getByText('—', { exact: true }).count()) >= 5 &&
+      (await rejectRow.getByText('v0').count()) === 0 &&
+      (await rejectRow.locator('.sediment-project-link').count()) === 0 &&
+      (await rejectRow.locator('.sediment-source-project-link').count()) === 0
   );
   // inflightSlot 已拆：全表无「在途名额」列头、零 n/3 tag；「自荐时刻」改「创建时刻」
   const headerText = (await page.locator('.n-data-table-thead').textContent()) ?? '';
@@ -143,11 +196,26 @@ async function main() {
   // 创建时刻直显（墙上时钟不折算）
   h.check('创建时刻直显', (await firstRow.getByText(localFmt('2026-11-10T15:42:10')).count()) > 0);
 
-  /* ================= 3. 三过滤：切全部（含终态留档）→ kind → projectId → 重置回待办 ================= */
-  // 检索卡内两枚下拉（projectId 是 NInput 非-selection；分页 size 选择器在表格卡不混入）
+  /* ================= 2b. projectName／来源项目名点击跳项目详情 ================= */
+  await firstRow.locator('.sediment-project-link').click();
+  await page.waitForURL(/\/aiplatform\/project\/7392120209100200009$/, { timeout: 15000 });
+  await page.locator('.aiplatform-project-detail-page').waitFor({ timeout: 15000 });
+  h.check('列表 projectName 点击跳项目详情（/aiplatform/project/:projectId）', new URL(page.url()).pathname === '/aiplatform/project/7392120209100200009');
+  await page.goto(`${BASE}/aiplatform/sediment/draft`);
+  await page.locator(ROW).first().waitFor({ timeout: 15000 });
+  await page.locator(ROW).first().locator('.sediment-source-project-link').click();
+  await page.waitForURL(/\/aiplatform\/project\/7392120209100200009$/, { timeout: 15000 });
+  await page.locator('.aiplatform-project-detail-page').waitFor({ timeout: 15000 });
+  h.check('列表来源项目名点击跳项目详情（同一来源项目 id）', new URL(page.url()).pathname === '/aiplatform/project/7392120209100200009');
+  await page.goto(`${BASE}/aiplatform/sediment/draft`);
+  await page.locator(ROW).first().waitFor({ timeout: 15000 });
+
+  /* ================= 3. 四过滤：切全部 → kind → keyword → 项目下拉（可搜索/精确/清空不传）→ 重置回待办 ================= */
+  // 检索卡内控件（按表单项定位：来源项目＝ProjectSelect、类别、状态、关键字）
   const searchCard = page.locator('.n-card').first();
-  const kindSelect = searchCard.locator('.n-base-selection').nth(0);
-  const statusSelect = searchCard.locator('.n-base-selection').nth(1);
+  const projectItem = searchCard.locator('.n-form-item', { hasText: '来源项目' }).first();
+  const kindSelect = searchCard.locator('.n-form-item', { hasText: '类别' }).first().locator('.n-base-selection').first();
+  const statusSelect = searchCard.locator('.n-form-item', { hasText: '状态' }).first().locator('.n-base-selection').first();
   // 3.1 清除 status（可清空＝全部）——终态行进队、按钮置灰靶
   await statusSelect.hover();
   await statusSelect.locator('.n-base-clear').click();
@@ -172,18 +240,62 @@ async function main() {
   await settle();
   h.check('kind=CASE 过滤：query 带.kind=CASE', (lastListCall(calls)?.query ?? '').includes('kind=CASE'), lastListCall(calls)?.query);
   h.check('kind=CASE 命中 6 行（全部视角——含已激活终态 CASE 行）', (await page.locator(ROW).count()) === 6, `实际 ${await page.locator(ROW).count()} 行`);
-  // 3.3 projectId 精确（组合：kind 重置＋projectId=B）
+
+  // 3.2b keyword 标题包含匹配（购物车 → s2 1 行）
   await kindSelect.hover();
   await kindSelect.locator('.n-base-clear').click();
-  await page.getByPlaceholder(/项目/).fill(PROJECT_B);
+  await page.getByPlaceholder('标题包含匹配').fill(sedimentFixtures.KEYWORD_MARK);
   await page.getByRole('button', { name: /搜\s*索/ }).click();
   await settle();
-  h.check('projectId 过滤：query 带 projectId', (lastListCall(calls)?.query ?? '').includes(`projectId=${PROJECT_B}`), lastListCall(calls)?.query);
+  let q = new URLSearchParams(lastListCall(calls)?.query ?? '');
+  h.check(
+    'keyword 标题包含过滤绑定 keyword=购物车 且命中 1 行（电商购物车功能模块）',
+    q.get('keyword') === sedimentFixtures.KEYWORD_MARK &&
+      (await page.locator(ROW).count()) === 1 &&
+      (await page.locator(ROW).first().getByText('电商购物车功能模块').count()) > 0,
+    lastListCall(calls)?.query
+  );
+
+  // 3.3 项目可搜索下拉：远程搜索「校园社团」→ 选项目 B → 精确过滤
+  await page.getByPlaceholder('标题包含匹配').fill('');
+  await pickProject(page, projectItem, '校园社团', '校园社团招新小程序');
+  const projectSearchCall = lastProjectCall(calls);
+  h.check(
+    '项目下拉远程搜索走 GET /aiplatform/projects?keyword=校园社团',
+    Boolean(projectSearchCall) && projectSearchCall.query.includes('keyword=' + encodeURIComponent('校园社团')),
+    projectSearchCall?.query
+  );
+  await page.getByRole('button', { name: /搜\s*索/ }).click();
+  await settle();
+  q = new URLSearchParams(lastListCall(calls)?.query ?? '');
+  h.check('projectId 过滤：query 带 projectId（所选项目 id 精确）', q.get('projectId') === PROJECT_B, lastListCall(calls)?.query);
   h.check('项目 B 全部 7 行（含终态留档）', (await page.locator(ROW).count()) === 7, `实际 ${await page.locator(ROW).count()} 行`);
+
+  // 3.3b 清空项目下拉 → 搜索不带 projectId（清空即不传；验证前先去掉 keyword/kind/status）
+  const projectSelection = projectItem.locator('.n-base-selection').first();
+  await projectSelection.hover();
+  await projectSelection.locator('.n-base-clear').click({ force: true });
+  await sleep(300);
+  await page.getByRole('button', { name: /搜\s*索/ }).click();
+  await settle();
+  q = new URLSearchParams(lastListCall(calls)?.query ?? '');
+  h.check(
+    '项目下拉清空后搜索不带 projectId（其余无过滤，恢复全量 15 行）',
+    q.get('projectId') === null && q.get('keyword') === null && q.get('kind') === null && q.get('status') === null &&
+      (await page.locator(ROW).count()) === 10 && (await page.locator('.n-pagination').textContent()).includes('15'),
+    lastListCall(calls)?.query
+  );
+
   // 3.4 重置：回缺省待办视角
   await page.getByRole('button', { name: /重\s*置/ }).click();
   await settle();
-  h.check('重置回缺省待办视角（status=1）', (lastListCall(calls)?.query ?? '').includes('status=1') && !(lastListCall(calls)?.query ?? '').includes('projectId'), lastListCall(calls)?.query);
+  h.check(
+    '重置回缺省待办视角（status=1，无 projectId/keyword）',
+    (lastListCall(calls)?.query ?? '').includes('status=1') &&
+      !(lastListCall(calls)?.query ?? '').includes('projectId') &&
+      !(lastListCall(calls)?.query ?? '').includes('keyword'),
+    lastListCall(calls)?.query
+  );
 
   /* ================= 4. 分页：待办 11 行翻第 2 页 → page=2（零 ±1） ================= */
   await page.locator('.n-pagination .n-pagination-item', { hasText: /^2$/ }).click();
@@ -193,14 +305,21 @@ async function main() {
   await page.locator('.n-pagination .n-pagination-item', { hasText: /^1$/ }).click();
   await settle();
 
-  /* ================= 5. 详情抽屉（s6 在途）：四节＋payload 恒空占位＋终态留痕「待审」＋动作条 ================= */
+  /* ================= 5. 详情抽屉（s6 在途）：项目名＋来源项目名链接＋四节＋payload 恒空占位＋终态留痕「待审」＋动作条 ================= */
   await page.locator(ROW).filter({ hasText: '订单状态流转业务规则' }).getByRole('button', { name: /详\s*情/ }).click();
   const drawer = page.locator('.n-drawer');
   await drawer.getByText('草稿详情').first().waitFor({ timeout: 5000 });
   await drawer.getByText(sedimentFixtures.CONTENT_MARK).waitFor({ timeout: 5000 });
-  // 一、基本信息（id mono＝TSID 串＋类别映射＋血统三件含 refinement＝事后提炼＋来源回溯四件＋无 inflightSlot）
+  // 一、基本信息（id mono＝TSID 串＋类别映射＋血统三件含 refinement＝事后提炼＋projectName＋来源回溯四件＋无 inflightSlot）
   h.check('抽屉一节：基本信息（id mono＋类别「业务规则」）', (await drawer.getByText(DRAWER_ID).count()) > 0 && (await drawer.getByText('业务规则').count()) > 0);
-  h.check('抽屉一节：血统三件（项目/run mono＋槽位「事后提炼」）', (await drawer.getByText('7395120209080100501').count()) > 0 && (await drawer.getByText('run-20261103-0119').count()) > 0 && (await drawer.getByText('事后提炼').count()) > 0);
+  h.check('抽屉一节：血统三件（项目/run mono＋槽位「事后提炼」）', (await drawer.getByText(PROJECT_A).count()) > 0 && (await drawer.getByText('run-20261103-0119').count()) > 0 && (await drawer.getByText('事后提炼').count()) > 0);
+  h.check(
+    '抽屉一节：项目名可点击链接（教研备课知识库）＋来源项目名可点击链接（餐饮预约小程序）',
+    (await gridValue(drawer, '项目名')) === '教研备课知识库' &&
+      (await drawer.locator('.sediment-project-link').innerText()).trim() === '教研备课知识库' &&
+      (await gridValue(drawer, '来源项目名')) === '餐饮预约小程序' &&
+      (await drawer.locator('.sediment-source-project-link').innerText()).trim() === '餐饮预约小程序'
+  );
   h.check(
     '抽屉一节：来源回溯四件全值（餐饮预约小程序 / v5 / 9f8e7d6c5b4a3210 / 原句）',
     (await gridValue(drawer, '来源项目名')) === '餐饮预约小程序' &&
@@ -224,8 +343,14 @@ async function main() {
       !(await drawer.getByRole('button', { name: /^拒\s*绝$/ }).isDisabled()) &&
       !(await drawer.getByRole('button', { name: /^改\s*标\s*签$/ }).isDisabled())
   );
-  await page.keyboard.press('Escape');
-  await sleep(600);
+  // 抽屉内 projectName 链接点击跳项目详情
+  await drawer.locator('.sediment-project-link').click();
+  await page.waitForURL(/\/aiplatform\/project\/7392120209100200009$/, { timeout: 15000 });
+  await page.locator('.aiplatform-project-detail-page').waitFor({ timeout: 15000 });
+  h.check('抽屉 projectName 点击跳项目详情', new URL(page.url()).pathname === '/aiplatform/project/7392120209100200009');
+  await page.goto(`${BASE}/aiplatform/sediment/draft`);
+  await page.locator(ROW).first().waitFor({ timeout: 15000 });
+  await settle();
 
   /* ================= 6. 详情抽屉（s5 已拒绝终态）：留痕四件回填＋三键置灰 ================= */
   // 切「全部」看终态留档行
@@ -298,13 +423,14 @@ async function main() {
   // 待办视角刷新：s1 移出（11→10 行，单页）
   h.check('激活后待办清单刷新（10 行单页）', (await page.locator(ROW).count()) === 10, `实际 ${await page.locator(ROW).count()} 行`);
 
-  /* ================= 9. 拒绝链（s2 抽屉动作条发起）：存量来源四件 null 如实 → 必填拦截 → body reason → 抽屉回读终态留痕 ================= */
+  /* ================= 9. 拒绝链（s2 抽屉动作条发起）：存量来源四件 null＋projectName null 如实 → 必填拦截 → body reason → 抽屉回读终态留痕 ================= */
   await page.locator(ROW).filter({ hasText: '电商购物车功能模块' }).getByRole('button', { name: /详\s*情/ }).click();
   await drawer.getByText('草稿详情').first().waitFor({ timeout: 5000 });
   await drawer.getByText(sedimentFixtures.CONTENT_MARK).waitFor({ timeout: 5000 });
   h.check(
-    '存量行抽屉来源回溯四件全 null 如实呈「—」',
-    (await gridValue(drawer, '来源项目名')) === '—' &&
+    '存量行抽屉项目名与来源回溯四件全 null 如实呈「—」',
+    (await gridValue(drawer, '项目名')) === '—' &&
+      (await gridValue(drawer, '来源项目名')) === '—' &&
       (await gridValue(drawer, '来源版本')) === '—' &&
       (await gridValue(drawer, '来源提交')) === '—' &&
       (await gridValue(drawer, '来源原句')) === '—'
@@ -389,6 +515,70 @@ async function main() {
   h.check('失败后无条件刷新队列（GET +1）', listCount(calls) === listGetsBefore2 + 1, `before ${listGetsBefore2} after ${listCount(calls)}`);
   await modal.getByRole('button', { name: /取\s*消/ }).click();
   await sleep(400);
+
+  /* ================= 13. 读/写权限门控 ================= */
+  const permCodes = codes => ({ roleCodes: ['OPERATOR'], permissions: codes });
+  async function withPermissions(codes, run) {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    try {
+      const p = await ctx.newPage();
+      p.on('pageerror', err => console.log('  [pageerror]', err.message.split('\n')[0]));
+      const mock = await installAiplatformMocks(p, {
+        order: orderFixtures,
+        project: projectFixtures,
+        sedimentDraft: sedimentFixtures,
+        authOverride: permCodes(codes)
+      });
+      await login(p);
+      await run(p, mock);
+    } finally {
+      await ctx.close();
+    }
+  }
+
+  // 13a. 无 sediment-draft:read：403 无权提示＋队列与项目清单零请求
+  await withPermissions(['admin:aiplatform:order:read'], async (p, mock) => {
+    await p.goto(`${BASE}/aiplatform/sediment/draft`);
+    await p.getByText(/admin:aiplatform:sediment-draft:read/).waitFor({ timeout: 10000 });
+    await sleep(400);
+    const draftCalls = mock.calls.filter(c => c.path.startsWith('/aiplatform/sediment-drafts'));
+    const projectCalls = mock.calls.filter(c => c.path === '/aiplatform/projects');
+    h.check(
+      '无 sediment-draft:read：403 无权提示＋队列与项目清单零请求',
+      draftCalls.length === 0 && projectCalls.length === 0 && (await p.locator(ROW).count()) === 0,
+      `draft=${draftCalls.length} project=${projectCalls.length}`
+    );
+  });
+
+  // 13b. 仅 sediment-draft:read：队列可读、三键全部不出现、零写请求；无 project:read 时项目下拉降级手输
+  await withPermissions(['admin:aiplatform:sediment-draft:read'], async (p, mock) => {
+    await p.goto(`${BASE}/aiplatform/sediment/draft`);
+    await p.locator(ROW).first().waitFor({ timeout: 15000 });
+    await sleep(400);
+    const actionBtns = await p.locator(ROW).getByRole('button', { name: /^激\s*活$|^拒\s*绝$|^改\s*标\s*签$/ }).count();
+    const writes = mock.calls.filter(c => c.method !== 'GET' && c.path.startsWith('/aiplatform/sediment-drafts'));
+    const projectCalls = mock.calls.filter(c => c.path === '/aiplatform/projects');
+    const fallbackInput = p.getByPlaceholder('项目 ID（无项目查看权限，手输）');
+    h.check(
+      '仅 sediment-draft:read：队列可读、三键全部不出现、零写请求',
+      actionBtns === 0 && writes.length === 0 && (await p.locator(ROW).count()) > 0,
+      `actionBtns=${actionBtns} writes=${writes.length} rows=${await p.locator(ROW).count()}`
+    );
+    h.check(
+      '仅 sediment-draft:read（无 project:read）：项目下拉不发项目清单请求，降级手输项目 ID',
+      projectCalls.length === 0 && (await fallbackInput.count()) === 1,
+      `projectCalls=${projectCalls.length}`
+    );
+    // 详情抽屉无动作条/三键
+    await p.locator(ROW).first().getByRole('button', { name: /详\s*情/ }).click();
+    const deniedDrawer = p.locator('.n-drawer');
+    await deniedDrawer.getByText('草稿详情').first().waitFor({ timeout: 5000 });
+    await deniedDrawer.getByText(sedimentFixtures.CONTENT_MARK).waitFor({ timeout: 5000 });
+    h.check(
+      '仅 sediment-draft:read：详情抽屉无写动作按钮',
+      (await deniedDrawer.getByRole('button', { name: /^激\s*活$|^拒\s*绝$|^改\s*标\s*签$/ }).count()) === 0
+    );
+  });
 }
 
 main()

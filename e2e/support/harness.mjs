@@ -650,7 +650,7 @@ export async function installAiplatformMocks(page, fixtures) {
     return closedRows.map(r => ({ ...r }));
   }
 
-  /** 素材清单 mock：status 单选/沉淀时间闭区间（Instant UTC 字符串比较）/projectId 精确，三维可组合。 */
+  /** 素材清单 mock：status 单选/沉淀时间闭区间（Instant UTC 字符串比较）/projectId 精确/keyword 标题包含（#143），四维可组合。 */
   function materialListResponse(query) {
     let rows = [...fixtures.material.MATERIAL_ROWS];
     const status = query.get('status');
@@ -661,6 +661,8 @@ export async function installAiplatformMocks(page, fixtures) {
     if (sunkTo) rows = rows.filter(row => row.sunkAt <= sunkTo);
     const projectId = query.get('projectId');
     if (projectId) rows = rows.filter(row => row.projectId === projectId);
+    const keyword = (query.get('keyword') ?? '').trim().toLowerCase();
+    if (keyword) rows = rows.filter(row => String(row.title ?? '').toLowerCase().includes(keyword));
     return paginate(rows, query);
   }
 
@@ -692,7 +694,7 @@ export async function installAiplatformMocks(page, fixtures) {
     return receipt;
   }
 
-  /** 沉淀草稿队列 mock：projectId 精确/kind·status 单选三维可组合（缺省＝全量含终态行）。 */
+  /** 沉淀草稿队列 mock：projectId 精确/kind·status 单选/keyword 标题包含（#143）四维可组合（缺省＝全量含终态行）。 */
   function sedimentDraftListResponse(query) {
     let rows = [...fixtures.sedimentDraft.SEDIMENT_DRAFT_ROWS];
     const projectId = query.get('projectId');
@@ -701,6 +703,8 @@ export async function installAiplatformMocks(page, fixtures) {
     if (kind) rows = rows.filter(row => row.kind === kind);
     const status = query.get('status');
     if (status) rows = rows.filter(row => row.status === Number(status));
+    const keyword = (query.get('keyword') ?? '').trim().toLowerCase();
+    if (keyword) rows = rows.filter(row => String(row.title ?? '').toLowerCase().includes(keyword));
     return paginate(rows, query);
   }
 
@@ -2817,9 +2821,10 @@ export async function installAiplatformMocks(page, fixtures) {
       });
     }
 
-    // ---- 飞轮三个数域（#116；BFF #145 镜像 aiplatform #643／ADR-0058）：自定义分页对象
-    // {items, total(JSON string), page, size, summary}，非 cartisan PageResponse；
-    // summary 恒为全量项目口径（不随 page/size 变化）；行序服务端定死＝项目 id 倒序（无 sort）----
+    // ---- 飞轮三个数域（#116；BFF #145 镜像 aiplatform #643／ADR-0058；#143 keyword 筛选）：
+    // 自定义分页对象 {items, total(JSON string), page, size, summary}，非 cartisan PageResponse；
+    // keyword 项目名包含匹配（缺省不限），total/summary 按筛选后项目口径（不随 page/size 变化）；
+    // 行序服务端定死＝项目 id 倒序（无 sort）----
     if (fixtures.flywheel && path === '/aiplatform/flywheel-stats' && method === 'GET') {
       if (state.failNextFlywheelStats) {
         state.failNextFlywheelStats = false;
@@ -2843,7 +2848,21 @@ export async function installAiplatformMocks(page, fixtures) {
           errors: null
         });
       }
-      const rows = fixtures.flywheel.FLYWHEEL_ROWS;
+      const keyword = (url.searchParams.get('keyword') ?? '').trim().toLowerCase();
+      let rows = [...fixtures.flywheel.FLYWHEEL_ROWS];
+      if (keyword) rows = rows.filter(r => String(r.projectName ?? '').toLowerCase().includes(keyword));
+      const withHit = rows.filter(r => r.hasHit);
+      const withoutHit = rows.filter(r => !r.hasHit);
+      const avg = (list, key) => (list.length ? list.reduce((sum, r) => sum + r[key], 0) / list.length : 0);
+      const round2 = value => Math.round(value * 100) / 100;
+      const summary = {
+        withHitProjectCount: withHit.length,
+        withoutHitProjectCount: withoutHit.length,
+        withHitAverageModificationRounds: round2(avg(withHit, 'modificationRounds')),
+        withHitAverageMissedRounds: round2(avg(withHit, 'missedRounds')),
+        withoutHitAverageModificationRounds: round2(avg(withoutHit, 'modificationRounds')),
+        withoutHitAverageMissedRounds: round2(avg(withoutHit, 'missedRounds'))
+      };
       return json(route, 200, {
         code: 200,
         message: 'ok',
@@ -2852,7 +2871,7 @@ export async function installAiplatformMocks(page, fixtures) {
           total: String(rows.length),
           page: pageNum,
           size,
-          summary: { ...fixtures.flywheel.FLYWHEEL_SUMMARY }
+          summary
         },
         requestId: 'e2e-mock',
         errors: null

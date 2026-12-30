@@ -8,6 +8,7 @@
  * 二次回读详情（区别于沙箱域回执直填）。
  */
 import { computed, ref, watch } from 'vue';
+import { useRouter } from 'vue-router';
 import { NButton, NDrawer, NDrawerContent, NSpin, NTag } from 'naive-ui';
 import { materialStatusTagColor, materialWriteAuth } from '@/constants/aiplatform';
 import { fetchGetAiplatformMaterial } from '@/service/api';
@@ -16,6 +17,8 @@ import { $t } from '@/locales';
 import { formatDateTime } from '@/utils/common';
 
 defineOptions({ name: 'MaterialDetailDrawer' });
+
+const router = useRouter();
 
 const props = defineProps<{
   materialId: string;
@@ -89,7 +92,18 @@ defineExpose({
           <span class="text-right text-#999">{{ $t('page.aiplatform.material.projectId') }}</span>
           <span class="font-mono">{{ detail.projectId }}</span>
           <span class="text-right text-#999">{{ $t('page.aiplatform.material.projectName') }}</span>
-          <span>{{ detail.projectName }}</span>
+          <span>
+            <NButton
+              v-if="detail.projectName"
+              text
+              type="primary"
+              class="material-project-link"
+              @click="router.push(`/aiplatform/project/${detail.projectId}`)"
+            >
+              {{ detail.projectName }}
+            </NButton>
+            <span v-else class="text-gray-400">—</span>
+          </span>
           <span class="text-right text-#999">{{ $t('page.aiplatform.material.status') }}</span>
           <span>
             <NTag :type="materialStatusTagColor[detail.status]" size="small">{{ detail.statusName }}</NTag>
