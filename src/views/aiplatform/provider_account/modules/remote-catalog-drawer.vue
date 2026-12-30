@@ -10,7 +10,7 @@
  *
  * 入库＝**drawer 内嵌轻量表单**（勾选＋行内语义键输入 → 直接建配置，不跨页跳转）：复用配置
  * 创建写口 POST /model-configs（providerKey＝本供应商账号、modelName 预填所选 modelId、displayName/
- * enabled/thinkingEnabled 留空走缺省——hasAuth model-config:create 跨域码门控）。#128 输入模态：
+ * enabled/thinkingEnabled 留空走缺省——hasAuth model-config:write 门控）。#128 输入模态：
  * 条目表新增输入模态列（空数组显「—」）；入库轻量表单预填条目 inputModalities（供应商未给为
  * 空数组），可增删/自定义，提交创建命令始终显式携带该数组。逐条顺序创建：成功条目本地转
  * 「已入库」态（trackedConfigKeys 补键）、失败条目留勾选可修正重试；回执不消费——toast＋本地

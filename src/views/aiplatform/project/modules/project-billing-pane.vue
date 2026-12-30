@@ -4,7 +4,7 @@
  * （`GET /projects/{projectId}/billing`，项目池可 null；404 PRJ_001/4001 原文展示）＋
  * 修改扣减源（新路径 `POST /projects/{projectId}/billing/deduction-source`，
  * 门控 `billing:deduction-source`，二次确认；选「账户余额」用可搜索平台用户下拉选账户）。
- * 旧混合写口（赠送／手动充值／余额调整／计费参数）已迁出——项目详情不再提供。
+ * 账户级动账与计费参数在平台用户详情／余额与流水页（ADR-0004），项目详情不再提供。
  */
 import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';

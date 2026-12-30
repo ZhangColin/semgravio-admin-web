@@ -69,7 +69,7 @@
  *   表单初始化拉齐 23 件全量提交防缺省/覆盖被误刷回）；20 件留痕 append-only 倒序，回滚＝old 八件快照写回。
  *   边缘调用点四把（naming/compaction/classification/refinement，precheck 已退役），窄值面仅
  *   modelConfigKey 一件，留痕同形且新件恒缺省态。工具面两座槽位（main＋executor 两行），开关窄幅
- *   写口 PUT /agent-tools/{slot}/{toolName}（旧 /{toolName} 等价 main）仅增强两件（web_search/fetch_url），
+ *   写口 PUT /agent-tools/{slot}/{toolName} 仅增强两件（web_search/fetch_url），
  *   两槽同名工具各自独立；骨架/harness 内建 403 PRJ_036 锁死、enabled 缺省 400 PRJ_037、未知槽位/工具
  *   404 PRJ_035。错误码数字形＝PRJ 4xxx（4033 查无 404 / 4034 操作者缺 400 / 4035 工具无 404 /
  *   4036 锁死 403 / 4037 目标态缺 400 / 4064 边缘点查无 404 / 4074 缺配置 400 / 4075 停用 400 /
@@ -1994,9 +1994,9 @@ declare namespace Api {
      * balance-alert-settings 读/写、balance-alert-traces、{providerKey}/balance-threshold；
      * providerKey＝协议路由前缀路径段寻址（无 id），清单按键序无分页。
      * apiKey 全链只写不读明文（铁律）：读面/留痕一律 apiKeyMasked 尾 4 位（null＝未配置）。
-     * 模型配置域（#111——model-configs 6 端点，#554 改名替换 model-tiers）：configKey＝语义键
+     * 模型配置域（#111——model-configs 6 端点）：configKey＝语义键
      * 路径段寻址（绑定引用腿），清单按语义键序无分页；删除被绑定引用拒 409 PRJ_073；单行 GET
-     * 与清单行同形且清单即全量故前端不另设调用面（供应商账号页同口径）。候选队列（#139）＝模型
+     * 与清单行同形，供详情独立页取数（#146）；供应商账号单行 GET 同口径（#145）。候选队列（#139）＝模型
      * 配置子资源挂 /model-configs/{configKey}/candidates 5 端点，增/改/删回执同形＝整队列。
      * #128 输入模态：配置行/创建·更新回执含 inputModalities: string[]（空数组＝未填＝不支持看图）；
      * 更新命令 null/缺省＝保持现值、显式 []＝清空；留痕增 old/newInputModalities（创建痕 old null、

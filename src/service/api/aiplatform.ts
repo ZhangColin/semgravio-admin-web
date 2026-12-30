@@ -12,8 +12,8 @@
  *
  * 项目域（T2，6 读端点；#138 追平七维检索＋详情独立页）。与订单域有意不同：status **三档单选单值直传**
  * （全部/进行中/已归档，无逗号拼接）；详情七页签数据各自独立端点、详情独立页按页签懒加载；对话史/PRD/版本
- * 无分页（全量数组）。资金签只读 `GET /projects/{projectId}/billing`＋扣减源修改新路径
- * `POST /projects/{projectId}/billing/deduction-source`（旧混合写口与旧扣减源路径已删）。
+ * 无分页（全量数组）。资金签只读 `GET /projects/{projectId}/billing`＋扣减源修改
+ * `POST /projects/{projectId}/billing/deduction-source`（账户级动账与计费参数不在项目详情，见 ADR-0004）。
  *
  * 项目交付物文件区（T3，3 端点）：文件树只列文件（目录由前端按路径段合成）、内容点读、
  * 文件包 tar.gz 二进制流（同订单源码包——无信封 `responseType: 'blob'`）。文件区挂项目不挂订单：
@@ -49,9 +49,9 @@
  * 智能体配置域（#69 初建；#118 重设改版；#127 追平——agent-configs 3 + agent-tools 3 端点）：两座智能体
  *   （main/executor）systemPrompt/模型配置/内容安全审核开关/生成上限三件覆盖态编辑＋变更留痕时间线
  *   （回滚＝old 八件快照写回，无专用端点）；工具面 main＋executor 两行槽位、同名增强工具各自独立，
- *   槽位写口 PUT /agent-tools/{slot}/{toolName}（旧 /{toolName} 等价 main）。保存 8 件全量回传
+ *   槽位写口 PUT /agent-tools/{slot}/{toolName}。保存 8 件全量回传
  *   （未覆盖且等于默认传 null、0 显式保留、空输入传 null；安全开关与三上限携带当前值防误翻/误清）；
- *   工具开关窄幅写口（agent-tool:toggle 码）。
+ *   工具开关窄幅写口（写码 agent-config:write）。
  *
  * 合同域（#87 A 批 T1，9 端点）：六态人工承接（1 准备中→2 待核对与签署→3 签署进行中→4 签署
  *   完成，末边须双方均签；旁落 5/旁支 6 终态不删、重建换新号）。清单四维检索同订单域形制
@@ -65,23 +65,23 @@
  *   清单无分页全量直灌（技能页先例）；apiKey 全链只写
  *   不读明文（读面/留痕恒掩码尾 4 位，null＝未配置）；更新缺省肢＝保持现值（apiKey 留空＝
  *   保持的 round-trip 安全语义）；远端拉取每次全量真拉无缓存、对照目录驱动「勾选入库」
- *   （复用配置创建写口 POST /model-configs——跨域码 model-config:create）。
+ *   （复用配置创建写口 POST /model-configs，写码 model-config:write）。
  *
- * 模型配置域（#111——model-configs 6 端点，#554 档位域整体改名、旧路径不留双写）：
+ * 模型配置域（#111 模型配置域，model-configs 6 端点）：
  *   configKey＝语义键（绑定引用腿——升模型版本/换供应商＝改配置行指向而全部绑定自动跟上）；
  *   清单按语义键序无分页；更新三肢终态替换＋enabled/thinkingEnabled 缺省＝保持（displayName
  *   空＝清空回落语义键，与供应商账号 apiKey「留空＝保持」有意不同）；深度思考开关 Boolean 装箱
  *   （创建缺省 false＝显式关、更新缺省＝保持现值、留痕 old/newThinkingEnabled）；删除被绑定
  *   引用拒 409 PRJ_073（临时下线用停用不删行）；留痕 append-only 跨行存活，回滚＝旧值快照
  *   写回（行在＝PUT、行已删＝按旧值重建——前端形态＝预填表单非直接 PUT）。单行 GET 与清单行
- *   同形且清单即全量，不另设调用面（供应商账号页同口径）。
+ *   同形，供详情独立页取数（#146）。
  *
  * 候选队列域（#111／BFF #139，candidates 5 端点）——模型配置子资源挂
  *   /model-configs/{configKey}/candidates：候选身份＝供应商账号×实际模型名（队列内唯一 409
  *   PRJ_091）；priority 升序＝队列序（小者先、主备＝前两名；增缺省＝追加队尾、改缺省＝
  *   原地不动）；最后一个候选不可删（409 PRJ_092——整队下线走配置停用）；**增/改/删回执
- *   同形＝整队列**（编排结果一次可见，抽屉内直接替换本地队列）。写码 candidate:* 三码，
- *   读复用 model-config:read。
+ *   同形＝整队列**（编排结果一次可见，详情页候选队列签直接替换本地队列）。写码
+ *   model-config:write，读复用 model-config:read。
  *
  * 付款核验域（#89 A 批 T2，5 端点）：嵌订单详情独立页「付款核验」签（无独立页——付款域无统一
  *   顶层路径，照 provider 路由原形挂 orders/{orderId}/payment-plan* 与 payment-vouchers）。
@@ -785,8 +785,8 @@ export function fetchGetAiplatformModelConfigTraces(configKey: string) {
   return request<Api.Aiplatform.ModelConfigTrace[]>({ url: `/aiplatform/model-configs/${configKey}/traces`, method: 'get' });
 }
 
-/* ---- 候选队列域（#111／BFF #139，5 端点）——模型配置子资源；写码 candidate:* 三码、
- * 读复用 model-config:read；增/改/删回执同形＝整队列（抽屉内直接替换本地队列）。 ---- */
+/* ---- 候选队列域（#111／BFF #139，5 端点）——模型配置子资源；写码 model-config:write、
+ * 读复用 model-config:read；增/改/删回执同形＝整队列（详情页候选队列签直接替换本地队列）。 ---- */
 
 /** GET /aiplatform/model-configs/{configKey}/candidates——候选队列（priority 升序＝队列序，主备＝前两名；含停用行如实呈现）。配置不存在 404 PRJ_066。 */
 export function fetchGetAiplatformModelConfigCandidates(configKey: string) {

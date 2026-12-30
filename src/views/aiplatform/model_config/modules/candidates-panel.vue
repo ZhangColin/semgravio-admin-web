@@ -6,8 +6,8 @@
  * 前两名；配置行现列恒＝队列头）；行级 enabled（false＝读面剔除不参队，清单含停用行如实呈现）。
  * 增/改/删回执同形＝整队列——写成功直接以回执替换本地队列（不回读清单）。增缺省＝追加队尾、
  * 改缺省＝原地不动；寻址＝队列序（PUT/DELETE 挂 priority 路径段）。最后一个候选不可删
- * （409 PRJ_092 透传——前端不预判，整队下线走配置停用）。写钮按 candidate:* 三码门控
- * （#135 收拢至 model-config:write），读复用 model-config:read（详情页已挂）。
+ * （409 PRJ_092 透传——前端不预判，整队下线走配置停用）。写钮按 model-config:write 门控
+ * （#135 收拢），读复用 model-config:read（详情页已挂）。
  */
 import { computed, onMounted, reactive, ref } from 'vue';
 import { NButton, NDataTable, NForm, NFormItem, NInput, NInputNumber, NModal, NSpin, NSwitch, NTag } from 'naive-ui';

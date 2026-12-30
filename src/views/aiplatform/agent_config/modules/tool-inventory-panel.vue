@@ -6,7 +6,7 @@
  * kind tag（string 裸值三态端侧映射：SKELETON=骨架 / ENHANCEMENT=增强 / HARNESS_BUILTIN=内建）/
  * 挂载态 / 描述。两行开关各自独立：同一工具名在两行同时出现时 loading 按 `slot:toolName` 隔离
  * 互不串。开关仅 ENHANCEMENT 可操作（骨架/harness 内建结构性锁死——disabled 恒开；无
- * agent-tool:toggle 码 disabled）；受控 NSwitch（:value 非 v-model——值随回读走）即时
+ * agent-config:write 码 disabled）；受控 NSwitch（:value 非 v-model——值随回读走）即时
  * PUT /agent-tools/{slot}/{toolName}（body {enabled}）无确认弹窗：成功 toast＋清单回读，
  * 失败 onError 透传 toast、开关视觉态不动（受控值未变＝失败回滚）。
  */

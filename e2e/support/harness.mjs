@@ -3802,10 +3802,9 @@ export async function installAiplatformMocks(page, fixtures) {
         return json(route, 200, { code: 200, message: 'ok', data: agentToolSlots(), requestId: 'e2e-mock', errors: null });
       }
       const agentToolSlotMatch = path.match(/^\/aiplatform\/agent-tools\/([^/]+)\/([^/]+)$/);
-      const agentToolLegacyMatch = path.match(/^\/aiplatform\/agent-tools\/([^/]+)$/);
-      if ((agentToolSlotMatch || agentToolLegacyMatch) && method === 'PUT') {
-        const slot = agentToolSlotMatch ? agentToolSlotMatch[1] : 'main';
-        const toolName = agentToolSlotMatch ? agentToolSlotMatch[2] : agentToolLegacyMatch[1];
+      if (agentToolSlotMatch && method === 'PUT') {
+        const slot = agentToolSlotMatch[1];
+        const toolName = agentToolSlotMatch[2];
         const block = fixtures.skill.AGENT_TOOL_SLOTS.find(b => b.slot === slot);
         const known = block?.tools.find(tool => tool.name === toolName);
         if (!known) {

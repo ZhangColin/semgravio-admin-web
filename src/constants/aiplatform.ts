@@ -136,7 +136,7 @@ export const conversationKindTagColor: Record<Api.Aiplatform.ConversationEntryKi
   8: 'error'
 };
 
-/** 账户运营五写权限码（hasAuth 门控用；均为敏感动作独立码，零读面不立菜单叶）。 */
+/** 账户动账与计费参数敏感写权限码（hasAuth 门控用；账户级三操作在平台用户详情、计费参数在余额与流水页、扣减源在项目详情资金签，见 ADR-0004）。 */
 export const billingWriteAuth: Record<Api.Aiplatform.BillingAction, string> = {
   grant: 'admin:aiplatform:billing:grant',
   manualTopup: 'admin:aiplatform:billing:manual-topup',
@@ -687,7 +687,7 @@ export const providerAccountBalanceAuth = {
   threshold: 'admin:aiplatform:provider-account:write'
 } as const;
 
-/* ---- 模型配置域（#111——#554 档位域整体改名、旧码族不留双写；CRUD/停用态/留痕回滚；
+/* ---- 模型配置域（#111 模型配置域；CRUD/停用态/留痕回滚；
  * 读写分权、每写一码；#146 详情独立页）---- */
 
 /** 模型配置读权限码（#146：列表与详情读面共用；无码不发请求、呈现 403 无权提示）。 */
@@ -712,8 +712,8 @@ export const modelConfigWriteAuth: Record<ModelConfigAction, string> = {
   delete: 'admin:aiplatform:model-config:write'
 };
 
-/* ---- 候选队列域（#111／BFF #139——模型配置子资源；写三码与配置本体分权，读复用
- * model-config:read 不立读码）---- */
+/* ---- 候选队列域（#111／BFF #139——模型配置子资源；写码收拢至 model-config:write，
+ * 读复用 model-config:read 不立读码）---- */
 
 /** 候选三写动作（权限码 Record 的键约束）。 */
 export type CandidateAction = 'create' | 'update' | 'delete';
