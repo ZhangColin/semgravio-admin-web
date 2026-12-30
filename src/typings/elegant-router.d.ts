@@ -29,7 +29,6 @@ declare module "@elegant-router/types" {
     "aiplatform_capability_config": "/aiplatform/capability/config";
     "aiplatform_contract": "/aiplatform/contract";
     "aiplatform_cost": "/aiplatform/cost";
-    "aiplatform_flywheel": "/aiplatform/flywheel";
     "aiplatform_knowledge": "/aiplatform/knowledge";
     "aiplatform_material": "/aiplatform/material";
     "aiplatform_model": "/aiplatform/model";
@@ -48,10 +47,6 @@ declare module "@elegant-router/types" {
     "aiplatform_sediment": "/aiplatform/sediment";
     "aiplatform_sediment_draft": "/aiplatform/sediment/draft";
     "aiplatform_skill": "/aiplatform/skill";
-    "aiplatform_skill_assignment": "/aiplatform/skill/assignment";
-    "aiplatform_time": "/aiplatform/time";
-    "aiplatform_time_band": "/aiplatform/time/band";
-    "aiplatform_time_band_rule": "/aiplatform/time/band/rule";
     "aiplatform_workspace": "/aiplatform/workspace";
     "app": "/app";
     "app_list": "/app/list";
@@ -137,7 +132,6 @@ declare module "@elegant-router/types" {
     | "aiplatform_capability_config"
     | "aiplatform_contract"
     | "aiplatform_cost"
-    | "aiplatform_flywheel"
     | "aiplatform_knowledge"
     | "aiplatform_material"
     | "aiplatform_model_config"
@@ -150,8 +144,6 @@ declare module "@elegant-router/types" {
     | "aiplatform_safety_record"
     | "aiplatform_sediment_draft"
     | "aiplatform_skill"
-    | "aiplatform_skill_assignment"
-    | "aiplatform_time_band_rule"
     | "aiplatform_workspace"
     | "app_list"
     | "manage_menu"

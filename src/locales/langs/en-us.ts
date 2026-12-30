@@ -260,7 +260,6 @@ const local: App.I18n.Schema = {
     aiplatform_price_entry: 'Price Entries',
     aiplatform_material: 'Knowledge Materials',
     aiplatform_skill: 'Skill Management',
-    aiplatform_skill_assignment: 'Skill Assignment',
     aiplatform_agent: 'Agent',
     aiplatform_agent_config: 'Agent Config',
     aiplatform_capability: 'Capability',
@@ -272,11 +271,7 @@ const local: App.I18n.Schema = {
     aiplatform_model_config: 'Model Configs',
     aiplatform_sediment: 'Sediment',
     aiplatform_sediment_draft: 'Data Annotation',
-    aiplatform_time: 'Time',
-    aiplatform_time_band: 'Time',
-    aiplatform_time_band_rule: 'Time Band Rules',
     aiplatform_resource: 'Resources',
-    aiplatform_flywheel: 'Flywheel Stats',
     aiplatform_knowledge: 'Knowledge Observation',
     aiplatform_run: 'Generation',
     aiplatform_run_records: 'Generation Stats',
@@ -1471,6 +1466,10 @@ const local: App.I18n.Schema = {
       },
       priceEntry: {
         title: 'Price Entries',
+        tab: {
+          list: 'Price Entries',
+          timeBand: 'Time Band Rules'
+        },
         id: 'Entry ID',
         provider: 'Provider',
         model: 'Model',
@@ -1571,6 +1570,10 @@ const local: App.I18n.Schema = {
       },
       skill: {
         title: 'Skill Management',
+        tab: {
+          list: 'Skill List',
+          assignment: 'Skill Assignment'
+        },
         detailTitle: 'Skill Detail',
         id: 'Skill Handle',
         name: 'Skill Name',
@@ -1890,6 +1893,11 @@ const local: App.I18n.Schema = {
       /** Knowledge Observation (#117 — BFF #145 mirroring aiplatform #639: vector health card + retrieval logs). */
       knowledge: {
         noPermission: 'Missing permission admin:aiplatform:knowledge:read to view knowledge observation',
+        tab: {
+          retrievals: 'Retrieval Traces',
+          health: 'Vector Health',
+          flywheel: 'Flywheel Stats'
+        },
         health: {
           title: 'Vector Service Health',
           reprobe: 'Re-probe',

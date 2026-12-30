@@ -1,4 +1,4 @@
-# E2E 测试 seam（#57 落地，#56 六域共用；#61 扩成本域、#62 扩单价表域、#63 扩素材域、#64 契约增量、#67 扩技能域（#68 指派）、#87 扩合同域、#88 扩供应商账号域（#123 改名：叶 270 新路由键／路径／权限码＋全链 /provider-accounts；#124 余额提醒六操作＋账号行 8 余额字段）、#89 扩付款核验域、#90 扩模型档位域、#91 扩智能体配置档位化、#92 扩生产承接域与订单范围录入、#125 扩能力配置域（叶 350：两能力卡片＋候选队列编排＋留痕）、#126 扩审核计数域（叶 360：按周／类型聚合计数）、#127 扩智能体配置（23 件读面／8 件全量写／20 件留痕／工具双槽位＋槽位写口）、#128 扩模型配置输入模态＋远端清单预填、#129 扩单价表计费项四件＋改价单位数、#130 扩成本页按计费项 byBillingItem＋unpriced 八件、#131 收口（harness 菜单种子 20 叶与真实 /menus/my 逐字段对齐＋权限 86 码）、#132 保持运行开关（项目清单列＋三态筛选＋详情开关与备注＋沙箱所属项目标记，权限 87 码）、#134 工作台页＋默认首页切换（登录默认落 /workbench、旧 /home 404、六块按响应存在渲染＋降级/未采样/子块语义＋快捷入口）、#135 菜单重组＋46 权限码换挂＋动态二级目录路由适配（AI 平台 5 个二级目录分组、面包屑三级、目录路径 404／`/aiplatform` 重定向首叶、全站换挂 46 新码））
+# E2E 测试 seam（#57 落地，#56 六域共用；#61 扩成本域、#62 扩单价表域、#63 扩素材域、#64 契约增量、#67 扩技能域（#68 指派）、#87 扩合同域、#88 扩供应商账号域（#123 改名：叶 270 新路由键／路径／权限码＋全链 /provider-accounts；#124 余额提醒六操作＋账号行 8 余额字段）、#89 扩付款核验域、#90 扩模型档位域、#91 扩智能体配置档位化、#92 扩生产承接域与订单范围录入、#125 扩能力配置域（叶 350：两能力卡片＋候选队列编排＋留痕）、#126 扩审核计数域（叶 360：按周／类型聚合计数）、#127 扩智能体配置（23 件读面／8 件全量写／20 件留痕／工具双槽位＋槽位写口）、#128 扩模型配置输入模态＋远端清单预填、#129 扩单价表计费项四件＋改价单位数、#130 扩成本页按计费项 byBillingItem＋unpriced 八件、#131 收口（harness 菜单种子 20 叶与真实 /menus/my 逐字段对齐＋权限 86 码）、#132 保持运行开关（项目清单列＋三态筛选＋详情开关与备注＋沙箱所属项目标记，权限 87 码）、#134 工作台页＋默认首页切换（登录默认落 /workbench、旧 /home 404、六块按响应存在渲染＋降级/未采样/子块语义＋快捷入口）、#135 菜单重组＋46 权限码换挂＋动态二级目录路由适配（AI 平台 5 个二级目录分组、面包屑三级、目录路径 404／`/aiplatform` 重定向首叶、全站换挂 46 新码）、#136 退役三叶并入页签（技能管理／单价表／知识观测各 `?tab=` 直达＋刷新保留＋旧深链 404、harness 移除退役三叶、三份旧域 E2E 并入宿主页））
 
 headless Chrome（`playwright-core` 系统 channel，**免下载浏览器**）+ `page.route` 全量 mock。
 mock fixtures 的字段形状**派生自 admin :8081 `/v3/api-docs`**（各域 `support/*-fixtures.mjs` 头注释标明
@@ -51,10 +51,14 @@ e2e/
                            过滤/分页 1-based/原子改价（预填原串 REQ-20 + string→number + Instant UTC +
                            unitSize 可空输入预填/留空传 null/显式正整数/非正整数输入层拦截 + 回执
                            closed/opened 两行新形状 + 刷新入列）/停用即时关行（新形状字段照常呈现）/
-                           失败透传 toast（409 METER_008 与 400 METER_019·020·022 原文、弹窗保留可重试））
+                           失败透传 toast（409 METER_008 与 400 METER_019·020·022 原文、弹窗保留可重试）；
+                           #136 两签合并（单价表／时段规则，默认首签、?tab= 直达＋刷新保留＋切签加载、旧
+                           /aiplatform/time/band/rule 404）＋时段规则域全量验收（#106：清单契约字段/
+                           provider·model 精确过滤·分页 1-based/开行校验与成功回执/原子改窗 closed·opened
+                           双段/停用/竞态透传）+ price-entry:write 门控（缺写码四写按钮不出现、读面照常））
   support/
     harness.mjs            断言台账 + /proxy-default/** mock 安装器（auth / menus.my AI 平台 5 个二级目录
-                           + 17 叶与真实 BFF 逐字段对齐（#135；退役三叶 230/310/320 过渡期暂留）/ 46 个新 aiplatform
+                           + 17 叶与真实 BFF 逐字段对齐（#135；退役三叶 230/310/320 已移除—#136）/ 46 个新 aiplatform
                            权限码（#135）/ 各域端点全量；
                            installAiplatformMocks(page, { order?, project?, workspace?, cost?, priceEntry?, ... })
                            域 fixtures 可选挂载；账号档案 ACCOUNT_PROFILES 恒挂载——有码无页嵌件，
@@ -111,16 +115,19 @@ e2e/
                            时间闭区间（Instant UTC）·projectId 精确过滤/分页 1-based/详情抽屉（元数据 +
                            content 全文）/停用⇄启用按状态门控切换（抽屉 reload 二次回读——回执 summary
                            无 content）/删除（抽屉随行关闭 + 刷新后不可见）/失败透传 toast）
-  skill.e2e.mjs           技能域验收流（清单契约字段（无分页、内置在前、null 占位、可更新三态）/
+  skill.e2e.mjs           技能管理页验收流（#136 两签合并：技能列表／指派配置，默认首签、?tab= 直达＋
+                           刷新保留＋切签加载、旧 /aiplatform/skill/assignment 404）
+                           ＋技能列表（清单契约字段（无分页、内置在前、null 占位、可更新三态）/
                            详情抽屉三节（全字段 + frontmatter 四型值格式化 + 正文全文）/安装单步表单
                            （tag 手输落参 + 回执态不关窗 + 失败留窗 502 SKL_004）/动作矩阵门控（互斥 +
                            安装行专属）/停用⇄启用/卸载（409 SKL_008 透传）/显式更新（回执 from→to +
                            移除名单 + 终态行集 + from==to 幂等呈现 + 409 SKL_013 透传）/更新留痕
                            （按来源包 query 时间线倒序 + 空态））
-  skill-assignment.e2e.mjs 指派配置验收流（#68：两签 label 端侧映射（#112 subagent 槽已拆）＋
+                           ＋指派配置（#68：两签 label 端侧映射（#112 subagent 槽已拆）＋
                            切签/进入加载 GET 预填/选项表不列 builtin＋停用行可勾与警示色实态/
                            增减保存 PUT 整包＋toast 无确认＋回读刷新/空勾选＝清空/空→非空/
                            失败注入 400 SKL_011 透传；#112 撤预检：无预检钮＋全程零 precheck 请求）
+                           ＋skill:write 门控（缺写码：安装钮／行操作下拉／指派保存钮不出现、读面照常）
   agent-config.e2e.mjs    智能体配置验收流（#69/#118/#127：两座 main/executor 无 designer＋页面级一次
                            模型配置清单/停用配置不可选＋已绑定停用警示/23 件读面（安全审核开关＋三上限
                            生效值/覆盖标记/代码缺省预览 0／180／500000000＋增强工具开关存储态＋无覆盖行
@@ -244,20 +251,22 @@ e2e/
   production-handoff-fixtures.mjs 生产承接 fixtures（AiplatformProductionHandoffResponse 形状——
                            两项目覆盖待安排生产/生产中、四段有值/全 null、信息更新/推进/系统建档留痕；
                            update/advance 由 harness 就地追加留痕并回完整 detail，supplement 回 data=null）
-  flywheel.e2e.mjs         飞轮三个数域验收流（#116：V29 菜单叶 320 侧栏可见＋直达 /aiplatform/flywheel/
-                           上方 summary 有命中·无命中两组对比卡全量口径（翻页与改页大小恒不变）/
-                           下方分页表行七件逐格校验（含无命中全零行与非零修改轮行）/total JSON string
-                           喂入分页器＋1-based 翻页与改页大小/表格零 sorter＋全程零 sort 参数/
-                           空数据零值不报错/400 透传 toast 无重试死循环/缺 knowledge:read（#135 飞轮并入）零请求＋403 提示）
   flywheel-fixtures.mjs    飞轮三个数 fixtures（AiplatformFlywheelStatsResponse 自定义分页形状——
                            25 项目行按 projectId 倒序含 10 有命中＋15 无命中、total JSON string "25"、
                            全量 summary 六件独立字面量、空数据零值与 400 错误信封靶）
-  knowledge.e2e.mjs        知识观测域验收流（#117：V29 菜单叶 330 侧栏可见＋直达 /aiplatform/knowledge/
-                           置顶向量健康卡三件（available/checkedAt/elapsedMs JSON string，探活失败 200
-                           呈不可用而非报错页、HTTP 502 走报错态与 toast）/下方命中留痕表行内 tag 区分三态
-                           （已命中＋四件/无命中「真没有」/已降级「服务挂了」）/projectId 精确（含查无空 200）＋
-                           from·to 检索时间闭区间含两端（ISO Instant UTC）＋组合与重置/1-based 分页与改页大小/
-                           零 sorter＋零 sort 参数/留痕 400 透传 toast 无重试死循环/缺 knowledge:read 零请求＋403）
+  knowledge.e2e.mjs        知识观测页验收流（#136 三签合并：命中留痕／向量健康／飞轮三个数，默认首签、
+                           ?tab= 直达＋刷新保留＋切签加载、旧 /aiplatform/flywheel 404）
+                           ＋命中留痕（#117：行内 tag 区分三态（已命中＋四件/无命中「真没有」/已降级
+                           「服务挂了」）/projectId 精确（含查无空 200）＋from·to 检索时间闭区间含两端
+                           （ISO Instant UTC）＋组合与重置/1-based 分页与改页大小/零 sorter＋零 sort 参
+                           数/留痕 400 透传 toast 无重试死循环）
+                           ＋向量健康（置顶健康卡三件（available/checkedAt/elapsedMs JSON string，探活
+                           失败 200 呈不可用而非报错页、HTTP 502 走报错态与 toast））
+                           ＋飞轮三个数（#116：上方 summary 有命中·无命中两组对比卡全量口径（翻页与改
+                           页大小恒不变）/下方分页表行七件逐格校验（含无命中全零行与非零修改轮行）/
+                           total JSON string 喂入分页器＋1-based 翻页与改页大小/表格零 sorter＋全程零
+                           sort 参数/空数据零值不报错/400 透传 toast 无重试死循环）
+                           ＋缺 knowledge:read 门控（#135 飞轮并入、#136 三签共用：零请求＋403 提示）
   knowledge-fixtures.mjs   知识观测 fixtures（AiplatformVectorHealthResponse 可用/不可用两态＋
                            PageResponse<AiplatformKnowledgeRetrievalResponse> 12 行含三态与精确闭区间
                            上下界靶＋400/502 错误信封靶）
@@ -326,6 +335,8 @@ externalId 筛选在 ⇒ 抽屉嵌件点亮（GET `/aiplatform/accounts/{externa
 - 收口对账（#131）：harness 的 `/menus/my` 种子与本地 BFF 真实响应 20 张 AI 叶逐字段一致（id／菜单名／
   路由键／路径／组件／图标／i18n 键／sortOrder，含叶 200 `/aiplatform/price/entry`、230
   `/aiplatform/skill/assignment`、270 新键、350、360）。#135 起换成分组树：AI 平台下 5 个二级目录
-  （370–374）＋既有 17 叶与真实 `/menus/my` 逐字段对齐（退役三叶 230/310/320 过渡期暂留、挂对应目录），
-  权限种子换成 46 个新码（读按域、写按域 `:write`、敏感动作独立码）；侧栏分组／目录路径适配回归见
-  project.e2e 第 1 节。
+  （370–374）＋既有 17 叶与真实 `/menus/my` 逐字段对齐；#136 起退役三叶 230/310/320 已从树移除（能力
+  并入技能管理／单价表／知识观测页签），权限种子 46 个新码（读按域、写按域 `:write`、敏感动作独立码）；
+  侧栏分组／目录路径适配回归见 project.e2e 第 1 节。
+- 页签合并页（#136）用 query `tab` 定位（`?tab=assignment` / `?tab=time-band` / `?tab=health|flywheel`）：
+  切签写回 query（`router.replace`）、刷新/直达保留、缺省落首签；旧独立路由不加重定向，深链原地 404。

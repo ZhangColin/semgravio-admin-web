@@ -1,31 +1,30 @@
 <script setup lang="tsx">
 /**
- * AI 平台时段规则列表页（#106，峰谷运营位——admin #130 镜像 aiplatform #497／ADR-0044）。
+ * AI 平台单价表页「时段规则」页签（#136 并入；#106，峰谷运营位——admin #130 镜像 aiplatform #497／ADR-0044）。
  *
- * 峰谷运营工作面：列表 NDataTable（flex-height + sm:h-full）＋ provider 精确等值筛选平铺。
+ * 峰谷运营工作面：列表 NDataTable ＋ provider 精确等值筛选平铺。
  * 现行与历史行全量呈现（规则史全貌，排序服务端定死生效起点倒序——一版本多窗口行同起点相邻）；
  * `effectiveTo` null 即当前行——改窗/停用只作用于当前行（版本级操作，METER_016 目标非当前行
  * 409，不可达操作不出现），历史行无操作。开行（一单 N 窗口＝一个规则版本）走 open-modal；
  * 原子改窗（关当前版本＋开新版本，回执 closed/opened 双段）走 rewindow-modal（预填＝被关版本
  * 全部窗口，弹窗内 provider 过滤回读 derive）；停用即时生效（$dialog 二次确认，关版本不接新行）。
  * 写身份经 admin 出站头自动注入，前端无感。分页全链 1-based 直传零 ±1。
+ * 写门控：开行／改窗／停用挂 `price-entry:write`（timeBandRuleWriteAuth，#135 收拢）。
  */
 import { ref } from 'vue';
 import { NButton, NTag } from 'naive-ui';
 import { timeBandRuleWriteAuth, timeBandTagColor } from '@/constants/aiplatform';
 import { fetchDeactivateAiplatformTimeBandRule, fetchGetAiplatformTimeBandRuleList } from '@/service/api';
-import { useAppStore } from '@/store/modules/app';
 import { useAuth } from '@/hooks/business/auth';
 import { defaultTransform, useNaivePaginatedTable } from '@/hooks/common/table';
 import { $t } from '@/locales';
 import { formatDateTime, formatUtcMinute } from '@/utils/common';
-import AiplatformTimeBandRuleSearch from './modules/time-band-rule-search.vue';
-import TimeBandRuleOpenModal from './modules/time-band-rule-open-modal.vue';
-import TimeBandRuleRewindowModal from './modules/time-band-rule-rewindow-modal.vue';
+import AiplatformTimeBandRuleSearch from './time-band-rule-search.vue';
+import TimeBandRuleOpenModal from './time-band-rule-open-modal.vue';
+import TimeBandRuleRewindowModal from './time-band-rule-rewindow-modal.vue';
 
-defineOptions({ name: 'AiplatformTimeBandRule' });
+defineOptions({ name: 'TimeBandRulePane' });
 
-const appStore = useAppStore();
 const { hasAuth } = useAuth();
 
 /** 搜索参数 = 分页 + 当前筛选（TimeBandRuleSearch 清洗后并入）。 */
@@ -210,9 +209,9 @@ function handleDeactivate(row: Api.Aiplatform.TimeBandRuleRow) {
 </script>
 
 <template>
-  <div class="min-h-500px flex-col-stretch gap-16px overflow-hidden lt-sm:overflow-auto">
+  <div class="flex-col-stretch gap-16px">
     <AiplatformTimeBandRuleSearch @search="handleSearch" />
-    <NCard :title="$t('page.aiplatform.timeBandRule.title')" :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
+    <NCard :title="$t('page.aiplatform.timeBandRule.title')" :bordered="false" size="small" class="card-wrapper">
       <template #header-extra>
         <div class="flex items-center gap-8px">
           <!-- 开行入口（hasAuth open 门控；供应商账号页创建钮先例） -->
@@ -232,8 +231,6 @@ function handleDeactivate(row: Api.Aiplatform.TimeBandRuleRow) {
         :columns="columns"
         :data="data"
         size="small"
-        :flex-height="!appStore.isMobile"
-        class="sm:h-full"
         :scroll-x="scrollX"
         :loading="loading"
         remote

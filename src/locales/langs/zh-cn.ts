@@ -256,7 +256,6 @@ const local: App.I18n.Schema = {
     aiplatform_price_entry: '单价表',
     aiplatform_material: '知识素材',
     aiplatform_skill: '技能管理',
-    aiplatform_skill_assignment: '指派配置',
     aiplatform_agent: '智能体',
     aiplatform_agent_config: '智能体配置',
     aiplatform_capability: '能力',
@@ -268,11 +267,7 @@ const local: App.I18n.Schema = {
     aiplatform_model_config: '模型配置',
     aiplatform_sediment: '沉淀',
     aiplatform_sediment_draft: '数据标注',
-    aiplatform_time: '时段',
-    aiplatform_time_band: '时段',
-    aiplatform_time_band_rule: '时段规则',
     aiplatform_resource: '资源面',
-    aiplatform_flywheel: '飞轮三个数',
     aiplatform_knowledge: '知识观测',
     aiplatform_run: '生成过程',
     aiplatform_run_records: '生成过程统计',
@@ -1467,6 +1462,10 @@ const local: App.I18n.Schema = {
       },
       priceEntry: {
         title: '单价表',
+        tab: {
+          list: '单价表',
+          timeBand: '时段规则'
+        },
         id: '行 ID',
         provider: 'Provider',
         model: '模型',
@@ -1568,6 +1567,10 @@ const local: App.I18n.Schema = {
       },
       skill: {
         title: '技能管理',
+        tab: {
+          list: '技能列表',
+          assignment: '指派配置'
+        },
         detailTitle: '技能详情',
         id: '技能柄',
         name: '技能名',
@@ -1888,6 +1891,11 @@ const local: App.I18n.Schema = {
       /** 知识观测（#117——BFF #145 镜像 aiplatform #639：向量健康卡＋命中留痕清单合一页）。 */
       knowledge: {
         noPermission: '当前账号无权查看知识观测（缺少 admin:aiplatform:knowledge:read 权限）',
+        tab: {
+          retrievals: '命中留痕',
+          health: '向量健康',
+          flywheel: '飞轮三个数'
+        },
         health: {
           title: '向量服务健康',
           reprobe: '重新探活',

@@ -125,15 +125,6 @@ export const generatedRoutes: GeneratedRoute[] = [
         }
       },
       {
-        name: 'aiplatform_flywheel',
-        path: '/aiplatform/flywheel',
-        component: 'view.aiplatform_flywheel',
-        meta: {
-          title: 'aiplatform_flywheel',
-          i18nKey: 'route.aiplatform_flywheel'
-        }
-      },
-      {
         name: 'aiplatform_knowledge',
         path: '/aiplatform/knowledge',
         component: 'view.aiplatform_knowledge',
@@ -299,47 +290,7 @@ export const generatedRoutes: GeneratedRoute[] = [
         meta: {
           title: 'aiplatform_skill',
           i18nKey: 'route.aiplatform_skill'
-        },
-        children: [
-          {
-            name: 'aiplatform_skill_assignment',
-            path: '/aiplatform/skill/assignment',
-            component: 'view.aiplatform_skill_assignment',
-            meta: {
-              title: 'aiplatform_skill_assignment',
-              i18nKey: 'route.aiplatform_skill_assignment'
-            }
-          }
-        ]
-      },
-      {
-        name: 'aiplatform_time',
-        path: '/aiplatform/time',
-        meta: {
-          title: 'aiplatform_time',
-          i18nKey: 'route.aiplatform_time'
-        },
-        children: [
-          {
-            name: 'aiplatform_time_band',
-            path: '/aiplatform/time/band',
-            meta: {
-              title: 'aiplatform_time_band',
-              i18nKey: 'route.aiplatform_time_band'
-            },
-            children: [
-              {
-                name: 'aiplatform_time_band_rule',
-                path: '/aiplatform/time/band/rule',
-                component: 'view.aiplatform_time_band_rule',
-                meta: {
-                  title: 'aiplatform_time_band_rule',
-                  i18nKey: 'route.aiplatform_time_band_rule'
-                }
-              }
-            ]
-          }
-        ]
+        }
       },
       {
         name: 'aiplatform_workspace',

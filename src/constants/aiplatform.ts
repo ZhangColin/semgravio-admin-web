@@ -251,6 +251,11 @@ export const priceBillingItemTagColor: Record<number, NaiveUI.ThemeColor> = {
   7: 'info'
 };
 
+/** 单价表页签（#136：单价表／时段规则两签；query `tab` 值，首签 list）。 */
+export const PRICE_ENTRY_TABS = ['list', 'time-band'] as const;
+
+export type PriceEntryTab = (typeof PRICE_ENTRY_TABS)[number];
+
 /** 单价表两写动作（改价/停用；权限码 Record 的键约束）。 */
 export type PriceEntryAction = 'reprice' | 'deactivate';
 
@@ -329,6 +334,11 @@ export const skillStatusTagColor: Record<Api.Aiplatform.SkillStatus, NaiveUI.The
   1: 'success',
   2: 'default'
 };
+
+/** 技能管理页签（#136：技能列表／指派配置两签；query `tab` 值，首签 list）。 */
+export const SKILL_MANAGE_TABS = ['list', 'assignment'] as const;
+
+export type SkillManageTab = (typeof SKILL_MANAGE_TABS)[number];
 
 /** 技能五写权限码（hasAuth 门控用；install 门控安装触发按钮、余四写门控操作下拉逐项；#135 收拢至 skill:write）。 */
 export const skillWriteAuth: Record<Api.Aiplatform.SkillAction, string> = {
@@ -679,14 +689,17 @@ export const RESOURCE_DOCKER_FACES = [
 
 export type ResourceDockerFaceKey = (typeof RESOURCE_DOCKER_FACES)[number]['key'];
 
-/* ---- 飞轮三个数域（#116——BFF #145 镜像 aiplatform #643／ADR-0058；纯观测单读口）---- */
+/* ---- 知识观测域（#117——BFF #145 镜像 aiplatform #639；#136 三签合一：命中留痕／向量健康／飞轮三个数）---- */
 
-/** 飞轮三个数读权限码（hasAuth 门控用；#135 权限收拢：飞轮统计并入 knowledge:read）。 */
-export const FLYWHEEL_READ_AUTH = 'admin:aiplatform:knowledge:read';
+/**
+ * 知识观测页签（#136：命中留痕／向量健康／飞轮三个数三签；query `tab` 值，首签 retrievals）。
+ * 三签读口共用 knowledge:read（#135 飞轮统计并入知识观测读码）。
+ */
+export const KNOWLEDGE_TABS = ['retrievals', 'health', 'flywheel'] as const;
 
-/* ---- 知识观测域（#117——BFF #145 镜像 aiplatform #639；向量健康探活＋命中留痕清单合一页）---- */
+export type KnowledgeTab = (typeof KNOWLEDGE_TABS)[number];
 
-/** 知识观测读权限码（hasAuth 门控用；向量健康与命中留痕两读口共用一码，与菜单叶 330 RBAC 口径同源）。 */
+/** 知识观测读权限码（hasAuth 门控用；三签读口共用一码，与菜单叶 330 RBAC 口径同源）。 */
 export const KNOWLEDGE_READ_AUTH = 'admin:aiplatform:knowledge:read';
 
 /* ---- 生成过程统计域（#121——BFF #147 镜像 aiplatform #677/#682/#683；六读口一页一码）----

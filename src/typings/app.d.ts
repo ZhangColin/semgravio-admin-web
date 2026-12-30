@@ -1676,6 +1676,10 @@ declare namespace App {
           };
           priceEntry: {
             title: string;
+            tab: {
+              list: string;
+              timeBand: string;
+            };
             id: string;
             provider: string;
             model: string;
@@ -1773,6 +1777,10 @@ declare namespace App {
           };
           skill: {
             title: string;
+            tab: {
+              list: string;
+              assignment: string;
+            };
             detailTitle: string;
             id: string;
             name: string;
@@ -2090,6 +2098,11 @@ declare namespace App {
           /** 知识观测（#117——BFF #145 镜像 aiplatform #639：向量健康卡＋命中留痕清单合一页）。 */
           knowledge: {
             noPermission: string;
+            tab: {
+              retrievals: string;
+              health: string;
+              flywheel: string;
+            };
             health: {
               title: string;
               reprobe: string;

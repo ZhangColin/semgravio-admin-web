@@ -11,7 +11,8 @@ import { transformElegantRoutesToVueRoutes } from '../elegant/transform';
 const customRoutes: CustomRoute[] = [];
 
 /**
- * 提平「父级＝叶子页」的中间层（三段 route key 产物，#68）。
+ * 提平「父级＝叶子页」的中间层（三段 route key 产物，#68；原触发示例 skill_assignment 已于 #136 退役
+ * 并入页签——保留通用提平以兜后续目录下划线页面）。
  *
  * 目录下划线命名（skill_assignment，price_entry 先例）生成三段 route key，elegant-router 按
  * 前缀把它嵌套为同名路由（aiplatform_skill）的 children——而 aiplatform_skill 自身是叶子页

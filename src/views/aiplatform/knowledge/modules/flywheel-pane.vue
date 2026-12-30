@@ -1,7 +1,7 @@
 <script setup lang="tsx">
 /**
- * AI 平台飞轮三个数页（#116，BFF #145 镜像 aiplatform #643／ADR-0058）——纯观测单读口：
- * 上方 summary 有命中／无命中两组对比卡（全量项目口径，不随分页变化；只看趋势不打分不设目标）
+ * AI 平台知识观测页「飞轮三个数」页签（#136 并入；#116，BFF #145 镜像 aiplatform #643／ADR-0058）——
+ * 纯观测单读口：上方 summary 有命中／无命中两组对比卡（全量项目口径，不随分页变化；只看趋势不打分不设目标）
  * ＋下方按项目分页表（行七件：项目 ID／项目名快照／修改轮数／没做对轮数／命中次数／最近命中时间／
  * 是否有命中）。
  *
@@ -10,22 +10,18 @@
  *   `total` 由 cartisan-web ToStringSerializer 出 JSON string，按 string 读入再转 number 喂分页器。
  * - 分页全链 1-based（默认 page=1, size=20，provider 上界 100）；行序服务端定死＝项目 id 倒序
  *   （sort 参数不镜像，表格不开排序）。
- * - 权限码 `admin:aiplatform:knowledge:read`（#135 飞轮统计并入知识观测读码；无码不发请求、呈现 403 无权提示）。
+ * - 权限码 `admin:aiplatform:knowledge:read`（#135 飞轮统计并入知识观测读码；#136 三签共用）——
+ *   由父页 shell 统一门控（无码不挂载本页签＝零请求＋403 提示）。
  * - 空数据返回零值不报错；请求失败走 onError 透传 toast。
  */
 import { computed, ref } from 'vue';
 import { NTag } from 'naive-ui';
-import { FLYWHEEL_READ_AUTH } from '@/constants/aiplatform';
 import { fetchGetAiplatformFlywheelStats } from '@/service/api';
-import { useAuth } from '@/hooks/business/auth';
 import { useNaivePaginatedTable } from '@/hooks/common/table';
 import { $t } from '@/locales';
 import { formatCount, formatDateTime } from '@/utils/common';
 
-defineOptions({ name: 'AiplatformFlywheel' });
-
-const { hasAuth } = useAuth();
-const canRead = computed(() => hasAuth(FLYWHEEL_READ_AUTH));
+defineOptions({ name: 'FlywheelPane' });
 
 /** 分页查询参数（1-based，初值 size=10 对齐 useNaivePaginatedTable 缺省防首屏双请求；无 sort 参数）。 */
 const searchParams = ref<Api.Aiplatform.FlywheelStatsParams>({ page: 1, size: 10 });
@@ -36,7 +32,7 @@ const loadError = ref(false);
 
 const { columns, columnChecks, data, getData, loading, mobilePagination, scrollX } = useNaivePaginatedTable({
   api: () => fetchGetAiplatformFlywheelStats(searchParams.value),
-  immediate: canRead.value,
+  immediate: true,
   paginationProps: {
     pageSizes: [10, 20, 50, 100]
   },
@@ -154,74 +150,68 @@ const summaryGroups = computed(() => [
 </script>
 
 <template>
-  <div class="min-h-500px flex-col-stretch gap-16px">
-    <NCard v-if="!canRead" :bordered="false" size="small" class="card-wrapper">
-      <NResult status="403" size="small" :title="$t('page.aiplatform.flywheel.noPermission')" />
+  <div class="flex-col-stretch gap-16px">
+    <!-- 上方：全量项目口径两组对比卡（不随分页变化；只看趋势不打分不设目标） -->
+    <NCard :title="$t('page.aiplatform.flywheel.title')" :bordered="false" size="small" class="card-wrapper">
+      <template #header-extra>
+        <span class="text-12px text-#999">{{ $t('page.aiplatform.flywheel.subtitle') }}</span>
+      </template>
+
+      <NResult v-if="loadError && !summary" status="error" size="small" :title="$t('page.aiplatform.flywheel.loadError')" />
+      <NSpin v-else :show="loading && !summary">
+        <div class="grid gap-16px lg:grid-cols-2">
+          <NCard
+            v-for="group in summaryGroups"
+            :key="group.key"
+            :class="group.cardClass"
+            size="small"
+            :segmented="{ content: true }"
+            :title="group.title"
+          >
+            <NGrid :x-gap="16" :y-gap="8" cols="3">
+              <NGi>
+                <NStatistic :label="$t('page.aiplatform.flywheel.summary.projectCount')" :value="group.projectCount" />
+              </NGi>
+              <NGi>
+                <NStatistic
+                  :label="$t('page.aiplatform.flywheel.summary.avgModificationRounds')"
+                  :value="group.avgModificationRounds"
+                />
+              </NGi>
+              <NGi>
+                <NStatistic
+                  :label="$t('page.aiplatform.flywheel.summary.avgMissedRounds')"
+                  :value="group.avgMissedRounds"
+                />
+              </NGi>
+            </NGrid>
+          </NCard>
+        </div>
+      </NSpin>
     </NCard>
 
-    <template v-else>
-      <!-- 上方：全量项目口径两组对比卡（不随分页变化；只看趋势不打分不设目标） -->
-      <NCard :title="$t('page.aiplatform.flywheel.title')" :bordered="false" size="small" class="card-wrapper">
-        <template #header-extra>
-          <span class="text-12px text-#999">{{ $t('page.aiplatform.flywheel.subtitle') }}</span>
-        </template>
-
-        <NResult v-if="loadError && !summary" status="error" size="small" :title="$t('page.aiplatform.flywheel.loadError')" />
-        <NSpin v-else :show="loading && !summary">
-          <div class="grid gap-16px lg:grid-cols-2">
-            <NCard
-              v-for="group in summaryGroups"
-              :key="group.key"
-              :class="group.cardClass"
-              size="small"
-              :segmented="{ content: true }"
-              :title="group.title"
-            >
-              <NGrid :x-gap="16" :y-gap="8" cols="3">
-                <NGi>
-                  <NStatistic :label="$t('page.aiplatform.flywheel.summary.projectCount')" :value="group.projectCount" />
-                </NGi>
-                <NGi>
-                  <NStatistic
-                    :label="$t('page.aiplatform.flywheel.summary.avgModificationRounds')"
-                    :value="group.avgModificationRounds"
-                  />
-                </NGi>
-                <NGi>
-                  <NStatistic
-                    :label="$t('page.aiplatform.flywheel.summary.avgMissedRounds')"
-                    :value="group.avgMissedRounds"
-                  />
-                </NGi>
-              </NGrid>
-            </NCard>
-          </div>
-        </NSpin>
-      </NCard>
-
-      <!-- 下方：按项目分页表（行七件，服务端定死项目 id 倒序，表格不开排序） -->
-      <NCard :title="$t('page.aiplatform.flywheel.table.title')" :bordered="false" size="small" class="card-wrapper">
-        <template #header-extra>
-          <TableHeaderOperation
-            v-model:columns="columnChecks"
-            :hide-add="true"
-            :hide-delete="true"
-            :loading="loading"
-            @refresh="getData"
-          />
-        </template>
-        <NDataTable
-          :columns="columns"
-          :data="data"
-          size="small"
-          :scroll-x="scrollX"
+    <!-- 下方：按项目分页表（行七件，服务端定死项目 id 倒序，表格不开排序） -->
+    <NCard :title="$t('page.aiplatform.flywheel.table.title')" :bordered="false" size="small" class="card-wrapper">
+      <template #header-extra>
+        <TableHeaderOperation
+          v-model:columns="columnChecks"
+          :hide-add="true"
+          :hide-delete="true"
           :loading="loading"
-          remote
-          :row-key="getRowKey"
-          :pagination="mobilePagination"
-          :bordered="false"
+          @refresh="getData"
         />
-      </NCard>
-    </template>
+      </template>
+      <NDataTable
+        :columns="columns"
+        :data="data"
+        size="small"
+        :scroll-x="scrollX"
+        :loading="loading"
+        remote
+        :row-key="getRowKey"
+        :pagination="mobilePagination"
+        :bordered="false"
+      />
+    </NCard>
   </div>
 </template>

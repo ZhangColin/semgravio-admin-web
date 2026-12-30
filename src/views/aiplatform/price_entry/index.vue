@@ -1,8 +1,8 @@
 <script setup lang="tsx">
 /**
- * AI 平台单价表列表页（#62，#56 六域 T6）。
+ * AI 平台单价表页（#62，#56 六域 T6；#136 两签合并：单价表／时段规则）。
  *
- * 核价工作面：列表 NDataTable（flex-height + sm:h-full）+ provider/model 精确等值筛选平铺。
+ * 核价工作面：列表 NDataTable + provider/model 精确等值筛选平铺。
  * 现行与历史行全量呈现（价史全貌，排序服务端定死生效起点倒序）；`effectiveTo` null 即当前行——
  * 改价/停用只作用于当前行（METER_007 目标非当前行 409，不可达操作不出现），历史行无操作。
  * 原子改价走 reprice-modal（预发布字段必填；回执 closed/opened 两行呈现）；停用即时生效
@@ -11,23 +11,31 @@
  * 沿用被关行 band（带是匹配键成分不可漂移），表单不露出带编辑。
  * #129：旧 token 档位列换计费项四件——billingItemName tag（billingItem 1–7 颜色映射，未知码默认色）、
  * meteringUnit 计量单位、unitSize 单位数（mono），单价列口径＝每 unitSize 个计量单位的价格。
+ * #136：NTabs 两签（单价表／时段规则），`?tab=list|time-band` query 直达＋刷新保留（缺省首签
+ * list）；时段规则页签进入即加载规则史清单（display-directive 缺省 if）。
  */
 import { ref } from 'vue';
 import { NButton, NTag } from 'naive-ui';
-import { priceBillingItemTagColor, priceEntryWriteAuth, timeBandTagColor } from '@/constants/aiplatform';
+import { PRICE_ENTRY_TABS, priceBillingItemTagColor, priceEntryWriteAuth, timeBandTagColor } from '@/constants/aiplatform';
+import type { PriceEntryTab } from '@/constants/aiplatform';
 import { fetchDeactivateAiplatformPriceEntry, fetchGetAiplatformPriceEntryList } from '@/service/api';
-import { useAppStore } from '@/store/modules/app';
 import { useAuth } from '@/hooks/business/auth';
+import { useQueryTab } from '@/hooks/common/query-tab';
 import { defaultTransform, useNaivePaginatedTable } from '@/hooks/common/table';
 import { $t } from '@/locales';
 import { formatDateTime } from '@/utils/common';
 import AiplatformPriceEntrySearch from './modules/price-entry-search.vue';
 import RepriceModal from './modules/reprice-modal.vue';
+import TimeBandRulePane from './modules/time-band/time-band-rule-pane.vue';
 
 defineOptions({ name: 'AiplatformPriceEntry' });
 
-const appStore = useAppStore();
 const { hasAuth } = useAuth();
+const { activeTab, setTab } = useQueryTab(PRICE_ENTRY_TABS, 'list');
+
+function onTabUpdate(value: string | number) {
+  setTab(value as PriceEntryTab);
+}
 
 /** 搜索参数 = 分页 + 当前筛选（PriceEntrySearch 清洗后并入）。 */
 const searchParams = ref<Api.Aiplatform.PriceEntrySearchParams>({ page: 1, size: 10 });
@@ -249,30 +257,45 @@ function handleDeactivate(row: Api.Aiplatform.UnitPriceEntry) {
 </script>
 
 <template>
-  <div class="min-h-500px flex-col-stretch gap-16px overflow-hidden lt-sm:overflow-auto">
-    <AiplatformPriceEntrySearch @search="handleSearch" />
-    <NCard :title="$t('page.aiplatform.priceEntry.title')" :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
-      <template #header-extra>
-        <TableHeaderOperation
-          v-model:columns="columnChecks"
-          :hide-add="true"
-          :hide-delete="true"
-          :loading="loading"
-          @refresh="getData"
-        />
-      </template>
-      <NDataTable
-        :columns="columns"
-        :data="data"
-        size="small"
-        :flex-height="!appStore.isMobile"
-        class="sm:h-full"
-        :scroll-x="scrollX"
-        :loading="loading"
-        remote
-        :row-key="getRowKey"
-        :pagination="mobilePagination"
-      />
+  <div class="min-h-500px flex-col-stretch gap-16px">
+    <NCard :bordered="false" size="small" class="card-wrapper">
+      <!-- display-directive 缺省 if：切签卸载重挂＝进入/切签即加载对应页签数据 -->
+      <NTabs :value="activeTab" type="line" @update:value="onTabUpdate">
+        <NTabPane name="list" :tab="$t('page.aiplatform.priceEntry.tab.list')">
+          <div class="flex-col-stretch gap-16px">
+            <AiplatformPriceEntrySearch @search="handleSearch" />
+            <NCard
+              :title="$t('page.aiplatform.priceEntry.title')"
+              :bordered="false"
+              size="small"
+              class="card-wrapper"
+            >
+              <template #header-extra>
+                <TableHeaderOperation
+                  v-model:columns="columnChecks"
+                  :hide-add="true"
+                  :hide-delete="true"
+                  :loading="loading"
+                  @refresh="getData"
+                />
+              </template>
+              <NDataTable
+                :columns="columns"
+                :data="data"
+                size="small"
+                :scroll-x="scrollX"
+                :loading="loading"
+                remote
+                :row-key="getRowKey"
+                :pagination="mobilePagination"
+              />
+            </NCard>
+          </div>
+        </NTabPane>
+        <NTabPane name="time-band" :tab="$t('page.aiplatform.priceEntry.tab.timeBand')">
+          <TimeBandRulePane />
+        </NTabPane>
+      </NTabs>
     </NCard>
 
     <!-- 原子改价弹窗（表单 + 成功后 closed/opened 回执呈现） -->

@@ -1729,8 +1729,8 @@ export async function installAiplatformMocks(page, fixtures) {
             },
             {
               // #135 分组树：AI 平台下 5 个二级目录（370–374）+ 17 个既有叶与真实 /menus/my 逐字段对齐；
-              // 退役三叶（230 指派配置／310 时段规则／320 飞轮三个数）过渡期暂留（挂在并入页签对应的目录），
-              // 由「退役三叶并入页签」票移除；新叶 380 用户／381 余额与流水由后续票加入。
+              // #136 退役三叶（230 指派配置／310 时段规则／320 飞轮三个数）已移除（能力并入对应页签）；
+              // 新叶 380 用户／381 余额与流水由后续票加入。
               id: '82',
               menuName: 'AI 平台',
               routeName: 'aiplatform',
@@ -1858,20 +1858,6 @@ export async function installAiplatformMocks(page, fixtures) {
                       menuType: 2,
                       status: 1
                     }
-,                    {
-                      id: '310',
-                      menuName: '时段规则',
-                      routeName: 'aiplatform_time_band_rule',
-                      routePath: '/aiplatform/time/band/rule',
-                      component: 'view.aiplatform_time_band_rule',
-                      icon: 'carbon:time',
-                      iconType: 1,
-                      i18nKey: 'route.aiplatform_time_band_rule',
-                      parentId: '371',
-                      sortOrder: 90,
-                      menuType: 2,
-                      status: 1
-                    }
                   ]
                 },
                 {
@@ -1927,20 +1913,6 @@ export async function installAiplatformMocks(page, fixtures) {
                       i18nKey: 'route.aiplatform_knowledge',
                       parentId: '372',
                       sortOrder: 3,
-                      menuType: 2,
-                      status: 1
-                    }
-,                    {
-                      id: '320',
-                      menuName: '飞轮三个数',
-                      routeName: 'aiplatform_flywheel',
-                      routePath: '/aiplatform/flywheel',
-                      component: 'view.aiplatform_flywheel',
-                      icon: 'carbon:chart-line',
-                      iconType: 1,
-                      i18nKey: 'route.aiplatform_flywheel',
-                      parentId: '372',
-                      sortOrder: 90,
                       menuType: 2,
                       status: 1
                     }
@@ -2027,20 +1999,6 @@ export async function installAiplatformMocks(page, fixtures) {
                       i18nKey: 'route.aiplatform_agent_config',
                       parentId: '373',
                       sortOrder: 5,
-                      menuType: 2,
-                      status: 1
-                    }
-,                    {
-                      id: '230',
-                      menuName: '指派配置',
-                      routeName: 'aiplatform_skill_assignment',
-                      routePath: '/aiplatform/skill/assignment',
-                      component: 'view.aiplatform_skill_assignment',
-                      icon: 'carbon:list-checked',
-                      iconType: 1,
-                      i18nKey: 'route.aiplatform_skill_assignment',
-                      parentId: '373',
-                      sortOrder: 90,
                       menuType: 2,
                       status: 1
                     }

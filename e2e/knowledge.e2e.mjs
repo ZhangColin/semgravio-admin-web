@@ -1,14 +1,28 @@
 /**
- * AI 平台知识观测域 E2E（#117 验收）——headless Chrome（playwright-core 系统 channel，免下载浏览器）
- * + page.route 全量 mock（fixtures 派生自 /v3/api-docs，见 support/knowledge-fixtures.mjs）。
+ * AI 平台知识观测页 E2E（#117 验收；#116 飞轮并入；#136 三签合并）——headless Chrome
+ * （playwright-core 系统 channel，免下载浏览器）+ page.route 全量 mock（fixtures 派生自
+ * /v3/api-docs，见 support/knowledge-fixtures.mjs、support/flywheel-fixtures.mjs）。
  *
- * 覆盖验收（#117，BFF #145 镜像 aiplatform #639）：
- * - 菜单叶 330（V29 种子「知识观测」，icon carbon:radar）侧栏可见、路由 `/aiplatform/knowledge` 可达
- * - 置顶向量健康卡三件（available / checkedAt / elapsedMs〔JSON string〕），探活失败 200 呈现「不可用」而非报错页
- * - 下方命中留痕表行内 tag 区分三态（已命中 / 无命中「真没有」/ 已降级「服务挂了」），命中条目四件全呈
+ * #136 页签合并验收：知识观测页三签（命中留痕／向量健康／飞轮三个数）、默认首签命中留痕；
+ * `?tab=retrievals|health|flywheel` query 直达＋刷新保留＋切签写回 query＋切签加载对应数据；
+ * 旧深链 `/aiplatform/flywheel` 不重定向落 404；侧栏菜单树移除“飞轮三个数”退役叶；三读域
+ * 共用 `knowledge:read`（无码：403 提示、三读口零请求）。
+ *
+ * 知识观测（#117，BFF #145 镜像 aiplatform #639；命中留痕页签＋向量健康页签）：
+ * - 向量健康卡三件（available / checkedAt / elapsedMs〔JSON string〕），探活失败 200 呈现「不可用」
+ *   而非报错页；HTTP 502 透传 toast 且健康卡切错误态
+ * - 命中留痕表行内 tag 区分三态（已命中 / 无命中「真没有」/ 已降级「服务挂了」），命中条目四件全呈
  * - 过滤：projectId 精确（查无返空 200）＋from/to 检索时间闭区间含两端（ISO-8601 Instant UTC 带 Z）＋组合与重置
  * - 分页 1-based（total JSON string）、表格不开排序（零 sorter、全程零 sort 查询参数）
  * - 错误透传 toast 无重试死循环；权限码 `admin:aiplatform:knowledge:read` 门控（无码零请求＋403 无权提示）
+ *
+ * 飞轮三个数（#116，BFF #145 镜像 aiplatform #643／ADR-0058，作为飞轮页签验收）：
+ * - 上方 summary 有命中／无命中两组对比卡（项目数＋平均修改轮数＋平均没做对轮数），全量口径不随分页/改页大小变化
+ * - 下方分页表行七件（projectId / projectName / modificationRounds / missedRounds / hitCount / latestHitAt / hasHit）
+ * - 自定义分页对象（items/total/page/size＋summary），total 按 JSON string 处理，1-based 翻页与改页大小
+ * - 行序服务端定死（项目 id 倒序），表格不开排序（零 sorter、全程零 sort 查询参数）
+ * - 空数据返回零值（0 / 0.00）不报错；请求失败 400 原文透传 toast 且无重试死循环
+ * - 权限码 `admin:aiplatform:knowledge:read` 门控（#135 飞轮统计并入知识观测读码）：无码不发请求且呈现无权提示
  *
  * 前置：dev server 跑在 :3001（`pnpm dev`）。运行：`node e2e/knowledge.e2e.mjs`。
  */
@@ -16,9 +30,12 @@ import { chromium } from 'playwright-core';
 import { createHarness, installAiplatformMocks, sleep, waitForMessage } from './support/harness.mjs';
 import * as orderFixtures from './support/order-fixtures.mjs';
 import * as knowledgeFixtures from './support/knowledge-fixtures.mjs';
+import * as flywheelFixtures from './support/flywheel-fixtures.mjs';
 
 const BASE = 'http://localhost:3001';
 const HEALTH_CARD = '.knowledge-health-card';
+const WITH_HIT_CARD = '.flywheel-summary-with-hit';
+const WITHOUT_HIT_CARD = '.flywheel-summary-without-hit';
 
 const h = createHarness();
 let browser = null;
@@ -41,6 +58,48 @@ async function fillRange(page, start, end) {
   await rangeInputs.nth(1).press('Tab');
 }
 
+/** 当前激活页签文本（NTabs 激活态 class）。 */
+async function activeTabText(page) {
+  return ((await page.locator('.n-tabs-tab--active').first().textContent()) ?? '').trim();
+}
+
+/** 旧深链退役断言：不重定向、原地渲染 404（返回首页按钮在场、无侧栏／无列表）。 */
+async function checkRetired404(page, path) {
+  await page.goto(`${BASE}${path}`);
+  await sleep(800);
+  h.check(`旧深链 ${path} 不重定向（URL 仍停 ${path}）`, new URL(page.url()).pathname === path);
+  h.check(
+    `旧深链 ${path} 渲染 404 页（返回首页按钮在场、无侧栏／无列表）`,
+    (await page.getByRole('button', { name: /返回首页/ }).count()) > 0 &&
+      (await page.locator('#__GLOBAL_SIDER_MENU__').count()) === 0 &&
+      (await page.locator('tbody tr').count()) === 0
+  );
+}
+
+/** 校验两组 summary 对比卡呈现目标值（用于翻页/改页大小后确认全量口径不变）。 */
+async function checkSummaryValues(page, expected) {
+  const withHitCard = page.locator(WITH_HIT_CARD);
+  const withoutHitCard = page.locator(WITHOUT_HIT_CARD);
+  const withOk =
+    (await withHitCard.getByText(expected.withCount, { exact: true }).count()) > 0 &&
+    (await withHitCard.getByText(expected.withMod, { exact: true }).count()) > 0 &&
+    (await withHitCard.getByText(expected.withMissed, { exact: true }).count()) > 0;
+  const withoutOk =
+    (await withoutHitCard.getByText(expected.withoutCount, { exact: true }).count()) > 0 &&
+    (await withoutHitCard.getByText(expected.withoutMod, { exact: true }).count()) > 0 &&
+    (await withoutHitCard.getByText(expected.withoutMissed, { exact: true }).count()) > 0;
+  return withOk && withoutOk;
+}
+
+const FULL_SUMMARY_EXPECTED = {
+  withCount: '10',
+  withMod: '2.50',
+  withMissed: '0.80',
+  withoutCount: '15',
+  withoutMod: '4.20',
+  withoutMissed: '1.60'
+};
+
 async function main() {
   try {
     const res = await fetch(BASE);
@@ -56,13 +115,15 @@ async function main() {
 
   const { calls, state } = await installAiplatformMocks(page, {
     order: orderFixtures,
-    knowledge: knowledgeFixtures
+    knowledge: knowledgeFixtures,
+    flywheel: flywheelFixtures
   });
   const healthCalls = () => calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/knowledge-health');
   const retrievalCalls = () => calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/knowledge-retrievals');
+  const statsCalls = () => calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/flywheel-stats');
   const queryOf = call => new URLSearchParams(call?.query ?? '');
 
-  /* ================= 1. 登录 → 侧栏「知识观测」菜单（V29 种子 330）→ 直达知识观测页 ================= */
+  /* ================= 1. 登录 → 侧栏「知识观测」菜单点亮（飞轮三个数退役叶不在树） ================= */
   await page.goto(`${BASE}/auth/login`);
   await page.getByPlaceholder('请输入用户名').fill('admin');
   await page.getByPlaceholder('请输入密码').fill('Hcy@2026');
@@ -77,41 +138,39 @@ async function main() {
   await sleep(300);
   const menuItemTexts = await page.locator('[role=menuitem], [role=treeitem]').allTextContents();
   h.check('侧栏渲染「知识观测」叶子（V29 种子 330）', menuItemTexts.some(t => t.includes('知识观测')));
+  h.check('侧栏不再有「飞轮三个数」退役叶', menuItemTexts.every(t => !t.includes('飞轮三个数')));
+
+  /* ================= 2. #136 三签：默认首签命中留痕／query 直达／刷新保留／切签加载／旧深链 404 ================= */
+  await page.goto(`${BASE}/aiplatform/knowledge`);
+  await page.locator('tbody tr').first().waitFor({ timeout: 10000 });
+  h.check('落 /aiplatform/knowledge 且默认首签命中留痕', new URL(page.url()).pathname === '/aiplatform/knowledge' && new URL(page.url()).searchParams.get('tab') === null);
+  h.check('默认首签激活「命中留痕」页签', (await activeTabText(page)) === '命中留痕', await activeTabText(page));
+  const outerTabs = (await page.locator('.n-tabs-tab').allTextContents()).map(t => t.trim());
+  h.check(
+    '知识观测页三签：命中留痕／向量健康／飞轮三个数',
+    ['命中留痕', '向量健康', '飞轮三个数'].every(label => outerTabs.includes(label)),
+    JSON.stringify(outerTabs)
+  );
+  await sleep(300);
+  h.check(
+    '默认首签仅加载命中留痕（健康探活/飞轮均零请求）',
+    retrievalCalls().length === 1 && healthCalls().length === 0 && statsCalls().length === 0,
+    `retrieval=${retrievalCalls().length} health=${healthCalls().length} stats=${statsCalls().length}`
+  );
+
+  // 旧独立路由键退役：深链不重定向、原地 404
+  await checkRetired404(page, '/aiplatform/flywheel');
 
   await page.goto(`${BASE}/aiplatform/knowledge`);
-  await page.locator(HEALTH_CARD).waitFor({ timeout: 10000 });
-  h.check('落 /aiplatform/knowledge 且向量健康卡渲染', page.url().includes('/aiplatform/knowledge'));
-
-  /* ================= 2. 向量健康卡三件（可用态 + 探活失败 200 不可用态而非报错页） ================= */
-  const healthCard = page.locator(HEALTH_CARD);
-  await healthCard.getByText('可用', { exact: true }).waitFor({ timeout: 10000 });
-  h.check(
-    '向量健康卡首屏三件：可用 tag / checkedAt / elapsedMs("18"→18 ms)',
-    healthCalls().length === 1 &&
-      (await healthCard.locator('.n-tag', { hasText: /^可用$/ }).count()) === 1 &&
-      (await healthCard.getByText(localFmt(knowledgeFixtures.HEALTH_AVAILABLE.checkedAt)).count()) > 0 &&
-      (await healthCard.getByText('18 ms').count()) > 0
-  );
-
-  // 探活失败（HTTP 200, available=false, elapsedMs="1503"）→ 呈现「不可用」而非报错页（无 NResult error）
-  state.vectorHealthUnavailable = true;
-  await healthCard.getByRole('button', { name: /重新探活/ }).click();
-  await healthCard.locator('.n-tag', { hasText: /^不可用$/ }).waitFor({ timeout: 10000 });
-  h.check(
-    '探活失败 200 呈现「不可用」＋ checkedAt ＋ elapsedMs("1503"→1,503 ms) 且非报错页',
-    (await healthCard.locator('.n-result').count()) === 0 &&
-      (await healthCard.locator('.n-tag', { hasText: /^不可用$/ }).count()) === 1 &&
-      (await healthCard.getByText(localFmt(knowledgeFixtures.HEALTH_UNAVAILABLE.checkedAt)).count()) > 0 &&
-      (await healthCard.getByText('1,503 ms').count()) > 0
-  );
-  state.vectorHealthUnavailable = false;
-
-  /* ================= 3. 命中留痕表：三态 tag 区分（已命中 / 无命中 / 已降级）＋命中条目四件＋分页 1-based＋不开排序 ================= */
   await page.locator('tbody tr').first().waitFor({ timeout: 10000 });
+
+  /* ================= 3. 命中留痕页签：三态 tag 区分（已命中 / 无命中 / 已降级）＋命中条目四件＋分页 1-based＋不开排序 ================= */
+  // 回到默认页签刷新后重新取数；以下断言的初始请求以当前页最新一次会话为准
+  await sleep(300);
   const firstRetParams = queryOf(retrievalCalls()[0]);
   h.check(
     '初始一次 knowledge-retrievals GET（page=1, size=10, 无 filter/sort）',
-    retrievalCalls().length === 1 &&
+    retrievalCalls().length === 2 &&
       firstRetParams.get('page') === '1' &&
       firstRetParams.get('size') === '10' &&
       firstRetParams.get('projectId') === null &&
@@ -193,7 +252,7 @@ async function main() {
       (await page.locator('tbody tr').count()) === 12
   );
 
-  /* ================= 4. 筛选：projectId 精确（含查无空 200）＋from/to 闭区间含两端＋组合＋重置 ================= */
+  /* ================= 4. 命中留痕筛选：projectId 精确（含查无空 200）＋from/to 闭区间含两端＋组合＋重置 ================= */
   // 4.1 projectId 精确过滤 → 命中 3 行
   await page.getByPlaceholder('项目 ID 精确匹配').fill(knowledgeFixtures.FILTER_PROJECT_ID);
   await page.getByRole('button', { name: /搜\s*索/ }).click();
@@ -274,7 +333,7 @@ async function main() {
   // 全程零 sort 参数
   h.check('全程零 sort 查询参数', retrievalCalls().every(c => queryOf(c).get('sort') === null));
 
-  /* ================= 5. 错误透传（留痕 400 无重试死循环；探活 HTTP 502 走报错态，区别于 200 不可用） ================= */
+  /* ================= 5. 命中留痕错误透传（400 无重试死循环） ================= */
   const retCountBeforeErr = retrievalCalls().length;
   state.failNextKnowledgeRetrievals = true;
   await page.getByRole('button', { name: /刷\s*新/ }).click();
@@ -287,6 +346,37 @@ async function main() {
     `before=${retCountBeforeErr}, after=${retrievalCalls().length}`
   );
 
+  /* ================= 6. 切到「向量健康」页签：query 直达＋进入即探活＋刷新保留 ================= */
+  await page.locator('.n-tabs-tab').filter({ hasText: '向量健康' }).first().click();
+  const healthCard = page.locator(HEALTH_CARD);
+  await healthCard.waitFor({ timeout: 10000 });
+  await sleep(400);
+  h.check('切签后 URL query 写回 tab=health', new URL(page.url()).searchParams.get('tab') === 'health', page.url());
+  h.check('切签后激活「向量健康」页签', (await activeTabText(page)) === '向量健康', await activeTabText(page));
+  h.check('切签加载健康探活读口（GET /knowledge-health）', healthCalls().length >= 1);
+
+  await healthCard.getByText('可用', { exact: true }).waitFor({ timeout: 10000 });
+  h.check(
+    '向量健康卡首屏三件：可用 tag / checkedAt / elapsedMs("18"→18 ms)',
+    (await healthCard.locator('.n-tag', { hasText: /^可用$/ }).count()) === 1 &&
+      (await healthCard.getByText(localFmt(knowledgeFixtures.HEALTH_AVAILABLE.checkedAt)).count()) > 0 &&
+      (await healthCard.getByText('18 ms').count()) > 0
+  );
+
+  // 探活失败（HTTP 200, available=false, elapsedMs="1503"）→ 呈现「不可用」而非报错页（无 NResult error）
+  state.vectorHealthUnavailable = true;
+  await healthCard.getByRole('button', { name: /重新探活/ }).click();
+  await healthCard.locator('.n-tag', { hasText: /^不可用$/ }).waitFor({ timeout: 10000 });
+  h.check(
+    '探活失败 200 呈现「不可用」＋ checkedAt ＋ elapsedMs("1503"→1,503 ms) 且非报错页',
+    (await healthCard.locator('.n-result').count()) === 0 &&
+      (await healthCard.locator('.n-tag', { hasText: /^不可用$/ }).count()) === 1 &&
+      (await healthCard.getByText(localFmt(knowledgeFixtures.HEALTH_UNAVAILABLE.checkedAt)).count()) > 0 &&
+      (await healthCard.getByText('1,503 ms').count()) > 0
+  );
+  state.vectorHealthUnavailable = false;
+
+  // 探活 HTTP 502 透传 toast 且健康卡切错误态（与 200 available=false 不可用态区分）
   state.failNextKnowledgeHealth = true;
   await healthCard.getByRole('button', { name: /重新探活/ }).click();
   const healthErrMsgs = await waitForMessage(page, msgs => msgs.some(m => m.includes('上游向量探活网关超时')));
@@ -295,12 +385,166 @@ async function main() {
     Boolean(healthErrMsgs) && (await healthCard.locator('.n-result').count()) === 1
   );
 
-  /* ================= 6. 权限门控（缺 admin:aiplatform:knowledge:read：零请求＋403 无权提示） ================= */
+  // 刷新保留：?tab=health 直达，刷新后仍在向量健康页签并重新探活
+  const healthGetsBeforeReload = healthCalls().length;
+  await page.reload();
+  await healthCard.waitFor({ timeout: 10000 });
+  await healthCard.getByText('可用', { exact: true }).waitFor({ timeout: 10000 });
+  h.check(
+    '刷新保留页签（URL tab=health 且激活「向量健康」）并重新探活',
+    new URL(page.url()).searchParams.get('tab') === 'health' &&
+      (await activeTabText(page)) === '向量健康' &&
+      healthCalls().length > healthGetsBeforeReload
+  );
+
+  /* ================= 7. 切到「飞轮三个数」页签：query 直达＋summary 全量两组对比卡＋表格七件＋不开排序 ================= */
+  await page.locator('.n-tabs-tab').filter({ hasText: '飞轮三个数' }).first().click();
+  await page.locator(WITH_HIT_CARD).waitFor({ timeout: 10000 });
+  await page.locator('tbody tr').first().waitFor({ timeout: 10000 });
+  await sleep(400);
+  h.check('切签后 URL query 写回 tab=flywheel', new URL(page.url()).searchParams.get('tab') === 'flywheel', page.url());
+  h.check('切签后激活「飞轮三个数」页签', (await activeTabText(page)) === '飞轮三个数', await activeTabText(page));
+
+  const firstParams = queryOf(statsCalls()[0]);
+  h.check('初始一次 flywheel-stats GET（page=1, size=10, 无 sort）',
+    statsCalls().length === 1 &&
+      firstParams.get('page') === '1' &&
+      firstParams.get('size') === '10' &&
+      firstParams.get('sort') === null,
+    `actual=${JSON.stringify(statsCalls().map(c => c.query))}`);
+
+  h.check('summary 首屏两组全量口径（有命中 10/2.50/0.80；无命中 15/4.20/1.60）',
+    await checkSummaryValues(page, FULL_SUMMARY_EXPECTED));
+
+  // 不开排序：表头零 sorter 控件
+  h.check('表格不开排序（表头零 .n-data-table-sorter）', (await page.locator('.n-data-table-sorter').count()) === 0);
+
+  // 总条数来自 JSON string total="25"
+  const flywheelPaginationText = (await page.locator('.n-pagination').textContent()) ?? '';
+  h.check('total JSON string "25" 正确喂入分页器（共 25 条）', flywheelPaginationText.includes('25'), flywheelPaginationText);
+
+  // 首屏 10 行且按 projectId 倒序原样呈现
+  h.check('首屏 10 行（size=10）', (await page.locator('tbody tr').count()) === 10);
+
+  // 行七件逐格校验：首行（有命中）、次行（无命中全零）、第三行（无命中非零修改轮）
+  const row0Cells = await page.locator('tbody tr').nth(0).locator('td').allTextContents();
+  h.check('首行七件逐格：projectId / 智慧园区一期 / 3 / 1 / 4 / latestHitAt / 有命中',
+    row0Cells.length === 7 &&
+      row0Cells[0].trim() === '7395120209080200025' &&
+      row0Cells[1].trim() === '智慧园区一期' &&
+      row0Cells[2].trim() === '3' &&
+      row0Cells[3].trim() === '1' &&
+      row0Cells[4].trim() === '4' &&
+      row0Cells[5].trim() === localFmt('2026-11-20T08:30:00Z') &&
+      row0Cells[6].trim() === '有命中',
+    JSON.stringify(row0Cells));
+
+  const row1Cells = await page.locator('tbody tr').nth(1).locator('td').allTextContents();
+  h.check('次行七件逐格（无命中全零行）：projectId / 旧商城重构 / 0 / 0 / 0 / - / 无命中',
+    row1Cells.length === 7 &&
+      row1Cells[0].trim() === '7395120209080200024' &&
+      row1Cells[1].trim() === '旧商城重构' &&
+      row1Cells[2].trim() === '0' &&
+      row1Cells[3].trim() === '0' &&
+      row1Cells[4].trim() === '0' &&
+      row1Cells[5].trim() === '-' &&
+      row1Cells[6].trim() === '无命中',
+    JSON.stringify(row1Cells));
+
+  const row2Cells = await page.locator('tbody tr').nth(2).locator('td').allTextContents();
+  h.check('第三行七件逐格（无命中但有修改轮）：projectId / 供应链排产助手 / 5 / 2 / 0 / - / 无命中',
+    row2Cells.length === 7 &&
+      row2Cells[0].trim() === '7395120209080200023' &&
+      row2Cells[1].trim() === '供应链排产助手' &&
+      row2Cells[2].trim() === '5' &&
+      row2Cells[3].trim() === '2' &&
+      row2Cells[4].trim() === '0' &&
+      row2Cells[5].trim() === '-' &&
+      row2Cells[6].trim() === '无命中',
+    JSON.stringify(row2Cells));
+
+  /* ================= 8. 飞轮翻页与改页大小：1-based 分页 ＋ summary 全量口径不变 ================= */
+  // 翻至第 2 页（size=10 → items[10..19]）
+  await page.locator('.n-pagination-item', { hasText: /^2$/ }).click();
+  await page.locator('tbody').getByText('人事考勤核对表').waitFor({ timeout: 10000 });
+  const p2FlyParams = queryOf(statsCalls().at(-1));
+  h.check('翻第 2 页发送 page=2&size=10（1-based，无 sort）',
+    p2FlyParams.get('page') === '2' && p2FlyParams.get('size') === '10' && p2FlyParams.get('sort') === null,
+    statsCalls().at(-1)?.query);
+  h.check('第 2 页呈现 10 行（首行 7395120209080200015 / 人事考勤核对表）',
+    (await page.locator('tbody tr').count()) === 10 &&
+      ((await page.locator('tbody tr').first().textContent()) ?? '').includes('7395120209080200015'));
+  h.check('翻至第 2 页后 summary 全量口径不变', await checkSummaryValues(page, FULL_SUMMARY_EXPECTED));
+
+  // 翻至第 3 页（size=10 → items[20..24]，仅 5 行）
+  await page.locator('.n-pagination-item', { hasText: /^3$/ }).click();
+  await page.locator('tbody').getByText('二页样本项目甲').waitFor({ timeout: 10000 });
+  const p3Params = queryOf(statsCalls().at(-1));
+  h.check('翻第 3 页发送 page=3&size=10 且呈现 5 行',
+    p3Params.get('page') === '3' &&
+      p3Params.get('size') === '10' &&
+      (await page.locator('tbody tr').count()) === 5);
+  h.check('翻至第 3 页后 summary 全量口径不变', await checkSummaryValues(page, FULL_SUMMARY_EXPECTED));
+
+  // 改页大小为 20 条/页 → 自动归第 1 页并发送 page=1&size=20
+  await page.locator('.n-pagination .n-base-selection').click();
+  await page.locator('.n-base-select-option', { hasText: '20' }).first().click();
+  await page.locator('tbody').getByText('智慧园区一期').waitFor({ timeout: 10000 });
+  const size20FlyParams = queryOf(statsCalls().at(-1));
+  h.check('改页大小 20 发送 page=1&size=20 且呈现 20 行',
+    size20FlyParams.get('page') === '1' &&
+      size20FlyParams.get('size') === '20' &&
+      (await page.locator('tbody tr').count()) === 20,
+    `query=${statsCalls().at(-1)?.query}, rows=${await page.locator('tbody tr').count()}`);
+  h.check('改页大小后 summary 全量口径不变', await checkSummaryValues(page, FULL_SUMMARY_EXPECTED));
+
+  // 全程所有请求均不带 sort 参数
+  h.check('全程零 sort 查询参数', statsCalls().every(c => queryOf(c).get('sort') === null));
+
+  /* ================= 9. 飞轮空数据返回零值（不报错） ================= */
+  state.emptyFlywheelStats = true;
+  await page.getByRole('button', { name: /刷\s*新/ }).click();
+  await page.locator('.n-data-table-empty').waitFor({ timeout: 10000 });
+  const emptySummaryOk = await checkSummaryValues(page, {
+    withCount: '0',
+    withMod: '0.00',
+    withMissed: '0.00',
+    withoutCount: '0',
+    withoutMod: '0.00',
+    withoutMissed: '0.00'
+  });
+  h.check('空数据：summary 六件全零（0 / 0.00）且表呈空态不报错', emptySummaryOk);
+  state.emptyFlywheelStats = false;
+
+  /* ================= 10. 飞轮错误透传（400 框架信封 → toast 原文，无重试死循环） ================= */
+  const countBeforeErr = statsCalls().length;
+  state.failNextFlywheelStats = true;
+  await page.getByRole('button', { name: /刷\s*新/ }).click();
+  const errMsgs = await waitForMessage(page, msgs => msgs.some(m => m.includes('Parameter validation failed')));
+  await sleep(400);
+  h.check('400 错误透传 toast 原文「Parameter validation failed」', Boolean(errMsgs));
+  h.check('失败后仅发 1 次请求（无重试死循环）', statsCalls().length === countBeforeErr + 1,
+    `before=${countBeforeErr}, after=${statsCalls().length}`);
+
+  // 刷新保留：?tab=flywheel 直达，刷新后仍在飞轮三个数页签并重新加载统计
+  const statsBeforeReload = statsCalls().length;
+  await page.reload();
+  await page.locator(WITH_HIT_CARD).waitFor({ timeout: 10000 });
+  await sleep(400);
+  h.check(
+    '刷新保留页签（URL tab=flywheel 且激活「飞轮三个数」）并重新加载统计',
+    new URL(page.url()).searchParams.get('tab') === 'flywheel' &&
+      (await activeTabText(page)) === '飞轮三个数' &&
+      statsCalls().length > statsBeforeReload
+  );
+
+  /* ================= 11. 权限门控（缺 admin:aiplatform:knowledge:read：三读口零请求＋403 无权提示） ================= */
   const noPermContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const noPermPage = await noPermContext.newPage();
   const noPermMock = await installAiplatformMocks(noPermPage, {
     order: orderFixtures,
     knowledge: knowledgeFixtures,
+    flywheel: flywheelFixtures,
     authOverride: {
       roleCodes: ['OPERATOR'],
       permissions: [{ code: 'admin:aiplatform:order:read', name: 'AI 平台 / 订单查看' }]
@@ -311,16 +555,37 @@ async function main() {
   await noPermPage.getByPlaceholder('请输入密码').fill('Hcy@2026');
   await noPermPage.getByRole('button', { name: /确\s*认/ }).click();
   await noPermPage.waitForURL(/\/workbench/, { timeout: 15000 });
-  await noPermPage.goto(`${BASE}/aiplatform/knowledge`);
+  // 切到飞轮页签深链（同理）：无读码时整页 403、不挂载任何页签
+  await noPermPage.goto(`${BASE}/aiplatform/knowledge?tab=flywheel`);
   await noPermPage.getByText(/admin:aiplatform:knowledge:read/).waitFor({ timeout: 10000 });
   await sleep(400);
   const noPermKnowledgeCalls = noPermMock.calls.filter(
-    c => c.path === '/aiplatform/knowledge-health' || c.path === '/aiplatform/knowledge-retrievals'
+    c =>
+      c.path === '/aiplatform/knowledge-health' ||
+      c.path === '/aiplatform/knowledge-retrievals' ||
+      c.path === '/aiplatform/flywheel-stats'
   );
   h.check(
-    '无 knowledge:read 码：零 knowledge-health/knowledge-retrievals 请求且呈现 403 无权提示',
-    noPermKnowledgeCalls.length === 0 && (await noPermPage.locator(HEALTH_CARD).count()) === 0,
+    '无 knowledge:read 码：三读口零请求且呈现 403 无权提示（无健康卡／无飞轮统计）',
+    noPermKnowledgeCalls.length === 0 &&
+      (await noPermPage.locator(HEALTH_CARD).count()) === 0 &&
+      (await noPermPage.locator(WITH_HIT_CARD).count()) === 0,
     `calls=${JSON.stringify(noPermKnowledgeCalls.map(c => c.path))}`
+  );
+  // 默认首签同样 403（无码不挂载任一页签）
+  await noPermPage.goto(`${BASE}/aiplatform/knowledge`);
+  await noPermPage.getByText(/admin:aiplatform:knowledge:read/).waitFor({ timeout: 10000 });
+  await sleep(400);
+  const noPermDefaultCalls = noPermMock.calls.filter(
+    c =>
+      c.path === '/aiplatform/knowledge-health' ||
+      c.path === '/aiplatform/knowledge-retrievals' ||
+      c.path === '/aiplatform/flywheel-stats'
+  );
+  h.check(
+    '无 knowledge:read 码：默认首签页同样零请求＋403（不渲染命中留痕表）',
+    noPermDefaultCalls.length === 0 && (await noPermPage.locator('tbody tr').count()) === 0,
+    `calls=${JSON.stringify(noPermDefaultCalls.map(c => c.path))}`
   );
   await noPermContext.close();
 
