@@ -784,6 +784,8 @@ declare namespace Api {
       archivePath: string | null;
       createdAt: string;
       updatedAt: string;
+      /** 所属项目预览链接（纯计算不探测不唤醒；无所属项目或项目未生成过系统为 null） */
+      previewUrl: string | null;
       resources: WorkspaceMiddlewareResource[];
     }
 

@@ -115,6 +115,8 @@ async function main() {
   h.check('落 /aiplatform/workspace 且列表渲染', page.url().includes('/aiplatform/workspace'));
 
   /* ================= 2. 列表渲染契约字段（期望态/实态两列分示 + 卷/封存字节串折算 + 项目引用） ================= */
+  const headerTexts = await page.locator('.n-data-table-th').allTextContents();
+  h.check('所属项目列前置（紧随容器名，首屏可见）', headerTexts.indexOf('所属项目') === headerTexts.indexOf('容器名') + 1, JSON.stringify(headerTexts));
   h.check('列表首屏渲染 10 行（size=10）', (await page.locator(ROW).count()) === 10);
   const listCall = lastListCall(calls);
   h.check('初始请求 page=1&size=10（1-based 直传）', listCall?.query.includes('page=1') && listCall?.query.includes('size=10'), listCall?.query);
@@ -203,6 +205,7 @@ async function main() {
   h.check('抽屉：封存字段不渲染（未封存）', (await drawer.getByText('封存时刻').count()) === 0);
   h.check('抽屉：resources 双资源（PostgreSQL + Redis + 连接串原文）', (await drawer.getByText('PostgreSQL').count()) > 0 && (await drawer.getByText('Redis').count()) > 0 && (await drawer.getByText('postgresql://dev:***@postgres:5432/app').count()) > 0 && (await drawer.getByText('redis://redis:6379/0').count()) > 0);
   h.check('抽屉：project 引用（教研备课知识库 + projectId）', (await drawer.getByText('7392120209100200009').count()) > 0);
+  h.check('抽屉：所属项目预览链接（previewUrl 可点 + 复制链接）', (await drawer.locator('a.project-preview-open').getAttribute('href')) === 'http://7394120209100200099.localhost/' && (await drawer.locator('.project-preview-copy').count()) === 1);
   h.check('抽屉：所属项目保持运行标记', (await drawer.locator('.n-tag', { hasText: '保持运行' }).count()) === 1);
   h.check('抽屉：未失联不渲染在册失联行（lostAt null——照封存字段条件渲染口径，#104）', (await drawer.getByText('在册失联').count()) === 0);
 
@@ -244,6 +247,14 @@ async function main() {
   const sealedActions = await sealedDrawer.locator('.action-row button').allTextContents();
   h.check('封存抽屉仅唤醒', sealedActions.length === 1 && sealedActions[0].includes('唤醒'), JSON.stringify(sealedActions));
   h.check('封存抽屉：包寻址键 + 卷容缺占位（-）', (await sealedDrawer.getByText('workspace-sealed/7394120209092500097.tar.gz').count()) > 0 && (await sealedDrawer.getByText('-', { exact: true }).count()) > 0);
+  await page.keyboard.press('Escape');
+  await sleep(600);
+
+  // 6c-2. 未生成项目抽屉：预览链接行仍在，显「尚未生成（无预览链接）」占位（同项目详情口径）
+  await page.locator(ROW).filter({ hasText: '错题本同步工具' }).getByRole('button', { name: /详\s*情/ }).click();
+  const ungeneratedDrawer = page.locator('.n-drawer');
+  await ungeneratedDrawer.getByText('预览网络名').waitFor({ timeout: 10000 });
+  h.check('未生成项目抽屉：预览链接行显占位（尚未生成）', (await ungeneratedDrawer.getByText('尚未生成（无预览链接）').count()) > 0);
   await page.keyboard.press('Escape');
   await sleep(600);
 

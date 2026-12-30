@@ -307,6 +307,7 @@ export const WORKSPACE_DETAILS = {
     lostAt: null,
     createdAt: '2026-09-10T14:05:00',
     updatedAt: '2026-09-12T08:15:00',
+    previewUrl: 'http://7394120209100200099.localhost/',
     resources: [
       { kind: 1, containerName: 'ws-7394120209100200099-pg', internalUrl: 'postgresql://dev:***@postgres:5432/app' },
       { kind: 2, containerName: 'ws-7394120209100200099-redis', internalUrl: 'redis://redis:6379/0' }
@@ -336,6 +337,7 @@ export const WORKSPACE_DETAILS = {
     lostAt: null,
     createdAt: '2026-09-09T08:35:00',
     updatedAt: '2026-09-10T09:00:00',
+    previewUrl: 'http://7394120209092500097.localhost/',
     resources: [],
     project: { projectId: '7392120209092500007', name: '口算天天练', archived: true, keepRunning: false }
   },
@@ -362,6 +364,7 @@ export const WORKSPACE_DETAILS = {
     lostAt: null,
     createdAt: '2026-09-12T10:18:00',
     updatedAt: '2026-09-12T10:20:00',
+    previewUrl: null,
     resources: [],
     project: null
   },
@@ -388,6 +391,7 @@ export const WORKSPACE_DETAILS = {
     lostAt: null,
     createdAt: '2026-09-07T13:20:00',
     updatedAt: '2026-09-09T11:10:00',
+    previewUrl: null,
     resources: [],
     project: { projectId: '7392120209090500003', name: '错题本同步工具', archived: true, keepRunning: false }
   },
@@ -414,6 +418,7 @@ export const WORKSPACE_DETAILS = {
     lostAt: sampledMinutesAgo(45),
     createdAt: '2026-09-08T09:30:00',
     updatedAt: '2026-09-10T16:22:00',
+    previewUrl: null,
     resources: [{ kind: 1, containerName: 'ws-7394120209092000096-pg', internalUrl: 'postgresql://dev:***@postgres:5432/app' }],
     project: null
   },
@@ -440,6 +445,7 @@ export const WORKSPACE_DETAILS = {
     lostAt: null,
     createdAt: '2026-09-05T10:00:00',
     updatedAt: '2026-09-11T14:30:00',
+    previewUrl: 'http://7394120209092800001.localhost/',
     resources: [],
     project: { projectId: '7392120209091000004', name: '班会课素材生成器', archived: false, keepRunning: false }
   }

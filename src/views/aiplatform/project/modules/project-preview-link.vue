@@ -12,7 +12,8 @@ defineOptions({ name: 'ProjectPreviewLink' });
 
 const props = defineProps<{
   previewUrl: string | null;
-  containerStatus: Api.Aiplatform.ProjectContainerStatus;
+  /** 项目六档容器状态；沙箱详情等无项目容器状态处可不传（仅用于休眠提示） */
+  containerStatus?: Api.Aiplatform.ProjectContainerStatus | null;
 }>();
 
 const isHibernated = computed(() => props.containerStatus === 4);

@@ -23,6 +23,7 @@ import { fetchGetAiplatformWorkspace } from '@/service/api';
 import { useAuth } from '@/hooks/business/auth';
 import { $t } from '@/locales';
 import { formatDateTime, formatFileSize, formatLostAgo, formatSampledAgo } from '@/utils/common';
+import ProjectPreviewLink from '../../project/modules/project-preview-link.vue';
 
 defineOptions({ name: 'WorkspaceDetailDrawer' });
 
@@ -189,6 +190,14 @@ defineExpose({
               <span>
                 {{ detail.project.archived ? $t('page.aiplatform.workspace.drawer.projectArchivedYes') : $t('page.aiplatform.workspace.drawer.projectArchivedNo') }}
               </span>
+              <!-- 所属项目预览链接：同项目详情口径——未生成显占位；休眠（期望态 2）附提示不调唤醒 -->
+              <span class="text-right text-#999">{{ $t('page.aiplatform.project.preview') }}</span>
+              <ProjectPreviewLink
+                v-if="detail.previewUrl"
+                :preview-url="detail.previewUrl"
+                :container-status="detail.desiredState === 2 ? 4 : null"
+              />
+              <span v-else class="text-#999">{{ $t('page.aiplatform.project.previewNotGenerated') }}</span>
             </div>
           </template>
           <NEmpty v-else :description="$t('page.aiplatform.workspace.drawer.noProject')" size="small" />

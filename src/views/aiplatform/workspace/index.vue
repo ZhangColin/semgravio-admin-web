@@ -80,6 +80,28 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
         render: row => <span class="font-mono">{row.containerName}</span>
       },
       {
+        // 所属项目列前置到容器名之后（首屏可见，不再被右固定操作列挤出横向滚动区）
+        key: 'project',
+        title: $t('page.aiplatform.workspace.drawer.project'),
+        align: 'center',
+        minWidth: 150,
+        render: row =>
+          row.project ? (
+            <span>
+              {row.project.name}
+              {row.project.archived ? `（${$t('page.aiplatform.workspace.drawer.projectArchived')}）` : ''}
+              {/* 所属项目保持运行标记（#132）：project.keepRunning=true 时在项目名旁显示 */}
+              {row.project.keepRunning && (
+                <NTag type="success" size="small" class="ml-4px">
+                  {$t('page.aiplatform.workspace.keepRunning')}
+                </NTag>
+              )}
+            </span>
+          ) : (
+            '-'
+          )
+      },
+      {
         key: 'kind',
         title: $t('page.aiplatform.workspace.kind'),
         align: 'center',
@@ -176,27 +198,6 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
         align: 'right',
         width: 100,
         render: row => formatFileSize(row.archiveSizeBytes)
-      },
-      {
-        key: 'project',
-        title: $t('page.aiplatform.workspace.drawer.project'),
-        align: 'center',
-        minWidth: 150,
-        render: row =>
-          row.project ? (
-            <span>
-              {row.project.name}
-              {row.project.archived ? `（${$t('page.aiplatform.workspace.drawer.projectArchived')}）` : ''}
-              {/* 所属项目保持运行标记（#132）：project.keepRunning=true 时在项目名旁显示 */}
-              {row.project.keepRunning && (
-                <NTag type="success" size="small" class="ml-4px">
-                  {$t('page.aiplatform.workspace.keepRunning')}
-                </NTag>
-              )}
-            </span>
-          ) : (
-            '-'
-          )
       },
       {
         key: 'operate',
