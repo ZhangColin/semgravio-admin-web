@@ -201,21 +201,6 @@ export async function installAiplatformMocks(page, fixtures) {
     return out;
   }
 
-  /** 账号档案 mock 数据（externalId＝OIDC sub；与订单/项目列表的 externalId 筛选同批账号——单一事实源）。 */
-  const ACCOUNT_PROFILES = {
-    'ext-wangshi2': { id: '7395120209080100002', externalId: 'ext-wangshi2', displayName: '王十二', createdAt: '2026-08-01T10:00:00' },
-    'ext-zhaoliu': { id: '7395120209080100001', externalId: 'ext-zhaoliu', displayName: '赵六', createdAt: '2026-08-02T11:00:00' }
-  };
-  /** externalId 精确 → ownerDisplayName 映射（派生自 ACCOUNT_PROFILES——两域 fixtures 共用同一批账号档案）。 */
-  const externalIdOwnerMap = Object.fromEntries(
-    Object.entries(ACCOUNT_PROFILES).map(([externalId, profile]) => [externalId, profile.displayName])
-  );
-  function filterByExternalId(rows, query) {
-    const externalId = query.get('externalId');
-    if (!externalId) return rows;
-    return rows.filter(row => row.ownerDisplayName === (externalIdOwnerMap[externalId] ?? '@@none@@'));
-  }
-
   /** 分页切片（1-based，镜像 PageResponse wire：total 为字符串）。 */
   function paginate(rows, query) {
     const pageNum = Math.max(1, Number(query.get('page') ?? '1'));
@@ -381,7 +366,7 @@ export async function installAiplatformMocks(page, fixtures) {
     };
   }
 
-  /** 订单列表 mock：四维筛选可组合（缺省＝全量），分页 1-based 切片回显。 */
+  /** 订单列表 mock（#140 五维筛选）：status 多选／createdFrom·To／ownerAccountId 精确／orderId 精确／keyword（项目名或所属用户显示名，大小写不敏感）；缺省＝全量，分页 1-based 切片回显。 */
   function orderListResponse(query) {
     let rows = [...fixtures.order.ORDER_ROWS];
     const status = query.get('status');
@@ -389,10 +374,21 @@ export async function installAiplatformMocks(page, fixtures) {
       const codes = status.split(',').map(Number);
       rows = rows.filter(row => codes.includes(row.status));
     }
-    rows = filterByExternalId(rows, query);
+    const ownerAccountId = query.get('ownerAccountId');
+    if (ownerAccountId) {
+      rows = rows.filter(row => row.ownerAccountId === ownerAccountId);
+    }
     const orderId = query.get('orderId');
     if (orderId) {
       rows = rows.filter(row => row.id === orderId);
+    }
+    const keyword = (query.get('keyword') ?? '').trim().toLowerCase();
+    if (keyword) {
+      rows = rows.filter(
+        row =>
+          String(row.projectName ?? '').toLowerCase().includes(keyword) ||
+          String(row.ownerDisplayName ?? '').toLowerCase().includes(keyword)
+      );
     }
     rows = filterByCreatedRange(rows, query);
     return paginate(rows, query);
@@ -4107,16 +4103,6 @@ export async function installAiplatformMocks(page, fixtures) {
         row.updatedAt = '2026-12-30T10:30:00';
         return json(route, 200, { code: 200, message: 'ok', data: null, requestId: 'e2e-mock', errors: null });
       }
-    }
-
-    // ---- 账号域（#56 收口：有码无页——嵌件端点，恒挂载不按域 fixtures 门控）----
-    const accountMatch = path.match(/^\/aiplatform\/accounts\/([^/]+)$/);
-    if (accountMatch && method === 'GET') {
-      const profile = ACCOUNT_PROFILES[accountMatch[1]];
-      if (!profile) {
-        return json(route, 404, { code: 6004, message: '账号不存在（IDN_004）', data: null, requestId: 'e2e-mock', errors: null });
-      }
-      return json(route, 200, { code: 200, message: 'ok', data: profile, requestId: 'e2e-mock', errors: null });
     }
 
     // 其余接口（本票范围外）benign 空成功，避免守卫/其他模块炸掉

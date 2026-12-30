@@ -87,7 +87,7 @@
  *   错误族 ORD_02x 数字码透传不判码（ORD_020 查无/021 无边/022·023 依据/024 活跃唯一/
  *   025·026 冻结集前置/027 双签门禁/028 签署位幂等/031 重录窗口/032 内容超长）。
  *
- * 付款核验域（#89，A 批 T2，5 端点；嵌订单抽屉「付款核验」签无独立页——付款域无统一顶层
+ * 付款核验域（#89，A 批 T2，5 端点；嵌订单详情独立页「付款核验」签无独立页——付款域无统一顶层
  *   路径，照 provider 路由原形：plan/plan-nodes 挂 orders/{orderId}、verify/reject 挂
  *   payment-nodes/{nodeId}、凭证内容挂 payment-vouchers/{voucherId}）：节点五态 1=待支付
  *   2=支付处理中 3=支付失败或关闭 4=线下转账待核验 5=已到账（v1 只走凭证核验 1→4→5，
@@ -129,7 +129,13 @@ declare namespace Api {
       id: string;
       projectId: string;
       projectName: string;
-      /** 下单账号昵称（缺档为 null） */
+      /** 归属账号 id（稳定账号标识；访客单为 null） */
+      ownerAccountId: string | null;
+      /** 归属类型码（1=账号 2=访客——访客单无账号 id、显示名为 null） */
+      ownerKind: ProjectOwnerKind;
+      /** 归属类型名（账号／访客） */
+      ownerKindName: string;
+      /** 下单用户显示名（访客单或账号缺档为 null） */
       ownerDisplayName: string | null;
       status: OrderStatus;
       statusName: string;
@@ -148,6 +154,13 @@ declare namespace Api {
       id: string;
       projectId: string;
       projectName: string;
+      /** 归属账号 id（稳定账号标识；访客单为 null） */
+      ownerAccountId: string | null;
+      /** 归属类型码（1=账号 2=访客） */
+      ownerKind: ProjectOwnerKind;
+      /** 归属类型名（账号／访客） */
+      ownerKindName: string;
+      /** 下单用户显示名（访客单或账号缺档为 null） */
       ownerDisplayName: string | null;
       status: OrderStatus;
       statusName: string;
@@ -218,10 +231,12 @@ declare namespace Api {
       /** 创建时间起（含），ISO-8601 本地串（如 2026-09-01T00:00:00） */
       createdFrom?: string;
       createdTo?: string;
-      /** 下单账号 externalId 精确（换算不到＝空清单 200） */
-      externalId?: string;
+      /** 归属账号 id 精确 */
+      ownerAccountId?: string;
       /** 订单号精确（TSID 十进制；查无/非数值→空清单 200） */
       orderId?: string;
+      /** 关键词：项目名或所属用户显示名（包含匹配） */
+      keyword?: string;
     }
 
     type OrderFilter = Omit<OrderSearchParams, 'page' | 'size'>;
@@ -1644,18 +1659,6 @@ declare namespace Api {
       enabled: boolean;
     }
 
-    /**
-     * 账号档案（GET /accounts/{externalId}；有码无页——订单/项目详情抽屉嵌件按 externalId 查，
-     * 认交易对手）。externalId＝OIDC sub＝identity 账户 Id；未命中 404 IDN_004（业务码 6004）。
-     */
-    interface AccountProfile {
-      /** aiplatform 侧账号 TSID → 十进制 string */
-      id: string;
-      externalId: string;
-      displayName: string;
-      createdAt: string;
-    }
-
     /* ---- 合同域（#87 A 批 T1——contracts 9 端点：读 2＋创建重建 1＋六写口；六态人工承接）---- */
 
     /**
@@ -1665,7 +1668,7 @@ declare namespace Api {
      */
     type ContractStatus = 1 | 2 | 3 | 4 | 5 | 6;
 
-    /** 合同七写动作（门控矩阵与权限码 Record 的键约束；create 重建走订单抽屉入口不在此列）。 */
+    /** 合同七写动作（门控矩阵与权限码 Record 的键约束；create 重建走订单详情独立页入口不在此列）。 */
     type ContractAction = 'advance' | 'fail' | 'withdraw' | 'void' | 'sign' | 'record';
 
     /** 留痕动作 code（transitions.action）：1=推进 2=撤回 3=作废 4=签署标记 5=草稿重录 6=失败或过期。 */
@@ -1801,7 +1804,7 @@ declare namespace Api {
     }
 
     /* ---- 付款核验域（#89 A 批 T2——orders/{orderId}/payment-plan* ＋ payment-nodes/* ＋
-     * payment-vouchers/*，5 端点；嵌订单抽屉「付款核验」签，无独立页。节点五态/全额判定/
+     * payment-vouchers/*，5 端点；嵌订单详情独立页「付款核验」签，无独立页。节点五态/全额判定/
      * 打回守卫/重录窗口全由 provider 裁决（ORD_036/037/038/039/041/042/044/045 透传不判码）。
      * 三写回执＝PaymentPlan（计划现值，不含 trails/history 全量）——不消费：toast＋回读 detail。---- */
 
@@ -1878,10 +1881,23 @@ declare namespace Api {
 
     /**
      * 付款计划详情（GET /orders/{orderId}/payment-plan）——核验承接全量面三段：
+     * 顶层带所属项目（projectId/projectName，缺档 null）与归属人四字段（经所属订单换算），
      * plan 活跃计划全量＋trails 核验留痕时间线（新→旧，跨节点 append-only）＋history
      * 历史计划行摘要（新→旧，不含活跃行）。订单无计划（尚无合同）404 ORD_036 → 面板缺席。
      */
     interface PaymentPlanDetail {
+      /** 所属项目 id（顶层，经所属订单换算，TSID 十进制字符串） */
+      projectId: string;
+      /** 项目名（顶层，软引用缺档为 null） */
+      projectName: string | null;
+      /** 归属账号 id（稳定账号标识；访客单为 null） */
+      ownerAccountId: string | null;
+      /** 归属用户显示名（访客单或账号缺档为 null） */
+      ownerDisplayName: string | null;
+      /** 归属类型码（1=账号 2=访客） */
+      ownerKind: ProjectOwnerKind;
+      /** 归属类型名（账号／访客） */
+      ownerKindName: string;
       plan: PaymentPlan;
       trails: PaymentVerification[];
       history: PaymentHistoryPlan[];

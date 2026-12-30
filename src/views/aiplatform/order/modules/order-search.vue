@@ -1,16 +1,18 @@
 <script setup lang="ts">
 /**
- * AI 平台订单筛选条（#57）——四维检索，字段平铺不折叠（照平台账号页 A 形态先例）。
+ * AI 平台订单筛选条（#57；#140 新契约追平）——五维检索，字段平铺不折叠（照项目域先例）。
  *
  * 契约参数（admin :8081 /v3/api-docs `GET /aiplatform/orders`）：
  * status（Integer code 多选，提交拼逗号单值 status=1,5）/ createdFrom·createdTo
- * （ISO-8601 本地串，含两端）/ externalId（下单账号精确）/ orderId（订单号精确）。
+ * （ISO-8601 本地串，含两端）/ ownerAccountId（归属账号 id 精确——可搜索选平台用户）/
+ * orderId（订单号精确）/ keyword（项目名或所属用户显示名）。externalId 已随新契约删除。
  */
 import { computed, reactive } from 'vue';
 import { NButton, NDatePicker, NForm, NFormItemGi, NGrid, NInput, NSelect } from 'naive-ui';
 import dayjs from 'dayjs';
 import { orderStatusOptions } from '@/constants/aiplatform';
 import { $t } from '@/locales';
+import PlatformUserSelect from '../../modules/platform-user-select.vue';
 
 defineOptions({ name: 'AiplatformOrderSearch' });
 
@@ -22,14 +24,16 @@ interface LocalFilter {
   /** 状态多选（NSelect multiple） */
   status: Api.Aiplatform.OrderStatus[] | null;
   createdRange: [number, number] | null;
-  externalId: string | null;
+  keyword: string;
+  ownerAccountId: string | null;
   orderId: string | null;
 }
 
 const model = reactive<LocalFilter>({
   status: null,
   createdRange: null,
-  externalId: null,
+  keyword: '',
+  ownerAccountId: null,
   orderId: null
 });
 
@@ -48,7 +52,8 @@ function buildFilter(): Api.Aiplatform.OrderFilter {
     filter.createdFrom = tsToIso(model.createdRange[0]);
     filter.createdTo = tsToIso(model.createdRange[1]);
   }
-  if (model.externalId?.trim()) filter.externalId = model.externalId.trim();
+  if (model.keyword.trim()) filter.keyword = model.keyword.trim();
+  if (model.ownerAccountId?.trim()) filter.ownerAccountId = model.ownerAccountId.trim();
   if (model.orderId?.trim()) filter.orderId = model.orderId.trim();
   return filter;
 }
@@ -60,7 +65,8 @@ function handleSubmit() {
 function handleReset() {
   model.status = null;
   model.createdRange = null;
-  model.externalId = null;
+  model.keyword = '';
+  model.ownerAccountId = null;
   model.orderId = null;
   emit('search', {});
 }
@@ -82,8 +88,15 @@ function handleReset() {
         <NFormItemGi span="1" :label="$t('page.aiplatform.order.form.createdRange')" path="createdRange">
           <NDatePicker v-model:value="model.createdRange" type="datetimerange" clearable class="w-full" />
         </NFormItemGi>
-        <NFormItemGi span="1" :label="$t('page.aiplatform.order.form.externalId')" path="externalId">
-          <NInput v-model:value="model.externalId" :placeholder="$t('page.aiplatform.order.form.externalId')" clearable />
+        <NFormItemGi span="1" :label="$t('page.aiplatform.order.form.keyword')" path="keyword">
+          <NInput
+            v-model:value="model.keyword"
+            :placeholder="$t('page.aiplatform.order.form.keywordPlaceholder')"
+            clearable
+          />
+        </NFormItemGi>
+        <NFormItemGi span="1" :label="$t('page.aiplatform.order.ownerAccountId')" path="ownerAccountId">
+          <PlatformUserSelect v-model:value="model.ownerAccountId" />
         </NFormItemGi>
         <NFormItemGi span="1" :label="$t('page.aiplatform.order.orderId')" path="orderId">
           <NInput v-model:value="model.orderId" :placeholder="$t('page.aiplatform.order.form.orderId')" clearable />

@@ -1322,10 +1322,15 @@ declare namespace App {
           order: {
             title: string;
             detailTitle: string;
+            back: string;
+            noPermission: string;
+            loadErrorTitle: string;
             orderId: string;
             projectId: string;
             projectName: string;
             owner: string;
+            ownerAccountId: string;
+            ownerGuest: string;
             status: string;
             deliverableType: string;
             amount: string;
@@ -1336,7 +1341,8 @@ declare namespace App {
             form: {
               status: string;
               createdRange: string;
-              externalId: string;
+              keyword: string;
+              keywordPlaceholder: string;
               orderId: string;
             };
             statusEnum: {
@@ -1422,6 +1428,9 @@ declare namespace App {
             tab: string;
             empty: string;
             overview: string;
+            projectName: string;
+            owner: string;
+            ownerGuest: string;
             contractNo: string;
             totalAmount: string;
             totalSettled: string;
@@ -1477,6 +1486,8 @@ declare namespace App {
             verifyModal: {
               title: string;
               tip: string;
+              confirmTitle: string;
+              confirmContent: string;
               actualAmount: string;
               actualAmountPlaceholder: string;
               arrivedAt: string;
@@ -2483,14 +2494,6 @@ declare namespace App {
               repeatReminders: string;
               rawStats: string;
             };
-          };
-          /** 账号档案嵌件（#56 有码无页——订单/项目详情抽屉共用，externalId 筛选驱动）。 */
-          account: {
-            title: string;
-            displayName: string;
-            accountId: string;
-            externalId: string;
-            createdAt: string;
           };
           /** 合同域（#87 A 批 T1——六态人工承接：清单/详情三段/七写）。 */
           contract: {

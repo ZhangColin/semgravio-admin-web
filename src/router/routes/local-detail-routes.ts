@@ -48,6 +48,23 @@ export function createAiplatformLocalDetailRoutes(): RouteRecordRaw[] {
           }
         }
       ]
+    },
+    {
+      path: '/aiplatform/order/:orderId',
+      component: BaseLayout,
+      children: [
+        {
+          name: 'aiplatform_order_detail',
+          path: '',
+          component: () => import('@/views/aiplatform/order/modules/order-detail-page.vue'),
+          meta: {
+            title: '订单详情',
+            i18nKey: 'page.aiplatform.order.detailTitle',
+            activeMenu: 'aiplatform_order',
+            hideInMenu: true
+          }
+        }
+      ]
     }
   ];
 }

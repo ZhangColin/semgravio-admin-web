@@ -8,6 +8,17 @@
  * 整数枚举范式：手写 options、不走 transformRecordToOption（number 键运行时被压 string，破坏 NSelect）。
  */
 
+/** 订单读权限码（列表与详情页读面共用；#133 新码）。 */
+export const ORDER_READ_AUTH = 'admin:aiplatform:order:read';
+
+/** 订单常规写权限码（报价／范围录入／取消／重试归档——#135 收拢；创建合同挂 CONTRACT_CREATE_AUTH）。 */
+export const ORDER_WRITE_AUTH = 'admin:aiplatform:order:write';
+
+/** 订单详情页签（query `tab` 值；缺省首签 basic）：基本信息／付款核验。 */
+export const ORDER_DETAIL_TABS = ['basic', 'payment'] as const;
+
+export type OrderDetailTab = (typeof ORDER_DETAIL_TABS)[number];
+
 /** 订单状态标签色（语义：待报价信息 / 已报价主色 / 已支付成功 / 终态灰 / 取消红）。 */
 export const orderStatusTagColor: Record<Api.Aiplatform.OrderStatus, NaiveUI.ThemeColor> = {
   1: 'info',
@@ -590,7 +601,7 @@ export const contractWriteAuth: Record<Api.Aiplatform.ContractAction, string> = 
 /** 创建/重建权限码（订单抽屉动作行「创建合同」入口常给门控——在场/可建由服务端 409 裁决透传；#135 并入 contract:write）。 */
 export const CONTRACT_CREATE_AUTH = 'admin:aiplatform:contract:write';
 
-/* ---- 付款核验域（#89 A 批 T2——嵌订单抽屉「付款核验」签；读码门控签显隐、三写逐码 hasAuth）---- */
+/* ---- 付款核验域（#89 A 批 T2——嵌订单详情独立页「付款核验」签；读码门控签显隐、三写逐码 hasAuth）---- */
 
 /**
  * 付款节点状态标签色（五态语义：待支付 info／支付处理中 warning（渠道在途）／支付失败或
@@ -606,7 +617,7 @@ export const paymentNodeStatusTagColor: Record<Api.Aiplatform.PaymentNodeStatus,
   5: 'success'
 };
 
-/** 付款核验读码（订单抽屉「付款核验」签显隐——无码不渲染签，account-profile 嵌件先例）。 */
+/** 付款核验读码（订单详情「付款核验」签显隐——无码不渲染签，项目详情生产承接签先例）。 */
 export const PAYMENT_READ_AUTH = 'admin:aiplatform:payment:read';
 
 /**

@@ -1111,10 +1111,15 @@ const local: App.I18n.Schema = {
       order: {
         title: 'Order Management',
         detailTitle: 'Order Detail',
+        back: 'Back to Orders',
+        noPermission: 'You do not have permission to view orders (missing admin:aiplatform:order:read)',
+        loadErrorTitle: 'Failed to load order detail',
         orderId: 'Order ID',
         projectId: 'Project ID',
         projectName: 'Project',
         owner: 'Owner',
+        ownerAccountId: 'Owner Account',
+        ownerGuest: 'Guest',
         status: 'Status',
         deliverableType: 'Type',
         amount: 'Amount',
@@ -1125,7 +1130,8 @@ const local: App.I18n.Schema = {
         form: {
           status: 'Status (multi-select)',
           createdRange: 'Created At',
-          externalId: 'Account External ID',
+          keyword: 'Keyword',
+          keywordPlaceholder: 'Project name / owner display name',
           orderId: 'Order ID (exact)'
         },
         statusEnum: {
@@ -1211,6 +1217,9 @@ const local: App.I18n.Schema = {
         tab: 'Payment Verification',
         empty: 'No payment plan yet (created with the contract)',
         overview: 'Plan Overview',
+        projectName: 'Project',
+        owner: 'Owner',
+        ownerGuest: 'Guest',
         contractNo: 'Contract No.',
         totalAmount: 'Plan Total',
         totalSettled: 'Total Verified Received',
@@ -1266,6 +1275,8 @@ const local: App.I18n.Schema = {
         verifyModal: {
           title: 'Verify Receipt',
           tip: 'Node turns received automatically when cumulative verified amount reaches the node amount (full-amount judgement is server-side); otherwise a trail is kept and the node returns to pending payment.',
+          confirmTitle: 'Confirm Receipt Verification',
+          confirmContent: 'Node "{name}" will be verified and recorded with actual amount ¥{amount}. Continue?',
           actualAmount: 'Actual Amount (CNY)',
           actualAmountPlaceholder: 'Enter actual amount',
           arrivedAt: 'Arrived At',
@@ -2278,14 +2289,6 @@ const local: App.I18n.Schema = {
           repeatReminders: '{n} reminders',
           rawStats: 'View raw stats'
         }
-      },
-      /** Account profile widget (#56 code-without-page — shared by order/project detail drawers, driven by externalId filter). */
-      account: {
-        title: 'Account Profile',
-        displayName: 'Display Name',
-        accountId: 'Account ID',
-        externalId: 'External ID',
-        createdAt: 'Registered At'
       },
       /** Contract domain (#87 batch A T1 — six-state manual undertaking: list / 3-section detail / seven writes). */
       contract: {

@@ -6,7 +6,7 @@
  * 分页 1-based / 详情抽屉 720 三段（contract 全字段含范围快照冻结三段·双方签署位·双版本引用·
  * needsUpdate warning tag／PRD 全文／transitions 时间线新→旧）/ 七写双入口＋六态×动作门控矩阵＋
  * 八码逐写 hasAuth / basis 必填≤1000＋sign party 单选＋record 五肢整组 / advance 末边双签可观测
- * 门控（未双签不出推进钮，ORD_027 竞态兜底透传）/ 订单抽屉创建合同（常给＋409 透传＋成功不跳转）/
+ * 门控（未双签不出推进钮，ORD_027 竞态兜底透传）/ 订单详情独立页创建合同（常给＋409 透传＋成功不跳转；#140）/
  * 回执不消费（toast＋详情回读＋列表刷新）/ 写失败代表样 409 ORD_027/ORD_028 自然·注入双路。
  * #113 追平（admin #143）：详情 confirmedVersionNo 读面（新合同有值、遗留合同 null 如实；双版本仅
  * 遗留合同有值）＋七写口回执同带（wire 层逐口核版本三件）＋创建新合同冻结单个版本号。
@@ -353,23 +353,24 @@ async function main() {
   await page.keyboard.press('Escape');
   await sleep(600);
 
-  /* ================= 14. 订单抽屉「创建合同」（常给＋hasAuth；409 透传；成功不跳转） ================= */
+  /* ================= 14. 订单详情独立页「创建合同」（常给＋hasAuth；409 透传；成功不跳转） ================= */
   await page.goto(`${BASE}/aiplatform/order`);
   await rowByNo(page, CREATE_ORDER_ID).first().getByRole('button', { name: /详\s*情/ }).click();
-  const orderDrawer = page.locator('.n-drawer');
-  await orderDrawer.getByText('英语晨读陪练', { exact: true }).waitFor({ timeout: 10000 });
-  h.check('订单抽屉动作行「创建合同」常给（hasAuth 门控）', (await orderDrawer.getByRole('button', { name: '创建合同' }).count()) === 1);
-  await orderDrawer.getByRole('button', { name: '创建合同' }).click();
+  await page.waitForURL(new RegExp(`/aiplatform/order/${CREATE_ORDER_ID}$`), { timeout: 15000 });
+  const orderDetail = page.locator('.aiplatform-order-detail-page');
+  await orderDetail.getByText('英语晨读陪练', { exact: true }).waitFor({ timeout: 10000 });
+  h.check('订单详情独立页动作行「创建合同」常给（hasAuth 门控）', (await orderDetail.getByRole('button', { name: '创建合同' }).count()) === 1);
+  await orderDetail.getByRole('button', { name: '创建合同' }).click();
   const createDialog = page.locator('.n-modal');
   await createDialog.getByRole('button', { name: /确\s*认/ }).click();
   await sleep(800);
   h.check('创建 POST /aiplatform/contracts/orders/{orderId}（无请求体）', calls.some(c => c.method === 'POST' && c.path === `/aiplatform/contracts/orders/${CREATE_ORDER_ID}` && !c.body));
   const createToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('合同已创建')));
   h.check('创建成功 toast（回执不消费）', Boolean(createToast), JSON.stringify(createToast));
-  h.check('成功不跳转（仍驻订单页）', page.url().includes('/aiplatform/order'));
+  h.check('成功不跳转（仍驻订单详情页）', page.url().includes(`/aiplatform/order/${CREATE_ORDER_ID}`));
 
   // 14b. 活跃唯一前置门 409 ORD_024 透传（在场由服务端裁决）
-  await orderDrawer.getByRole('button', { name: '创建合同' }).click();
+  await orderDetail.getByRole('button', { name: '创建合同' }).click();
   await createDialog.getByRole('button', { name: /确\s*认/ }).click();
   const dupToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('ORD_024')));
   h.check('重复创建 409 ORD_024 透传 toast', Boolean(dupToast), JSON.stringify(dupToast));

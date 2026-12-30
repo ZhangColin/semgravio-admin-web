@@ -5,6 +5,8 @@
  *
  * **全额判定归 provider 不预判**：累计核到账≥节点额自动转已到账、不足留痕回待支付——弹窗
  * 只录事实不做判定提示结论。基础校验先行（金额正数/时间必填——ORD_041 服务端兜底透传）；
+ * #140：到账核验为高风险写口（payment:verify）——提交前加 $dialog.warning 二次确认
+ * （展示节点名与实到金额），取消留在核验弹窗可改。
  * 凭证归属守卫（ORD_045）由选项集天然限定（只出该节点凭证）。金额输入用 NInput
  * （quote-modal 先例，校验用 utils 共用件 parsePositiveYuan）；时间 NDatePicker datetime →
  * 本地 ISO 串（order-search 同款序列化）。channelRefNo **不预填**（每笔到账各随行落值，
@@ -58,8 +60,24 @@ const parsedAmountYuan = computed(() => parsePositiveYuan(amountText.value));
 
 const isValid = computed(() => parsedAmountYuan.value !== null && arrivedTs.value !== null);
 
-async function handleConfirm() {
+/** 真正发核验请求（warning 二次确认后调用）；成功关窗，失败保持核验弹窗可修正重试。 */
+async function submitVerify(nodeId: string, command: Api.Aiplatform.PaymentVerifyCommand) {
+  submitting.value = true;
+  const { error } = await fetchVerifyAiplatformPaymentNode(props.orderId, nodeId, command);
+  submitting.value = false;
+  if (!error) {
+    visible.value = false;
+    emit('success');
+  }
+}
+
+/**
+ * 到账核验：高风险写口（payment:verify）——先按表单基础校验，再弹 warning 二次确认
+ * （展示节点名与实到金额），确认后才发写请求；取消留在核验弹窗可改。onError 原文透传。
+ */
+function handleConfirm() {
   if (!isValid.value || !props.node || arrivedTs.value === null) return false;
+  const node = props.node;
   const command: Api.Aiplatform.PaymentVerifyCommand = {
     actualAmount: Math.round((parsedAmountYuan.value as number) * 100),
     arrivedAt: dayjs(arrivedTs.value).format('YYYY-MM-DDTHH:mm:ss'),
@@ -67,15 +85,19 @@ async function handleConfirm() {
     channelRefNo: channelRefNo.value.trim() || null,
     basis: basis.value.trim() || null
   };
-  submitting.value = true;
-  const { error } = await fetchVerifyAiplatformPaymentNode(props.orderId, props.node.id, command);
-  submitting.value = false;
-  if (!error) {
-    visible.value = false;
-    emit('success');
-    return true;
-  }
-  // 失败：onError 已透传 toast（ORD_038 状态守卫/ORD_041 录入无效/ORD_045 凭证归属）；保持弹窗可修正重试
+  window.$dialog?.warning({
+    title: $t('page.aiplatform.payment.verifyModal.confirmTitle'),
+    content: $t('page.aiplatform.payment.verifyModal.confirmContent', {
+      name: node.name,
+      amount: (command.actualAmount / 100).toFixed(2)
+    }),
+    positiveText: $t('common.confirm'),
+    negativeText: $t('common.cancel'),
+    onPositiveClick: async () => {
+      await submitVerify(node.id, command);
+    }
+  });
+  // 返回 false 阻止 preset dialog 自动关闭：二次确认取消时留在核验弹窗；成功由 submitVerify 关窗
   return false;
 }
 </script>

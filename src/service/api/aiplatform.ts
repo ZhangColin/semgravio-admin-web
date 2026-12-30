@@ -36,10 +36,6 @@
  * （不可逆治理移除、不动来源项目；回执＝删除前终态）。三写回执是 summary（区别于沙箱域回执＝
  * 观测详情——summary 无 content，抽屉开着须二次回读详情）。kind 为 string 裸值（v1 恒 "PRD"）。
  *
- * 账号域（#56 收口，1 端点；#138 项目侧退场，仅订单详情抽屉暂留至订单票）：有码无页——订单详情抽屉嵌件按 externalId 查极简档案认交易对手。
- * 详情响应不带 externalId（契约如此），嵌件由列表页 externalId 筛选值驱动（过渡——REQ-21/admin#76
- * 落地 detail 补 ownerExternalId 后迁锚点至详情响应）。
- *
  * 技能域（#67 技能管理，技能线 8 端点）：git 仓库快照安装治理面——清单（内置＋安装同权、不分页、
  * 内置在前）+ 详情（frontmatter 全量＋正文全文＝审核面）+ 安装/卸载/停用⇄启用/显式更新/更新留痕。
  * id 为 opaque 串两形制（builtin: 前缀 / TSID 十进制串）路径段直传；安装命令无 tag/ref（版本恒＝
@@ -87,7 +83,7 @@
  *   同形＝整队列**（编排结果一次可见，抽屉内直接替换本地队列）。写码 candidate:* 三码，
  *   读复用 model-config:read。
  *
- * 付款核验域（#89 A 批 T2，5 端点）：嵌订单抽屉「付款核验」签（无独立页——付款域无统一
+ * 付款核验域（#89 A 批 T2，5 端点）：嵌订单详情独立页「付款核验」签（无独立页——付款域无统一
  *   顶层路径，照 provider 路由原形挂 orders/{orderId}/payment-plan* 与 payment-vouchers）。
  *   节点五态（v1 只走凭证核验 1→4→5）/全额判定/打回守卫/重录窗口全由 provider 裁决
  *   （ORD_03x/04x 透传不判码）；全额判定归 provider 前端不预判、节点录入不预判重录窗口；
@@ -96,7 +92,7 @@
  */
 import { request } from '../request';
 
-/** GET /aiplatform/orders——订单清单（四维检索：status 多选/创建时间区间/externalId/orderId 精确）。 */
+/** GET /aiplatform/orders——订单清单（五维检索：status 多选/创建时间区间/ownerAccountId/orderId 精确/keyword）。 */
 export function fetchGetAiplatformOrderList(params: Api.Aiplatform.OrderSearchParams) {
   const serialized: Record<string, unknown> = { ...params };
   if (params.status?.length) {
@@ -605,13 +601,6 @@ export function fetchToggleAiplatformAgentTool(
   return request<Api.Aiplatform.AgentTool>({ url: `/aiplatform/agent-tools/${slot}/${toolName}`, method: 'put', data });
 }
 
-/* ---- 账号域（#56 收口，1 端点；有码无页——嵌订单/项目详情抽屉，无独立页面）。 */
-
-/** GET /aiplatform/accounts/{externalId}——账号极简档案（id/externalId/displayName/createdAt；未命中 404 IDN_004→6004 走 onError 透传 toast）。 */
-export function fetchGetAiplatformAccountProfile(externalId: string) {
-  return request<Api.Aiplatform.AccountProfile>({ url: `/aiplatform/accounts/${externalId}`, method: 'get' });
-}
-
 /* ---- 合同域（#87 A 批 T1，9 端点：读 2＋创建重建 1＋六写口；六态人工承接，守卫全在
  * provider（ORD_02x 数字码透传不判码）。七写回执均＝单段合同体（非三段 detail）——前端
  * 不消费此体：toast＋详情回读＋列表刷新。 ---- */
@@ -800,10 +789,11 @@ export function fetchGetAiplatformModelConfigCandidateTraces(configKey: string) 
   return request<Api.Aiplatform.ModelConfigCandidateTrace[]>({ url: `/aiplatform/model-configs/${configKey}/candidates/traces`, method: 'get' });
 }
 
-/* ---- 付款核验域（#89 A 批 T2，5 端点）：嵌订单抽屉「付款核验」签（无独立页——付款域
+/* ---- 付款核验域（#89 A 批 T2，5 端点）：嵌订单详情独立页「付款核验」签（无独立页——付款域
  * 无统一顶层路径，照 provider 路由原形挂 orders/{orderId} 与 payment-vouchers）。
  * 节点五态/全额判定/打回守卫/重录窗口全由 provider 裁决（ORD_03x/04x 数字码透传不判码）；
- * 三写回执＝PaymentPlan 现值（不含 trails/history 全量）——不消费：toast＋回读 detail。 ---- */
+ * 三写回执＝PaymentPlan 现值（不含 trails/history 全量）——不消费：toast＋回读 detail。
+ * #140：计划详情顶层补 projectId/projectName 与归属人四字段（经所属订单换算）。 ---- */
 
 /** GET /aiplatform/orders/{orderId}/payment-plan——计划详情三段（plan 活跃计划全量＋trails 留痕时间线新→旧跨节点＋history 历史计划行）。订单无计划（尚无合同）404 ORD_036 → 面板缺席（NEmpty，prd-pane 先例）。 */
 export function fetchGetAiplatformPaymentPlan(orderId: string) {

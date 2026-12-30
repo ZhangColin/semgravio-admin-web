@@ -22,6 +22,7 @@
  *
  * 金额锚（分）：6 节点合计 86000＝合同 0011 amount（计划总额＝合同额口径）；
  * totalSettled 38000＝n1 30000＋n2 8000。凭证四张：V1 随 n1 核验关联、V2/V3 n2 双传、V4 n3 再传。
+ * #140：计划详情顶层新增 projectId/projectName 与归属人四字段（经所属订单换算，与本域订单 fixtures 一致）。
  */
 
 /** 节点状态中文名（provider 出口值——mock 与 statusName 同源）。 */
@@ -39,6 +40,12 @@ export const VOUCHER_BYTES = 'e2e-mock-voucher-binary-content';
 /** 计划详情（按 orderId 索引；harness applyPayment* 双端就地变异）。 */
 export const PAYMENT_PLANS = {
   '7393120209100500010': {
+    projectId: '7392120209100500010',
+    projectName: '校园社团招新小程序',
+    ownerAccountId: '7395120209080100001',
+    ownerKind: 1,
+    ownerKindName: '账号',
+    ownerDisplayName: '赵六',
     plan: {
       id: '7397110209101200021',
       orderId: '7393120209100500010',
@@ -254,6 +261,12 @@ export const PAYMENT_PLANS = {
   },
   /** 空节点计划（totalAmount 0——节点录入流靶；重录唯一窗口自然敞开）。 */
   '7393120209091500005': {
+    projectId: '7392120209091500005',
+    projectName: '实验报告批改助手',
+    ownerAccountId: '7395120209080100008',
+    ownerKind: 1,
+    ownerKindName: '账号',
+    ownerDisplayName: '郑十一',
     plan: {
       id: '7397110209100800022',
       orderId: '7393120209091500005',

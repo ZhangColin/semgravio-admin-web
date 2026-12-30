@@ -1107,10 +1107,15 @@ const local: App.I18n.Schema = {
       order: {
         title: '订单管理',
         detailTitle: '订单详情',
+        back: '返回订单列表',
+        noPermission: '当前账号无权查看订单（缺少 admin:aiplatform:order:read 权限）',
+        loadErrorTitle: '订单详情加载失败',
         orderId: '订单号',
         projectId: '项目 ID',
         projectName: '项目',
-        owner: '下单账号',
+        owner: '归属账号',
+        ownerAccountId: '归属账号',
+        ownerGuest: '访客',
         status: '状态',
         deliverableType: '类型',
         amount: '金额',
@@ -1121,7 +1126,8 @@ const local: App.I18n.Schema = {
         form: {
           status: '状态（可多选）',
           createdRange: '创建时间',
-          externalId: '账号 External ID',
+          keyword: '关键词',
+          keywordPlaceholder: '项目名 / 所属用户显示名',
           orderId: '订单号（精确）'
         },
         statusEnum: {
@@ -1207,6 +1213,9 @@ const local: App.I18n.Schema = {
         tab: '付款核验',
         empty: '暂无付款计划（创建合同后生成）',
         overview: '计划概览',
+        projectName: '项目',
+        owner: '归属账号',
+        ownerGuest: '访客',
         contractNo: '合同号',
         totalAmount: '计划总额',
         totalSettled: '累计已核到账',
@@ -1262,6 +1271,8 @@ const local: App.I18n.Schema = {
         verifyModal: {
           title: '到账核验',
           tip: '累计核到账达到节点金额时自动转为已到账（全额判定归服务端）；不足则留痕并回待支付。',
+          confirmTitle: '确认到账核验',
+          confirmContent: '节点「{name}」将按实到金额 ¥{amount} 录入核验并留痕，是否继续？',
           actualAmount: '实到金额（元）',
           actualAmountPlaceholder: '请输入实到金额',
           arrivedAt: '实到时间',
@@ -2276,14 +2287,6 @@ const local: App.I18n.Schema = {
           repeatReminders: '重复提醒 {n} 次',
           rawStats: '查看原始 stats'
         }
-      },
-      /** 账号档案嵌件（#56 有码无页——订单/项目详情抽屉共用，externalId 筛选驱动）。 */
-      account: {
-        title: '账号档案',
-        displayName: '昵称',
-        accountId: '账号 ID',
-        externalId: 'External ID',
-        createdAt: '建档时间'
       },
       /** 合同域（#87 A 批 T1——六态人工承接：清单/详情三段/七写）。 */
       contract: {

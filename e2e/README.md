@@ -1,4 +1,4 @@
-# E2E 测试 seam（#57 落地，#56 六域共用；#61 扩成本域、#62 扩单价表域、#63 扩素材域、#64 契约增量、#67 扩技能域（#68 指派）、#87 扩合同域、#88 扩供应商账号域（#123 改名：叶 270 新路由键／路径／权限码＋全链 /provider-accounts；#124 余额提醒六操作＋账号行 8 余额字段）、#89 扩付款核验域、#90 扩模型档位域、#91 扩智能体配置档位化、#92 扩生产承接域与订单范围录入、#125 扩能力配置域（叶 350：两能力卡片＋候选队列编排＋留痕）、#126 扩审核计数域（叶 360：按周／类型聚合计数）、#127 扩智能体配置（23 件读面／8 件全量写／20 件留痕／工具双槽位＋槽位写口）、#128 扩模型配置输入模态＋远端清单预填、#129 扩单价表计费项四件＋改价单位数、#130 扩成本页按计费项 byBillingItem＋unpriced 八件、#131 收口（harness 菜单种子 20 叶与真实 /menus/my 逐字段对齐＋权限 86 码）、#132 保持运行开关（项目清单列＋三态筛选＋详情开关与备注＋沙箱所属项目标记，权限 87 码）、#134 工作台页＋默认首页切换（登录默认落 /workbench、旧 /home 404、六块按响应存在渲染＋降级/未采样/子块语义＋快捷入口）、#135 菜单重组＋46 权限码换挂＋动态二级目录路由适配（AI 平台 5 个二级目录分组、面包屑三级、目录路径 404／`/aiplatform` 重定向首叶、全站换挂 46 新码）、#136 退役三叶并入页签（技能管理／单价表／知识观测各 `?tab=` 直达＋刷新保留＋旧深链 404、harness 移除退役三叶、三份旧域 E2E 并入宿主页）、#137 平台用户页＋用户详情独立页＋三账户动账写口（新叶 380、详情本地非菜单路由 `/aiplatform/user/:accountId` 四页签、`IDN_004` 原文、三动账写口元转分／二次确认／必填拦截／回执刷新／`BILL_*` 原文透传、读码与三写码门控）、#138 项目与沙箱追平（项目七维筛选＋详情独立页 `/aiplatform/project/:projectId` 七页签／资金签只读＋扣减源新路径／保持运行动作记录新读口／沙箱 `projectId` 筛选）、#139 余额与流水页（新叶 381：余额池切换／搜索／分页＋点池流水抽屉＋操作记录页签＋计费参数枚举改参，`billing:read`＋`billing:param` 门控））
+# E2E 测试 seam（#57 落地，#56 六域共用；#61 扩成本域、#62 扩单价表域、#63 扩素材域、#64 契约增量、#67 扩技能域（#68 指派）、#87 扩合同域、#88 扩供应商账号域（#123 改名：叶 270 新路由键／路径／权限码＋全链 /provider-accounts；#124 余额提醒六操作＋账号行 8 余额字段）、#89 扩付款核验域、#90 扩模型档位域、#91 扩智能体配置档位化、#92 扩生产承接域与订单范围录入、#125 扩能力配置域（叶 350：两能力卡片＋候选队列编排＋留痕）、#126 扩审核计数域（叶 360：按周／类型聚合计数）、#127 扩智能体配置（23 件读面／8 件全量写／20 件留痕／工具双槽位＋槽位写口）、#128 扩模型配置输入模态＋远端清单预填、#129 扩单价表计费项四件＋改价单位数、#130 扩成本页按计费项 byBillingItem＋unpriced 八件、#131 收口（harness 菜单种子 20 叶与真实 /menus/my 逐字段对齐＋权限 86 码）、#132 保持运行开关（项目清单列＋三态筛选＋详情开关与备注＋沙箱所属项目标记，权限 87 码）、#134 工作台页＋默认首页切换（登录默认落 /workbench、旧 /home 404、六块按响应存在渲染＋降级/未采样/子块语义＋快捷入口）、#135 菜单重组＋46 权限码换挂＋动态二级目录路由适配（AI 平台 5 个二级目录分组、面包屑三级、目录路径 404／`/aiplatform` 重定向首叶、全站换挂 46 新码）、#136 退役三叶并入页签（技能管理／单价表／知识观测各 `?tab=` 直达＋刷新保留＋旧深链 404、harness 移除退役三叶、三份旧域 E2E 并入宿主页）、#137 平台用户页＋用户详情独立页＋三账户动账写口（新叶 380、详情本地非菜单路由 `/aiplatform/user/:accountId` 四页签、`IDN_004` 原文、三动账写口元转分／二次确认／必填拦截／回执刷新／`BILL_*` 原文透传、读码与三写码门控）、#138 项目与沙箱追平（项目七维筛选＋详情独立页 `/aiplatform/project/:projectId` 七页签／资金签只读＋扣减源新路径／保持运行动作记录新读口／沙箱 `projectId` 筛选）、#139 余额与流水页（新叶 381：余额池切换／搜索／分页＋点池流水抽屉＋操作记录页签＋计费参数枚举改参，`billing:read`＋`billing:param` 门控）、#140 订单追平＋账号档案嵌件退场（清单五维筛选 keyword／ownerAccountId＋归属人四字段；详情独立页 `/aiplatform/order/:orderId` 两签内嵌付款核验签＋计划顶层项目/归属人；到账核验二次确认；账号档案组件与 `/accounts/{externalId}` 读口删除））
 
 headless Chrome（`playwright-core` 系统 channel，**免下载浏览器**）+ `page.route` 全量 mock。
 mock fixtures 的字段形状**派生自 admin :8081 `/v3/api-docs`**（各域 `support/*-fixtures.mjs` 头注释标明
@@ -40,11 +40,15 @@ e2e/
                            升序＋参数项枚举下拉（不手输键名）＋warning 二次确认＋原因必填＋`billing:param`
                            门控＋POST 仅 {value}＋成功重读＋`BILL_016`/`BILL_028` 原文 toast 留窗重试；账户/
                            项目关联名点击跳独立详情页；无读码零请求 403、仅读无修改入口；零旧混合写口调用）
-  order.e2e.mjs            订单域验收流（列表/筛选/分页/抽屉/三写/下载/错误 toast；#92 双版本与
-                           scope 三段读面/范围录入整组替换与空段 null/ORD_033·047 透传；#113 交付物类型
-                           收窄系统单值（全表仅「系统」tag）＋取件只余源码包（无设计资产包按钮、全程零
-                           design-package 请求）＋confirmedVersionNo 读面（新单有值／遗留单 null 如实·
-                           双版本照读）＋四写口回执同带版本三件（wire 层逐口核））
+  order.e2e.mjs            订单域验收流（#140：清单 keyword／ownerAccountId 平台用户可搜索下拉／status／
+                           createdFrom·To／orderId 五维筛选＋externalId 删除；归属人四字段（账号可点击跳用户
+                           详情／访客不可点）＋项目名可跳项目详情；详情独立页 `/aiplatform/order/:orderId`
+                           （列表跳转／可直达／返回／面包屑）两签内嵌付款核验签（顶层项目名／归属人可点＋
+                           `?tab=payment&nodeId=` 定位高亮）；写口 order:write 门控与读码 order:read 403；
+                           账号档案嵌件退场负向（零 `/accounts/*` 调用、无账号档案区）；404 ORD_001 原文；
+                           #92 双版本与 scope 三段读面/范围录入整组替换与空段 null/ORD_033·047 透传；#113
+                           交付物类型收窄系统单值＋取件只余源码包（全程零 design-package 请求）＋
+                           confirmedVersionNo 读面＋四写口回执同带版本三件（wire 层逐口核））
   project.e2e.mjs          项目域验收流（#138：清单七维筛选（status/createdFrom·To/projectId/keepRunning/
                            keyword/ownerAccountId/containerStatus）＋externalId 删除＋归属人四字段（访客不可点／
                            账号跳用户详情）＋容器状态/预览列；详情独立页 `/aiplatform/project/:projectId`
@@ -80,16 +84,17 @@ e2e/
                            （#137 加用户域五读口＋三动账写口；#139 加余额与流水域四读口＋参数写口；calls 带
                            headers 供操作者头不透传断言）；
                            installAiplatformMocks(page, { order?, project?, workspace?, cost?, priceEntry?, ... })
-                           域 fixtures 可选挂载；账号档案 ACCOUNT_PROFILES 恒挂载——有码无页嵌件，
-                           externalIdOwnerMap 由它派生＝订单/项目 externalId 筛选与档案端点同一批账号）
+                           域 fixtures 可选挂载；#140 移除账号档案 ACCOUNT_PROFILES / externalId 筛选/
+                           /accounts/{externalId} 端点 mock（订单列表改 keyword／ownerAccountId 过滤））
                            ＋断言小工具：waitForMessage（toast 轮询）/ gridValue·gridVersions（抽屉栅格
                            label 右邻取值、版本三行取值）/ collectReceipts＋hasVersions（订单/合同写回执
                            按 path 收集、版本三件核对——回执不渲染，只能 wire 层核；钉的是 mock 回执投影
                            与 schema 的对齐，对前端无回归捕获力）＋项目域账户运营五写口 mock（#114：
                            回执六件就地构造，扣减源三件 null、参数 data null）
     order-fixtures.mjs     订单 fixtures（AiplatformOrderSummaryResponse / DetailResponse / OrderResponse
-                           形状——清单行 13 件不带 confirmedVersionNo；deliverableType 系统单值；详情版本
-                           三件新单（009/008/006）／遗留单（010/005）两态；writeAck＝四写口回执 21 件投影）
+                           形状——#140 归属人四字段（账号/访客矩阵）；清单行不带 confirmedVersionNo；
+                           deliverableType 系统单值；详情版本三件新单（009/008/006）／遗留单（010/005）两态；
+                           writeAck＝四写口回执 21 件投影）
     project-fixtures.mjs   项目 fixtures（#138 新形状：ProjectSummary/Detail 归属人四字段＋previewUrl＋
                            containerStatus 六档矩阵——含访客未生成档、休眠预览档；KEEP_RUNNING_ACTIONS 动作记录
                            （6 条新在前分页靶）；PROJECT_BILLINGS 资金只读（有池/未入池/项目源）；costSummary
@@ -254,18 +259,20 @@ e2e/
                            候选（主备）＋pro 单候选（PRJ_092 靶）；harness applyConfig*/
                            applyCandidate* 就地变异行·留痕·队列，BOUND_CONFIG_KEYS 提供删除
                            引用守卫自然裁决，failNextConfigDelete 注入竞态）
-  payment.e2e.mjs         付款核验域验收流（#89 A 批 T2：订单抽屉两签——「付款核验」签切签挂载
-                           即加载/无计划 404 ORD_036 面板缺席＋toast 透传/计划详情三段全量（概览
-                           contractNo mono·总额·累计/节点表五态 statusName 直读＋附言码 mono＋
-                           开工门 tag＋部分核到账·还需支付＋到账时点·流水号随行/凭证清单四张
-                           平面/留痕时间线新→旧跨节点/历史计划行收起态）/核验 modal（元转分＋
-                           arrivedAt ISO＋凭证清单选＋channelRefNo＋basis——足额自动转已到账＝
-                           harness 累计核到账模拟、不足回待支付不清零）/打回 basis-only（回待支付
-                           ＋钮随 4 态消失＋留痕）/凭证下载（无信封二进制＋Content-Disposition）/
-                           节点录入整组替换（空计划首录·重录按钮切换·附言码自合同号定格）/
-                           失败注入代表样 400 ORD_041＋409 ORD_044 透传）
+  payment.e2e.mjs         付款核验域验收流（#89 A 批 T2；#140 订单详情独立页内嵌「付款核验」签——
+                           切签挂载即加载/无计划 404 ORD_036 面板缺席＋toast 透传/计划详情三段全量（概览
+                           顶层项目名与归属人四字段可点跳详情＋contractNo mono·总额·累计/节点表五态
+                           statusName 直读＋附言码 mono＋开工门 tag＋部分核到账·还需支付＋到账时点·
+                           流水号随行/凭证清单四张平面/留痕时间线新→旧跨节点/历史计划行收起态）/
+                           `?tab=payment&nodeId=` 定位高亮/核验 modal（元转分＋arrivedAt ISO＋凭证清单选＋
+                           channelRefNo＋basis——warning 二次确认后提交、足额自动转已到账＝harness 累计
+                           核到账模拟、不足回待支付不清零）/打回 basis-only（回待支付＋钮随 4 态消失＋
+                           留痕）/凭证下载（无信封二进制＋Content-Disposition）/节点录入整组替换
+                           （空计划首录·重录按钮切换·附言码自合同号定格）/失败注入代表样 400 ORD_041＋
+                           409 ORD_044 透传/payment:read·write·verify 三码门控）
   payment-fixtures.mjs    付款核验 fixtures（AiplatformPaymentPlanDetail/Nodes/Verify/Reject
-                           wire 形状——金额 Long 分恒 string；三单：PLAN_RICH 六节点五态全覆盖
+                           wire 形状——#140 计划详情顶层 projectId/projectName＋归属人四字段；
+                           金额 Long 分恒 string；三单：PLAN_RICH 六节点五态全覆盖
                            （已到账/待核验×2/待支付/处理中/失败关闭——2/3 渠道保留位展示样本）
                            ＋部分核到账＋双凭证＋trails 三类＋history 一行、PLAN_EMPTY 空节点
                            （录入流靶）、无计划单（ORD_036 靶）；三写变异由 harness
@@ -346,8 +353,8 @@ e2e/
 技能域 fixtures 一并承载指派态（`SKILL_ASSIGNMENTS` 两槽初始指派——PUT 由 harness 就地整包替换，
 回读如实）；指派 mock 分支先于 `/skills/{id}` 匹配（`/skills/assignments/{slot}` 路径同前缀）。
 
-账号档案嵌件（#56 收口；#135 account:read 退役后不再单独门控，嵌件待后续票退场）无独立 e2e 文件——用例挂在订单/项目域尾部：
-externalId 筛选在 ⇒ 抽屉嵌件点亮（GET `/aiplatform/accounts/{externalId}`），筛选缺省 ⇒ 不出档案区。
+账号档案嵌件已随 #140 彻底退场（组件、旧读口 `GET /aiplatform/accounts/{externalId}` 与 `account:read`
+码删除）；订单/项目域 E2E 均保留「无账号档案区／零 `/accounts/` 调用」负向断言。
 
 ## 为新域加 E2E（T2–T7 照此扩展）
 

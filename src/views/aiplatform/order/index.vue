@@ -1,33 +1,43 @@
 <script setup lang="tsx">
 /**
- * AI 平台订单列表页（#57，#56 六域 T1 tracer bullet）。
+ * AI 平台订单列表页（#57；#140 追平新契约）。
  *
- * 列表 NDataTable（flex-height + sm:h-full）+ 筛选平铺（status 多选/创建区间/externalId/orderId）+
- * 行内「查看 + 操作下拉」（按态给操作：未支付=报价·改价/取消，已支付=重试归档——互斥/不可达不出现）+
- * 详情抽屉（价目史 + PRD 快照 + 下载源码包）。写按钮统一挂 order:write（#135）；分页全链 1-based 直传零 ±1。
+ * 列表 NDataTable（flex-height + sm:h-full）+ 筛选平铺五维（status 多选/创建区间/keyword/
+ * ownerAccountId 可搜索选平台用户/orderId 精确；externalId 已删除）+ 行内「详情 + 操作下拉」
+ * （按态给操作：未支付=报价·改价/取消，已支付=重试归档——互斥/不可达不出现）+ 详情改独立页
+ * `/aiplatform/order/:orderId`（本地非菜单路由）。归属人四字段：账号可点击跳平台用户详情、
+ * 访客不可点（ownerKindName 直读）。写按钮统一挂 order:write（#135）；读码 order:read 门控
+ * （无码不发请求）。分页全链 1-based 直传零 ±1。
  */
-import { ref } from 'vue';
-import { NButton, NDropdown, NTag } from 'naive-ui';
+import { computed, ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { NButton, NDropdown, NResult, NTag } from 'naive-ui';
 import type { DropdownOption } from 'naive-ui';
-import { orderDeliverableTypeTagColor, orderStatusTagColor } from '@/constants/aiplatform';
-import { fetchCreateAiplatformContractForOrder, fetchGetAiplatformOrderList, fetchRetryArchiveAiplatformOrder } from '@/service/api';
+import {
+  ORDER_READ_AUTH,
+  ORDER_WRITE_AUTH,
+  orderDeliverableTypeTagColor,
+  orderStatusTagColor
+} from '@/constants/aiplatform';
+import { fetchGetAiplatformOrderList, fetchRetryArchiveAiplatformOrder } from '@/service/api';
 import { useAppStore } from '@/store/modules/app';
 import { useAuth } from '@/hooks/business/auth';
 import { defaultTransform, useNaivePaginatedTable } from '@/hooks/common/table';
 import { $t } from '@/locales';
 import { formatDateTime, formatMoney } from '@/utils/common';
 import AiplatformOrderSearch from './modules/order-search.vue';
-import OrderDetailDrawer from './modules/order-detail-drawer.vue';
 import OrderQuoteModal from './modules/quote-modal.vue';
 import OrderCancelModal from './modules/cancel-modal.vue';
 
 defineOptions({ name: 'AiplatformOrder' });
 
+const router = useRouter();
 const appStore = useAppStore();
 const { hasAuth } = useAuth();
-const canQuote = hasAuth('admin:aiplatform:order:write');
-const canCancel = hasAuth('admin:aiplatform:order:write');
-const canRetryArchive = hasAuth('admin:aiplatform:order:write');
+const canRead = computed(() => hasAuth(ORDER_READ_AUTH));
+const canQuote = computed(() => hasAuth(ORDER_WRITE_AUTH));
+const canCancel = computed(() => hasAuth(ORDER_WRITE_AUTH));
+const canRetryArchive = computed(() => hasAuth(ORDER_WRITE_AUTH));
 
 /** 搜索参数 = 分页 + 当前筛选（OrderSearch 清洗后并入）。 */
 const searchParams = ref<Api.Aiplatform.OrderSearchParams>({ page: 1, size: 10 });
@@ -35,6 +45,7 @@ const searchParams = ref<Api.Aiplatform.OrderSearchParams>({ page: 1, size: 10 }
 const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagination, scrollX } =
   useNaivePaginatedTable({
     api: () => fetchGetAiplatformOrderList(searchParams.value),
+    immediate: canRead.value,
     transform: response => defaultTransform(response),
     onPaginationParamsChange: params => {
       searchParams.value.page = params.page ?? 1;
@@ -60,14 +71,40 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
         title: $t('page.aiplatform.order.projectName'),
         align: 'center',
         minWidth: 150,
-        render: row => row.projectName ?? '-'
+        render: row =>
+          row.projectName ? (
+            <NButton
+              text
+              type="primary"
+              class="order-project-link"
+              onClick={() => router.push(`/aiplatform/project/${row.projectId}`)}
+            >
+              {row.projectName}
+            </NButton>
+          ) : (
+            <span class="text-#999">-</span>
+          )
       },
       {
         key: 'ownerDisplayName',
         title: $t('page.aiplatform.order.owner'),
         align: 'center',
-        width: 110,
-        render: row => row.ownerDisplayName ?? '-'
+        width: 130,
+        render: row => {
+          if (row.ownerKind === 1 && row.ownerAccountId) {
+            return (
+              <NButton
+                text
+                type="primary"
+                class="order-owner-link"
+                onClick={() => router.push(`/aiplatform/user/${row.ownerAccountId}`)}
+              >
+                {row.ownerDisplayName ?? row.ownerAccountId}
+              </NButton>
+            );
+          }
+          return <span class="text-#999">{row.ownerKindName || $t('page.aiplatform.order.ownerGuest')}</span>;
+        }
       },
       {
         key: 'status',
@@ -123,7 +160,7 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
           const opts = rowOptions(row);
           return (
             <div class="flex-center gap-8px whitespace-nowrap">
-              <NButton type="primary" ghost size="small" onClick={() => openDetail(row.id)}>
+              <NButton type="primary" ghost size="small" class="order-detail-btn" onClick={() => openDetail(row.id)}>
                 {$t('page.aiplatform.order.detail')}
               </NButton>
               {/* 无可用写操作（终态行/无写权限）时不渲染下拉触发器——互斥/不可达操作不出现（account 先例） */}
@@ -147,16 +184,16 @@ function getRowKey(row: Api.Aiplatform.OrderSummary) {
 function rowOptions(row: Api.Aiplatform.OrderSummary): DropdownOption[] {
   const opts: DropdownOption[] = [];
   const unpaid = row.status === 1 || row.status === 2;
-  if (unpaid && canQuote) {
+  if (unpaid && canQuote.value) {
     opts.push({
       key: 'quote',
       label: row.status === 2 ? $t('page.aiplatform.order.action.requote') : $t('page.aiplatform.order.action.quote')
     });
   }
-  if (unpaid && canCancel) {
+  if (unpaid && canCancel.value) {
     opts.push({ key: 'cancel', label: $t('page.aiplatform.order.action.cancel') });
   }
-  if (row.status === 3 && canRetryArchive) {
+  if (row.status === 3 && canRetryArchive.value) {
     opts.push({ key: 'retryArchive', label: $t('page.aiplatform.order.action.retryArchive') });
   }
   return opts;
@@ -168,14 +205,9 @@ function handleSearch(filter: Api.Aiplatform.OrderFilter) {
   getDataByPage(1);
 }
 
-/* ---- 详情抽屉 ---- */
-const drawerVisible = ref(false);
-const selectedOrderId = ref('');
-const drawerRef = ref<InstanceType<typeof OrderDetailDrawer> | null>(null);
-
+/** 详情改独立页（#140）：跳 `/aiplatform/order/:orderId`（非菜单本地路由，可直达）。 */
 function openDetail(orderId: string) {
-  selectedOrderId.value = orderId;
-  drawerVisible.value = true;
+  router.push(`/aiplatform/order/${orderId}`);
 }
 
 /* ---- 报价弹窗 ---- */
@@ -201,7 +233,7 @@ function openCancel(orderId: string) {
   cancelModalVisible.value = true;
 }
 
-/** 重试归档：$dialog 二次确认（行下拉与抽屉共用单点；成功后 toast + 抽屉回读 + 列表刷新）。 */
+/** 重试归档：$dialog 二次确认（行下拉与详情页共用单点形态；成功后 toast + 列表刷新）。 */
 function handleRetryArchive(orderId: string) {
   window.$dialog?.warning({
     title: $t('page.aiplatform.order.confirm.retryArchive'),
@@ -212,36 +244,13 @@ function handleRetryArchive(orderId: string) {
       const { error } = await fetchRetryArchiveAiplatformOrder(orderId);
       if (!error) {
         window.$message?.success($t('page.aiplatform.order.success.retried'));
-        if (drawerVisible.value) {
-          drawerRef.value?.reload();
-        }
         getData();
       }
     }
   });
 }
 
-/**
- * 创建/重建合同（#87）：$dialog 二次确认 → 无请求体 POST。前置门（报价先在/范围已录/活跃
- * 唯一/已签关门）全在 provider——409/404 走 onError 透传 toast 不判码。成功**不跳转、回执
- * 不消费**（合同面经侧栏「合同管理」或 orderId 筛选自然可达）；订单自身状态不动，无需刷新。
- */
-function handleCreateContract(orderId: string) {
-  window.$dialog?.warning({
-    title: $t('page.aiplatform.order.createContractConfirm.title'),
-    content: $t('page.aiplatform.order.createContractConfirm.tip', { orderId }),
-    positiveText: $t('common.confirm'),
-    negativeText: $t('common.cancel'),
-    onPositiveClick: async () => {
-      const { error } = await fetchCreateAiplatformContractForOrder(orderId);
-      if (!error) {
-        window.$message?.success($t('page.aiplatform.order.success.contractCreated'));
-      }
-    }
-  });
-}
-
-/** 行内下拉动作分发（quote/cancel 开弹窗；retryArchive 走父页单点确认，与抽屉事件共用）。 */
+/** 行内下拉动作分发（quote/cancel 开弹窗；retryArchive 走父页单点确认）。 */
 function onAction(orderId: string, key: string) {
   const row = data.value.find(item => item.id === orderId);
   if (!row) return;
@@ -258,57 +267,46 @@ function onAction(orderId: string, key: string) {
   }
 }
 
-/**
- * 写成功统一收口：toast + 抽屉回读 + 列表刷新。
- * 写弹窗只能由抽屉内按钮或行下拉触发——抽屉为 modal 遮罩（背景不可点），行触发时抽屉必关，故开着即同目标。
- */
+/** 写成功统一收口：toast + 列表刷新。 */
 function handleWriteSuccess(successKey: 'quoted' | 'cancelled') {
   window.$message?.success($t(`page.aiplatform.order.success.${successKey}`));
-  if (drawerVisible.value) {
-    drawerRef.value?.reload();
-  }
   getData();
 }
 </script>
 
 <template>
   <div class="min-h-500px flex-col-stretch gap-16px overflow-hidden lt-sm:overflow-auto">
-    <AiplatformOrderSearch @search="handleSearch" />
-    <NCard :title="$t('page.aiplatform.order.title')" :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
-      <template #header-extra>
-        <TableHeaderOperation
-          v-model:columns="columnChecks"
-          :hide-add="true"
-          :hide-delete="true"
-          :loading="loading"
-          @refresh="getData"
-        />
-      </template>
-      <NDataTable
-        :columns="columns"
-        :data="data"
-        size="small"
-        :flex-height="!appStore.isMobile"
-        class="sm:h-full"
-        :scroll-x="scrollX"
-        :loading="loading"
-        remote
-        :row-key="getRowKey"
-        :pagination="mobilePagination"
-      />
+    <NCard v-if="!canRead" :bordered="false" size="small" class="card-wrapper">
+      <NResult status="403" size="small" :title="$t('page.aiplatform.order.noPermission')" />
     </NCard>
 
-    <!-- 详情抽屉（价目史 + PRD 快照 + 按态写操作 + 源码包下载 + 账号档案嵌件 + 创建合同入口） -->
-    <OrderDetailDrawer
-      ref="drawerRef"
-      v-model:visible="drawerVisible"
-      :order-id="selectedOrderId"
-      :external-id="searchParams.externalId ?? null"
-      @quote="openQuote"
-      @cancel="openCancel"
-      @retry="handleRetryArchive"
-      @create-contract="handleCreateContract"
-    />
+    <template v-else>
+      <AiplatformOrderSearch @search="handleSearch" />
+      <NCard :title="$t('page.aiplatform.order.title')" :bordered="false" size="small" class="card-wrapper sm:flex-1-hidden">
+        <template #header-extra>
+          <TableHeaderOperation
+            v-model:columns="columnChecks"
+            :hide-add="true"
+            :hide-delete="true"
+            :loading="loading"
+            @refresh="getData"
+          />
+        </template>
+        <NDataTable
+          class="order-table sm:h-full"
+          :columns="columns"
+          :data="data"
+          size="small"
+          :flex-height="!appStore.isMobile"
+          :scroll-x="scrollX"
+          :loading="loading"
+          remote
+          :row-key="getRowKey"
+          :pagination="mobilePagination"
+        />
+      </NCard>
+    </template>
+
     <OrderQuoteModal
       v-model:visible="quoteModalVisible"
       :order-id="quoteTarget?.orderId ?? ''"
