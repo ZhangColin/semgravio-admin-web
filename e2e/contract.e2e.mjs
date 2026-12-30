@@ -80,8 +80,11 @@ async function main() {
   await page.getByPlaceholder('请输入用户名').fill('admin');
   await page.getByPlaceholder('请输入密码').fill('Hcy@2026');
   await page.getByRole('button', { name: /确\s*认/ }).click();
-  await page.waitForURL(/aiplatform\/order/, { timeout: 15000 });
+  await page.waitForURL(/\/workbench/, { timeout: 15000 });
   await page.locator('[role=menuitem], [role=treeitem]').first().waitFor({ timeout: 10000 });
+  // #134 登录默认落 /workbench（AI 平台目录非当前路径默认折叠）——展开后再断言叶子菜单在场
+  await page.locator('#__GLOBAL_SIDER_MENU__').getByText('AI 平台', { exact: true }).first().click();
+  await sleep(300);
   const menuTexts = await page.locator('[role=menuitem], [role=treeitem]').allTextContents();
   h.check('侧栏渲染「合同管理」叶子（V22 种子 260）', menuTexts.some(t => t.includes('合同管理')));
 

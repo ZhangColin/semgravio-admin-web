@@ -86,8 +86,7 @@ async function main() {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   page.on('pageerror', err => console.log('  [pageerror]', err.message.split('\n')[0]));
 
-  // order fixtures 一并挂载：menus mock 的 home=aiplatform_order，登录落订单页拉清单——
-  // 不挂会撞 benign 空成功（data:null）炸 defaultTransform（pageerror 噪音，project E2E 同先例）
+  // #134 起登录默认落 /workbench（工作台 overview 缺省走 benign data:null，页面空态兜底）；order fixtures 照旧一并挂载
   const { calls, state } = await installAiplatformMocks(page, { order: orderFixtures, workspace: workspaceFixtures });
 
   /* ================= 1. 登录 → 侧栏「沙箱管理」菜单点亮 → 直达沙箱页 ================= */
@@ -95,8 +94,11 @@ async function main() {
   await page.getByPlaceholder('请输入用户名').fill('admin');
   await page.getByPlaceholder('请输入密码').fill('Hcy@2026');
   await page.getByRole('button', { name: /确\s*认/ }).click();
-  await page.waitForURL(/aiplatform\/order/, { timeout: 15000 });
+  await page.waitForURL(/\/workbench/, { timeout: 15000 });
   await page.locator('[role=menuitem], [role=treeitem]').first().waitFor({ timeout: 10000 });
+  // #134 登录默认落 /workbench（AI 平台目录非当前路径默认折叠）——展开后再断言叶子菜单在场
+  await page.locator('#__GLOBAL_SIDER_MENU__').getByText('AI 平台', { exact: true }).first().click();
+  await sleep(300);
   const menuItemTexts = await page.locator('[role=menuitem], [role=treeitem]').allTextContents();
   h.check('侧栏渲染「沙箱管理」叶子', menuItemTexts.some(t => t.includes('沙箱管理')));
   // 菜单→路由跳转与 addRoute 时序竞态（#58 坑与定案）——直达 URL 规避

@@ -788,3 +788,40 @@ export const safetyRecordTypeOptions: CommonType.Option<number, App.I18n.I18nKey
   { value: 3, label: 'page.aiplatform.safetyRecord.typeEnum.overLimitRetry' },
   { value: 4, label: 'page.aiplatform.safetyRecord.typeEnum.unsupportedVendor' }
 ];
+
+/* ---- 工作台域（#134——BFF #166 工作台待办聚合总览；登录即可见、无新权限码）---- */
+
+/** 工作台待办块键（固定声明序：付款凭证 → 数据标注 → 余额告警 → 资源异常 → 启动中项目 → 处理中合同/订单）。 */
+export type WorkbenchBlockKey =
+  | 'pendingPaymentVouchers'
+  | 'pendingSedimentDrafts'
+  | 'providerBalanceAlerts'
+  | 'resourceAnomalies'
+  | 'keepRunningStartingProjects'
+  | 'inProgressContractsOrders';
+
+/** 工作台待办块声明序（响应中不存在的块不占位，渲染顺序与后端组装顺序一致）。 */
+export const WORKBENCH_BLOCK_ORDER: WorkbenchBlockKey[] = [
+  'pendingPaymentVouchers',
+  'pendingSedimentDrafts',
+  'providerBalanceAlerts',
+  'resourceAnomalies',
+  'keepRunningStartingProjects',
+  'inProgressContractsOrders'
+];
+
+/** 工作台快捷入口：按对应读码显隐，跳对应列表页（平台用户／项目／余额与流水／订单等固定入口）。 */
+export const workbenchQuickEntries: { key: string; label: App.I18n.I18nKey; path: string; auth: string }[] = [
+  { key: 'user', label: 'page.workbench.quick.user', path: '/aiplatform/user', auth: 'admin:aiplatform:user:read' },
+  { key: 'project', label: 'page.workbench.quick.project', path: '/aiplatform/project', auth: 'admin:aiplatform:project:read' },
+  { key: 'billing', label: 'page.workbench.quick.billing', path: '/aiplatform/billing', auth: 'admin:aiplatform:billing:read' },
+  { key: 'order', label: 'page.workbench.quick.order', path: '/aiplatform/order', auth: 'admin:aiplatform:order:read' },
+  { key: 'contract', label: 'page.workbench.quick.contract', path: '/aiplatform/contract', auth: 'admin:aiplatform:contract:read' },
+  {
+    key: 'providerAccount',
+    label: 'page.workbench.quick.providerAccount',
+    path: '/aiplatform/provider/account',
+    auth: 'admin:aiplatform:provider-account:read'
+  },
+  { key: 'resource', label: 'page.workbench.quick.resource', path: '/aiplatform/resource', auth: 'admin:aiplatform:resource:read' }
+];

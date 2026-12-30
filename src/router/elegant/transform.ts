@@ -201,7 +201,6 @@ const routeMap: RouteMap = {
   "aiplatform_workspace": "/aiplatform/workspace",
   "app": "/app",
   "app_list": "/app/list",
-  "home": "/home",
   "iframe-page": "/iframe-page/:url",
   "login": "/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat)?",
   "manage": "/manage",
@@ -214,7 +213,8 @@ const routeMap: RouteMap = {
   "payment_operation": "/payment/operation",
   "payment_order": "/payment/order",
   "payment_refund": "/payment/refund",
-  "payment_stats": "/payment/stats"
+  "payment_stats": "/payment/stats",
+  "workbench": "/workbench"
 };
 
 /**

@@ -230,7 +230,7 @@ const local: App.I18n.Schema = {
     404: 'Page Not Found',
     500: 'Server Error',
     'iframe-page': 'Iframe',
-    home: 'Home',
+    workbench: 'Workbench',
     manage: 'System',
     manage_user: 'User Manage',
     manage_role: 'Role Manage',
@@ -325,34 +325,63 @@ const local: App.I18n.Schema = {
         title: 'Bind WeChat'
       }
     },
-    home: {
-      branchDesc:
-        'For the convenience of everyone in developing and updating the merge, we have streamlined the code of the main branch, only retaining the homepage menu, and the rest of the content has been moved to the example branch for maintenance. The preview address displays the content of the example branch.',
-      greeting: 'Good morning, {userName}, today is another day full of vitality!',
-      weatherDesc: 'Today is cloudy to clear, 20℃ - 25℃!',
-      projectCount: 'Project Count',
-      todo: 'Todo',
-      message: 'Message',
-      downloadCount: 'Download Count',
-      registerCount: 'Register Count',
-      schedule: 'Work and rest Schedule',
-      study: 'Study',
-      work: 'Work',
-      rest: 'Rest',
-      entertainment: 'Entertainment',
-      visitCount: 'Visit Count',
-      turnover: 'Turnover',
-      dealCount: 'Deal Count',
-      projectNews: {
-        title: 'Project News',
-        moreNews: 'More News',
-        desc1: 'Soybean created the open source project soybean-admin on May 28, 2021!',
-        desc2: 'Yanbowe submitted a bug to soybean-admin, the multi-tab bar will not adapt.',
-        desc3: 'Soybean is ready to do sufficient preparation for the release of soybean-admin!',
-        desc4: 'Soybean is busy writing project documentation for soybean-admin!',
-        desc5: 'Soybean just wrote some of the workbench pages casually, and it was enough to see!'
+    workbench: {
+      title: 'Workbench',
+      generatedAt: 'Data generated at',
+      loadError: 'Failed to load workbench data',
+      entry: 'View all',
+      empty: 'No pending items',
+      degradedTitle: 'Source unavailable (degraded)',
+      quick: {
+        title: 'Quick entries',
+        user: 'Platform Users',
+        project: 'Projects',
+        billing: 'Billing & Ledger',
+        order: 'Orders',
+        contract: 'Contracts',
+        providerAccount: 'Provider Accounts',
+        resource: 'Resources'
       },
-      creativity: 'Creativity'
+      error: {
+        httpStatus: 'HTTP status',
+        code: 'Business code',
+        message: 'Message'
+      },
+      block: {
+        pendingPaymentVouchers: 'Pending payment vouchers',
+        pendingSedimentDrafts: 'Pending sediment drafts',
+        providerBalanceAlerts: 'Provider balance alerts',
+        resourceAnomalies: 'Resource anomalies',
+        keepRunningStartingProjects: 'Keep-running starting projects',
+        inProgressContractsOrders: 'In-progress contracts / orders',
+        contracts: 'In-progress contracts',
+        orders: 'In-progress orders'
+      },
+      resource: {
+        unsampled: 'Not sampled',
+        sampledAt: 'Sampled at',
+        orphanContainer: 'Orphan containers',
+        orphanVolume: 'Orphan volumes',
+        lostWorkspace: 'Lost workspaces'
+      },
+      field: {
+        project: 'Project',
+        owner: 'Owner',
+        status: 'Status',
+        containerStatus: 'Container status',
+        contractNo: 'Contract No.',
+        orderId: 'Order ID',
+        amount: 'Amount',
+        payable: 'Payable',
+        nodeName: 'Node',
+        submittedAt: 'Submitted at',
+        createdAt: 'Created at',
+        balance: 'Balance',
+        threshold: 'Threshold',
+        checkedAt: 'Checked at',
+        low: 'Low balance',
+        red: 'Flagged'
+      }
     },
     manage: {
       common: {

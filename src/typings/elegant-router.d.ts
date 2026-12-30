@@ -55,7 +55,6 @@ declare module "@elegant-router/types" {
     "aiplatform_workspace": "/aiplatform/workspace";
     "app": "/app";
     "app_list": "/app/list";
-    "home": "/home";
     "iframe-page": "/iframe-page/:url";
     "login": "/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat)?";
     "manage": "/manage";
@@ -69,6 +68,7 @@ declare module "@elegant-router/types" {
     "payment_order": "/payment/order";
     "payment_refund": "/payment/refund";
     "payment_stats": "/payment/stats";
+    "workbench": "/workbench";
   };
 
   /**
@@ -106,11 +106,11 @@ declare module "@elegant-router/types" {
     | "account"
     | "aiplatform"
     | "app"
-    | "home"
     | "iframe-page"
     | "login"
     | "manage"
     | "payment"
+    | "workbench"
   >;
 
   /**
@@ -154,7 +154,6 @@ declare module "@elegant-router/types" {
     | "aiplatform_time_band_rule"
     | "aiplatform_workspace"
     | "app_list"
-    | "home"
     | "manage_menu"
     | "manage_role"
     | "manage_user"
@@ -163,6 +162,7 @@ declare module "@elegant-router/types" {
     | "payment_order"
     | "payment_refund"
     | "payment_stats"
+    | "workbench"
   >;
 
   /**

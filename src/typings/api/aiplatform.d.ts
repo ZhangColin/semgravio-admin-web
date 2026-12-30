@@ -2724,5 +2724,148 @@ declare namespace Api {
       /** 该周该类型审核记录条数（int64 JSON number） */
       count: number;
     }
+
+    /* ---- 工作台域（#134——BFF #166 镜像 aiplatform 工作台待办聚合，单读口 GET /workbench/overview）---- */
+
+    /** 工作台块跳转入口：admin-web 页面路径＋筛选 query（无筛选为 {}）。 */
+    interface WorkbenchEntry {
+      routePath: string;
+      query: Record<string, string>;
+    }
+
+    /**
+     * 工作台降级错误（下游错误信封原值，不映射不顶替）：httpStatus＝下游 HTTP 状态、
+     * code＝下游数字业务码、message＝消息原文；非信封异常仅 message 有值、两码位 null。
+     */
+    interface WorkbenchUpstreamError {
+      httpStatus: number | null;
+      code: number | null;
+      message: string | null;
+    }
+
+    /**
+     * 待核验付款节点行（GET /payment-nodes/pending 行形状，工作台明细同形）：
+     * amount/settledAmount/remainingAmount 为 Long（分）→ JSON string；submittedAt 最近凭证上传时刻。
+     */
+    interface PendingPaymentNodeRow {
+      orderId: string;
+      projectId: string;
+      projectName: string | null;
+      ownerAccountId: string | null;
+      ownerDisplayName: string | null;
+      /** 归属类型码：1=账号 2=访客 */
+      ownerKind: 1 | 2;
+      ownerKindName: string;
+      contractNo: string;
+      nodeId: string;
+      nodeName: string;
+      /** Long（分）→ JSON string */
+      amount: string;
+      /** Long（分）→ JSON string */
+      settledAmount: string;
+      /** Long（分）→ JSON string */
+      remainingAmount: string;
+      voucherCount: number;
+      submittedAt: string;
+    }
+
+    /** 资源异常明细行：kind 1=无主容器 2=无主卷 3=在册失联；count 为 Long → JSON string。 */
+    interface WorkbenchResourceAnomalyItem {
+      kind: 1 | 2 | 3;
+      kindName: string;
+      count: string;
+    }
+
+    /** 工作台项目行（新 schema 超集：归属四字段＋预览链接＋容器状态两件）。 */
+    interface WorkbenchProjectItem extends ProjectSummary {
+      ownerAccountId: string | null;
+      ownerKind: 1 | 2;
+      ownerKindName: string;
+      previewUrl: string | null;
+      containerStatus: number;
+      containerStatusName: string;
+    }
+
+    /** 工作台合同行（新 schema 超集：projectId/projectName）。 */
+    interface WorkbenchContractItem extends ContractSummary {
+      projectId: string;
+      projectName: string | null;
+    }
+
+    /** 工作台订单行（新 schema 超集：归属四字段）。 */
+    interface WorkbenchOrderItem extends OrderSummary {
+      ownerAccountId: string | null;
+      ownerKind: 1 | 2;
+      ownerKindName: string;
+    }
+
+    /** 工作台标注草稿行（新 schema 超集：projectName 与来源快照并存）。 */
+    interface WorkbenchSedimentDraftItem extends SedimentDraftSummary {
+      projectName: string | null;
+    }
+
+    /** 工作台通用块：degraded 恒在场；降级时 count/items 省略、error 为错误信封原值。 */
+    interface WorkbenchBlock<TItem> {
+      degraded: boolean;
+      /** Long → JSON string；降级（或资源从未采样）时省略 */
+      count?: string | null;
+      entry: WorkbenchEntry;
+      items?: TItem[] | null;
+      error?: WorkbenchUpstreamError | null;
+    }
+
+    /** 待核验付款凭证块（payment:read）。 */
+    type WorkbenchPendingPaymentVouchersBlock = WorkbenchBlock<PendingPaymentNodeRow>;
+
+    /** 待审核数据标注块（sediment-draft:read）。 */
+    type WorkbenchPendingSedimentDraftsBlock = WorkbenchBlock<WorkbenchSedimentDraftItem>;
+
+    /** 供应商余额告警块（provider-account:read）。 */
+    type WorkbenchProviderBalanceAlertsBlock = WorkbenchBlock<ProviderAccountBalanceAlertItem>;
+
+    /**
+     * 资源异常块（resource:read）：count＝三类之和；从未采样（orphans 为 null）时 count 与
+     * orphan 两计数省略、sampledAt 省略——缺测≠零；三类计数均 Long → JSON string。
+     */
+    interface WorkbenchResourceAnomaliesBlock extends WorkbenchBlock<WorkbenchResourceAnomalyItem> {
+      orphanContainerCount?: string | null;
+      orphanVolumeCount?: string | null;
+      lostWorkspaceCount?: string | null;
+      sampledAt?: string | null;
+    }
+
+    /** 保持运行启动中项目块（project:read）。 */
+    type WorkbenchKeepRunningStartingProjectsBlock = WorkbenchBlock<WorkbenchProjectItem>;
+
+    /** 处理中合同子块（contract:read）。 */
+    type WorkbenchInProgressContractsPart = WorkbenchBlock<WorkbenchContractItem>;
+
+    /** 处理中订单子块（order:read）。 */
+    type WorkbenchInProgressOrdersPart = WorkbenchBlock<WorkbenchOrderItem>;
+
+    /**
+     * 处理中合同/订单块（contract:read 与/或 order:read）：contracts/orders 两子块按读码各自存在；
+     * 任一已含子块降级则整体 degraded=true、count 省略、error 为首个降级子块错误信封原值。
+     */
+    interface WorkbenchInProgressContractsOrdersBlock {
+      degraded: boolean;
+      count?: string | null;
+      error?: WorkbenchUpstreamError | null;
+      contracts?: WorkbenchInProgressContractsPart | null;
+      orders?: WorkbenchInProgressOrdersPart | null;
+    }
+
+    /**
+     * GET /workbench/overview 响应：generatedAt ＋ 六块固定声明序（按读码 NON_NULL 省略不存在块）。
+     */
+    interface WorkbenchOverview {
+      generatedAt: string;
+      pendingPaymentVouchers?: WorkbenchPendingPaymentVouchersBlock;
+      pendingSedimentDrafts?: WorkbenchPendingSedimentDraftsBlock;
+      providerBalanceAlerts?: WorkbenchProviderBalanceAlertsBlock;
+      resourceAnomalies?: WorkbenchResourceAnomaliesBlock;
+      keepRunningStartingProjects?: WorkbenchKeepRunningStartingProjectsBlock;
+      inProgressContractsOrders?: WorkbenchInProgressContractsOrdersBlock;
+    }
   }
 }

@@ -63,7 +63,8 @@ async function main() {
   await page.getByPlaceholder('请输入用户名').fill('admin');
   await page.getByPlaceholder('请输入密码').fill('Hcy@2026');
   await page.getByRole('button', { name: /确\s*认/ }).click();
-  await page.waitForURL(/aiplatform\/order/, { timeout: 15000 });
+  await page.waitForURL(/\/workbench/, { timeout: 15000 });
+  await page.goto(`${BASE}/aiplatform/order`);
   await page.locator(ORDER_ROW).first().waitFor({ timeout: 15000 });
 
   /** 开单 → 切「付款核验」签（抽屉两签——付款核验签 payment:read 门控在场）。 */

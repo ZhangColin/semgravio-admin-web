@@ -109,8 +109,11 @@ async function main() {
   await page.getByPlaceholder('请输入用户名').fill('admin');
   await page.getByPlaceholder('请输入密码').fill('Hcy@2026');
   await page.getByRole('button', { name: /确\s*认/ }).click();
-  await page.waitForURL(/aiplatform\/order/, { timeout: 15000 });
+  await page.waitForURL(/\/workbench/, { timeout: 15000 });
   await page.locator('[role=menuitem], [role=treeitem]').first().waitFor({ timeout: 10000 });
+  // #134 登录默认落 /workbench（AI 平台目录非当前路径默认折叠）——展开后再断言叶子菜单在场
+  await page.locator('#__GLOBAL_SIDER_MENU__').getByText('AI 平台', { exact: true }).first().click();
+  await sleep(300);
   const menuItemTexts = await page.locator('[role=menuitem], [role=treeitem]').allTextContents();
   h.check('侧栏渲染「智能体配置」叶子（动态菜单 240）', menuItemTexts.some(t => t.includes('智能体配置')));
 
@@ -829,7 +832,7 @@ async function main() {
     await noTogglePage.getByPlaceholder('请输入用户名').fill('operator');
     await noTogglePage.getByPlaceholder('请输入密码').fill('Hcy@2026');
     await noTogglePage.getByRole('button', { name: /确\s*认/ }).click();
-    await noTogglePage.waitForURL(/aiplatform\/order/, { timeout: 15000 });
+    await noTogglePage.waitForURL(/\/workbench/, { timeout: 15000 });
     await noTogglePage.goto(`${BASE}/aiplatform/agent/config`);
     await noTogglePage.locator('.n-tabs-tab').filter({ hasText: '工具面' }).click();
     await noTogglePage.locator('.n-data-table-tbody .n-data-table-tr').first().waitFor({ timeout: 15000 });

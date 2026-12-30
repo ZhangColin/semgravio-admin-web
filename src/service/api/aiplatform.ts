@@ -1063,3 +1063,12 @@ export function fetchGetAiplatformSafetyRecordWeeklyCounts(params: Api.Aiplatfor
     params
   });
 }
+
+/* ---- 工作台域（#134——BFF #166 镜像 aiplatform 工作台待办聚合）：登录即可见、无新权限码、
+ * 无查询参数；响应按调用者读码 NON_NULL 省略不存在块，六块固定声明序；单块来源不可用只该块
+ * degraded=true＋error 错误信封原值、整响应仍 200；资源从未采样 count 省略（缺测≠零）。 ---- */
+
+/** GET /aiplatform/workbench/overview——工作台待办聚合总览（六块按读码过滤、单块可降级）。 */
+export function fetchGetAiplatformWorkbenchOverview() {
+  return request<Api.Aiplatform.WorkbenchOverview>({ url: '/aiplatform/workbench/overview', method: 'get' });
+}

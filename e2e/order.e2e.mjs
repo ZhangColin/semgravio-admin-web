@@ -61,15 +61,19 @@ async function main() {
   await page.getByPlaceholder('请输入用户名').fill('admin');
   await page.getByPlaceholder('请输入密码').fill('Hcy@2026');
   await page.getByRole('button', { name: /确\s*认/ }).click();
-  await page.waitForURL(/aiplatform\/order/, { timeout: 15000 });
-  h.check('登录落 /aiplatform/order（动态菜单 home）', page.url().includes('/aiplatform/order'));
+  await page.waitForURL(/\/workbench/, { timeout: 15000 });
+  h.check('登录默认落 /workbench（#134 默认首页）', page.url().includes('/workbench'));
   // Soybean 侧栏菜单渲染为 treeitem 角色（非 .n-menu 类）；等待其渲染（动态菜单经 /menus/my 异步下发）
   await page.locator('[role=menuitem], [role=treeitem]').first().waitFor({ timeout: 10000 });
+  // #134 登录默认落 /workbench（AI 平台目录非当前路径默认折叠）——展开后再断言叶子菜单在场
+  await page.locator('#__GLOBAL_SIDER_MENU__').getByText('AI 平台', { exact: true }).first().click();
+  await sleep(300);
   const menuItemTexts = await page.locator('[role=menuitem], [role=treeitem]').allTextContents();
   h.check('侧栏渲染「AI 平台」目录', menuItemTexts.some(t => t.includes('AI 平台')));
   h.check('侧栏渲染「订单管理」叶子', menuItemTexts.some(t => t.includes('订单管理')));
 
   /* ================= 2. 列表渲染契约字段（金额 Long 分格式化 / statusName 直读） ================= */
+  await page.goto(`${BASE}/aiplatform/order`);
   await page.locator(ORDER_ROW).first().waitFor({ timeout: 15000 });
   h.check('列表首屏渲染 10 行（size=10）', (await page.locator(ORDER_ROW).count()) === 10);
   const listCall = lastListCall(calls);

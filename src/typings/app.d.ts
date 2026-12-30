@@ -528,33 +528,63 @@ declare namespace App {
             title: string;
           };
         };
-        home: {
-          branchDesc: string;
-          greeting: string;
-          weatherDesc: string;
-          projectCount: string;
-          todo: string;
-          message: string;
-          downloadCount: string;
-          registerCount: string;
-          schedule: string;
-          study: string;
-          work: string;
-          rest: string;
-          entertainment: string;
-          visitCount: string;
-          turnover: string;
-          dealCount: string;
-          projectNews: {
+        workbench: {
+          title: string;
+          generatedAt: string;
+          loadError: string;
+          entry: string;
+          empty: string;
+          degradedTitle: string;
+          quick: {
             title: string;
-            moreNews: string;
-            desc1: string;
-            desc2: string;
-            desc3: string;
-            desc4: string;
-            desc5: string;
+            user: string;
+            project: string;
+            billing: string;
+            order: string;
+            contract: string;
+            providerAccount: string;
+            resource: string;
           };
-          creativity: string;
+          error: {
+            httpStatus: string;
+            code: string;
+            message: string;
+          };
+          block: {
+            pendingPaymentVouchers: string;
+            pendingSedimentDrafts: string;
+            providerBalanceAlerts: string;
+            resourceAnomalies: string;
+            keepRunningStartingProjects: string;
+            inProgressContractsOrders: string;
+            contracts: string;
+            orders: string;
+          };
+          resource: {
+            unsampled: string;
+            sampledAt: string;
+            orphanContainer: string;
+            orphanVolume: string;
+            lostWorkspace: string;
+          };
+          field: {
+            project: string;
+            owner: string;
+            status: string;
+            containerStatus: string;
+            contractNo: string;
+            orderId: string;
+            amount: string;
+            payable: string;
+            nodeName: string;
+            submittedAt: string;
+            createdAt: string;
+            balance: string;
+            threshold: string;
+            checkedAt: string;
+            low: string;
+            red: string;
+          };
         };
         manage: {
           common: {

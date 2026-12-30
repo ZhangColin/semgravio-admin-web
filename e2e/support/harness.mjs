@@ -106,7 +106,7 @@ export function gridVersions(scope) {
  * 安装 /proxy-default/** 全量 mock（auth / menus.my / aiplatform 各域）。
  *
  * @param page playwright page
- * @param fixtures { order?, project?, workspace?, cost?, priceEntry?, material?, skill?, contract?, providerAccount?, modelConfig?, capabilityConfig?, payment?, sedimentDraft?, timeBandRule?, resource?, flywheel?, knowledge?, runRecords?, safetyRecord?, authOverride? } 各域 fixtures（见 support/*-fixtures.mjs；域缺省＝不挂该域路由）
+ * @param fixtures { order?, project?, workspace?, cost?, priceEntry?, material?, skill?, contract?, providerAccount?, modelConfig?, capabilityConfig?, payment?, sedimentDraft?, timeBandRule?, resource?, flywheel?, knowledge?, runRecords?, safetyRecord?, workbench?, authOverride? } 各域 fixtures（见 support/*-fixtures.mjs；域缺省＝不挂该域路由；workbench＝{ OVERVIEW }，按 authOverride 读码过滤块）
  * @returns {{calls: Array, state: {failNextQuote: boolean, failNextWorkspaceWrite: boolean, failNextReprice: boolean, failNextRepriceError: string | null, failNextMaterialWrite: boolean, failNextSkillInstall: boolean, failNextSkillWrite: boolean, failNextSkillUninstall: boolean, failNextSkillUpdate: boolean, failNextSkillAssign: boolean, failNextAgentConfigUpdate: boolean, failNextAgentConfigMissingConfig: boolean, failNextAgentConfigDisabledConfig: boolean, failNextAgentConfigDecimalLimit: boolean, failNextAgentToolToggle: boolean, failNextAgentToolError: string | null, delayNextAgentToolToggleMs: number, failNextContractWrite: boolean, failNextProviderDelete: boolean, failNextRemotePull: boolean, failNextConfigCreate: boolean, failNextConfigDelete: boolean, delayNextConfigList: boolean, failNextPaymentNodes: boolean, failNextPaymentVerify: boolean, failNextSweep: boolean, sweepRegistryUnreachable: boolean, dockerUnreachable: boolean, neverSampled: boolean, lastSweepNone: boolean, failNextSafetyRecordError: string | null }}}
  *          calls=拦截到的请求流水（断言查询参数用）；state.failNext*＝下一次对应写抛业务错误信封
  *          （quote/workspaceWrite/reprice 抛 409，material 抛 400/404，skill 按动作族抛 502/400/409/409/400，
@@ -1745,14 +1745,29 @@ export async function installAiplatformMocks(page, fixtures) {
         errors: null
       });
     }
-    // ---- 动态菜单（镜像 V15 种子：AI 平台目录 + 订单/项目叶子） ----
+    // ---- 动态菜单（V15 种子 + #134 工作台叶：工作台 sort 1 为第一个可见叶，home=null 兜底落工作台） ----
     if (path === '/menus/my' && method === 'GET') {
       return json(route, 200, {
         code: 200,
         message: 'ok',
         data: {
-          home: 'aiplatform_order',
+          home: null,
           menus: [
+            {
+              // #134 工作台叶：id 50，routeName workbench，不挂权限码，sort 1
+              id: '50',
+              menuName: '工作台',
+              routeName: 'workbench',
+              routePath: '/workbench',
+              component: 'layout.base$view.workbench',
+              icon: 'mdi:monitor-dashboard',
+              iconType: 1,
+              i18nKey: 'route.workbench',
+              parentId: null,
+              sortOrder: 1,
+              menuType: 2,
+              status: 1
+            },
             {
               id: '82',
               menuName: 'AI 平台',
@@ -2064,6 +2079,57 @@ export async function installAiplatformMocks(page, fixtures) {
         requestId: 'e2e-mock',
         errors: null
       });
+    }
+
+    // ---- 工作台聚合（#134——GET /aiplatform/workbench/overview；按调用者读码过滤块，mirror BFF）----
+    if (fixtures.workbench && path === '/aiplatform/workbench/overview' && method === 'GET') {
+      const source = fixtures.workbench.OVERVIEW;
+      const roleCodes = fixtures.authOverride?.roleCodes ?? ['SUPER_ADMIN'];
+      const isSuper = roleCodes.includes('SUPER_ADMIN');
+      let data = source;
+      if (!isSuper) {
+        const codes = new Set(
+          (fixtures.authOverride?.permissions ?? []).map(p => (typeof p === 'string' ? p : p.code))
+        );
+        const can = code => codes.has(code);
+        data = { generatedAt: source.generatedAt };
+        if (can('admin:aiplatform:payment:read') && source.pendingPaymentVouchers) {
+          data.pendingPaymentVouchers = source.pendingPaymentVouchers;
+        }
+        if (can('admin:aiplatform:sediment-draft:read') && source.pendingSedimentDrafts) {
+          data.pendingSedimentDrafts = source.pendingSedimentDrafts;
+        }
+        if (can('admin:aiplatform:provider-account:read') && source.providerBalanceAlerts) {
+          data.providerBalanceAlerts = source.providerBalanceAlerts;
+        }
+        if (can('admin:aiplatform:resource:read') && source.resourceAnomalies) {
+          data.resourceAnomalies = source.resourceAnomalies;
+        }
+        if (can('admin:aiplatform:project:read') && source.keepRunningStartingProjects) {
+          data.keepRunningStartingProjects = source.keepRunningStartingProjects;
+        }
+        const canContract = can('admin:aiplatform:contract:read');
+        const canOrder = can('admin:aiplatform:order:read');
+        const srcBlock = source.inProgressContractsOrders;
+        if ((canContract || canOrder) && srcBlock) {
+          const contracts = canContract ? srcBlock.contracts : undefined;
+          const orders = canOrder ? srcBlock.orders : undefined;
+          if (contracts || orders) {
+            const parts = [contracts, orders].filter(Boolean);
+            const degradedPart = parts.find(p => p.degraded);
+            const degraded = Boolean(degradedPart);
+            const count = degraded ? undefined : String(parts.reduce((sum, p) => sum + Number(p.count ?? 0), 0));
+            data.inProgressContractsOrders = {
+              degraded,
+              ...(count !== undefined ? { count } : {}),
+              ...(degradedPart ? { error: degradedPart.error } : {}),
+              ...(contracts ? { contracts } : {}),
+              ...(orders ? { orders } : {})
+            };
+          }
+        }
+      }
+      return json(route, 200, { code: 200, message: 'ok', data, requestId: 'e2e-mock', errors: null });
     }
 
     // ---- 订单域 ----

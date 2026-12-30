@@ -42,7 +42,6 @@ export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<Ro
   aiplatform_time_band_rule: () => import("@/views/aiplatform/time_band_rule/index.vue"),
   aiplatform_workspace: () => import("@/views/aiplatform/workspace/index.vue"),
   app_list: () => import("@/views/app/list/index.vue"),
-  home: () => import("@/views/home/index.vue"),
   manage_menu: () => import("@/views/manage/menu/index.vue"),
   manage_role: () => import("@/views/manage/role/index.vue"),
   manage_user: () => import("@/views/manage/user/index.vue"),
@@ -51,4 +50,5 @@ export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<Ro
   payment_order: () => import("@/views/payment/order/index.vue"),
   payment_refund: () => import("@/views/payment/refund/index.vue"),
   payment_stats: () => import("@/views/payment/stats/index.vue"),
+  workbench: () => import("@/views/workbench/index.vue"),
 };

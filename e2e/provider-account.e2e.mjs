@@ -68,8 +68,11 @@ async function main() {
   await page.getByPlaceholder('请输入用户名').fill('admin');
   await page.getByPlaceholder('请输入密码').fill('Hcy@2026');
   await page.getByRole('button', { name: /确\s*认/ }).click();
-  await page.waitForURL(/aiplatform\/order/, { timeout: 15000 });
+  await page.waitForURL(/\/workbench/, { timeout: 15000 });
   await page.locator('[role=menuitem], [role=treeitem]').first().waitFor({ timeout: 10000 });
+  // #134 登录默认落 /workbench（AI 平台目录非当前路径默认折叠）——展开后再断言叶子菜单在场
+  await page.locator('#__GLOBAL_SIDER_MENU__').getByText('AI 平台', { exact: true }).first().click();
+  await sleep(300);
   const menuTexts = await page.locator('[role=menuitem], [role=treeitem]').allTextContents();
   h.check('侧栏渲染「供应商账号」叶子（V31 改名叶 270）', menuTexts.some(t => t.includes('供应商账号')));
   h.check('旧「模型供应商」菜单名不在场', menuTexts.every(t => !t.includes('模型供应商')));
@@ -896,7 +899,7 @@ async function main() {
     await p.getByPlaceholder('请输入用户名').fill('operator');
     await p.getByPlaceholder('请输入密码').fill('Hcy@2026');
     await p.getByRole('button', { name: /确\s*认/ }).click();
-    await p.waitForURL(/aiplatform\/order/, { timeout: 15000 });
+    await p.waitForURL(/\/workbench/, { timeout: 15000 });
     await p.goto(`${BASE}/aiplatform/provider/account`);
     await p.locator(ROW).first().waitFor({ timeout: 15000 });
     await sleep(600);

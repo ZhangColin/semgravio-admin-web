@@ -35,6 +35,12 @@ export function setupElegantRouter() {
         meta.constant = true;
       }
 
+      // 工作台（#134）：静态回退路由保留原首页元信息（图标/排序）——动态模式以 /menus/my 下发为准
+      if (key === 'workbench') {
+        meta.icon = 'mdi:monitor-dashboard';
+        meta.order = 1;
+      }
+
       return meta;
     }
   });

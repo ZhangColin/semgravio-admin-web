@@ -226,7 +226,7 @@ const local: App.I18n.Schema = {
     404: '页面不存在',
     500: '服务器错误',
     'iframe-page': '外链页面',
-    home: '首页',
+    workbench: '工作台',
     manage: '系统管理',
     manage_user: '用户管理',
     manage_role: '角色管理',
@@ -321,34 +321,63 @@ const local: App.I18n.Schema = {
         title: '绑定微信'
       }
     },
-    home: {
-      branchDesc:
-        '为了方便大家开发和更新合并，我们对main分支的代码进行了精简，只保留了首页菜单，其余内容已移至example分支进行维护。预览地址显示的内容即为example分支的内容。',
-      greeting: '早安，{userName}, 今天又是充满活力的一天!',
-      weatherDesc: '今日多云转晴，20℃ - 25℃!',
-      projectCount: '项目数',
-      todo: '待办',
-      message: '消息',
-      downloadCount: '下载量',
-      registerCount: '注册量',
-      schedule: '作息安排',
-      study: '学习',
-      work: '工作',
-      rest: '休息',
-      entertainment: '娱乐',
-      visitCount: '访问量',
-      turnover: '成交额',
-      dealCount: '成交量',
-      projectNews: {
-        title: '项目动态',
-        moreNews: '更多动态',
-        desc1: 'Soybean 在2021年5月28日创建了开源项目 soybean-admin!',
-        desc2: 'Yanbowe 向 soybean-admin 提交了一个bug，多标签栏不会自适应。',
-        desc3: 'Soybean 准备为 soybean-admin 的发布做充分的准备工作!',
-        desc4: 'Soybean 正在忙于为soybean-admin写项目说明文档！',
-        desc5: 'Soybean 刚才把工作台页面随便写了一些，凑合能看了！'
+    workbench: {
+      title: '工作台',
+      generatedAt: '数据生成于',
+      loadError: '工作台数据加载失败',
+      entry: '查看全部',
+      empty: '暂无待办',
+      degradedTitle: '来源不可用，已降级',
+      quick: {
+        title: '快捷入口',
+        user: '平台用户',
+        project: '项目',
+        billing: '余额与流水',
+        order: '订单',
+        contract: '合同',
+        providerAccount: '供应商账号',
+        resource: '资源面'
       },
-      creativity: '创意'
+      error: {
+        httpStatus: 'HTTP 状态',
+        code: '业务码',
+        message: '消息'
+      },
+      block: {
+        pendingPaymentVouchers: '待核验付款凭证',
+        pendingSedimentDrafts: '待审核数据标注',
+        providerBalanceAlerts: '供应商余额告警',
+        resourceAnomalies: '资源异常',
+        keepRunningStartingProjects: '保持运行启动中项目',
+        inProgressContractsOrders: '处理中合同 / 订单',
+        contracts: '处理中合同',
+        orders: '处理中订单'
+      },
+      resource: {
+        unsampled: '未采样',
+        sampledAt: '采样时刻',
+        orphanContainer: '无主容器',
+        orphanVolume: '无主卷',
+        lostWorkspace: '在册失联'
+      },
+      field: {
+        project: '项目',
+        owner: '归属',
+        status: '状态',
+        containerStatus: '容器状态',
+        contractNo: '合同号',
+        orderId: '订单号',
+        amount: '金额',
+        payable: '待付',
+        nodeName: '节点',
+        submittedAt: '提交时间',
+        createdAt: '创建时间',
+        balance: '余额',
+        threshold: '阈值',
+        checkedAt: '查询时间',
+        low: '低余额',
+        red: '标红'
+      }
     },
     manage: {
       common: {
