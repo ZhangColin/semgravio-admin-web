@@ -1,11 +1,17 @@
 /**
- * AI 平台付款核验域 E2E（#89 验收；#140 订单详情独立页改造）——headless Chrome + page.route 全量 mock
- * （fixtures 派生自 admin :8081 `/v3/api-docs`，见 support/payment-fixtures.mjs）。
+ * AI 平台付款核验域 E2E（#89 验收；#140 订单详情独立页改造；#142 待核验付款清单页）——headless Chrome
+ * + page.route 全量 mock（fixtures 派生自 admin :8081 `/v3/api-docs`，见 support/payment-fixtures.mjs）。
  *
  * #140 变更：订单详情抽屉改独立页 `/aiplatform/order/:orderId`——付款核验签内嵌为该页第二签
  * （`?tab=payment` 直达）；计划详情顶层新增 projectId/projectName 与归属人四字段（项目名可点跳
  * 项目详情、账号可点跳用户详情）；到账核验（payment:verify）加 warning 二次确认；`nodeId`
  * query 定位目标节点高亮；写码门控 `payment:write`（录入／打回）、`payment:verify`（核验）。
+ *
+ * #142 变更：新增非菜单本地路由 `/aiplatform/payment/pending`（待核验付款清单，`payment:read`
+ * 门控）：读 `GET /payment-nodes/pending` 分页 1-based、服务端 submittedAt 升序原样呈现不重排；
+ * 行字段齐全（金额元、时间格式化、节点表无写按钮）；行点击直达订单详情付款核验签（
+ * `?tab=payment&nodeId=` 定位）；项目名／账户名可点击跳详情（访客不可点）；空页 200 空态；
+ * 无读码零请求 403；`?orderId=&nodeId=`（工作台条目口径）高亮目标行；返回工作台＋面包屑三级。
  *
  * 覆盖：切签挂载即加载/无计划 404 ORD_036 面板缺席＋toast 透传/计划详情三段全量（概览 contractNo
  * mono·总额·累计＋顶层项目/归属人/节点表五态 statusName 直读＋附言码 mono＋开工门 tag＋部分核到账·
@@ -13,7 +19,8 @@
  * modal（元转分＋arrivedAt ISO＋凭证清单选＋channelRefNo＋basis——二次确认后提交；足额自动转已到账＝
  * harness 累计核到账模拟）/打回 basis-only/凭证下载（无信封二进制＋Content-Disposition）/节点录入
  * 整组替换（空计划首录·重录按钮切换·附言码自合同号定格）/失败注入 400 ORD_041＋409 ORD_044 透传／
- * 三写权限码门控（缺码零按钮零写请求）。
+ * 三写权限码门控（缺码零按钮零写请求）／待核验清单（字段／分页／定序／空态／行跳转与 nodeId 定位／
+ * 关联跳转／读码门控／查询定位高亮）。
  *
  * 前置：dev server 跑在 :3001（`pnpm dev`）。运行：`node e2e/payment.e2e.mjs`。
  */
@@ -403,6 +410,232 @@ async function main() {
       );
     }
   );
+
+  /* ================= 11. 待核验付款清单页（#142，/aiplatform/payment/pending） ================= */
+  const PENDING_PATH = '/aiplatform/payment/pending';
+  const PENDING_CALL = '/aiplatform/payment-nodes/pending';
+  const PENDING_EXPECTED_PAGE1_CONTRACTS = [
+    'SG-8K2QPD',
+    'SG-PD02',
+    'SG-PD03',
+    'SG-PD04',
+    'SG-PD05',
+    'SG-PD06',
+    'SG-PD07',
+    'SG-PD08',
+    'SG-PD09',
+    'SG-PD10'
+  ];
+  const pendingCallsOf = mock => mock.calls.filter(c => c.method === 'GET' && c.path === PENDING_CALL);
+  const pendingRows = p => p.locator('.pending-payment-table .n-data-table-tbody .n-data-table-tr');
+  const pendingContractNos = async p =>
+    (await p.locator('.pending-payment-table .pending-contract-no').allInnerTexts()).map(text => text.trim());
+
+  /** 独立上下文跑待核验清单（可覆盖待核验节点 fixtures／权限；payment 计划用导入快照克隆防串味）。 */
+  async function withPendingContext({ pending, permissions } = {}, run) {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    try {
+      const p = await ctx.newPage();
+      p.on('pageerror', err => console.log('  [pageerror]', err.message.split('\n')[0]));
+      const paymentOverride = { ...freshPaymentFixtures() };
+      if (pending !== undefined) paymentOverride.PENDING_PAYMENT_NODES = pending;
+      const mock = await installAiplatformMocks(p, {
+        order: orderFixtures,
+        payment: paymentOverride,
+        project: projectFixtures,
+        user: userFixtures,
+        ...(permissions ? { authOverride: { roleCodes: ['OPERATOR'], permissions } } : {})
+      });
+      await login(p);
+      await run(p, mock);
+    } finally {
+      await ctx.close();
+    }
+  }
+
+  // 11a. 清单全量：直达／标题／面包屑／分页 1-based／服务端定序不重排／字段／跳转
+  await withPendingContext({}, async (p, mock) => {
+    await p.goto(`${BASE}${PENDING_PATH}`);
+    await p.locator('.pending-payment-page').waitFor({ timeout: 15000 });
+    await pendingRows(p).first().waitFor({ timeout: 15000 });
+    h.check('待核验清单：/aiplatform/payment/pending 可直达', new URL(p.url()).pathname === PENDING_PATH);
+    h.check(
+      '待核验清单：标题（待核验付款清单）',
+      (await p.locator('.pending-payment-title').innerText()).trim() === '待核验付款清单'
+    );
+    const pendingCrumb = ((await p.locator('.n-breadcrumb').first().innerText().catch(() => '')) ?? '').trim();
+    h.check(
+      '待核验清单：面包屑 AI 平台 → 资金与成本 → 待核验付款清单',
+      pendingCrumb.includes('AI 平台') &&
+        pendingCrumb.includes('资金与成本') &&
+        pendingCrumb.includes('待核验付款清单'),
+      pendingCrumb
+    );
+    const firstPendingCall = mock.calls.find(c => c.method === 'GET' && c.path === PENDING_CALL);
+    const firstPendingQ = new URLSearchParams(firstPendingCall?.query ?? '');
+    h.check(
+      '待核验清单：首屏 GET /payment-nodes/pending 1 次（page=1&size=10，1-based 直传）',
+      pendingCallsOf(mock).length === 1 && firstPendingQ.get('page') === '1' && firstPendingQ.get('size') === '10',
+      `calls=${pendingCallsOf(mock).length}, query=${firstPendingCall?.query}`
+    );
+    const rows = pendingRows(p);
+    h.check('待核验清单：第 1 页渲染 10 行（total=12）', (await rows.count()) === 10, `实际 ${await rows.count()}`);
+    const page1Contracts = await pendingContractNos(p);
+    h.check(
+      '待核验清单：服务端 submittedAt 升序原样呈现不重排（SG-8K2QPD → … → SG-PD10）',
+      JSON.stringify(page1Contracts) === JSON.stringify(PENDING_EXPECTED_PAGE1_CONTRACTS),
+      JSON.stringify(page1Contracts)
+    );
+
+    // 字段齐全（首行＝最旧：订单 0010／二期进度款）
+    const firstRow = rows.filter({ hasText: 'SG-8K2QPD' });
+    const cellText = async selector => (await firstRow.locator(selector).innerText()).trim();
+    h.check(
+      '待核验首行：订单号／合同号／节点名／节点 ID 齐全',
+      (await cellText('.pending-order-id')) === '7393120209100500010' &&
+        (await cellText('.pending-contract-no')) === 'SG-8K2QPD' &&
+        (await cellText('.pending-node-name')) === '二期进度款' &&
+        (await cellText('.pending-node-id')) === '7398110209101200032'
+    );
+    h.check(
+      '待核验首行：金额按元（应付 ¥200.00 / 累计核到账 ¥80.00 / 还需 ¥120.00）',
+      (await cellText('.pending-amount')) === '¥200.00' &&
+        (await cellText('.pending-settled')) === '¥80.00' &&
+        (await cellText('.pending-remaining')) === '¥120.00'
+    );
+    h.check(
+      '待核验首行：凭证张数 2＋提交时间格式化（2026-10-12 09:00:00）',
+      (await cellText('.pending-voucher-count')) === '2' &&
+        (await cellText('.pending-submitted-at')) === '2026-10-12 09:00:00'
+    );
+    h.check(
+      '待核验首行：项目名／归属账号可点击',
+      (await firstRow.locator('.pending-project-link').innerText()).trim() === '校园社团招新小程序' &&
+        (await firstRow.locator('.pending-owner-link').innerText()).trim() === '赵六'
+    );
+    // 访客行（SG-PD02）不可点、展示 ownerKindName；项目缺档行（SG-PD03）显 -
+    const guestRow = rows.filter({ hasText: 'SG-PD02' });
+    const missingProjectRow = rows.filter({ hasText: 'SG-PD03' });
+    h.check(
+      '待核验访客行：归属显示「访客」且无账户链接（不可点）',
+      (await guestRow.locator('.pending-owner-link').count()) === 0 &&
+        (await guestRow.locator('.pending-owner-guest').innerText()).trim() === '访客' &&
+        (await guestRow.locator('.pending-project-link').innerText()).trim() === '宠物店官网'
+    );
+    h.check(
+      '待核验项目缺档行：projectName=null 如实显 -（无项目链接）',
+      (await missingProjectRow.locator('.pending-project-link').count()) === 0 &&
+        (await missingProjectRow.locator('.pending-project-name').innerText()).trim() === '-'
+    );
+    h.check(
+      '待核验清单：无写按钮（核验／打回在订单付款核验签完成）',
+      (await p.getByRole('button', { name: /录入付款节点|重录付款节点|到账核验|打回/ }).count()) === 0
+    );
+
+    // 分页：第 2 页 2 行（page=2&size=10 1-based）
+    await p.locator('.n-pagination-item').filter({ hasText: '2' }).first().click();
+    await p.locator('.pending-contract-no').filter({ hasText: 'SG-PD11' }).waitFor({ timeout: 5000 });
+    const page2Call = pendingCallsOf(mock).findLast(c => new URLSearchParams(c.query).get('page') === '2');
+    const page2Q = new URLSearchParams(page2Call?.query ?? '');
+    const page2Contracts = await pendingContractNos(p);
+    h.check(
+      '待核验清单：翻第 2 页（page=2&size=10，余 SG-PD11 → SG-PD12 两行）',
+      page2Q.get('page') === '2' &&
+        page2Q.get('size') === '10' &&
+        (await rows.count()) === 2 &&
+        JSON.stringify(page2Contracts) === JSON.stringify(['SG-PD11', 'SG-PD12']),
+      `query=${page2Call?.query}, rows=${JSON.stringify(page2Contracts)}`
+    );
+    await p.locator('.n-pagination-item').filter({ hasText: '1' }).first().click();
+    await p.locator('.pending-contract-no').filter({ hasText: 'SG-8K2QPD' }).waitFor({ timeout: 5000 });
+
+    // 行点击 → 订单详情付款核验签（?tab=payment&nodeId= 定位高亮）
+    await rows.filter({ hasText: 'SG-8K2QPD' }).locator('.pending-node-name').click();
+    await p.waitForURL(url => url.pathname === `/aiplatform/order/${RICH_ORDER_ID}`, { timeout: 15000 });
+    const orderJumpUrl = new URL(p.url());
+    h.check(
+      '待核验行点击：跳订单详情付款核验签并带 tab=payment&nodeId',
+      orderJumpUrl.searchParams.get('tab') === 'payment' &&
+        orderJumpUrl.searchParams.get('nodeId') === NODE_PARTIAL.id,
+      p.url()
+    );
+    await p.locator('.payment-node-table').waitFor({ timeout: 15000 });
+    await p.locator('.payment-node-row--target').waitFor({ timeout: 5000 });
+    h.check(
+      '待核验行点击：订单付款核验签高亮定位目标节点（二期进度款）',
+      (await p.locator('.payment-node-row--target').count()) === 1 &&
+        (await p.locator('.payment-node-row--target').innerText()).includes('二期进度款')
+    );
+
+    // 项目名可点击 → 项目详情
+    await p.goto(`${BASE}${PENDING_PATH}`);
+    await pendingRows(p).first().waitFor({ timeout: 15000 });
+    await pendingRows(p).first().locator('.pending-project-link').click();
+    await p.waitForURL(/\/aiplatform\/project\/7392120209100500010$/, { timeout: 15000 });
+    await p.locator('.aiplatform-project-detail-page').waitFor({ timeout: 15000 });
+    h.check('待核验清单项目名点击跳项目详情', new URL(p.url()).pathname === '/aiplatform/project/7392120209100500010');
+
+    // 归属账号可点击 → 用户详情
+    await p.goto(`${BASE}${PENDING_PATH}`);
+    await pendingRows(p).first().waitFor({ timeout: 15000 });
+    await pendingRows(p).first().locator('.pending-owner-link').click();
+    await p.waitForURL(/\/aiplatform\/user\/7395120209080100001$/, { timeout: 15000 });
+    await p.locator('.aiplatform-user-detail-page').waitFor({ timeout: 15000 });
+    h.check('待核验清单归属账号点击跳平台用户详情', new URL(p.url()).pathname === '/aiplatform/user/7395120209080100001');
+
+    // 工作台条目口径：?orderId=&nodeId= 高亮目标行
+    await p.goto(`${BASE}${PENDING_PATH}?orderId=${RICH_ORDER_ID}&nodeId=${NODE_PARTIAL.id}`);
+    const targetPendingRow = p.locator('.pending-payment-row--target');
+    await targetPendingRow.waitFor({ timeout: 15000 });
+    h.check(
+      '待核验清单 ?orderId=&nodeId=（工作台条目口径）高亮定位目标行',
+      (await targetPendingRow.count()) === 1 && (await targetPendingRow.innerText()).includes('SG-8K2QPD')
+    );
+
+    // 返回 → 工作台
+    await p.locator('.pending-payment-back-btn').click();
+    await p.waitForURL(url => url.pathname === '/workbench', { timeout: 15000 });
+    h.check('待核验清单返回按钮回工作台', new URL(p.url()).pathname === '/workbench');
+  });
+
+  // 11b. 空态（空页 200——无待核验节点）
+  await withPendingContext({ pending: [] }, async (p, mock) => {
+    await p.goto(`${BASE}${PENDING_PATH}`);
+    await p.locator('.pending-payment-page').waitFor({ timeout: 15000 });
+    await p.locator('.pending-payment-empty').waitFor({ timeout: 10000 });
+    h.check(
+      '待核验清单空态：空页 200 显示「暂无待核验付款节点」且零行',
+      (await p.locator('.pending-payment-empty').innerText()).includes('暂无待核验付款节点') &&
+        (await pendingRows(p).count()) === 0
+    );
+    h.check('待核验清单空态：读口仍发 1 次 GET', pendingCallsOf(mock).length === 1);
+  });
+
+  // 11c. 读码门控：无 payment:read → 不发请求、403 无权提示（含权限码）
+  await withPendingContext({ permissions: ['admin:aiplatform:order:read'] }, async (p, mock) => {
+    await p.goto(`${BASE}${PENDING_PATH}`);
+    await p.locator('.pending-payment-denied').waitFor({ timeout: 10000 });
+    h.check(
+      '待核验清单无 payment:read：403 无权提示含权限码',
+      (await p.locator('.pending-payment-denied').innerText()).includes('admin:aiplatform:payment:read')
+    );
+    h.check('待核验清单无 payment:read：读口零请求', pendingCallsOf(mock).length === 0);
+  });
+
+  // 11d. 仅 payment:read：清单可读（不因缺写码不可见），无写按钮、零写请求
+  await withPendingContext({ permissions: ['admin:aiplatform:payment:read'] }, async (p, mock) => {
+    await p.goto(`${BASE}${PENDING_PATH}`);
+    await pendingRows(p).first().waitFor({ timeout: 15000 });
+    h.check(
+      '待核验清单仅 payment:read：清单正常渲染且无写按钮',
+      (await pendingRows(p).count()) === 10 &&
+        (await p.getByRole('button', { name: /录入付款节点|重录付款节点|到账核验|打回/ }).count()) === 0
+    );
+    h.check(
+      '待核验清单仅 payment:read：零写请求',
+      mock.calls.every(c => !(c.method === 'POST' && c.path.startsWith('/aiplatform')))
+    );
+  });
 }
 
 main()

@@ -282,6 +282,236 @@ export const PAYMENT_PLANS = {
   }
 };
 
+/**
+ * 待核验付款节点清单（#142，GET /payment-nodes/pending 行形状＝AiplatformPendingPaymentNodeWireResponse）：
+ * 12 行跨两页（size=10：第 1 页 10 行＋第 2 页 2 行），**文件内刻意乱序**——harness 按服务端口径
+ * submittedAt 升序（同刻 nodeId 升序）排序后 1-based 切片，端侧应原样呈现不重排。
+ *
+ * 覆盖矩阵：账号归属首行（挂订单 ……0010／项目 ……0010／用户 赵六，行点击→订单详情付款核验签带
+ * nodeId 定位）、访客归属两件空（ownerKind=2 不可点）、项目缺档 projectName=null（显 -）、
+ * 部分已核到账（amount/settled/remaining 分→元）、多张凭证（voucherCount）。
+ *
+ * 服务端定序（submittedAt 升序）：SG-8K2QPD → SG-PD02 → … → SG-PD10（第 1 页）→ SG-PD11 → SG-PD12（第 2 页）。
+ */
+export const PENDING_PAYMENT_NODES = [
+  // R5（2026-10-16）
+  {
+    orderId: '7393120209100200014',
+    projectId: '7392120209092000006',
+    projectName: '英语晨读陪练',
+    ownerAccountId: '7395120209080100002',
+    ownerDisplayName: '王十二',
+    ownerKind: 1,
+    ownerKindName: '账号',
+    contractNo: 'SG-PD05',
+    nodeId: '7398110209101300105',
+    nodeName: '验收款',
+    amount: '45000',
+    settledAmount: '15000',
+    remainingAmount: '30000',
+    voucherCount: 3,
+    submittedAt: '2026-10-16T10:00:00'
+  },
+  // R11（2026-10-22，第 2 页首行）
+  {
+    orderId: '7393120209100200020',
+    projectId: '7392120209082800001',
+    projectName: '作文批改引擎',
+    ownerAccountId: '7395120209080100008',
+    ownerDisplayName: '郑十一',
+    ownerKind: 1,
+    ownerKindName: '账号',
+    contractNo: 'SG-PD11',
+    nodeId: '7398110209101300111',
+    nodeName: '首期款',
+    amount: '99000',
+    settledAmount: '0',
+    remainingAmount: '99000',
+    voucherCount: 1,
+    submittedAt: '2026-10-22T10:00:00'
+  },
+  // R1（2026-10-12，最旧·首行靶）
+  {
+    orderId: '7393120209100500010',
+    projectId: '7392120209100500010',
+    projectName: '校园社团招新小程序',
+    ownerAccountId: '7395120209080100001',
+    ownerDisplayName: '赵六',
+    ownerKind: 1,
+    ownerKindName: '账号',
+    contractNo: 'SG-8K2QPD',
+    nodeId: '7398110209101200032',
+    nodeName: '二期进度款',
+    amount: '20000',
+    settledAmount: '8000',
+    remainingAmount: '12000',
+    voucherCount: 2,
+    submittedAt: '2026-10-12T09:00:00'
+  },
+  // R8（2026-10-19）
+  {
+    orderId: '7393120209100200017',
+    projectId: '7392120209091000004',
+    projectName: '班会课素材生成器',
+    ownerAccountId: '7395120209080100001',
+    ownerDisplayName: '赵六',
+    ownerKind: 1,
+    ownerKindName: '账号',
+    contractNo: 'SG-PD08',
+    nodeId: '7398110209101300108',
+    nodeName: '资料费',
+    amount: '15000',
+    settledAmount: '5000',
+    remainingAmount: '10000',
+    voucherCount: 2,
+    submittedAt: '2026-10-19T10:00:00'
+  },
+  // R3（2026-10-14，项目缺档 null 靶）
+  {
+    orderId: '7393120209100200012',
+    projectId: '7392120209090100003',
+    projectName: null,
+    ownerAccountId: '7395120209080100002',
+    ownerDisplayName: '王十二',
+    ownerKind: 1,
+    ownerKindName: '账号',
+    contractNo: 'SG-PD03',
+    nodeId: '7398110209101300103',
+    nodeName: '首期款',
+    amount: '580000',
+    settledAmount: '100000',
+    remainingAmount: '480000',
+    voucherCount: 2,
+    submittedAt: '2026-10-14T08:30:00'
+  },
+  // R12（2026-10-23，第 2 页次行）
+  {
+    orderId: '7393120209100200021',
+    projectId: '7392120209101200012',
+    projectName: '智能排课助手',
+    ownerAccountId: '7395120209080100002',
+    ownerDisplayName: '王十二',
+    ownerKind: 1,
+    ownerKindName: '账号',
+    contractNo: 'SG-PD12',
+    nodeId: '7398110209101300112',
+    nodeName: '尾款',
+    amount: '46000',
+    settledAmount: '0',
+    remainingAmount: '46000',
+    voucherCount: 1,
+    submittedAt: '2026-10-23T10:00:00'
+  },
+  // R2（2026-10-13，访客归属靶）
+  {
+    orderId: '7393120209100200011',
+    projectId: '7392120209090100002',
+    projectName: '宠物店官网',
+    ownerAccountId: null,
+    ownerDisplayName: null,
+    ownerKind: 2,
+    ownerKindName: '访客',
+    contractNo: 'SG-PD02',
+    nodeId: '7398110209101300102',
+    nodeName: '尾款',
+    amount: '120000',
+    settledAmount: '0',
+    remainingAmount: '120000',
+    voucherCount: 1,
+    submittedAt: '2026-10-13T09:00:00'
+  },
+  // R6（2026-10-17）
+  {
+    orderId: '7393120209100200015',
+    projectId: '7392120209092800008',
+    projectName: '家校沟通助手',
+    ownerAccountId: null,
+    ownerDisplayName: null,
+    ownerKind: 2,
+    ownerKindName: '访客',
+    contractNo: 'SG-PD06',
+    nodeId: '7398110209101300106',
+    nodeName: '尾款',
+    amount: '60000',
+    settledAmount: '0',
+    remainingAmount: '60000',
+    voucherCount: 1,
+    submittedAt: '2026-10-17T10:00:00'
+  },
+  // R9（2026-10-20）
+  {
+    orderId: '7393120209100200018',
+    projectId: '7392120209090500003',
+    projectName: '错题本同步工具',
+    ownerAccountId: null,
+    ownerDisplayName: null,
+    ownerKind: 2,
+    ownerKindName: '访客',
+    contractNo: 'SG-PD09',
+    nodeId: '7398110209101300109',
+    nodeName: '加急费',
+    amount: '9000',
+    settledAmount: '0',
+    remainingAmount: '9000',
+    voucherCount: 1,
+    submittedAt: '2026-10-20T10:00:00'
+  },
+  // R4（2026-10-15）
+  {
+    orderId: '7393120209100200013',
+    projectId: '7392120209092500007',
+    projectName: '口算天天练',
+    ownerAccountId: '7395120209080100008',
+    ownerDisplayName: '郑十一',
+    ownerKind: 1,
+    ownerKindName: '账号',
+    contractNo: 'SG-PD04',
+    nodeId: '7398110209101300104',
+    nodeName: '首期进度款',
+    amount: '88000',
+    settledAmount: '0',
+    remainingAmount: '88000',
+    voucherCount: 1,
+    submittedAt: '2026-10-15T10:00:00'
+  },
+  // R10（2026-10-21）
+  {
+    orderId: '7393120209100200019',
+    projectId: '7392120209090100002',
+    projectName: '听力训练助手',
+    ownerAccountId: '7395120209080100002',
+    ownerDisplayName: '王十二',
+    ownerKind: 1,
+    ownerKindName: '账号',
+    contractNo: 'SG-PD10',
+    nodeId: '7398110209101300110',
+    nodeName: '尾款',
+    amount: '70000',
+    settledAmount: '20000',
+    remainingAmount: '50000',
+    voucherCount: 2,
+    submittedAt: '2026-10-21T10:00:00'
+  },
+  // R7（2026-10-18）
+  {
+    orderId: '7393120209100200016',
+    projectId: '7392120209091500005',
+    projectName: '实验报告批改助手',
+    ownerAccountId: '7395120209080100008',
+    ownerDisplayName: '郑十一',
+    ownerKind: 1,
+    ownerKindName: '账号',
+    contractNo: 'SG-PD07',
+    nodeId: '7398110209101300107',
+    nodeName: '质保金',
+    amount: '30000',
+    settledAmount: '0',
+    remainingAmount: '30000',
+    voucherCount: 1,
+    submittedAt: '2026-10-18T10:00:00'
+  }
+];
+
 /** 录入后节点 id 派生（harness applyPaymentNodes 生成行——TSID 形串递增）。 */
 let enteredNodeSeq = 100;
 export function nextEnteredNodeId() {

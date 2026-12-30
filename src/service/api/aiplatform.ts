@@ -793,7 +793,23 @@ export function fetchGetAiplatformModelConfigCandidateTraces(configKey: string) 
  * 无统一顶层路径，照 provider 路由原形挂 orders/{orderId} 与 payment-vouchers）。
  * 节点五态/全额判定/打回守卫/重录窗口全由 provider 裁决（ORD_03x/04x 数字码透传不判码）；
  * 三写回执＝PaymentPlan 现值（不含 trails/history 全量）——不消费：toast＋回读 detail。
- * #140：计划详情顶层补 projectId/projectName 与归属人四字段（经所属订单换算）。 ---- */
+ * #140：计划详情顶层补 projectId/projectName 与归属人四字段（经所属订单换算）。
+ * #142：新增待核验付款节点清单（跨订单读口，挂 /payment-nodes/pending——本地非菜单页
+ * `/aiplatform/payment/pending` 消费；分页 1-based，submittedAt 升序服务端定死）。 ---- */
+
+/**
+ * GET /aiplatform/payment-nodes/pending——待核验付款节点清单（跨订单活跃计划中「线下转账待核验」
+ * 节点；`payment:read` 共用）。分页 1-based 直传，`total` 即待核验计数（Long→string）；服务端按
+ * 最近一张凭证上传时间 submittedAt 升序（等待最久在前，同刻 nodeId 升序，端侧不重排）；无待核验
+ * 节点空页 200。
+ */
+export function fetchGetAiplatformPendingPaymentNodes(params: Api.Aiplatform.PendingPaymentNodeSearchParams) {
+  return request<Api.Common.PageResponse<Api.Aiplatform.PendingPaymentNodeRow>>({
+    url: '/aiplatform/payment-nodes/pending',
+    method: 'get',
+    params
+  });
+}
 
 /** GET /aiplatform/orders/{orderId}/payment-plan——计划详情三段（plan 活跃计划全量＋trails 留痕时间线新→旧跨节点＋history 历史计划行）。订单无计划（尚无合同）404 ORD_036 → 面板缺席（NEmpty，prd-pane 先例）。 */
 export function fetchGetAiplatformPaymentPlan(orderId: string) {

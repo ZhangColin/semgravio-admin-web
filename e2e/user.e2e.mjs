@@ -320,7 +320,11 @@ async function main() {
     /* ---- 2.4 切签写回 query → 操作记录页签（谁／何时／做了什么／前后余额／detail） ---- */
     await page.locator('.n-tabs-tab').filter({ hasText: '操作记录' }).click();
     await page.locator('.user-actions-table tbody tr').first().waitFor({ timeout: 15000 });
-    h.check('切到操作记录写回 query ?tab=actions', new URL(page.url()).searchParams.get('tab') === 'actions');
+    // 切签先置 activeTab 挂载签面、router.replace 写 query 异步落定（data 秒回时行先于 URL 就绪）——轮询等写回
+    h.check(
+      '切到操作记录写回 query ?tab=actions',
+      await waitFor(() => new URL(page.url()).searchParams.get('tab') === 'actions')
+    );
     const actionCells = await rowCells(page, '.user-actions-table tbody tr');
     h.check('操作记录 3 行新在前', actionCells.length === 3, `实际 ${actionCells.length}`);
     h.check(

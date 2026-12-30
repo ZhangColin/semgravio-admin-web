@@ -3226,12 +3226,22 @@ export async function installAiplatformMocks(page, fixtures) {
       }
     }
 
-    // ---- 付款核验域（#89；5 端点——计划详情读＋节点录入/核验/打回三写口＋凭证内容直出。
+    // ---- 付款核验域（#89；#140 计划详情顶层项目/归属人；#142 待核验清单第 6 端点——6 端点：计划详情读＋
+    // 待核验节点清单读＋节点录入/核验/打回三写口＋凭证内容直出。
     // 守卫族 ORD_036/037/038/039/041/042/045 自然裁决＋failNext 注入（409 ORD_044 重录窗口/
     // 400 ORD_041 核验无效——写失败代表样 409/400）；plan/trails 就地变异——签内回读均拿到新事实）----
     if (fixtures.payment) {
       const ordPay = (status, code, message) => ordError(route, status, code, message);
       const planOf = orderId => fixtures.payment.PAYMENT_PLANS[orderId] ?? null;
+      // 待核验节点清单（#142）：跨订单分页 1-based；服务端定序 submittedAt 升序（同刻 nodeId 升序）
+      // ——fixtures 乱序存放，mock 排序后切片（端侧应原样呈现不重排）；空清单＝空页 200。
+      if (path === '/aiplatform/payment-nodes/pending' && method === 'GET') {
+        const rows = [...(fixtures.payment.PENDING_PAYMENT_NODES ?? [])].sort((a, b) => {
+          if (a.submittedAt !== b.submittedAt) return a.submittedAt < b.submittedAt ? -1 : 1;
+          return String(a.nodeId).localeCompare(String(b.nodeId));
+        });
+        return json(route, 200, paginate(rows, url.searchParams));
+      }
       const planMatch = path.match(/^\/aiplatform\/orders\/([^/]+)\/payment-plan$/);
       if (planMatch && method === 'GET') {
         const d = planOf(planMatch[1]);

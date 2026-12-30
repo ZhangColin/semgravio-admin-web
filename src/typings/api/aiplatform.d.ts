@@ -2845,6 +2845,15 @@ declare namespace Api {
       submittedAt: string;
     }
 
+    /**
+     * GET /payment-nodes/pending 查询参数（分页 1-based 直传；无筛选维度——跨订单活跃计划中
+     * 「线下转账待核验」节点，排序服务端定死 submittedAt 升序不开放）。
+     */
+    interface PendingPaymentNodeSearchParams {
+      page: number;
+      size: number;
+    }
+
     /** 资源异常明细行：kind 1=无主容器 2=无主卷 3=在册失联；count 为 Long → JSON string。 */
     interface WorkbenchResourceAnomalyItem {
       kind: 1 | 2 | 3;

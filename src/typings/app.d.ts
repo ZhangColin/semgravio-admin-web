@@ -1426,6 +1426,24 @@ declare namespace App {
           };
           payment: {
             tab: string;
+            pendingTitle: string;
+            pendingBack: string;
+            pendingNoPermission: string;
+            pendingListTitle: string;
+            pendingEmpty: string;
+            pendingColumn: {
+              orderId: string;
+              projectName: string;
+              owner: string;
+              contractNo: string;
+              nodeName: string;
+              nodeId: string;
+              amount: string;
+              settledAmount: string;
+              remainingAmount: string;
+              voucherCount: string;
+              submittedAt: string;
+            };
             empty: string;
             overview: string;
             projectName: string;

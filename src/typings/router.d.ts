@@ -1,5 +1,17 @@
 import 'vue-router';
 
+/**
+ * AI 平台二级菜单目录键（#135 菜单树目录节点——不是可导航路由，不进 RouteKey）。
+ * 非菜单本地页可把 `meta.activeMenu` 指向目录键，配合路由名 `<目录键>_<后缀>` 由全局面包屑
+ * 拼出「AI 平台 → 目录 → 页」层级（#142 待核验付款清单先例）。
+ */
+type AiplatformMenuDirectoryKey =
+  | 'aiplatform_operation'
+  | 'aiplatform_finance'
+  | 'aiplatform_content'
+  | 'aiplatform_config'
+  | 'aiplatform_observability';
+
 declare module 'vue-router' {
   interface RouteMeta {
     /**
@@ -58,7 +70,7 @@ declare module 'vue-router' {
      * @example
      *   the route is "user_detail", if it is set to "user_list", the menu "user_list" will be activated
      */
-    activeMenu?: import('@elegant-router/types').RouteKey | null;
+    activeMenu?: import('@elegant-router/types').RouteKey | AiplatformMenuDirectoryKey | null;
     /**
      * By default, the same route path will use one tab, even with different query, if set true, the route with
      * different query will use different tabs
