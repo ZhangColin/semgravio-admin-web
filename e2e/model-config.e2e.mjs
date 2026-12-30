@@ -55,6 +55,9 @@ async function main() {
   // #134 登录默认落 /workbench（AI 平台目录非当前路径默认折叠）——展开后再断言叶子菜单在场
   await page.locator('#__GLOBAL_SIDER_MENU__').getByText('AI 平台', { exact: true }).first().click();
   await sleep(300);
+  // #135 二级目录分组：展开「平台配置」目录后再断言叶子菜单在场
+  await page.locator('#__GLOBAL_SIDER_MENU__').getByText('平台配置', { exact: true }).first().click();
+  await sleep(300);
   const menuTexts = await page.locator('[role=menuitem], [role=treeitem]').allTextContents();
   h.check('侧栏渲染「模型配置」叶子（V27 改名 280，id 不变）', menuTexts.some(t => t.includes('模型配置')));
   h.check('旧「模型档位」菜单名不在场', menuTexts.every(t => !t.includes('模型档位')));
@@ -266,7 +269,7 @@ async function main() {
   /* ================= 6. 留痕 drawer：时间倒序＋per-trace 回滚（行在＝编辑预填旧值） ================= */
   const drawer = page.locator('.n-drawer');
   await rowByKey(page, 'flash').getByRole('button', { name: /操\s*作/ }).click();
-  await page.locator('.n-dropdown-option', { hasText: '留痕' }).click();
+  await page.locator('.n-dropdown-option:visible', { hasText: '留痕' }).click();
   await drawer.getByText('配置变更留痕').first().waitFor({ timeout: 10000 });
   await sleep(600);
   h.check('留痕走 GET traces', calls.some(c => c.method === 'GET' && c.path === '/aiplatform/model-configs/flash/traces'));
@@ -334,7 +337,7 @@ async function main() {
 
   /* ================= 7. 留痕跨行存活：行删后删除痕仍在，回滚＝创建按旧值预填重建 ================= */
   await rowByKey(page, 'legacy-pro').getByRole('button', { name: /操\s*作/ }).click();
-  await page.locator('.n-dropdown-option', { hasText: '留痕' }).click();
+  await page.locator('.n-dropdown-option:visible', { hasText: '留痕' }).click();
   await drawer.getByText('配置变更留痕').first().waitFor({ timeout: 10000 });
   await sleep(600);
   h.check('legacy-pro 初始两痕（停用→创建）', (await drawer.locator('.n-timeline-item').count()) === 2);

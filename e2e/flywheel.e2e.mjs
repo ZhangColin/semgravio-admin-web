@@ -9,7 +9,7 @@
  * - 自定义分页对象（items/total/page/size＋summary），total 按 JSON string 处理，1-based 翻页与改页大小
  * - 行序服务端定死（项目 id 倒序），表格不开排序（零 sorter、全程零 sort 查询参数）
  * - 空数据返回零值（0 / 0.00）不报错；请求失败 400 原文透传 toast 且无重试死循环
- * - 权限码 `admin:aiplatform:flywheel:read` 门控：无码不发请求且呈现无权提示
+ * - 权限码 `admin:aiplatform:knowledge:read` 门控（#135 飞轮统计并入知识观测读码）：无码不发请求且呈现无权提示
  *
  * 前置：dev server 跑在 :3001（`pnpm dev`）。运行：`node e2e/flywheel.e2e.mjs`。
  */
@@ -82,6 +82,9 @@ async function main() {
   await page.locator('[role=menuitem], [role=treeitem]').first().waitFor({ timeout: 10000 });
   // #134 登录默认落 /workbench（AI 平台目录非当前路径默认折叠）——展开后再断言叶子菜单在场
   await page.locator('#__GLOBAL_SIDER_MENU__').getByText('AI 平台', { exact: true }).first().click();
+  await sleep(300);
+  // #135 二级目录分组：展开「内容与知识」目录后再断言叶子菜单在场
+  await page.locator('#__GLOBAL_SIDER_MENU__').getByText('内容与知识', { exact: true }).first().click();
   await sleep(300);
   const menuItemTexts = await page.locator('[role=menuitem], [role=treeitem]').allTextContents();
   h.check('侧栏渲染「飞轮三个数」叶子（V29 种子 320）', menuItemTexts.some(t => t.includes('飞轮三个数')));
@@ -213,7 +216,7 @@ async function main() {
   h.check('失败后仅发 1 次请求（无重试死循环）', statsCalls().length === countBeforeErr + 1,
     `before=${countBeforeErr}, after=${statsCalls().length}`);
 
-  /* ================= 6. 权限门控（缺 admin:aiplatform:flywheel:read：零请求＋无权提示） ================= */
+  /* ================= 6. 权限门控（缺 admin:aiplatform:knowledge:read：零请求＋无权提示；#135 并入） ================= */
   const noPermContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const noPermPage = await noPermContext.newPage();
   const noPermMock = await installAiplatformMocks(noPermPage, {
@@ -230,10 +233,10 @@ async function main() {
   await noPermPage.getByRole('button', { name: /确\s*认/ }).click();
   await noPermPage.waitForURL(/\/workbench/, { timeout: 15000 });
   await noPermPage.goto(`${BASE}/aiplatform/flywheel`);
-  await noPermPage.getByText(/admin:aiplatform:flywheel:read/).waitFor({ timeout: 10000 });
+  await noPermPage.getByText(/admin:aiplatform:knowledge:read/).waitFor({ timeout: 10000 });
   await sleep(400);
   const noPermStatsCalls = noPermMock.calls.filter(c => c.path === '/aiplatform/flywheel-stats');
-  h.check('无 flywheel:read 码：零 flywheel-stats 请求且呈现 403 无权提示',
+  h.check('无 knowledge:read 码（飞轮统计并入）：零 flywheel-stats 请求且呈现 403 无权提示',
     noPermStatsCalls.length === 0 && (await noPermPage.locator(WITH_HIT_CARD).count()) === 0,
     `calls=${noPermStatsCalls.length}`);
   await noPermContext.close();

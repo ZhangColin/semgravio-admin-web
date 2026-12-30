@@ -85,6 +85,9 @@ async function main() {
   // #134 登录默认落 /workbench（AI 平台目录非当前路径默认折叠）——展开后再断言叶子菜单在场
   await page.locator('#__GLOBAL_SIDER_MENU__').getByText('AI 平台', { exact: true }).first().click();
   await sleep(300);
+  // #135 二级目录分组：展开「观测与治理」目录后再断言叶子菜单在场
+  await page.locator('#__GLOBAL_SIDER_MENU__').getByText('观测与治理', { exact: true }).first().click();
+  await sleep(300);
   const menuItemTexts = await page.locator('[role=menuitem], [role=treeitem]').allTextContents();
   h.check('侧栏渲染「生成过程统计」叶子（V30 种子 340）', menuItemTexts.some(t => t.includes('生成过程统计')));
 

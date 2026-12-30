@@ -10,7 +10,7 @@
  * - 边缘调用点四把（naming/compaction/classification/refinement；无 precheck；窄体仅 {modelConfigKey}＋显式清空覆盖）；
  * - 工具面两行槽位（标题直读 slotName、不硬编码清单；main＋executor 同名增强工具各自独立；loading 按槽位隔离互不串）；
  *   槽位写口 PUT /agent-tools/{slot}/{toolName} 体含 {enabled}；成功 toast＋清单回读；失败透传 PRJ_034/035/036/037 且受控开关不回弹；
- *   骨架锁死；缺 agent-tool:toggle 码时增强工具禁用。
+ *   骨架锁死；缺 agent-config:write 码时增强工具禁用（#135 工具开关并入该写码）。
  *
  * 前置：dev server 跑在 :3001（`pnpm dev`）。运行：`node e2e/agent-config.e2e.mjs`。
  */
@@ -113,6 +113,9 @@ async function main() {
   await page.locator('[role=menuitem], [role=treeitem]').first().waitFor({ timeout: 10000 });
   // #134 登录默认落 /workbench（AI 平台目录非当前路径默认折叠）——展开后再断言叶子菜单在场
   await page.locator('#__GLOBAL_SIDER_MENU__').getByText('AI 平台', { exact: true }).first().click();
+  await sleep(300);
+  // #135 二级目录分组：展开「平台配置」目录后再断言叶子菜单在场
+  await page.locator('#__GLOBAL_SIDER_MENU__').getByText('平台配置', { exact: true }).first().click();
   await sleep(300);
   const menuItemTexts = await page.locator('[role=menuitem], [role=treeitem]').allTextContents();
   h.check('侧栏渲染「智能体配置」叶子（动态菜单 240）', menuItemTexts.some(t => t.includes('智能体配置')));
@@ -809,7 +812,7 @@ async function main() {
     JSON.stringify(toolPuts.map(c => c.path))
   );
 
-  /* ================= 11. 权限码门控：缺 agent-tool:toggle 码时增强工具禁用 ================= */
+  /* ================= 11. 权限码门控（#135 收拢）：缺 agent-config:write 码时增强工具禁用 ================= */
   const noToggleCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   try {
     const noTogglePage = await noToggleCtx.newPage();
@@ -822,8 +825,6 @@ async function main() {
         permissions: [
           { code: 'admin:aiplatform:order:read', name: 'AI 平台 / 订单查看' },
           { code: 'admin:aiplatform:agent-config:read', name: 'AI 平台 / 智能体配置查看' },
-          { code: 'admin:aiplatform:agent-config:update', name: 'AI 平台 / 智能体配置更新' },
-          { code: 'admin:aiplatform:agent-tool:read', name: 'AI 平台 / 工具面查看' },
           { code: 'admin:aiplatform:model-config:read', name: 'AI 平台 / 模型配置查看' }
         ]
       }
@@ -849,14 +850,14 @@ async function main() {
       enhancementRows.map(async row => (await row.locator('.n-switch--disabled').count()) === 1)
     );
     h.check(
-      '缺 agent-tool:toggle 码：四件增强工具开关均 disabled（不可操作）',
+      '缺 agent-config:write 码（工具开关并入该写码）：四件增强工具开关均 disabled（不可操作）',
       enhancementDisabled.every(Boolean),
       JSON.stringify(enhancementDisabled)
     );
     await enhancementRows[0].locator('.n-switch').click({ force: true }).catch(() => {});
     await sleep(300);
     h.check(
-      '缺 toggle 码点击增强开关零写请求',
+      '缺 agent-config:write 码点击增强开关零写请求',
       noToggleMock.calls.filter(c => c.method === 'PUT' && c.path.startsWith('/aiplatform/agent-tools/')).length === 0
     );
   } finally {

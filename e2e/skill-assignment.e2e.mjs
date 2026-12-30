@@ -79,6 +79,9 @@ async function main() {
   // #134 登录默认落 /workbench（AI 平台目录非当前路径默认折叠）——展开后再断言叶子菜单在场
   await page.locator('#__GLOBAL_SIDER_MENU__').getByText('AI 平台', { exact: true }).first().click();
   await sleep(300);
+  // #135 二级目录分组：展开「平台配置」目录后再断言叶子菜单在场
+  await page.locator('#__GLOBAL_SIDER_MENU__').getByText('平台配置', { exact: true }).first().click();
+  await sleep(300);
   const menuItemTexts = await page.locator('[role=menuitem], [role=treeitem]').allTextContents();
   h.check('侧栏渲染「指派配置」叶子（动态菜单 230）', menuItemTexts.some(t => t.includes('指派配置')));
   h.check('侧栏不再有「草稿审核」叶子（菜单叶 250 已删）', menuItemTexts.every(t => !t.includes('草稿审核')));

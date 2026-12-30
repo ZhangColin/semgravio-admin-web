@@ -72,6 +72,9 @@ async function main() {
   // #134 登录默认落 /workbench（AI 平台目录非当前路径默认折叠）——展开后再断言叶子菜单在场
   await page.locator('#__GLOBAL_SIDER_MENU__').getByText('AI 平台', { exact: true }).first().click();
   await sleep(300);
+  // #135 二级目录分组：展开「观测与治理」目录后再断言叶子菜单在场
+  await page.locator('#__GLOBAL_SIDER_MENU__').getByText('观测与治理', { exact: true }).first().click();
+  await sleep(300);
   const menuItemTexts = await page.locator('[role=menuitem], [role=treeitem]').allTextContents();
   h.check('侧栏渲染「资源面」叶子（V25 种子 300）', menuItemTexts.some(t => t.includes('资源面')));
   // 菜单→路由跳转与 addRoute 时序竞态（#58 坑与定案）——直达 URL 规避

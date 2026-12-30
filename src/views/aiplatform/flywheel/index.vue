@@ -10,7 +10,7 @@
  *   `total` 由 cartisan-web ToStringSerializer 出 JSON string，按 string 读入再转 number 喂分页器。
  * - 分页全链 1-based（默认 page=1, size=20，provider 上界 100）；行序服务端定死＝项目 id 倒序
  *   （sort 参数不镜像，表格不开排序）。
- * - 权限码 `admin:aiplatform:flywheel:read`（无码不发请求、呈现 403 无权提示）。
+ * - 权限码 `admin:aiplatform:knowledge:read`（#135 飞轮统计并入知识观测读码；无码不发请求、呈现 403 无权提示）。
  * - 空数据返回零值不报错；请求失败走 onError 透传 toast。
  */
 import { computed, ref } from 'vue';

@@ -73,6 +73,9 @@ async function main() {
   // #134 登录默认落 /workbench（AI 平台目录非当前路径默认折叠）——展开后再断言叶子菜单在场
   await page.locator('#__GLOBAL_SIDER_MENU__').getByText('AI 平台', { exact: true }).first().click();
   await sleep(300);
+  // #135 二级目录分组：展开「平台配置」目录后再断言叶子菜单在场
+  await page.locator('#__GLOBAL_SIDER_MENU__').getByText('平台配置', { exact: true }).first().click();
+  await sleep(300);
   const menuTexts = await page.locator('[role=menuitem], [role=treeitem]').allTextContents();
   h.check('侧栏渲染「供应商账号」叶子（V31 改名叶 270）', menuTexts.some(t => t.includes('供应商账号')));
   h.check('旧「模型供应商」菜单名不在场', menuTexts.every(t => !t.includes('模型供应商')));
@@ -885,7 +888,7 @@ async function main() {
   await sleep(800);
   h.check('旧 /aiplatform/model/provider 不可达（无供应商账号清单渲染）', (await page.locator(ROW).count()) === 0);
 
-  /* ================= 18. 权限码门控（#124）：三写码各自门控（balance-threshold／balance-refresh／balance-alert-settings） ================= */
+  /* ================= 18. 权限码门控（#124；#135 收拢）：provider-account:write 单写码门控（原 balance-* 三码并入） ================= */
   const BASE_READ_PERMISSIONS = ['admin:aiplatform:order:read', 'admin:aiplatform:provider-account:read'];
   const withPermissions = async (permissions, checkFn) => {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -910,61 +913,47 @@ async function main() {
     }
   };
 
-  // 18a. 仅 balance-threshold：设阈值入口在场；刷新钮与收件邮箱写口隐藏
-  await withPermissions(
-    [...BASE_READ_PERMISSIONS, 'admin:aiplatform:provider-account:balance-threshold'],
-    async tPage => {
-      await tPage.locator(ROW).first().getByRole('button', { name: /操\s*作/ }).click();
-      await sleep(300);
-      const thresholdOptionCount = await tPage.locator('.n-dropdown-option', { hasText: '设阈值' }).count();
-      h.check(
-        '仅 balance-threshold 码：设阈值入口可见（留痕读入口亦可见）',
-        thresholdOptionCount === 1 && (await tPage.locator('.n-dropdown-option', { hasText: '留痕' }).count()) === 1,
-        `threshold option=${thresholdOptionCount}`
-      );
-      h.check(
-        '仅 balance-threshold 码：立即查询余额钮与收件邮箱输入/保存/清空隐藏',
-        (await tPage.getByRole('button', { name: /立即查询余额/ }).count()) === 0 &&
-          (await tPage.getByPlaceholder('告警收件邮箱').count()) === 0 &&
-          (await tPage.locator('.balance-settings-card').getByRole('button', { name: /保\s*存/ }).count()) === 0 &&
-          (await tPage.locator('.balance-settings-card').getByRole('button', { name: /清\s*空/ }).count()) === 0
-      );
-    }
-  );
-
-  // 18b. 仅 balance-refresh：立即查询余额钮在场；收件邮箱写口与设阈值入口隐藏
-  await withPermissions(
-    [...BASE_READ_PERMISSIONS, 'admin:aiplatform:provider-account:balance-refresh'],
-    async rPage => {
-      h.check('仅 balance-refresh 码：立即查询余额钮可见', (await rPage.getByRole('button', { name: /立即查询余额/ }).count()) === 1);
-      h.check(
-        '仅 balance-refresh 码：收件邮箱输入/保存/清空隐藏',
+  // 18a. 仅 read（无 write）：写入口全隐藏（创建／立即查询余额／收件邮箱输入保存清空／行内编辑·设阈值·删除），留痕读入口可见
+  await withPermissions(BASE_READ_PERMISSIONS, async rPage => {
+    h.check(
+      '仅 read 码：立即查询余额钮、创建钮与收件邮箱输入/保存/清空隐藏',
+      (await rPage.getByRole('button', { name: /立即查询余额/ }).count()) === 0 &&
+        (await rPage.getByRole('button', { name: /创建供应商账号/ }).count()) === 0 &&
         (await rPage.getByPlaceholder('告警收件邮箱').count()) === 0 &&
-          (await rPage.locator('.balance-settings-card').getByRole('button', { name: /保\s*存/ }).count()) === 0 &&
-          (await rPage.locator('.balance-settings-card').getByRole('button', { name: /清\s*空/ }).count()) === 0
-      );
-      await rPage.locator(ROW).first().getByRole('button', { name: /操\s*作/ }).click();
-      await sleep(300);
-      h.check('仅 balance-refresh 码：行内设阈值入口隐藏', (await rPage.locator('.n-dropdown-option', { hasText: '设阈值' }).count()) === 0);
-    }
-  );
+        (await rPage.locator('.balance-settings-card').getByRole('button', { name: /保\s*存/ }).count()) === 0 &&
+        (await rPage.locator('.balance-settings-card').getByRole('button', { name: /清\s*空/ }).count()) === 0
+    );
+    await rPage.locator(ROW).first().getByRole('button', { name: /操\s*作/ }).click();
+    await sleep(300);
+    h.check(
+      '仅 read 码：行内编辑/设阈值/删除入口隐藏，留痕读入口可见',
+      (await rPage.locator('.n-dropdown-option', { hasText: '设阈值' }).count()) === 0 &&
+        (await rPage.locator('.n-dropdown-option', { hasText: '编辑' }).count()) === 0 &&
+        (await rPage.locator('.n-dropdown-option', { hasText: '删除' }).count()) === 0 &&
+        (await rPage.locator('.n-dropdown-option', { hasText: '留痕' }).count()) === 1
+    );
+  });
 
-  // 18c. 仅 balance-alert-settings：收件邮箱输入/保存/清空在场；刷新钮与设阈值入口隐藏
-  await withPermissions(
-    [...BASE_READ_PERMISSIONS, 'admin:aiplatform:provider-account:balance-alert-settings'],
-    async sPage => {
-      h.check(
-        '仅 balance-alert-settings 码：收件邮箱输入/保存/清空在场',
-        (await sPage.getByPlaceholder('告警收件邮箱').count()) === 1 &&
-          (await sPage.locator('.balance-settings-card').getByRole('button', { name: /保\s*存/ }).count()) === 1 &&
-          (await sPage.locator('.balance-settings-card').getByRole('button', { name: /清\s*空/ }).count()) === 1
-      );
-      h.check('仅 balance-alert-settings 码：立即查询余额钮隐藏', (await sPage.getByRole('button', { name: /立即查询余额/ }).count()) === 0);
-      await sPage.locator(ROW).first().getByRole('button', { name: /操\s*作/ }).click();
-      await sleep(300);
-      h.check('仅 balance-alert-settings 码：行内设阈值入口隐藏', (await sPage.locator('.n-dropdown-option', { hasText: '设阈值' }).count()) === 0);
-    }
-  );
+  // 18b. read + provider-account:write：创建／立即查询余额／收件邮箱写口／行内编辑·设阈值·删除全在场
+  await withPermissions([...BASE_READ_PERMISSIONS, 'admin:aiplatform:provider-account:write'], async wPage => {
+    h.check(
+      'read + provider-account:write：立即查询余额、创建钮与收件邮箱输入/保存/清空在场',
+      (await wPage.getByRole('button', { name: /立即查询余额/ }).count()) === 1 &&
+        (await wPage.getByRole('button', { name: /创建供应商账号/ }).count()) === 1 &&
+        (await wPage.getByPlaceholder('告警收件邮箱').count()) === 1 &&
+        (await wPage.locator('.balance-settings-card').getByRole('button', { name: /保\s*存/ }).count()) === 1 &&
+        (await wPage.locator('.balance-settings-card').getByRole('button', { name: /清\s*空/ }).count()) === 1
+    );
+    await wPage.locator(ROW).first().getByRole('button', { name: /操\s*作/ }).click();
+    await sleep(300);
+    h.check(
+      'read + provider-account:write：行内编辑/设阈值/删除/留痕入口全在场',
+      (await wPage.locator('.n-dropdown-option', { hasText: '编辑' }).count()) === 1 &&
+        (await wPage.locator('.n-dropdown-option', { hasText: '设阈值' }).count()) === 1 &&
+        (await wPage.locator('.n-dropdown-option', { hasText: '删除' }).count()) === 1 &&
+        (await wPage.locator('.n-dropdown-option', { hasText: '留痕' }).count()) === 1
+    );
+  });
 }
 
 main()

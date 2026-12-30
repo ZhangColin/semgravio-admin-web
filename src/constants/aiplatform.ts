@@ -63,8 +63,8 @@ export const projectKeepRunningRadioOptions: {
   { value: 'off', label: 'page.aiplatform.project.keepRunning.filter.off' }
 ];
 
-/** 保持运行开关写权限码（#132：读面沿用 project:read；开关动作按独立写码显隐）。 */
-export const PROJECT_KEEP_RUNNING_AUTH = 'admin:aiplatform:project:keep-running';
+/** 保持运行开关写权限码（#132；#135 权限收拢：保持运行并入 project:write，不再单独授码）。 */
+export const PROJECT_KEEP_RUNNING_AUTH = 'admin:aiplatform:project:write';
 
 /**
  * 对话史 kind 标签色（语义：用户主色 / 智能体成功 / 问答卡 warning / 作答 info / 收尾卡红 /
@@ -81,7 +81,7 @@ export const conversationKindTagColor: Record<Api.Aiplatform.ConversationEntryKi
   8: 'error'
 };
 
-/** 账户运营五写权限码（hasAuth 门控用；每写一码，零读面不立菜单叶）。 */
+/** 账户运营五写权限码（hasAuth 门控用；均为敏感动作独立码，零读面不立菜单叶）。 */
 export const billingWriteAuth: Record<Api.Aiplatform.BillingAction, string> = {
   grant: 'admin:aiplatform:billing:grant',
   manualTopup: 'admin:aiplatform:billing:manual-topup',
@@ -167,12 +167,15 @@ export function availableWorkspaceActions(meta: {
   return heavyAllowed ? ['wake', 'hibernate', 'rebuild', 'seal'] : ['wake'];
 }
 
-/** 沙箱四写权限码（hasAuth 门控用；与门控 helper 同居单点——列表页与抽屉共用）。 */
+/**
+ * 沙箱四写权限码（hasAuth 门控用；与门控 helper 同居单点——列表页与抽屉共用）。
+ * #135：唤醒／休眠／重建／封存收拢至域写码 workspace:write（回收另走独立敏感码 workspace:reclaim）。
+ */
 export const workspaceWriteAuth: Record<Api.Aiplatform.WorkspaceAction, string> = {
-  wake: 'admin:aiplatform:workspace:wake',
-  hibernate: 'admin:aiplatform:workspace:hibernate',
-  rebuild: 'admin:aiplatform:workspace:rebuild',
-  seal: 'admin:aiplatform:workspace:seal'
+  wake: 'admin:aiplatform:workspace:write',
+  hibernate: 'admin:aiplatform:workspace:write',
+  rebuild: 'admin:aiplatform:workspace:write',
+  seal: 'admin:aiplatform:workspace:write'
 };
 
 /* ---- 一键回收域（#105——BFF #129 镜像 aiplatform #490/ADR-0045；项目/沙箱两端点同形回执）---- */
@@ -251,10 +254,10 @@ export const priceBillingItemTagColor: Record<number, NaiveUI.ThemeColor> = {
 /** 单价表两写动作（改价/停用；权限码 Record 的键约束）。 */
 export type PriceEntryAction = 'reprice' | 'deactivate';
 
-/** 单价表两写权限码（hasAuth 门控用；与沙箱域 workspaceWriteAuth 同型单点）。 */
+/** 单价表两写权限码（hasAuth 门控用；与沙箱域 workspaceWriteAuth 同型单点；#135 收拢至 price-entry:write）。 */
 export const priceEntryWriteAuth: Record<PriceEntryAction, string> = {
-  reprice: 'admin:aiplatform:price-entry:reprice',
-  deactivate: 'admin:aiplatform:price-entry:deactivate'
+  reprice: 'admin:aiplatform:price-entry:write',
+  deactivate: 'admin:aiplatform:price-entry:write'
 };
 
 /* ---- 时段规则域（#106 时段规则——峰谷运营位；METER 域同门，单价表域同形）---- */
@@ -289,13 +292,13 @@ export const timeBandWeekdayOptions: CommonType.Option<number, App.I18n.I18nKey>
 ];
 
 /**
- * 时段规则三写权限码（hasAuth 门控用——读写分权、每写操作一码：开行权/调窗权/停用权独立授受，
- * 照单价表域同型单点；read 码无页内落点——菜单可见性归 RBAC/种子）。
+ * 时段规则三写权限码（hasAuth 门控用；#135 权限收拢：开行／调窗／停用并入 price-entry:write，
+ * 与单价表共用单价域写码；read 码无页内落点——菜单可见性归 RBAC/种子）。
  */
 export const timeBandRuleWriteAuth: Record<Api.Aiplatform.TimeBandRuleAction, string> = {
-  open: 'admin:aiplatform:time-band-rule:open',
-  rewindow: 'admin:aiplatform:time-band-rule:rewindow',
-  deactivate: 'admin:aiplatform:time-band-rule:deactivate'
+  open: 'admin:aiplatform:price-entry:write',
+  rewindow: 'admin:aiplatform:price-entry:write',
+  deactivate: 'admin:aiplatform:price-entry:write'
 };
 
 /* ---- 素材域（#63）---- */
@@ -312,11 +315,11 @@ export const materialStatusOptions: CommonType.Option<Api.Aiplatform.MaterialSta
   { value: 2, label: 'page.aiplatform.material.statusEnum.disabled' }
 ];
 
-/** 素材三写权限码（hasAuth 门控用；与前两域同型单点——列表页与抽屉共用）。 */
+/** 素材三写权限码（hasAuth 门控用；与前两域同型单点——列表页与抽屉共用；#135 收拢至 material:write）。 */
 export const materialWriteAuth: Record<Api.Aiplatform.MaterialAction, string> = {
-  disable: 'admin:aiplatform:material:disable',
-  enable: 'admin:aiplatform:material:enable',
-  delete: 'admin:aiplatform:material:delete'
+  disable: 'admin:aiplatform:material:write',
+  enable: 'admin:aiplatform:material:write',
+  delete: 'admin:aiplatform:material:write'
 };
 
 /* ---- 技能域（#67）---- */
@@ -327,13 +330,13 @@ export const skillStatusTagColor: Record<Api.Aiplatform.SkillStatus, NaiveUI.The
   2: 'default'
 };
 
-/** 技能五写权限码（hasAuth 门控用；install 门控安装触发按钮、余四写门控操作下拉逐项）。 */
+/** 技能五写权限码（hasAuth 门控用；install 门控安装触发按钮、余四写门控操作下拉逐项；#135 收拢至 skill:write）。 */
 export const skillWriteAuth: Record<Api.Aiplatform.SkillAction, string> = {
-  install: 'admin:aiplatform:skill:install',
-  disable: 'admin:aiplatform:skill:disable',
-  enable: 'admin:aiplatform:skill:enable',
-  uninstall: 'admin:aiplatform:skill:uninstall',
-  update: 'admin:aiplatform:skill:update'
+  install: 'admin:aiplatform:skill:write',
+  disable: 'admin:aiplatform:skill:write',
+  enable: 'admin:aiplatform:skill:write',
+  uninstall: 'admin:aiplatform:skill:write',
+  update: 'admin:aiplatform:skill:write'
 };
 
 /* ---- 沉淀草稿域（#102 数据标注）---- */
@@ -387,12 +390,12 @@ export const sedimentDraftSlotLabel: Record<Api.Aiplatform.SedimentSlot, App.I18
 
 /**
  * 标注三写权限码（hasAuth 门控用）——行内三键与抽屉动作条双入口共用单点（workspaceWriteAuth
- * 先例：逐码 `v-if`，read 码无页内落点——菜单可见性归 RBAC/种子）。
+ * 先例：逐码 `v-if`，read 码无页内落点——菜单可见性归 RBAC/种子）。#135 收拢至 sediment-draft:write。
  */
 export const sedimentDraftWriteAuth: Record<Api.Aiplatform.SedimentDraftAction, string> = {
-  activate: 'admin:aiplatform:sediment-draft:activate',
-  reject: 'admin:aiplatform:sediment-draft:reject',
-  relabel: 'admin:aiplatform:sediment-draft:relabel'
+  activate: 'admin:aiplatform:sediment-draft:write',
+  reject: 'admin:aiplatform:sediment-draft:write',
+  relabel: 'admin:aiplatform:sediment-draft:write'
 };
 
 /* ---- 指派域（#68）---- */
@@ -415,8 +418,8 @@ export const skillSlotLabel: Record<Api.Aiplatform.SkillSlot, App.I18n.I18nKey> 
   executor: 'page.aiplatform.skillAssignment.slot.executor'
 };
 
-/** 指派保存权限码（hasAuth 门控每签保存钮）。 */
-export const SKILL_ASSIGN_AUTH = 'admin:aiplatform:skill:assign';
+/** 指派保存权限码（hasAuth 门控每签保存钮；#135 权限收拢：指派并入 skill:write）。 */
+export const SKILL_ASSIGN_AUTH = 'admin:aiplatform:skill:write';
 
 /* ---- 智能体配置域（#69 初建；#118 重设改版；#127 追平——两座＋四把边缘点＋工具双槽位）---- */
 
@@ -457,11 +460,11 @@ export const agentToolKindTagColor: Record<Api.Aiplatform.AgentToolKind, NaiveUI
 /** 配置读权限码（仅边缘调用点签显隐；两座与工具面签不设页内门控）。 */
 export const AGENT_CONFIG_READ_AUTH = 'admin:aiplatform:agent-config:read';
 
-/** 配置写权限码（门控编辑卡保存钮、显式清空覆盖钮与留痕条目「回滚」——均走 PUT 配置写同码）。 */
-export const AGENT_CONFIG_UPDATE_AUTH = 'admin:aiplatform:agent-config:update';
+/** 配置写权限码（#135：配置更新收拢至 agent-config:write；门控编辑卡保存钮、显式清空覆盖钮与留痕条目「回滚」）。 */
+export const AGENT_CONFIG_UPDATE_AUTH = 'admin:aiplatform:agent-config:write';
 
-/** 工具开关权限码（门控增强工具 NSwitch 可操作；无码 disabled 呈现态）。 */
-export const AGENT_TOOL_TOGGLE_AUTH = 'admin:aiplatform:agent-tool:toggle';
+/** 工具开关权限码（门控增强工具 NSwitch 可操作；无码 disabled 呈现态；#135：工具面并入 agent-config:write）。 */
+export const AGENT_TOOL_TOGGLE_AUTH = 'admin:aiplatform:agent-config:write';
 
 /* ---- 合同域（#87 A 批 T1——六态人工承接；门控矩阵单点＝workspace 先例）---- */
 
@@ -517,18 +520,21 @@ export function availableContractActions(meta: {
   return actions;
 }
 
-/** 合同六写权限码（hasAuth 逐写门控——读写分权、每写一码；创建重建第七写独立 `CONTRACT_CREATE_AUTH` 挂订单抽屉入口）。 */
+/**
+ * 合同六写权限码（hasAuth 逐写门控；#135 权限收拢：推进／失败／签署标记／草稿重录并入 contract:write，
+ * 撤回／作废保留敏感动作独立码）。
+ */
 export const contractWriteAuth: Record<Api.Aiplatform.ContractAction, string> = {
-  advance: 'admin:aiplatform:contract:advance',
-  fail: 'admin:aiplatform:contract:fail',
+  advance: 'admin:aiplatform:contract:write',
+  fail: 'admin:aiplatform:contract:write',
   withdraw: 'admin:aiplatform:contract:withdraw',
   void: 'admin:aiplatform:contract:void',
-  sign: 'admin:aiplatform:contract:sign',
-  record: 'admin:aiplatform:contract:record'
+  sign: 'admin:aiplatform:contract:write',
+  record: 'admin:aiplatform:contract:write'
 };
 
-/** 创建/重建权限码（订单抽屉动作行「创建合同」入口常给门控——在场/可建由服务端 409 裁决透传）。 */
-export const CONTRACT_CREATE_AUTH = 'admin:aiplatform:contract:create';
+/** 创建/重建权限码（订单抽屉动作行「创建合同」入口常给门控——在场/可建由服务端 409 裁决透传；#135 并入 contract:write）。 */
+export const CONTRACT_CREATE_AUTH = 'admin:aiplatform:contract:write';
 
 /* ---- 付款核验域（#89 A 批 T2——嵌订单抽屉「付款核验」签；读码门控签显隐、三写逐码 hasAuth）---- */
 
@@ -550,12 +556,13 @@ export const paymentNodeStatusTagColor: Record<Api.Aiplatform.PaymentNodeStatus,
 export const PAYMENT_READ_AUTH = 'admin:aiplatform:payment:read';
 
 /**
- * 付款三写权限码（hasAuth 逐写门控——读写分权、每写一码：财务可只授核验/打回不授节点录入）。
+ * 付款三写权限码（hasAuth 逐写门控；#135 权限收拢：节点录入／打回并入 payment:write，
+ * 到账核验保留敏感动作独立码 payment:verify）。
  * 录入/重录按钮常给（不预判重录窗口——ORD_044 服务端裁决）；核验/打回按钮另按节点 4 态门控。
  */
-export const PAYMENT_NODES_AUTH = 'admin:aiplatform:payment:update-plan';
+export const PAYMENT_NODES_AUTH = 'admin:aiplatform:payment:write';
 export const PAYMENT_VERIFY_AUTH = 'admin:aiplatform:payment:verify';
-export const PAYMENT_REJECT_AUTH = 'admin:aiplatform:payment:reject';
+export const PAYMENT_REJECT_AUTH = 'admin:aiplatform:payment:write';
 
 /* ---- 生产承接域（#92 A 批 T3——嵌项目抽屉第六签；两态直读 statusName）---- */
 
@@ -566,27 +573,28 @@ export const productionStatusTagColor: Record<Api.Aiplatform.ProductionStatus, N
 };
 
 export const PRODUCTION_READ_AUTH = 'admin:aiplatform:production:read';
-export const PRODUCTION_UPDATE_AUTH = 'admin:aiplatform:production:update';
-export const PRODUCTION_ADVANCE_AUTH = 'admin:aiplatform:production:advance';
-export const PRODUCTION_SUPPLEMENT_AUTH = 'admin:aiplatform:production:supplement';
+/** #135 权限收拢：信息更新／推进／需用户补充置位并入 production:write。 */
+export const PRODUCTION_UPDATE_AUTH = 'admin:aiplatform:production:write';
+export const PRODUCTION_ADVANCE_AUTH = 'admin:aiplatform:production:write';
+export const PRODUCTION_SUPPLEMENT_AUTH = 'admin:aiplatform:production:write';
 
 /* ---- 供应商账号域（#88 初建／#123 全链改名——供应商账号 CRUD/远端清单拉取对照/留痕；读写分权、每写一码）---- */
 
 /** 供应商账号三写动作（权限码 Record 的键约束；读面四端点共用 read 一码不逐项门控）。 */
 export type ProviderAccountAction = 'create' | 'update' | 'delete';
 
-/** 供应商账号三写权限码（hasAuth 门控——创建钮/编辑·删除下拉项/留痕回滚钮（回滚＝打开更新表单，update 码同门控））。 */
+/** 供应商账号三写权限码（hasAuth 门控——创建钮/编辑·删除下拉项/留痕回滚钮；#135 收拢至 provider-account:write）。 */
 export const providerAccountWriteAuth: Record<ProviderAccountAction, string> = {
-  create: 'admin:aiplatform:provider-account:create',
-  update: 'admin:aiplatform:provider-account:update',
-  delete: 'admin:aiplatform:provider-account:delete'
+  create: 'admin:aiplatform:provider-account:write',
+  update: 'admin:aiplatform:provider-account:write',
+  delete: 'admin:aiplatform:provider-account:write'
 };
 
-/** 余额提醒三写码（#124——hasAuth 门控：立即查询余额／收件邮箱设置输入与保存清空／行内设阈值）。 */
+/** 余额提醒三写码（#124——hasAuth 门控：立即查询余额／收件邮箱设置输入与保存清空／行内设阈值；#135 并入 provider-account:write）。 */
 export const providerAccountBalanceAuth = {
-  refresh: 'admin:aiplatform:provider-account:balance-refresh',
-  alertSettings: 'admin:aiplatform:provider-account:balance-alert-settings',
-  threshold: 'admin:aiplatform:provider-account:balance-threshold'
+  refresh: 'admin:aiplatform:provider-account:write',
+  alertSettings: 'admin:aiplatform:provider-account:write',
+  threshold: 'admin:aiplatform:provider-account:write'
 } as const;
 
 /* ---- 模型配置域（#111——#554 档位域整体改名、旧码族不留双写；CRUD/停用态/留痕回滚；
@@ -601,9 +609,9 @@ export type ModelConfigAction = 'create' | 'update' | 'delete';
  * 供应商账号页对照 drawer 内嵌「入库」复用 create 键（跨域写口自然拦截）。
  */
 export const modelConfigWriteAuth: Record<ModelConfigAction, string> = {
-  create: 'admin:aiplatform:model-config:create',
-  update: 'admin:aiplatform:model-config:update',
-  delete: 'admin:aiplatform:model-config:delete'
+  create: 'admin:aiplatform:model-config:write',
+  update: 'admin:aiplatform:model-config:write',
+  delete: 'admin:aiplatform:model-config:write'
 };
 
 /* ---- 候选队列域（#111／BFF #139——模型配置子资源；写三码与配置本体分权，读复用
@@ -612,11 +620,11 @@ export const modelConfigWriteAuth: Record<ModelConfigAction, string> = {
 /** 候选三写动作（权限码 Record 的键约束）。 */
 export type CandidateAction = 'create' | 'update' | 'delete';
 
-/** 候选三写权限码（hasAuth 门控——候选抽屉增/改/删钮；误操作面与配置本体不同，分权有意义）。 */
+/** 候选三写权限码（hasAuth 门控——候选抽屉增/改/删钮；#135 权限收拢：候选队列并入 model-config:write）。 */
 export const candidateWriteAuth: Record<CandidateAction, string> = {
-  create: 'admin:aiplatform:candidate:create',
-  update: 'admin:aiplatform:candidate:update',
-  delete: 'admin:aiplatform:candidate:delete'
+  create: 'admin:aiplatform:model-config:write',
+  update: 'admin:aiplatform:model-config:write',
+  delete: 'admin:aiplatform:model-config:write'
 };
 
 /* ---- 资源面域（#108——BFF #128 镜像 aiplatform #489/ADR-0045；观测读码/动刀写码分权）---- */
@@ -673,8 +681,8 @@ export type ResourceDockerFaceKey = (typeof RESOURCE_DOCKER_FACES)[number]['key'
 
 /* ---- 飞轮三个数域（#116——BFF #145 镜像 aiplatform #643／ADR-0058；纯观测单读口）---- */
 
-/** 飞轮三个数读权限码（hasAuth 门控用；纯读面不设写码，与菜单叶 320 RBAC 口径同源）。 */
-export const FLYWHEEL_READ_AUTH = 'admin:aiplatform:flywheel:read';
+/** 飞轮三个数读权限码（hasAuth 门控用；#135 权限收拢：飞轮统计并入 knowledge:read）。 */
+export const FLYWHEEL_READ_AUTH = 'admin:aiplatform:knowledge:read';
 
 /* ---- 知识观测域（#117——BFF #145 镜像 aiplatform #639；向量健康探活＋命中留痕清单合一页）---- */
 
@@ -753,11 +761,11 @@ export const CAPABILITY_CONFIG_READ_AUTH = 'admin:aiplatform:capability-config:r
 /** 能力配置三写动作（权限码 Record 的键约束）。 */
 export type CapabilityConfigAction = 'create' | 'update' | 'delete';
 
-/** 能力配置三写权限码（hasAuth 门控——新增候选／编辑／删除各按一码，误操作面分权）。 */
+/** 能力配置三写权限码（hasAuth 门控——新增候选／编辑／删除共用一码；#135 收拢至 capability-config:write）。 */
 export const capabilityConfigWriteAuth: Record<CapabilityConfigAction, string> = {
-  create: 'admin:aiplatform:capability-config:create',
-  update: 'admin:aiplatform:capability-config:update',
-  delete: 'admin:aiplatform:capability-config:delete'
+  create: 'admin:aiplatform:capability-config:write',
+  update: 'admin:aiplatform:capability-config:write',
+  delete: 'admin:aiplatform:capability-config:write'
 };
 
 /* ---- 审核计数域（#126——BFF #157 镜像 aiplatform #715；weekly-counts 单读口，一读码）---- */

@@ -92,6 +92,9 @@ async function main() {
   // #134 登录默认落 /workbench（AI 平台目录非当前路径默认折叠）——展开后再断言叶子菜单在场
   await page.locator('#__GLOBAL_SIDER_MENU__').getByText('AI 平台', { exact: true }).first().click();
   await sleep(300);
+  // #135 二级目录分组：展开「平台配置」目录后再断言叶子菜单在场
+  await page.locator('#__GLOBAL_SIDER_MENU__').getByText('平台配置', { exact: true }).first().click();
+  await sleep(300);
   const menuTexts = await page.locator('[role=menuitem], [role=treeitem]').allTextContents();
   h.check('侧栏渲染「能力配置」叶子（叶 350）', menuTexts.some(t => t.includes('能力配置')));
 
@@ -397,7 +400,7 @@ async function main() {
   const refreshErr = await waitForMessage(page, msgs => msgs.some(m => m.includes('PRJ_095')));
   h.check('刷新读面 404 PRJ_095 透传 toast＋旧队列保留', Boolean(refreshErr) && (await cardRows(page, 'web_search').count()) === 4, JSON.stringify(refreshErr));
 
-  /* ================= 8. 权限码门控：无 read 回退零请求；三写码各自门控 ================= */
+  /* ================= 8. 权限码门控：无 read 回退零请求；#135 三写收拢为 capability-config:write 单码 ================= */
   const BASE_READ_PERMISSIONS = ['admin:aiplatform:order:read', 'admin:aiplatform:capability-config:read'];
   const withPermissions = async (permissions, checkFn) => {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -422,9 +425,9 @@ async function main() {
     }
   };
 
-  // 8a. 无 read（即使带三写码）：403 回退且零 capability-configs 请求
+  // 8a. 无 read（即使带 write 码）：403 回退且零 capability-configs 请求
   await withPermissions(
-    ['admin:aiplatform:order:read', 'admin:aiplatform:capability-config:create', 'admin:aiplatform:capability-config:update', 'admin:aiplatform:capability-config:delete'],
+    ['admin:aiplatform:order:read', 'admin:aiplatform:capability-config:write'],
     async (p, mock) => {
       await p.getByText(/admin:aiplatform:capability-config:read/).waitFor({ timeout: 10000 });
       h.check('无 capability-config:read 码：呈现 403 无权限回退', (await p.locator('.capability-card').count()) === 0 && (await p.locator('.n-result').count()) > 0);
@@ -432,7 +435,7 @@ async function main() {
     }
   );
 
-  // 8b. 仅 read：无三写钮；读入口（留痕/刷新）在场
+  // 8b. 仅 read（无 write）：无三写钮；读入口（留痕/刷新）在场
   await withPermissions(BASE_READ_PERMISSIONS, async (p, mock) => {
     await p.locator('.capability-card').first().waitFor({ timeout: 15000 });
     h.check('仅 read 码：三写钮全隐藏', (await p.locator('.capability-create').count()) === 0 && (await p.locator('.capability-edit').count()) === 0 && (await p.locator('.capability-delete').count()) === 0);
@@ -443,22 +446,16 @@ async function main() {
     h.check('仅 read 码：仍零写请求', mock.calls.filter(c => ['POST', 'PUT', 'DELETE'].includes(c.method) && c.path.startsWith('/aiplatform/capability-configs')).length === 0);
   });
 
-  // 8c. read + create：仅新增钮在场
-  await withPermissions([...BASE_READ_PERMISSIONS, 'admin:aiplatform:capability-config:create'], async p => {
+  // 8c. read + capability-config:write：新增/编辑/删除三类写钮全在场（单写码门控）
+  await withPermissions([...BASE_READ_PERMISSIONS, 'admin:aiplatform:capability-config:write'], async p => {
     await p.locator('.capability-card').first().waitFor({ timeout: 15000 });
-    h.check('仅 create 写码：新增钮在场（2 卡片）、编辑/删除隐藏', (await p.locator('.capability-create').count()) === 2 && (await p.locator('.capability-edit').count()) === 0 && (await p.locator('.capability-delete').count()) === 0);
-  });
-
-  // 8d. read + update：仅编辑钮在场
-  await withPermissions([...BASE_READ_PERMISSIONS, 'admin:aiplatform:capability-config:update'], async p => {
-    await p.locator('.capability-card').first().waitFor({ timeout: 15000 });
-    h.check('仅 update 写码：编辑钮在场、新增/删除隐藏', (await p.locator('.capability-edit').count()) === 4 && (await p.locator('.capability-create').count()) === 0 && (await p.locator('.capability-delete').count()) === 0, `edit=${await p.locator('.capability-edit').count()}`);
-  });
-
-  // 8e. read + delete：仅删除钮在场
-  await withPermissions([...BASE_READ_PERMISSIONS, 'admin:aiplatform:capability-config:delete'], async p => {
-    await p.locator('.capability-card').first().waitFor({ timeout: 15000 });
-    h.check('仅 delete 写码：删除钮在场、新增/编辑隐藏', (await p.locator('.capability-delete').count()) === 4 && (await p.locator('.capability-create').count()) === 0 && (await p.locator('.capability-edit').count()) === 0, `delete=${await p.locator('.capability-delete').count()}`);
+    h.check(
+      'read + capability-config:write：新增/编辑/删除钮全在场（create=2、edit=4、delete=4）',
+      (await p.locator('.capability-create').count()) === 2 &&
+        (await p.locator('.capability-edit').count()) === 4 &&
+        (await p.locator('.capability-delete').count()) === 4,
+      `create=${await p.locator('.capability-create').count()} edit=${await p.locator('.capability-edit').count()} delete=${await p.locator('.capability-delete').count()}`
+    );
   });
 }
 

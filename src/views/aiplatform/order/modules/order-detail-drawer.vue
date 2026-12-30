@@ -71,15 +71,15 @@ watch(visible, val => {
 /** 未支付态（1|2）：可报价/改价 + 取消；已支付（3）：可重试归档。 */
 const canQuote = computed(() => {
   const d = detail.value;
-  return !!d && (d.status === 1 || d.status === 2) && hasAuth('admin:aiplatform:order:quote');
+  return !!d && (d.status === 1 || d.status === 2) && hasAuth('admin:aiplatform:order:write');
 });
 const canCancel = computed(() => {
   const d = detail.value;
-  return !!d && (d.status === 1 || d.status === 2) && hasAuth('admin:aiplatform:order:cancel');
+  return !!d && (d.status === 1 || d.status === 2) && hasAuth('admin:aiplatform:order:write');
 });
 const canScope = computed(() => {
   const d = detail.value;
-  return !!d && (d.status === 1 || d.status === 2) && hasAuth('admin:aiplatform:order:scope');
+  return !!d && (d.status === 1 || d.status === 2) && hasAuth('admin:aiplatform:order:write');
 });
 const scopeModalVisible = ref(false);
 
@@ -90,7 +90,7 @@ function handleScopeSuccess() {
 }
 
 const canRetryArchive = computed(
-  () => detail.value?.status === 3 && hasAuth('admin:aiplatform:order:retry-archive')
+  () => detail.value?.status === 3 && hasAuth('admin:aiplatform:order:write')
 );
 const canDownload = computed(() => hasAuth('admin:aiplatform:order:read'));
 /**

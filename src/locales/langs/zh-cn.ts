@@ -243,6 +243,11 @@ const local: App.I18n.Schema = {
     account: '平台账号',
     account_list: '账号列表',
     aiplatform: 'AI 平台',
+    aiplatform_operation: '业务运营',
+    aiplatform_finance: '资金与成本',
+    aiplatform_content: '内容与知识',
+    aiplatform_config: '平台配置',
+    aiplatform_observability: '观测与治理',
     aiplatform_order: '订单管理',
     aiplatform_project: '项目管理',
     aiplatform_workspace: '沙箱管理',
@@ -1856,7 +1861,7 @@ const local: App.I18n.Schema = {
       flywheel: {
         title: '飞轮三个数',
         subtitle: '全量项目口径（不随分页变化）· 只看趋势，不打分不设目标',
-        noPermission: '当前账号无权查看飞轮三个数（缺少 admin:aiplatform:flywheel:read 权限）',
+        noPermission: '当前账号无权查看飞轮三个数（缺少 admin:aiplatform:knowledge:read 权限）',
         loadError: '飞轮三个数加载失败',
         summary: {
           withHitTitle: '有命中组',

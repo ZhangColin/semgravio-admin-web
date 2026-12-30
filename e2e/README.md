@@ -1,4 +1,4 @@
-# E2E 测试 seam（#57 落地，#56 六域共用；#61 扩成本域、#62 扩单价表域、#63 扩素材域、#64 契约增量、#67 扩技能域（#68 指派）、#87 扩合同域、#88 扩供应商账号域（#123 改名：叶 270 新路由键／路径／权限码＋全链 /provider-accounts；#124 余额提醒六操作＋账号行 8 余额字段）、#89 扩付款核验域、#90 扩模型档位域、#91 扩智能体配置档位化、#92 扩生产承接域与订单范围录入、#125 扩能力配置域（叶 350：两能力卡片＋候选队列编排＋留痕）、#126 扩审核计数域（叶 360：按周／类型聚合计数）、#127 扩智能体配置（23 件读面／8 件全量写／20 件留痕／工具双槽位＋槽位写口）、#128 扩模型配置输入模态＋远端清单预填、#129 扩单价表计费项四件＋改价单位数、#130 扩成本页按计费项 byBillingItem＋unpriced 八件、#131 收口（harness 菜单种子 20 叶与真实 /menus/my 逐字段对齐＋权限 86 码）、#132 保持运行开关（项目清单列＋三态筛选＋详情开关与备注＋沙箱所属项目标记，权限 87 码）、#134 工作台页＋默认首页切换（登录默认落 /workbench、旧 /home 404、六块按响应存在渲染＋降级/未采样/子块语义＋快捷入口））
+# E2E 测试 seam（#57 落地，#56 六域共用；#61 扩成本域、#62 扩单价表域、#63 扩素材域、#64 契约增量、#67 扩技能域（#68 指派）、#87 扩合同域、#88 扩供应商账号域（#123 改名：叶 270 新路由键／路径／权限码＋全链 /provider-accounts；#124 余额提醒六操作＋账号行 8 余额字段）、#89 扩付款核验域、#90 扩模型档位域、#91 扩智能体配置档位化、#92 扩生产承接域与订单范围录入、#125 扩能力配置域（叶 350：两能力卡片＋候选队列编排＋留痕）、#126 扩审核计数域（叶 360：按周／类型聚合计数）、#127 扩智能体配置（23 件读面／8 件全量写／20 件留痕／工具双槽位＋槽位写口）、#128 扩模型配置输入模态＋远端清单预填、#129 扩单价表计费项四件＋改价单位数、#130 扩成本页按计费项 byBillingItem＋unpriced 八件、#131 收口（harness 菜单种子 20 叶与真实 /menus/my 逐字段对齐＋权限 86 码）、#132 保持运行开关（项目清单列＋三态筛选＋详情开关与备注＋沙箱所属项目标记，权限 87 码）、#134 工作台页＋默认首页切换（登录默认落 /workbench、旧 /home 404、六块按响应存在渲染＋降级/未采样/子块语义＋快捷入口）、#135 菜单重组＋46 权限码换挂＋动态二级目录路由适配（AI 平台 5 个二级目录分组、面包屑三级、目录路径 404／`/aiplatform` 重定向首叶、全站换挂 46 新码））
 
 headless Chrome（`playwright-core` 系统 channel，**免下载浏览器**）+ `page.route` 全量 mock。
 mock fixtures 的字段形状**派生自 admin :8081 `/v3/api-docs`**（各域 `support/*-fixtures.mjs` 头注释标明
@@ -30,7 +30,7 @@ e2e/
                            双版本照读）＋四写口回执同带版本三件（wire 层逐口核））
   project.e2e.mjs          项目域验收流（列表/筛选/分页/抽屉五 tab：基本信息/对话史（#64 四载荷 +
                            #132 保持运行列与三态筛选／详情状态·备注·打开时间·正在启动标记／打开备注弹层
-                           ＋PUT 直填／关闭二次确认／PRJ_111·PRJ_110 透传不吞错／keep-running 码门控；
+                           ＋PUT 直填／关闭二次确认／PRJ_111·PRJ_110 透传不吞错／project:write 码门控（#135 保持运行并入）；
                            报价卡 orderId 复制；#114 无会话来源标注＋kind=3「第 N 问」＋kind=8
                            failure 不渲染）/PRD/版本（#114 三列 versionNo·current·confirmed＋回滚行
                            无 vN＋详情 closing 恒 null 占位；#120 长提交主题单行省略——行高不撑／单元格
@@ -53,8 +53,9 @@ e2e/
                            closed/opened 两行新形状 + 刷新入列）/停用即时关行（新形状字段照常呈现）/
                            失败透传 toast（409 METER_008 与 400 METER_019·020·022 原文、弹窗保留可重试））
   support/
-    harness.mjs            断言台账 + /proxy-default/** mock 安装器（auth / menus.my 20 张 AI 菜单叶
-                           与真实 BFF 逐字段对齐 / 86 个 aiplatform 权限码 / 各域端点全量；
+    harness.mjs            断言台账 + /proxy-default/** mock 安装器（auth / menus.my AI 平台 5 个二级目录
+                           + 17 叶与真实 BFF 逐字段对齐（#135；退役三叶 230/310/320 过渡期暂留）/ 46 个新 aiplatform
+                           权限码（#135）/ 各域端点全量；
                            installAiplatformMocks(page, { order?, project?, workspace?, cost?, priceEntry?, ... })
                            域 fixtures 可选挂载；账号档案 ACCOUNT_PROFILES 恒挂载——有码无页嵌件，
                            externalIdOwnerMap 由它派生＝订单/项目 externalId 筛选与档案端点同一批账号）
@@ -156,7 +157,7 @@ e2e/
                            ＋重读告警）＋设阈值弹窗（预填＋{threshold}＋回执刷新行＋重读告警＋PRJ_107/065/034 原文透传）＋
                            收件邮箱设置（保存/清空 {recipientEmail}＋回执刷新＋重读告警＋PRJ_108/034 透传＋清空后
                            告警条提示未配置）＋设置留痕抽屉（kindName 直读、id 数字、providerKey null「—」、旧值→新值、
-                           追加新痕）＋三余额写码各自门控（仅 balance-threshold／refresh／alert-settings 分别验证）/
+                           追加新痕）＋provider-account:write 单写码门控（#135 原余额三写码并入：仅 read 隐藏全部写入口、read+write 全在场）/
                            创建 modal（5 件：vendor 缺省＝providerKey 同值、显式填
                            vendor、非法 400 PRJ_087 透传；apiKey 明文＝写面唯一明文口；POST 命令体验形状
                            不锚原文——铁律钉子）/更新 modal（4 件：vendor 留空＝保持现值、显式改 vendor、
@@ -247,7 +248,7 @@ e2e/
                            上方 summary 有命中·无命中两组对比卡全量口径（翻页与改页大小恒不变）/
                            下方分页表行七件逐格校验（含无命中全零行与非零修改轮行）/total JSON string
                            喂入分页器＋1-based 翻页与改页大小/表格零 sorter＋全程零 sort 参数/
-                           空数据零值不报错/400 透传 toast 无重试死循环/缺 flywheel:read 零请求＋403 提示）
+                           空数据零值不报错/400 透传 toast 无重试死循环/缺 knowledge:read（#135 飞轮并入）零请求＋403 提示）
   flywheel-fixtures.mjs    飞轮三个数 fixtures（AiplatformFlywheelStatsResponse 自定义分页形状——
                            25 项目行按 projectId 倒序含 10 有命中＋15 无命中、total JSON string "25"、
                            全量 summary 六件独立字面量、空数据零值与 400 错误信封靶）
@@ -304,7 +305,7 @@ e2e/
 技能域 fixtures 一并承载指派态（`SKILL_ASSIGNMENTS` 两槽初始指派——PUT 由 harness 就地整包替换，
 回读如实）；指派 mock 分支先于 `/skills/{id}` 匹配（`/skills/assignments/{slot}` 路径同前缀）。
 
-账号档案嵌件（#56 收口，account:read 有码无页）无独立 e2e 文件——用例挂在订单/项目域尾部：
+账号档案嵌件（#56 收口；#135 account:read 退役后不再单独门控，嵌件待后续票退场）无独立 e2e 文件——用例挂在订单/项目域尾部：
 externalId 筛选在 ⇒ 抽屉嵌件点亮（GET `/aiplatform/accounts/{externalId}`），筛选缺省 ⇒ 不出档案区。
 
 ## 为新域加 E2E（T2–T7 照此扩展）
@@ -316,7 +317,7 @@ externalId 筛选在 ⇒ 抽屉嵌件点亮（GET `/aiplatform/accounts/{externa
 ## 口径备忘
 
 - 登录走真实 UI（`/auth/login` → mock token → 守卫 → `/menus/my` 动态菜单），不直种 localStorage。
-  #134 起 `/menus/my` 的 `home` 为 `null`、首可见叶为工作台叶（sort 1）→ 登录默认落 `/workbench`；各域 E2E 登录后先断言工作台落点（AI 平台目录非当前路径默认折叠，需点开再断言叶子菜单）再 `page.goto` 目标页。
+  #134 起 `/menus/my` 的 `home` 为 `null`、首可见叶为工作台叶（sort 1）→ 登录默认落 `/workbench`；各域 E2E 登录后先断言工作台落点（AI 平台目录非当前路径默认折叠，需点开 AI 平台→二级目录（#135）再断言叶子菜单）再 `page.goto` 目标页。
 - 列表筛选断言看 `calls` 里最后一次清单请求的 query（订单 `status` 多选断言**解码后**为逗号单值 `1,5`；项目 `status` 三档单选**单值** `1`/`3`，两域有意不同）。
 - 写失败 toast 断言透传 message 原文（mock 抛 409 + 数字业务码，形如 `订单已支付或已终结，无法报价（ORD_007）`）。
 - 源码包/文件包为二进制流（`application/gzip`），mock 用 `zlib.gzipSync` 生成真 gzip 字节。
@@ -324,6 +325,7 @@ externalId 筛选在 ⇒ 抽屉嵌件点亮（GET `/aiplatform/accounts/{externa
   可能弹回默认首页（工作台 /workbench；订单域 E2E 登录后 goto 订单页；菜单渲染断言保留，链路 seam #57 已证）。
 - 收口对账（#131）：harness 的 `/menus/my` 种子与本地 BFF 真实响应 20 张 AI 叶逐字段一致（id／菜单名／
   路由键／路径／组件／图标／i18n 键／sortOrder，含叶 200 `/aiplatform/price/entry`、230
-  `/aiplatform/skill/assignment`、270 新键、350、360）；权限码补 `admin:aiplatform:agent-tool:read`
-  共 86 码；全量 22 域 1479/1479 绿。 #132 补 `admin:aiplatform:project:keep-running` 共 87 码，
-  全量 22 域 1506/1506 绿。
+  `/aiplatform/skill/assignment`、270 新键、350、360）。#135 起换成分组树：AI 平台下 5 个二级目录
+  （370–374）＋既有 17 叶与真实 `/menus/my` 逐字段对齐（退役三叶 230/310/320 过渡期暂留、挂对应目录），
+  权限种子换成 46 个新码（读按域、写按域 `:write`、敏感动作独立码）；侧栏分组／目录路径适配回归见
+  project.e2e 第 1 节。

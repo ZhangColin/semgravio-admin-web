@@ -247,6 +247,11 @@ const local: App.I18n.Schema = {
     account: 'Accounts',
     account_list: 'Account List',
     aiplatform: 'AI Platform',
+    aiplatform_operation: 'Operations',
+    aiplatform_finance: 'Finance & Cost',
+    aiplatform_content: 'Content & Knowledge',
+    aiplatform_config: 'Platform Config',
+    aiplatform_observability: 'Observability & Governance',
     aiplatform_order: 'Orders',
     aiplatform_project: 'Projects',
     aiplatform_workspace: 'Sandboxes',
@@ -1858,7 +1863,7 @@ const local: App.I18n.Schema = {
       flywheel: {
         title: 'Flywheel Stats',
         subtitle: 'All-project scope (invariant across pages) · Trend view only, no scoring or targets',
-        noPermission: 'Missing permission admin:aiplatform:flywheel:read to view flywheel stats',
+        noPermission: 'Missing permission admin:aiplatform:knowledge:read to view flywheel stats',
         loadError: 'Failed to load flywheel stats',
         summary: {
           withHitTitle: 'With Knowledge Hit',

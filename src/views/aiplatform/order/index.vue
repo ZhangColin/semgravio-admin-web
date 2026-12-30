@@ -4,7 +4,7 @@
  *
  * 列表 NDataTable（flex-height + sm:h-full）+ 筛选平铺（status 多选/创建区间/externalId/orderId）+
  * 行内「查看 + 操作下拉」（按态给操作：未支付=报价·改价/取消，已支付=重试归档——互斥/不可达不出现）+
- * 详情抽屉（价目史 + PRD 快照 + 下载源码包）。写按钮 hasAuth 逐写码门控；分页全链 1-based 直传零 ±1。
+ * 详情抽屉（价目史 + PRD 快照 + 下载源码包）。写按钮统一挂 order:write（#135）；分页全链 1-based 直传零 ±1。
  */
 import { ref } from 'vue';
 import { NButton, NDropdown, NTag } from 'naive-ui';
@@ -25,9 +25,9 @@ defineOptions({ name: 'AiplatformOrder' });
 
 const appStore = useAppStore();
 const { hasAuth } = useAuth();
-const canQuote = hasAuth('admin:aiplatform:order:quote');
-const canCancel = hasAuth('admin:aiplatform:order:cancel');
-const canRetryArchive = hasAuth('admin:aiplatform:order:retry-archive');
+const canQuote = hasAuth('admin:aiplatform:order:write');
+const canCancel = hasAuth('admin:aiplatform:order:write');
+const canRetryArchive = hasAuth('admin:aiplatform:order:write');
 
 /** 搜索参数 = 分页 + 当前筛选（OrderSearch 清洗后并入）。 */
 const searchParams = ref<Api.Aiplatform.OrderSearchParams>({ page: 1, size: 10 });

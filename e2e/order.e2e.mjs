@@ -68,6 +68,9 @@ async function main() {
   // #134 登录默认落 /workbench（AI 平台目录非当前路径默认折叠）——展开后再断言叶子菜单在场
   await page.locator('#__GLOBAL_SIDER_MENU__').getByText('AI 平台', { exact: true }).first().click();
   await sleep(300);
+  // #135 二级目录分组：展开「业务运营」目录后再断言叶子菜单在场
+  await page.locator('#__GLOBAL_SIDER_MENU__').getByText('业务运营', { exact: true }).first().click();
+  await sleep(300);
   const menuItemTexts = await page.locator('[role=menuitem], [role=treeitem]').allTextContents();
   h.check('侧栏渲染「AI 平台」目录', menuItemTexts.some(t => t.includes('AI 平台')));
   h.check('侧栏渲染「订单管理」叶子', menuItemTexts.some(t => t.includes('订单管理')));
@@ -294,7 +297,7 @@ async function main() {
   await page.keyboard.press('Escape');
   await sleep(400);
 
-  /* ================= 11. 账号档案嵌件（#56 account:read 有码无页；externalId 筛选驱动） ================= */
+  /* ================= 11. 账号档案嵌件（#56；#135 account:read 退役后不再单独门控；externalId 筛选驱动） ================= */
   // 11a. 无 externalId 筛选：重开 paid 单抽屉（10b 已关旧实例）——开着但无筛选 → 不出账号档案区
   await paidRow.getByRole('button', { name: /详\s*情/ }).click();
   await paidDrawer.getByRole('button', { name: '下载源码包' }).waitFor({ timeout: 10000 });

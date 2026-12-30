@@ -303,7 +303,15 @@ declare namespace App {
       key: LangType;
     };
 
-    type I18nRouteKey = Exclude<RouteKey, 'root' | 'not-found'>;
+    /** 动态菜单二级目录（#135：AI 平台五分组）——非文件式路由、无生成路由键，但 /menus/my 下发同形 i18nKey。 */
+    type MenuDirectoryRouteKey =
+      | 'aiplatform_operation'
+      | 'aiplatform_finance'
+      | 'aiplatform_content'
+      | 'aiplatform_config'
+      | 'aiplatform_observability';
+
+    type I18nRouteKey = Exclude<RouteKey, 'root' | 'not-found'> | MenuDirectoryRouteKey;
 
     type FormMsg = {
       required: string;

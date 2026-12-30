@@ -21,7 +21,7 @@
  * （开着/关闭/重置回全部传参）/ 详情基本信息状态·备注·打开时间·正在启动标记＋唤醒提示 /
  * 打开备注弹层（≤200 字、可留空、PUT body 与响应直填免回读、正在启动 tag）/ 关闭二次确认
  * （说明下一次扫描照常休眠/封存）/ 错误信封 409 PRJ_111·400 PRJ_110 原文透传不吞错 /
- * 写码 project:keep-running 门控（无码动作不渲染、零写请求）。
+ * 写码 project:write 门控（#135 保持运行并入项目写码；无码动作不渲染、零写请求）。
  *
  * 前置：dev server 跑在 :3001（`pnpm dev`）。运行：`node e2e/project.e2e.mjs`。
  */
@@ -69,13 +69,57 @@ async function main() {
   // Soybean 侧栏菜单渲染为 treeitem 角色（非 .n-menu 类）；等待其渲染（动态菜单经 /menus/my 异步下发）
   await page.locator('[role=menuitem], [role=treeitem]').first().waitFor({ timeout: 10000 });
   // #134 登录默认落 /workbench（AI 平台目录非当前路径默认折叠）——展开后再断言叶子菜单在场
-  await page.locator('#__GLOBAL_SIDER_MENU__').getByText('AI 平台', { exact: true }).first().click();
+  const sider = page.locator('#__GLOBAL_SIDER_MENU__');
+  await sider.getByText('AI 平台', { exact: true }).first().click();
+  await sleep(300);
+  const groupTexts = await page.locator('[role=menuitem], [role=treeitem]').allTextContents();
+  h.check('侧栏渲染「AI 平台」目录', groupTexts.some(t => t.includes('AI 平台')));
+  // #135 二级目录分组：展开后五个目录（业务运营／资金与成本／内容与知识／平台配置／观测与治理）齐在场
+  const FIVE_GROUPS = ['业务运营', '资金与成本', '内容与知识', '平台配置', '观测与治理'];
+  h.check('侧栏按 5 个二级目录分组渲染', FIVE_GROUPS.every(name => groupTexts.some(t => t.includes(name))), JSON.stringify(groupTexts));
+  await sider.getByText('业务运营', { exact: true }).first().click();
   await sleep(300);
   const menuItemTexts = await page.locator('[role=menuitem], [role=treeitem]').allTextContents();
-  h.check('侧栏渲染「AI 平台」目录', menuItemTexts.some(t => t.includes('AI 平台')));
   h.check('侧栏渲染「项目管理」叶子', menuItemTexts.some(t => t.includes('项目管理')));
-  // 菜单→路由跳转在动态模式下与 addRoute 时序竞态（点菜单可能弹回 home，菜单链路 seam #57 已证）——
-  // 本票验收项目页本身，直达 URL 规避竞态（订单域 E2E 亦 home 直达）
+  // 展开/折叠：再次点「业务运营」收起目录 → 叶子不可见；再点展开 → 叶子恢复可见
+  await sider.getByText('业务运营', { exact: true }).first().click();
+  await sleep(300);
+  const collapsedHidden = (await sider.getByText('项目管理', { exact: true }).count()) === 0 ||
+    !(await sider.getByText('项目管理', { exact: true }).first().isVisible());
+  h.check('二级目录可折叠（收起后叶子不可见）', collapsedHidden);
+  await sider.getByText('业务运营', { exact: true }).first().click();
+  await sleep(300);
+  h.check('二级目录再展开（叶子恢复可见）', await sider.getByText('项目管理', { exact: true }).first().isVisible());
+  // 叶子点击可导航：点「项目管理」叶子 → 落 /aiplatform/project
+  await sider.getByText('项目管理', { exact: true }).first().click();
+  await page.waitForURL(/\/aiplatform\/project/, { timeout: 15000 });
+  await page.locator(ROW).first().waitFor({ timeout: 15000 });
+  h.check('叶子点击可导航：落 /aiplatform/project 且列表渲染', page.url().includes('/aiplatform/project'));
+  // 面包屑三级：AI 平台 → 业务运营 → 项目管理
+  const breadcrumb = page.locator('.n-breadcrumb');
+  await breadcrumb.waitFor({ timeout: 10000 });
+  const breadcrumbText = await breadcrumb.innerText();
+  h.check(
+    '面包屑含 AI 平台 → 业务运营 → 项目管理 三级',
+    breadcrumbText.includes('AI 平台') && breadcrumbText.includes('业务运营') && breadcrumbText.includes('项目管理') &&
+      (await breadcrumb.locator('.n-breadcrumb-item').count()) >= 3,
+    JSON.stringify(breadcrumbText)
+  );
+  // #135 目录路径适配：/aiplatform 重定向到首个可落地叶子（mock 树首叶＝项目管理），不指向目录壳
+  await page.goto(`${BASE}/aiplatform`);
+  await page.waitForURL(/\/aiplatform\/project/, { timeout: 15000 });
+  await page.locator(ROW).first().waitFor({ timeout: 15000 });
+  h.check('/aiplatform 重定向到首个可落地叶子 /aiplatform/project（不指向目录壳）', page.url().includes('/aiplatform/project'));
+  // #135 目录路径直访不渲染空壳／双布局：/aiplatform/operation 未注册路由 → 404（无侧栏空壳、单布局）
+  await page.goto(`${BASE}/aiplatform/operation`);
+  await sleep(800);
+  h.check(
+    '目录路径 /aiplatform/operation 不渲染空壳／双布局（404 兜底、无侧栏）',
+    page.url().includes('/aiplatform/operation') &&
+      (await page.getByRole('button', { name: /返回首页/ }).count()) > 0 &&
+      (await page.locator('#__GLOBAL_SIDER_MENU__').count()) === 0 &&
+      (await page.locator(ROW).count()) === 0
+  );
   await page.goto(`${BASE}/aiplatform/project`);
   await page.locator(ROW).first().waitFor({ timeout: 15000 });
   h.check('落 /aiplatform/project 且列表渲染', page.url().includes('/aiplatform/project'));
@@ -197,7 +241,7 @@ async function main() {
   h.check('无 externalId 筛选：抽屉不出账号档案区', (await drawer.getByText('账号档案').count()) === 0);
 
   /* ================= 5a. 保持运行开关（#132，admin #159＝aiplatform #739–#743） ================= */
-  // 初始未开启态 + 打开钮可见（keep-running 码门控）
+  // 初始未开启态 + 打开钮可见（project:write 码门控）
   h.check(
     '保持运行：初始未开启（状态 + 备注/打开时间占位）+ 打开钮可见',
     (await drawer.getByText('未开启', { exact: true }).count()) > 0 &&
@@ -505,7 +549,7 @@ async function main() {
   const pkgToast = await waitForMessage(page, msgs => msgs.some(m => m.includes('文件包下载成功')));
   h.check('文件包下载成功 toast', Boolean(pkgToast), JSON.stringify(pkgToast));
 
-  /* ================= 12. 账号档案嵌件（#56 account:read 有码无页；externalId 筛选驱动） ================= */
+  /* ================= 12. 账号档案嵌件（#56；#135 account:read 退役后不再单独门控；externalId 筛选驱动） ================= */
   await page.keyboard.press('Escape');
   await sleep(600);
   // 按 externalId 检索（赵六）→ 开项目抽屉基本信息 tab → 嵌件点亮（详情响应不带 externalId，锚=筛选值）
@@ -628,7 +672,7 @@ async function main() {
     calls.some(c => c.method === 'POST' && c.path === '/aiplatform/billing/params/conversion_rate')
   );
 
-  /* ================= 15. 权限码门控（#132）：缺 project:keep-running 码不显示保持运行动作 ================= */
+  /* ================= 15. 权限码门控（#132；#135 并入 project:write）：缺 project:write 码不显示保持运行动作 ================= */
   const permCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   try {
     const permPage = await permCtx.newPage();
@@ -654,12 +698,12 @@ async function main() {
     const permDrawer = permPage.locator('.n-drawer');
     await permDrawer.getByText('工作区 ID').waitFor({ timeout: 10000 });
     h.check(
-      '无 keep-running 码：保持运行状态照读但开关动作不渲染',
+      '无 project:write 码：保持运行状态照读但开关动作不渲染',
       (await permDrawer.getByText('保持运行', { exact: true }).count()) > 0 &&
         (await permDrawer.getByRole('button', { name: /打开保持运行|关闭保持运行/ }).count()) === 0
     );
     h.check(
-      '无 keep-running 码：零 keep-running 写请求',
+      '无 project:write 码：零 keep-running 写请求',
       permMock.calls.every(c => !c.path.endsWith('/keep-running'))
     );
   } finally {

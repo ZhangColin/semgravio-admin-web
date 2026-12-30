@@ -7,6 +7,7 @@ import { router } from '@/router';
 import { fetchGetConstantRoutes, fetchGetUserRoutes, fetchIsRouteExist } from '@/service/api';
 import { SetupStoreId } from '@/enum';
 import { createStaticRoutes, getAuthVueRoutes } from '@/router/routes';
+import { adaptMenuRoutesForVueRouter, pruneEmptySecondLevelDirectories } from '@/router/routes/menu-adapter';
 import { ROOT_ROUTE } from '@/router/routes/builtin';
 import { getRouteName, getRoutePath } from '@/router/elegant/transform';
 import { useAuthStore } from '../auth';
@@ -236,13 +237,15 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
 
     const sortRoutes = sortRoutesByOrder(allRoutes);
 
-    const vueRoutes = getAuthVueRoutes(sortRoutes);
+    // #135：二级菜单目录（routeName 含下划线、component=layout.base）在注册 Vue 路由前剥离并提升子叶，
+    // 目录壳不再成为可导航空壳／双布局；侧栏分组与面包屑仍用保留目录层级的菜单树驱动。
+    const vueRoutes = getAuthVueRoutes(adaptMenuRoutesForVueRouter(sortRoutes));
 
     resetVueRoutes();
 
     addRoutesToVueRouter(vueRoutes);
 
-    getGlobalMenus(sortRoutes);
+    getGlobalMenus(pruneEmptySecondLevelDirectories(sortRoutes));
 
     getCacheRoutes(vueRoutes);
   }
