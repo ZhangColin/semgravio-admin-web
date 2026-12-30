@@ -1,4 +1,4 @@
-# E2E 测试 seam（#57 落地，#56 六域共用；#61 扩成本域、#62 扩单价表域、#63 扩素材域、#64 契约增量、#67 扩技能域（#68 指派）、#87 扩合同域、#88 扩供应商账号域（#123 改名：叶 270 新路由键／路径／权限码＋全链 /provider-accounts；#124 余额提醒六操作＋账号行 8 余额字段）、#89 扩付款核验域、#90 扩模型档位域、#91 扩智能体配置档位化、#92 扩生产承接域与订单范围录入、#125 扩能力配置域（叶 350：两能力卡片＋候选队列编排＋留痕）、#126 扩审核计数域（叶 360：按周／类型聚合计数）、#127 扩智能体配置（23 件读面／8 件全量写／20 件留痕／工具双槽位＋槽位写口）、#128 扩模型配置输入模态＋远端清单预填、#129 扩单价表计费项四件＋改价单位数、#130 扩成本页按计费项 byBillingItem＋unpriced 八件、#131 收口（harness 菜单种子 20 叶与真实 /menus/my 逐字段对齐＋权限 86 码）、#132 保持运行开关（项目清单列＋三态筛选＋详情开关与备注＋沙箱所属项目标记，权限 87 码）、#134 工作台页＋默认首页切换（登录默认落 /workbench、旧 /home 404、六块按响应存在渲染＋降级/未采样/子块语义＋快捷入口）、#135 菜单重组＋46 权限码换挂＋动态二级目录路由适配（AI 平台 5 个二级目录分组、面包屑三级、目录路径 404／`/aiplatform` 重定向首叶、全站换挂 46 新码）、#136 退役三叶并入页签（技能管理／单价表／知识观测各 `?tab=` 直达＋刷新保留＋旧深链 404、harness 移除退役三叶、三份旧域 E2E 并入宿主页）、#137 平台用户页＋用户详情独立页＋三账户动账写口（新叶 380、详情本地非菜单路由 `/aiplatform/user/:accountId` 四页签、`IDN_004` 原文、三动账写口元转分／二次确认／必填拦截／回执刷新／`BILL_*` 原文透传、读码与三写码门控）、#138 项目与沙箱追平（项目七维筛选＋详情独立页 `/aiplatform/project/:projectId` 七页签／资金签只读＋扣减源新路径／保持运行动作记录新读口／沙箱 `projectId` 筛选）、#139 余额与流水页（新叶 381：余额池切换／搜索／分页＋点池流水抽屉＋操作记录页签＋计费参数枚举改参，`billing:read`＋`billing:param` 门控）、#140 订单追平＋账号档案嵌件退场（清单五维筛选 keyword／ownerAccountId＋归属人四字段；详情独立页 `/aiplatform/order/:orderId` 两签内嵌付款核验签＋计划顶层项目/归属人；到账核验二次确认；账号档案组件与 `/accounts/{externalId}` 读口删除）、#141 合同追平（清单五维检索 keyword（合同号/项目名/所属用户显示名）＋所属项目两件 projectId/projectName 可跳项目详情；详情独立页 `/aiplatform/contract/:contractId` 保留三段/版本读面/时间线；撤回 contract:withdraw／作废 contract:void 独立码＋二次确认＋原因必填、常规写 contract:write；读码 contract:read 门控）、#142 待核验付款清单页（非菜单本地路由 `/aiplatform/payment/pending` 与工作台 entry 一致：`payment:read` 门控／分页 1-based／服务端 submittedAt 升序原样呈现不重排／行字段齐全（金额元·时间格式化）／行点击跳订单详情付款核验签带 `?tab=payment&nodeId=` 定位／项目名·账户名可跳详情（访客不可点）／空页 200 空态／工作台条目查询高亮目标行／返回工作台＋面包屑三级）、#143 内容与知识域追平（素材／标注 keyword 标题包含匹配＋标注 projectName〔保留 sourceProjectName〕＋命中留痕/飞轮 projectName 可点击跳项目详情＋飞轮 keyword total/summary 随筛选口径＋三页项目筛选改可搜索项目下拉〔选项源项目清单，projectId 精确，清空不传；无 project:read 降级手输〕＋读写码门控））
+# E2E 测试 seam（#57 落地，#56 六域共用；#61 扩成本域、#62 扩单价表域、#63 扩素材域、#64 契约增量、#67 扩技能域（#68 指派）、#87 扩合同域、#88 扩供应商账号域（#123 改名：叶 270 新路由键／路径／权限码＋全链 /provider-accounts；#124 余额提醒六操作＋账号行 8 余额字段）、#89 扩付款核验域、#90 扩模型档位域、#91 扩智能体配置档位化、#92 扩生产承接域与订单范围录入、#125 扩能力配置域（叶 350：两能力卡片＋候选队列编排＋留痕）、#126 扩审核计数域（叶 360：按周／类型聚合计数）、#127 扩智能体配置（23 件读面／8 件全量写／20 件留痕／工具双槽位＋槽位写口）、#128 扩模型配置输入模态＋远端清单预填、#129 扩单价表计费项四件＋改价单位数、#130 扩成本页按计费项 byBillingItem＋unpriced 八件、#131 收口（harness 菜单种子 20 叶与真实 /menus/my 逐字段对齐＋权限 86 码）、#132 保持运行开关（项目清单列＋三态筛选＋详情开关与备注＋沙箱所属项目标记，权限 87 码）、#134 工作台页＋默认首页切换（登录默认落 /workbench、旧 /home 404、六块按响应存在渲染＋降级/未采样/子块语义＋快捷入口）、#135 菜单重组＋46 权限码换挂＋动态二级目录路由适配（AI 平台 5 个二级目录分组、面包屑三级、目录路径 404／`/aiplatform` 重定向首叶、全站换挂 46 新码）、#136 退役三叶并入页签（技能管理／单价表／知识观测各 `?tab=` 直达＋刷新保留＋旧深链 404、harness 移除退役三叶、三份旧域 E2E 并入宿主页）、#137 平台用户页＋用户详情独立页＋三账户动账写口（新叶 380、详情本地非菜单路由 `/aiplatform/user/:accountId` 四页签、`IDN_004` 原文、三动账写口元转分／二次确认／必填拦截／回执刷新／`BILL_*` 原文透传、读码与三写码门控）、#138 项目与沙箱追平（项目七维筛选＋详情独立页 `/aiplatform/project/:projectId` 七页签／资金签只读＋扣减源新路径／保持运行动作记录新读口／沙箱 `projectId` 筛选）、#139 余额与流水页（新叶 381：余额池切换／搜索／分页＋点池流水抽屉＋操作记录页签＋计费参数枚举改参，`billing:read`＋`billing:param` 门控）、#140 订单追平＋账号档案嵌件退场（清单五维筛选 keyword／ownerAccountId＋归属人四字段；详情独立页 `/aiplatform/order/:orderId` 两签内嵌付款核验签＋计划顶层项目/归属人；到账核验二次确认；账号档案组件与 `/accounts/{externalId}` 读口删除）、#141 合同追平（清单五维检索 keyword（合同号/项目名/所属用户显示名）＋所属项目两件 projectId/projectName 可跳项目详情；详情独立页 `/aiplatform/contract/:contractId` 保留三段/版本读面/时间线；撤回 contract:withdraw／作废 contract:void 独立码＋二次确认＋原因必填、常规写 contract:write；读码 contract:read 门控）、#142 待核验付款清单页（非菜单本地路由 `/aiplatform/payment/pending` 与工作台 entry 一致：`payment:read` 门控／分页 1-based／服务端 submittedAt 升序原样呈现不重排／行字段齐全（金额元·时间格式化）／行点击跳订单详情付款核验签带 `?tab=payment&nodeId=` 定位／项目名·账户名可跳详情（访客不可点）／空页 200 空态／工作台条目查询高亮目标行／返回工作台＋面包屑三级）、#143 内容与知识域追平（素材／标注 keyword 标题包含匹配＋标注 projectName〔保留 sourceProjectName〕＋命中留痕/飞轮 projectName 可点击跳项目详情＋飞轮 keyword total/summary 随筛选口径＋三页项目筛选改可搜索项目下拉〔选项源项目清单，projectId 精确，清空不传；无 project:read 降级手输〕＋读写码门控）、#144 成本与观测域追平（成本项目表行补 projectName 可点击跳项目详情〔缺档 null 如实「-」不可点〕＋表内 keyword 项目名包含匹配〔只重查清单、窗口变更保留已应用关键字〕；生成过程统计 errors 的 byProject[] 补 projectName 呈现〔缺档 null 降级只显 projectId〕＋ projectId 筛选改可搜索项目下拉〔选项源项目清单，提交精确、清空不传，仅 errors 口携带〕））
 
 headless Chrome（`playwright-core` 系统 channel，**免下载浏览器**）+ `page.route` 全量 mock。
 mock fixtures 的字段形状**派生自 admin :8081 `/v3/api-docs`**（各域 `support/*-fixtures.mjs` 头注释标明
@@ -65,7 +65,9 @@ e2e/
                            不出现/未配价显「未配价」/bucketName 直读/string 五档求和）/#130 总览与下钻
                            byBillingItem 区块（计费项名直读＋计量单位＋数量数字＋按币种成本；空 cost 显
                            「未配价」不显 0；无数据空态）＋ 全局/下钻 unpriced 八件口径（quantity 替代
-                           tokens／旧 tokenKind 清场；数量旁计量单位＋带分组保留）＋ 项目清单字段不变）
+                           tokens／旧 tokenKind 清场；数量旁计量单位＋带分组保留）＋ 项目清单行补
+                           projectName（可点击跳项目详情／缺档 null 如实「-」不可点）＋ keyword 项目名
+                           包含过滤〔出站 query／重置清空／随窗口变更保留／只重查清单不重查总览〕）
   price-entry.e2e.mjs      单价表域验收流（清单契约字段（含历史行 + operator 两列；#129 计费项标签
                            billingItemName 直读＋1–7 色映射＋未知码默认色＋计量单位＋单位数 mono＋单价
                            原串及每 unitSize 计量单位口径＋币种＋旧 tokenKind 零残留）/provider·model 精确
@@ -109,7 +111,8 @@ e2e/
                            空对象空态）、agentKindName null、unpriced 事件时点窗敏感（UNPRICED_EVENT_AT）、
                            #115 byBucket 切片桶（含双桶倒序/缺桶/单桶与全未配价/直读 bucketName 样本）、
                            #130 byBillingItem（总览 4 行含缺价两项/下钻 3 行/单桶未配价行）＋ unpriced
-                           八件口径（token／张／次计量单位；旧 tokenKind/tokenKindName/tokens 清场））
+                           八件口径（token／张／次计量单位；旧 tokenKind/tokenKindName/tokens 清场）；
+                           #144 清单行 projectName 对齐 project-fixtures，末两行 projectName null 缺档靶）
     price-entry-fixtures.mjs 单价表 fixtures（AiplatformUnitPriceEntryResponse 形状——#129 billingItem/
                            billingItemName/meteringUnit/band·bandName/unitPrice/unitSize/currency/
                            effectiveFrom/effectiveTo/operatorId/operatorName 15 行两页（含网页搜索
@@ -347,11 +350,15 @@ e2e/
                            errors 携带/version 查无六口空形不伪装/下钻抽屉 stats 摘要 chips＋错误
                            类别 tag＋#677 前老档行 stats null「老档无统计」/500 透传 toast 无重试
                            死循环/缺 run-records:read 零请求＋403 提示；daterange pair input 宽
-                           随内容自适应——空 input 宽 0，键盘输入 Tab 跳止日再输）
+                           随内容自适应——空 input 宽 0，键盘输入 Tab 跳止日再输；#144 byProject[]
+                           补 projectName 呈现〔缺档 null 降级只显 projectId〕＋ projectId 筛选改可
+                           搜索项目下拉〔选项源 GET /projects 远程搜索，提交精确、清空不传，仅 errors
+                           携带〕）
   run-records-fixtures.mjs 生成过程统计 fixtures（六 Response 形状——errors 三行变体两筛靶＋
                            signals 三态＋time 四桶九动作＋dist 双币种＋daily 两日含空费用日＋
                            PROJECT_RUNS 3 行含 #677 前老档 stats null；version 查无＝六口空形
-                           靶＋500 错误信封靶）
+                           靶＋500 错误信封靶；#144 byProject 补 projectName〔对齐 project-fixtures，
+                           ERRORS_FIX 含缺档 projectName:null 靶〕）
   capability-config.e2e.mjs 能力配置域验收流（#125：菜单叶 350「能力配置」直达 /aiplatform/capability/config
                            ／两能力卡片标题直读 displayName（联网搜索／网页抓取）＋候选表 priority 升序、
                            priority=1「首选」、停用行如实、掩码 key/空写者占位、无 apiKey 明文／新增候选

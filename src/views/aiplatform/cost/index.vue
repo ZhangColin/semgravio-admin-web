@@ -17,10 +17,13 @@
  * #130 计费项改造：总览卡内新增「按计费项」分解区块（byBillingItem 单点组件，与下钻共用；
  * 缺价项 cost 空对象显「未配价」而非 0，无数据出空态）；unpriced 改八件口径（billingItemName/
  * meteringUnit/quantity，数量旁显示计量单位）。
+ * #144 成本域追平：项目成本表行补 projectName（可点击跳项目详情；缺档 null 如实「-」不可点）＋
+ * 表内 keyword 项目名包含匹配筛选（只重查清单、不重查总览/unpriced；窗口变更保留已应用关键字）。
  */
 import { computed, onMounted, ref, watch } from 'vue';
+import { useRouter } from 'vue-router';
 import dayjs from 'dayjs';
-import { NTag } from 'naive-ui';
+import { NButton, NTag } from 'naive-ui';
 import { fetchGetAiplatformCostOverview, fetchGetAiplatformCostUnpriced, fetchGetAiplatformProjectCostList } from '@/service/api';
 import { useAppStore } from '@/store/modules/app';
 import { defaultTransform, useNaivePaginatedTable } from '@/hooks/common/table';
@@ -46,6 +49,7 @@ import ProjectCostDrawer from './modules/project-cost-drawer.vue';
 
 defineOptions({ name: 'AiplatformCost' });
 
+const router = useRouter();
 const appStore = useAppStore();
 
 /* ---- 时间窗（唯一查询驱动源：变更即重查全部四口） ---- */
@@ -104,6 +108,9 @@ async function loadWindowData() {
  */
 const searchParams = ref<Api.Aiplatform.CostProjectSearchParams>({ ...currentWindow.value, page: 1, size: 10 });
 
+/** 项目名关键字输入（#144；提交后才写入 searchParams、只重查项目成本表）。 */
+const keyword = ref('');
+
 const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagination, scrollX } =
   useNaivePaginatedTable({
     api: () => fetchGetAiplatformProjectCostList(searchParams.value),
@@ -119,6 +126,29 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
         align: 'center',
         width: 180,
         render: row => <span class="font-mono">{row.projectId}</span>
+      },
+      {
+        // #144 项目名（按 subject 回查项目档案；缺档 null 如实「-」不可点；非空跳项目详情）
+        key: 'projectName',
+        title: $t('page.aiplatform.cost.projects.projectName'),
+        align: 'center',
+        minWidth: 150,
+        render: (row: Api.Aiplatform.ProjectCost) =>
+          row.projectName ? (
+            <NButton
+              text
+              type="primary"
+              class="cost-project-link"
+              onClick={(e: MouseEvent) => {
+                e.stopPropagation();
+                router.push(`/aiplatform/project/${row.projectId}`);
+              }}
+            >
+              {row.projectName}
+            </NButton>
+          ) : (
+            <span class="text-#999">-</span>
+          )
       },
       ...TOKEN_TIER_KEYS.map(key => ({
         key,
@@ -162,6 +192,26 @@ const { columns, columnChecks, data, getData, getDataByPage, loading, mobilePagi
 
 function getRowKey(row: Api.Aiplatform.ProjectCost) {
   return row.projectId;
+}
+
+/** 应用关键字（#144）：只重查项目成本表并回第一页；总览/unpriced 不受影响、时间窗保留。 */
+function applyKeyword() {
+  const next: Api.Aiplatform.CostProjectSearchParams = {
+    ...currentWindow.value,
+    page: searchParams.value.page,
+    size: searchParams.value.size
+  };
+  const trimmed = keyword.value.trim();
+  if (trimmed) next.keyword = trimmed;
+  searchParams.value = next;
+  getDataByPage(1);
+}
+
+/** 重置关键字（#144）：清空输入并回全量第一页（时间窗保留）。 */
+function resetKeyword() {
+  keyword.value = '';
+  searchParams.value = { ...currentWindow.value, page: searchParams.value.page, size: searchParams.value.size };
+  getDataByPage(1);
 }
 
 /** 行内币种桶（与 chips 同口径：直读不折算；多币种纵向堆叠，空对象「—」不伪装 0）。 */
@@ -226,11 +276,17 @@ onMounted(() => {
   loadWindowData();
 });
 
-/** 窗口变更 → 四口全查（缺任一侧：停查 + 整页提示态接管）。 */
+/** 窗口变更 → 四口全查（缺任一侧：停查 + 整页提示态接管）；已应用的 keyword 随新窗保留（#144）。 */
 watch(windowQuery, params => {
   if (!params) return;
   currentWindow.value = params;
-  searchParams.value = { ...params, page: searchParams.value.page, size: searchParams.value.size };
+  const appliedKeyword = searchParams.value.keyword;
+  searchParams.value = {
+    ...params,
+    page: searchParams.value.page,
+    size: searchParams.value.size,
+    ...(appliedKeyword ? { keyword: appliedKeyword } : {})
+  };
   loadWindowData();
   getDataByPage(1);
 });
@@ -262,8 +318,8 @@ const gap = computed(() => (appStore.isMobile ? 0 : 16));
 </script>
 
 <template>
-  <!-- 高度自然增长的滚动 dashboard（home 先例：不做 fit-viewport 截断——四段总高必超一屏，overflow-hidden 会剪掉项目表分页） -->
   <div class="flex-col-stretch gap-16px">
+    <!-- 高度自然增长的滚动 dashboard（home 先例：不做 fit-viewport 截断——四段总高必超一屏，overflow-hidden 会剪掉项目表分页） -->
     <!-- 顶部时间窗（必填；变更即重查）+ 整页刷新 -->
     <NCard :title="$t('page.aiplatform.cost.title')" :bordered="false" size="small" class="card-wrapper">
       <template #header-extra>
@@ -340,6 +396,26 @@ const gap = computed(() => (appStore.isMobile ? 0 : 16));
             @refresh="getData"
           />
         </template>
+        <!-- #144 keyword 项目名包含匹配（只筛项目成本表） -->
+        <NForm inline label-placement="left" :show-feedback="false" class="mb-12px">
+          <NFormItem :label="$t('page.aiplatform.cost.filter.keyword')">
+            <NInput
+              v-model:value="keyword"
+              class="cost-keyword-input w-220px"
+              :placeholder="$t('page.aiplatform.cost.filter.keywordPlaceholder')"
+              clearable
+              @keyup.enter="applyKeyword"
+            />
+          </NFormItem>
+          <NFormItem>
+            <NButton type="primary" ghost @click="applyKeyword">
+              {{ $t('common.search') }}
+            </NButton>
+            <NButton quaternary class="ml-12px" @click="resetKeyword">
+              {{ $t('common.reset') }}
+            </NButton>
+          </NFormItem>
+        </NForm>
         <NDataTable
           :columns="columns"
           :data="data"

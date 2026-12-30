@@ -344,7 +344,7 @@ export function fetchGetAiplatformCostUnpriced(params: Api.Aiplatform.CostWindow
   return request<Api.Aiplatform.UnpricedUsage>({ url: '/aiplatform/costs/unpriced', method: 'get', params });
 }
 
-/** GET /aiplatform/costs/projects——项目成本清单（窗口聚合；排序服务端定死成本降序、全未配价排后；分页 1-based；#130 字段不变）。 */
+/** GET /aiplatform/costs/projects——项目成本清单（窗口聚合；排序服务端定死成本降序、全未配价排后；分页 1-based；#144 行带 projectName＋keyword 项目名包含匹配）。 */
 export function fetchGetAiplatformProjectCostList(params: Api.Aiplatform.CostProjectSearchParams) {
   return request<Api.Common.PageResponse<Api.Aiplatform.ProjectCost>>({
     url: '/aiplatform/costs/projects',
@@ -936,7 +936,7 @@ export function fetchGetAiplatformKnowledgeRetrievals(params: Api.Aiplatform.Kno
  * 匹配）筛选键取自 stats——不携键的老场只在未筛选时进聚合；long 一律 JSON string、int
  * （projects）为 number、费用为明文小数；行序服务端定死（逐场 id 倒序，无 sort 参数）。---- */
 
-/** GET /aiplatform/run-records/errors——错误类别聚合（九类机制码行五件＋按项目分布＋未归类排前文案）。 */
+/** GET /aiplatform/run-records/errors——错误类别聚合（九类机制码行五件＋按项目分布〔#144 含 projectName〕＋未归类排前文案）。 */
 export function fetchGetAiplatformRunRecordErrors(params: Api.Aiplatform.RunRecordsErrorParams) {
   return request<Api.Aiplatform.RunRecordsErrorSummary>({
     url: '/aiplatform/run-records/errors',

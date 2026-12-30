@@ -1096,10 +1096,12 @@ declare namespace Api {
       items: UnpricedTierUsage[];
     }
 
-    /** 项目成本清单行（GET /costs/projects items；排序服务端定死成本降序、全未配价排后）。 */
+    /** 项目成本清单行（GET /costs/projects items；排序服务端定死成本降序、全未配价排后；#144 补 projectName）。 */
     interface ProjectCost {
-      /** 计量 subject 原值（TSID 十进制串；已删项目照列——项目名归前端互查，不解释存在性） */
+      /** 计量 subject 原值（TSID 十进制串；已删项目照列——projectName 缺档即 null，不解释存在性） */
       projectId: string;
+      /** 项目名（按 subject 回查项目档案；项目缺档或非数值 subject 为 null，不报错——#144） */
+      projectName: string | null;
       total: TokenUsage;
       /** 按币种分桶（admin#75 已文档化——ISO 4217 码 → 金额直读不折算；空对象＝无用量或全未配价） */
       cost?: Record<string, number>;
@@ -1149,10 +1151,12 @@ declare namespace Api {
       to: string;
     }
 
-    /** GET /costs/projects 查询参数（时间窗 + 分页 1-based 直传）。 */
+    /** GET /costs/projects 查询参数（时间窗 + 分页 1-based 直传；keyword 项目名包含匹配——#144）。 */
     interface CostProjectSearchParams extends CostWindowParams {
       page: number;
       size: number;
+      /** 关键字：项目名包含匹配（可缺省，缺省＝不限——#144） */
+      keyword?: string;
     }
 
     /* ---- 单价表域（#62；#129 计费项改造）---- */
@@ -2661,9 +2665,11 @@ declare namespace Api {
       runKind?: number;
     }
 
-    /** 错误类别按项目分布行（projectId 为 Long→JSON string，归 admin 侧按 id 互查）。 */
+    /** 错误类别按项目分布行（projectId 为 Long→JSON string；#144 补 projectName，项目档案缺档为 null）。 */
     interface RunRecordsErrorProjectCount {
       projectId: string;
+      /** 项目名（按项目 id 回查项目档案；项目缺档为 null，不报错——#144） */
+      projectName: string | null;
       count: string;
     }
 

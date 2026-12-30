@@ -2908,7 +2908,7 @@ export async function installAiplatformMocks(page, fixtures) {
       return json(route, 200, paginate(rows, url.searchParams));
     }
 
-    // ---- 生成过程统计域（#121；BFF #147 镜像 aiplatform #677/#682/#683）：五聚合读口＋逐场下钻共一码
+    // ---- 生成过程统计域（#121；BFF #147 镜像 aiplatform #677/#682/#683；#144 byProject 补 projectName）：五聚合读口＋逐场下钻共一码
     // run-records:read；from/to 为 yyyy-MM-dd 闭区间、均可缺省（缺省＝近 7 天，回执回显生效窗口）；
     // version=VERSION_NO_MATCH → 六口空形（「不伪装」口径靶）；runType=fix / projectId＋runKind=8 →
     // errors 筛选变体（参数绑定靶）；long 一律 JSON string、int（projects）为 number、费用为明文小数。----
@@ -2998,7 +2998,7 @@ export async function installAiplatformMocks(page, fixtures) {
       return json(route, 200, { code: 200, message: 'ok', data: receipt, requestId: 'e2e-mock', errors: null });
     }
 
-    // ---- 成本域（#61；四读口 from/to 必填——缺参镜像 BFF 400 框架信封）----
+    // ---- 成本域（#61；四读口 from/to 必填——缺参镜像 BFF 400 框架信封；#144 清单 keyword 项目名包含过滤）----
     if (fixtures.cost && path.startsWith('/aiplatform/costs')) {
       const query = url.searchParams;
       const from = query.get('from');
@@ -3027,7 +3027,11 @@ export async function installAiplatformMocks(page, fixtures) {
         return ok({ from, to, items: coversUsageEvent ? fixtures.cost.UNPRICED_ROWS : [] });
       }
       if (path === '/aiplatform/costs/projects' && method === 'GET') {
-        return json(route, 200, paginate(fixtures.cost.PROJECT_COST_ROWS, query));
+        // #144：keyword 项目名包含匹配（大小写不敏感；缺省不限；projectName null 行不命中）
+        let rows = [...fixtures.cost.PROJECT_COST_ROWS];
+        const keyword = (query.get('keyword') ?? '').trim().toLowerCase();
+        if (keyword) rows = rows.filter(row => String(row.projectName ?? '').toLowerCase().includes(keyword));
+        return json(route, 200, paginate(rows, query));
       }
       const costDetailMatch = path.match(/^\/aiplatform\/costs\/projects\/([^/]+)$/);
       if (costDetailMatch && method === 'GET') {

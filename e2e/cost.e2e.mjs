@@ -1,6 +1,9 @@
 /**
- * AI 平台成本中心 E2E（#61 验收）——headless Chrome（playwright-core 系统 channel，免下载浏览器）
+ * AI 平台成本中心 E2E（#61 验收；#144 追平）——headless Chrome（playwright-core 系统 channel，免下载浏览器）
  * + page.route 全量 mock（fixtures 派生自 /v3/api-docs，见 support/cost-fixtures.mjs）。
+ *
+ * #144 追平验收：项目成本表项目名 projectName 呈现且可点击跳项目详情（缺档 null 如实「-」不可点）；
+ * keyword 项目名包含匹配（筛选生效、出站 query 正确、重置清除、随窗口变更保留、只重查清单不重查总览）。
  *
  * 覆盖验收（#61 七条 + #64 币种桶 + #109 峰谷带维度 + #130 计费项改造）：时间窗必填（缺任一不发起
  * 请求 + 变更即重查）/ token 五档 stat tile 数值 / byModel·byAgentKind 双柱状渲染（agentKindName
@@ -20,6 +23,7 @@
 import { chromium } from 'playwright-core';
 import { createHarness, installAiplatformMocks, sleep } from './support/harness.mjs';
 import * as orderFixtures from './support/order-fixtures.mjs';
+import * as projectFixtures from './support/project-fixtures.mjs';
 import * as costFixtures from './support/cost-fixtures.mjs';
 
 const BASE = 'http://localhost:3001';
@@ -69,7 +73,12 @@ async function main() {
   page.on('pageerror', err => console.log('  [pageerror]', err.message.split('\n')[0]));
 
   // #134 起登录默认落 /workbench（工作台 overview 缺省走 benign data:null，页面空态兜底）；order fixtures 照旧一并挂载
-  const { calls } = await installAiplatformMocks(page, { order: orderFixtures, cost: costFixtures });
+  // #144 project fixtures 挂项目详情跳转靶（项目名点击跳 /aiplatform/project/:projectId）
+  const { calls } = await installAiplatformMocks(page, {
+    order: orderFixtures,
+    project: projectFixtures,
+    cost: costFixtures
+  });
 
   /* ================= 1. 登录 → 侧栏「成本中心」菜单点亮 → 直达成本页 ================= */
   await page.goto(`${BASE}/auth/login`);
@@ -106,7 +115,7 @@ async function main() {
     `${from} ~ ${to}`
   );
   h.check('默认窗约最近 30 天（29~31 天跨度）', to && from ? (new Date(to) - new Date(from)) / 86_400_000 > 28 && (new Date(to) - new Date(from)) / 86_400_000 < 32 : false);
-  h.check('项目清单同窗 + page=1&size=10（1-based 直传）', (() => { const lq = lastQuery(calls, '/aiplatform/costs/projects'); return lq.get('from') === from && lq.get('page') === '1' && lq.get('size') === '10'; })(), lastQuery(calls, '/aiplatform/costs/projects').toString());
+  h.check('项目清单同窗 + page=1&size=10（1-based 直传）', (() => { const lq = lastQuery(calls, '/aiplatform/costs/projects'); return lq.get('from') === from && lq.get('page') === '1' && lq.get('size') === '10' && lq.get('keyword') === null; })(), lastQuery(calls, '/aiplatform/costs/projects').toString());
 
   // #130 契约钉子：unpriced 八件口径（旧 tokenKind/tokenKindName/tokens 在成本域 fixtures 零残留）；
   // byBillingItem 每项五字段（含缺价空 cost 项，数量为数字）
@@ -137,6 +146,67 @@ async function main() {
       billingWireRows.some(r => Object.keys(r.cost).length === 0),
     `rows=${billingWireRows.length}`
   );
+
+  /* ================= 2b. #144 keyword 项目名包含匹配（只重查清单，不重查总览/unpriced） ================= */
+  await page.locator(ROW).first().waitFor({ timeout: 10000 });
+  const keywordInput = page.getByPlaceholder('项目名包含匹配');
+  const overviewBeforeKeyword = overviewCalls().length;
+  const unpricedBeforeKeyword = unpricedCalls().length;
+  const listBeforeKeyword = listCalls().length;
+  await keywordInput.fill('助手');
+  await page.getByRole('button', { name: /搜\s*索/ }).click();
+  await sleep(600);
+  let kq = lastQuery(calls, '/aiplatform/costs/projects');
+  h.check(
+    'keyword 出站 query（keyword=助手）且命中 3 行（智能排课助手／家校沟通助手／实验报告批改助手）',
+    kq.get('keyword') === '助手' &&
+      (await page.locator(ROW).count()) === 3 &&
+      (await page.getByText('智能排课助手').count()) === 1 &&
+      (await page.getByText('家校沟通助手').count()) === 1 &&
+      (await page.getByText('实验报告批改助手').count()) === 1,
+    kq.toString()
+  );
+  h.check(
+    'keyword 搜索只重查项目清单（总览/unpriced 不重查）',
+    overviewCalls().length === overviewBeforeKeyword &&
+      unpricedCalls().length === unpricedBeforeKeyword &&
+      listCalls().length === listBeforeKeyword + 1,
+    `overview+${overviewCalls().length - overviewBeforeKeyword} unpriced+${unpricedCalls().length - unpricedBeforeKeyword} list+${listCalls().length - listBeforeKeyword}`
+  );
+  // 大小写不敏感 + 无命中空结果
+  await keywordInput.fill('不存在的项目名');
+  await page.getByRole('button', { name: /搜\s*索/ }).click();
+  await sleep(600);
+  kq = lastQuery(calls, '/aiplatform/costs/projects');
+  h.check('keyword 无命中 → 空表（0 行）且 query 带 keyword', kq.get('keyword') === '不存在的项目名' && (await page.locator(ROW).count()) === 0, kq.toString());
+  // 重置清空 keyword 回全量首页
+  await page.getByRole('button', { name: /重\s*置/ }).click();
+  await sleep(600);
+  kq = lastQuery(calls, '/aiplatform/costs/projects');
+  h.check('重置清空 keyword 且清单回 10 行', kq.get('keyword') === null && (await page.locator(ROW).count()) === 10, kq.toString());
+
+  /* ================= 2c. #144 projectName 列呈现 + 点击跳项目详情 ================= */
+  const costProjectCard = page.locator('.n-card').filter({ hasText: '项目成本（成本降序）' }).first();
+  const costHeaders = await costProjectCard.locator('.n-data-table-thead th').allTextContents();
+  h.check(
+    '项目成本表增「项目名」列且保留「项目 ID」列',
+    costHeaders.some(t => t.includes('项目名')) && costHeaders.some(t => t.includes('项目 ID')),
+    costHeaders.join(' | ')
+  );
+  const nameRow0 = page.locator(ROW).first();
+  h.check(
+    '首行 projectName 呈现（教研备课知识库）为可点击链接',
+    (await nameRow0.getByText('教研备课知识库').count()) > 0 &&
+      (await nameRow0.locator('.cost-project-link').count()) === 1 &&
+      (await nameRow0.locator('.cost-project-link').innerText()).trim() === '教研备课知识库',
+    (await nameRow0.textContent()) ?? ''
+  );
+  await nameRow0.locator('.cost-project-link').click();
+  await page.waitForURL(/\/aiplatform\/project\/7392120209100200009$/, { timeout: 15000 });
+  await page.locator('.aiplatform-project-detail-page').waitFor({ timeout: 15000 });
+  h.check('projectName 点击跳项目详情（/aiplatform/project/:projectId）', new URL(page.url()).pathname === '/aiplatform/project/7392120209100200009');
+  await page.goto(`${BASE}/aiplatform/cost`);
+  await page.locator(ROW).first().waitFor({ timeout: 15000 });
 
   /* ================= 3. token 五档 stat tile（primitive long 数字千分位） ================= */
   const overviewCard = page.locator('.n-card').filter({ hasText: '平台 token 用量总览' }).first();
@@ -327,10 +397,10 @@ async function main() {
   const projectHeaders = await projectTableCard.locator('.n-data-table-thead th').allTextContents();
   const bucketColIdx = projectHeaders.findIndex(t => t.includes('成本切片桶'));
   h.check(
-    '项目成本清单列不变（无按计费项列；/costs/projects 行字段不变）',
+    '项目成本清单行补 projectName（无按计费项列；既有行字段保留）',
     !projectHeaders.join('|').includes('按计费项') &&
       costFixtures.PROJECT_COST_ROWS.every(r =>
-        ['projectId', 'total', 'cost', 'allUnpriced', 'byBucket'].every(k => k in r) &&
+        ['projectId', 'projectName', 'total', 'cost', 'allUnpriced', 'byBucket'].every(k => k in r) &&
         !('byBillingItem' in r) &&
         !('tokenKind' in r) && !('tokenKindName' in r)
       ),
@@ -402,6 +472,17 @@ async function main() {
   const page2Rows = page.locator(ROW);
   h.check('第 2 页 2 行（共 12 条）', (await page2Rows.count()) === 2);
   h.check('全未配价行排后 + allUnpriced 标注（末行）', (await page2Rows.last().getByText('全未配价').count()) > 0 && (await page2Rows.last().getByText('7392120209089500001').count()) > 0);
+  // #144：项目档案缺档行 projectName=null → 项目名如实显「-」且不渲染跳转链接（两缺档行：0002／0001）
+  const missingRowA = page2Rows.filter({ hasText: '7392120209090000002' });
+  const missingRowB = page2Rows.filter({ hasText: '7392120209089500001' });
+  h.check(
+    '缺档行 projectName 如实「-」不可点击（projectName=null 降级）',
+    (await missingRowA.getByText('-', { exact: true }).count()) >= 1 &&
+      (await missingRowB.getByText('-', { exact: true }).count()) >= 1 &&
+      (await missingRowA.locator('.cost-project-link').count()) === 0 &&
+      (await missingRowB.locator('.cost-project-link').count()) === 0,
+    `${(await missingRowA.textContent()) ?? ''} | ${(await missingRowB.textContent()) ?? ''}`
+  );
   // #64 币种桶：全未配价行 cost={} 空对象——表列「—」空态，不伪装 0
   h.check('成本列：空对象行「—」（不伪装 0）', (await page2Rows.last().getByText('—', { exact: true }).count()) > 0 && (await page2Rows.last().getByText('0', { exact: true }).count()) === 0);
   // #115：全未配价行 byBucket 仅获客成本桶且 cost 空对象 → 显「未配价」不显 0，无用户费用桶
@@ -498,6 +579,10 @@ async function main() {
   await sleep(600);
 
   /* ================= 10. 变更即重查：窄窗避开未配价事件 → 四口重查 + unpriced 收起 ================= */
+  // #144：先应用 keyword=教研，验证窗口变更时清单请求保留已应用关键字
+  await page.getByPlaceholder('项目名包含匹配').fill('教研');
+  await page.getByRole('button', { name: /搜\s*索/ }).click();
+  await sleep(600);
   const overviewBefore = overviewCalls().length;
   const unpricedBefore = unpricedCalls().length;
   const listBefore = listCalls().length;
@@ -513,6 +598,16 @@ async function main() {
   // 本地 2026-09-14 00:00 → UTC 前移时区偏移（CI 机 Asia/Shanghai = -8h：2026-09-13T16:00:00Z）
   const expectedFrom = new Date('2026-09-14T00:00:00').toISOString().slice(0, 19) + 'Z';
   h.check('窄窗 from 按本地→UTC 折算提交', q.get('from') === expectedFrom, `${q.get('from')} ≠ ${expectedFrom}`);
+  const narrowListQuery = lastQuery(calls, '/aiplatform/costs/projects');
+  h.check(
+    '窗口变更后应用中的 keyword 保留（清单请求带新窗 + keyword=教研，命中 1 行）',
+    narrowListQuery.get('keyword') === '教研' &&
+      narrowListQuery.get('from') === expectedFrom &&
+      (await page.locator(ROW).count()) === 1,
+    narrowListQuery.toString()
+  );
+  await page.getByRole('button', { name: /重\s*置/ }).click();
+  await sleep(600);
   h.check('窄窗避开未配价事件 → unpriced 卡收起', (await page.locator('.n-alert').count()) === 0, `alert 数 ${await page.locator('.n-alert').count()}`);
   // #109：窄窗无用量 → byModelCost 空清单——卡片恒在出空态文案（不收起，「全未配价/无用量」信号不隐形）
   h.check('窄窗分模型成本卡空态（卡片恒在 + 空态文案）', (await bandCard.getByText('暂无已计价成本（无用量或全部未配价）').count()) > 0);

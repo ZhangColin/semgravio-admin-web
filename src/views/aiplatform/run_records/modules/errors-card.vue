@@ -5,6 +5,8 @@
  * 同呈（新类别码无映射时原样呈现码）；`wastedMsApprox` 为白烧时间**近似**（口径见票：
  * 次数×场均一轮耗时合计，高频秒恢复与低频拖时间可分优先级）；按项目分布 tag 点击下钻
  * 逐场列表（projects/{id}——同码同域，抽屉见 project-runs-drawer）。
+ * #144：按项目分布行补 projectName 呈现（项目名 + projectId + 次数同 tag；项目档案缺档
+ * projectName=null 如实降级只显 projectId）。
  */
 import { NButton, NCard, NEmpty, NTag } from 'naive-ui';
 import type { DataTableColumn } from 'naive-ui';
@@ -89,7 +91,8 @@ const columns = (): DataTableColumn<Api.Aiplatform.RunRecordsErrorCategoryRow>[]
           {parts.map(p => (
             <span key={p.projectId} class="cursor-pointer" onClick={() => emit('drill', p.projectId)}>
               <NTag class="run-project-tag" size="small" type="info" bordered={false}>
-                <span class="font-mono">{p.projectId}</span>
+                {p.projectName ? <span class="run-project-name">{p.projectName}</span> : null}
+                <span class={p.projectName ? 'ml-4px font-mono text-12px' : 'font-mono'}>{p.projectId}</span>
                 <span class="ml-4px">×{formatCount(p.count)}</span>
               </NTag>
             </span>

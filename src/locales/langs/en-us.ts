@@ -1693,10 +1693,16 @@ const local: App.I18n.Schema = {
         projects: {
           title: 'Project Costs (Cost Descending)',
           projectId: 'Project ID',
+          projectName: 'Project Name',
           cost: 'Cost',
           pricing: 'Pricing',
           allUnpriced: 'All Unpriced',
           priced: 'Priced'
+        },
+        /** Keyword filter for project cost table (#144: project name contains) */
+        filter: {
+          keyword: 'Keyword',
+          keywordPlaceholder: 'Project name contains'
         },
         drawer: {
           detailTitle: 'Project Cost Drill-down',
@@ -2239,8 +2245,8 @@ const local: App.I18n.Schema = {
           runTypePlaceholder: 'All (generate + fix)',
           version: 'Platform Version',
           versionPlaceholder: 'Exact version match',
-          projectId: 'Project ID',
-          projectIdPlaceholder: 'Project ID (errors only)',
+          projectId: 'Project',
+          projectIdPlaceholder: 'Select project (searchable, errors only)',
           runKind: 'Record Kind',
           runKindPlaceholder: 'All (errors only)'
         },

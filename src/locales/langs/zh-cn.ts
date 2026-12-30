@@ -1689,10 +1689,16 @@ const local: App.I18n.Schema = {
         projects: {
           title: '项目成本（成本降序）',
           projectId: '项目 ID',
+          projectName: '项目名',
           cost: '成本',
           pricing: '配价状态',
           allUnpriced: '全未配价',
           priced: '已配价'
+        },
+        /** 项目成本表关键字筛选（#144：项目名包含匹配） */
+        filter: {
+          keyword: '关键字',
+          keywordPlaceholder: '项目名包含匹配'
         },
         drawer: {
           detailTitle: '项目成本下钻',
@@ -2237,8 +2243,8 @@ const local: App.I18n.Schema = {
           runTypePlaceholder: '全部（首建＋迭代）',
           version: '平台版本戳',
           versionPlaceholder: '版本戳精确匹配',
-          projectId: '项目 ID',
-          projectIdPlaceholder: '项目 ID（仅错误视图）',
+          projectId: '项目',
+          projectIdPlaceholder: '选择项目（可搜索，仅错误视图）',
           runKind: '记录种类',
           runKindPlaceholder: '全部（仅错误视图）'
         },

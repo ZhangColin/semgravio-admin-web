@@ -2,7 +2,7 @@
  * AI 平台生成过程统计域 mock fixtures（#121 验收——BFF #147 镜像 aiplatform #677/#682/#683）——
  * 字段形状对照 admin :8081 `/v3/api-docs`（BFF 契约测试 AiplatformRunRecordClientContractTest 同源）：
  * - `AiplatformErrorSummaryResponse`（from/to 回显 + rows〔category/count/projects/recovered/
- *   wastedMsApprox/byProject〕+ unclassifiedTopReasons〔tool/reason/count〕）
+ *   wastedMsApprox/byProject〔#144 补 projectName，缺档 null〕〕+ unclassifiedTopReasons〔tool/reason/count〕）
  * - `AiplatformSignalsResponse`（三信号各 triggered/runs/rate——rate 分母 0＝null 不伪装 0）
  * - `AiplatformTimeBreakdownResponse`（四桶 long→JSON string、proportions 0–1、commandByAction
  *   毫秒降序、handbacks）
@@ -21,15 +21,19 @@
 export const WINDOW_FROM = '2026-12-03';
 export const WINDOW_TO = '2026-12-09';
 
-/** 错误下钻项目（errors byProject 首靶——3 行逐场记录含老档）。 */
-export const DRILL_PROJECT_ID = '9677001';
+/** 错误下钻项目（errors byProject 首靶——3 行逐场记录含老档；#144 对齐 project-fixtures）。 */
+export const DRILL_PROJECT_ID = '7392120209100200009';
+export const DRILL_PROJECT_NAME = '教研备课知识库';
 /** 错误下钻次项目（1 行失败留账）。 */
-export const SECOND_PROJECT_ID = '9677002';
+export const SECOND_PROJECT_ID = '7392120209100500010';
+export const SECOND_PROJECT_NAME = '校园社团招新小程序';
+/** 项目档案缺档靶（projectName 为 null——如实降级只显 projectId）。 */
+export const MISSING_PROJECT_ID = '9677099';
 
 /** 查无版本戳——六口空形（不伪装）靶。 */
 export const VERSION_NO_MATCH = 'no-such-version';
 
-/* ---- errors：三类行（总次数降序）＋未归类排前文案两条 ---- */
+/* ---- errors：三类行（总次数降序）＋未归类排前文案两条；#144 byProject 补 projectName ---- */
 export const ERRORS = {
   from: WINDOW_FROM,
   to: WINDOW_TO,
@@ -41,8 +45,8 @@ export const ERRORS = {
       recovered: '29',
       wastedMsApprox: '4600000',
       byProject: [
-        { projectId: DRILL_PROJECT_ID, count: '30' },
-        { projectId: SECOND_PROJECT_ID, count: '10' }
+        { projectId: DRILL_PROJECT_ID, projectName: DRILL_PROJECT_NAME, count: '30' },
+        { projectId: SECOND_PROJECT_ID, projectName: SECOND_PROJECT_NAME, count: '10' }
       ]
     },
     {
@@ -51,7 +55,7 @@ export const ERRORS = {
       projects: 1,
       recovered: '9',
       wastedMsApprox: '900000',
-      byProject: [{ projectId: DRILL_PROJECT_ID, count: '12' }]
+      byProject: [{ projectId: DRILL_PROJECT_ID, projectName: DRILL_PROJECT_NAME, count: '12' }]
     },
     {
       category: 'unclassified',
@@ -59,7 +63,7 @@ export const ERRORS = {
       projects: 1,
       recovered: '0',
       wastedMsApprox: '120000',
-      byProject: [{ projectId: SECOND_PROJECT_ID, count: '5' }]
+      byProject: [{ projectId: SECOND_PROJECT_ID, projectName: SECOND_PROJECT_NAME, count: '5' }]
     }
   ],
   unclassifiedTopReasons: [
@@ -68,7 +72,7 @@ export const ERRORS = {
   ]
 };
 
-/** runType=fix 筛选变体（单行不同数字——参数绑定断言靶）。 */
+/** runType=fix 筛选变体（单行不同数字——参数绑定断言靶；含一个项目缺档 projectName:null 靶）。 */
 export const ERRORS_FIX = {
   from: WINDOW_FROM,
   to: WINDOW_TO,
@@ -76,10 +80,13 @@ export const ERRORS_FIX = {
     {
       category: 'file_not_found',
       count: '6',
-      projects: 1,
+      projects: 2,
       recovered: '6',
       wastedMsApprox: '30000',
-      byProject: [{ projectId: DRILL_PROJECT_ID, count: '6' }]
+      byProject: [
+        { projectId: DRILL_PROJECT_ID, projectName: DRILL_PROJECT_NAME, count: '4' },
+        { projectId: MISSING_PROJECT_ID, projectName: null, count: '2' }
+      ]
     }
   ],
   unclassifiedTopReasons: []
@@ -96,7 +103,7 @@ export const ERRORS_PROJECT_FILTERED = {
       projects: 1,
       recovered: '7',
       wastedMsApprox: '1500000',
-      byProject: [{ projectId: SECOND_PROJECT_ID, count: '10' }]
+      byProject: [{ projectId: SECOND_PROJECT_ID, projectName: SECOND_PROJECT_NAME, count: '10' }]
     }
   ],
   unclassifiedTopReasons: []

@@ -1,6 +1,10 @@
 /**
- * AI 平台生成过程统计域 E2E（#121 验收）——headless Chrome（playwright-core 系统 channel，免下载浏览器）
+ * AI 平台生成过程统计域 E2E（#121 验收；#144 追平）——headless Chrome（playwright-core 系统 channel，免下载浏览器）
  * + page.route 全量 mock（fixtures 派生自 /v3/api-docs，见 support/run-records-fixtures.mjs）。
+ *
+ * #144 追平验收：errors 的 byProject[] 补 projectName 呈现（缺档 null 如实降级只显 projectId）；
+ * 筛选条 projectId 从文本输入改可搜索项目下拉（选项源 GET /aiplatform/projects 远程搜索，
+ * 提交 projectId 精确、清空不传，仅 errors 口携带）。
  *
  * 覆盖验收（#121，BFF #147 镜像 aiplatform #677/#682/#683）：
  * - 菜单叶 340（V30 种子「生成过程统计」，icon carbon:analytics）侧栏可见、路由 /aiplatform/run/records 可达
@@ -21,6 +25,7 @@
 import { chromium } from 'playwright-core';
 import { createHarness, installAiplatformMocks, sleep, waitForMessage } from './support/harness.mjs';
 import * as orderFixtures from './support/order-fixtures.mjs';
+import * as projectFixtures from './support/project-fixtures.mjs';
 import * as runRecordsFixtures from './support/run-records-fixtures.mjs';
 
 const BASE = 'http://localhost:3001';
@@ -54,6 +59,18 @@ async function fillDateRange(page, start, end) {
   await page.keyboard.press('Enter');
 }
 
+/** 可搜索项目下拉：点开 → 输入关键词 → 选目标项（#144；照素材域 pickProject 先例）。 */
+async function pickProject(page, scope, keyword, label) {
+  const select = scope.locator('.n-select').first();
+  await select.click();
+  await sleep(250);
+  const input = scope.locator('input').first();
+  await input.fill(keyword);
+  await sleep(600);
+  await page.locator('.n-base-select-option', { hasText: label }).first().click();
+  await sleep(200);
+}
+
 async function main() {
   try {
     const res = await fetch(BASE);
@@ -69,6 +86,7 @@ async function main() {
 
   const { calls, state } = await installAiplatformMocks(page, {
     order: orderFixtures,
+    project: projectFixtures,
     runRecords: runRecordsFixtures
   });
   const queryOf = call => new URLSearchParams(call?.query ?? '');
@@ -111,6 +129,16 @@ async function main() {
     /\d{4}-\d{2}-\d{2}\s*~\s*\d{4}-\d{2}-\d{2}/.test(windowText),
     `window=${windowText}`
   );
+  // #144 项目下拉（ProjectSelect）挂载即拉项目清单作选项源
+  const mountProjectCall = calls.find(c => c.method === 'GET' && c.path === '/aiplatform/projects');
+  h.check(
+    '项目下拉选项源＝GET /aiplatform/projects（首屏 page=1&size=20）',
+    Boolean(mountProjectCall) &&
+      queryOf(mountProjectCall).get('page') === '1' &&
+      queryOf(mountProjectCall).get('size') === '20' &&
+      queryOf(mountProjectCall).get('keyword') === null,
+    mountProjectCall?.query
+  );
 
   /* ================= 3. 错误类别视图：行五件＋按项目分布＋未归类排前文案 ================= */
   const errorsCard = page.locator(CARDS.errors);
@@ -130,12 +158,24 @@ async function main() {
   );
   const row0Projects = (await errorRows.nth(0).textContent()) ?? '';
   h.check(
-    '首行按项目分布双 tag（9677001 ×30 / 9677002 ×10）且可点击下钻',
-    row0Projects.includes('9677001') &&
+    '首行按项目分布双 tag（教研备课知识库 ×30 / 校园社团招新小程序 ×10）且可点击下钻',
+    row0Projects.includes(runRecordsFixtures.DRILL_PROJECT_NAME) &&
+      row0Projects.includes(runRecordsFixtures.DRILL_PROJECT_ID) &&
       row0Projects.includes('30') &&
-      row0Projects.includes('9677002') &&
+      row0Projects.includes(runRecordsFixtures.SECOND_PROJECT_NAME) &&
+      row0Projects.includes(runRecordsFixtures.SECOND_PROJECT_ID) &&
       row0Projects.includes('10'),
     row0Projects
+  );
+  // #144 byProject tag 补 projectName：项目名 + 项目 ID + 次数同 tag
+  const drillTag = errorsCard.locator('.run-project-tag', { hasText: runRecordsFixtures.DRILL_PROJECT_ID }).first();
+  h.check(
+    'byProject tag 呈现 projectName（.run-project-name＝教研备课知识库）与 projectId 成对',
+    (await drillTag.locator('.run-project-name').count()) === 1 &&
+      (await drillTag.locator('.run-project-name').innerText()).trim() === runRecordsFixtures.DRILL_PROJECT_NAME &&
+      (await drillTag.innerText()).includes(runRecordsFixtures.DRILL_PROJECT_ID) &&
+      (await drillTag.innerText()).includes('30'),
+    await drillTag.innerText()
   );
   const unclassifiedText = (await errorsCard.textContent()) ?? '';
   h.check(
@@ -277,6 +317,23 @@ async function main() {
     fixRowText.includes('目标文件不存在') && fixRowText.includes('6'),
     fixRowText
   );
+  // #144 项目档案缺档行 projectName=null 如实降级：只显 projectId（不渲染空名占位、×2 计数保留）
+  const missingTag = errorsCard.locator('.run-project-tag', { hasText: runRecordsFixtures.MISSING_PROJECT_ID }).first();
+  const missingTagText = (await missingTag.innerText()) ?? '';
+  h.check(
+    'byProject projectName=null 缺档如实降级（只显 projectId＋×2，不渲染 .run-project-name）',
+    missingTagText.includes(runRecordsFixtures.MISSING_PROJECT_ID) &&
+      missingTagText.includes('2') &&
+      (await missingTag.locator('.run-project-name').count()) === 0 &&
+      !missingTagText.includes('null'),
+    missingTagText
+  );
+  h.check(
+    'runType=fix 变体同名项目 projectName 照常呈现（教研备课知识库 ×4）',
+    (await errorsCard.locator('.run-project-tag', { hasText: runRecordsFixtures.DRILL_PROJECT_ID }).innerText()).includes(
+      runRecordsFixtures.DRILL_PROJECT_NAME
+    )
+  );
 
   // 8.4 version 查无 → 六口空形（不伪装口径）
   await page.getByPlaceholder(/版本戳/).fill(runRecordsFixtures.VERSION_NO_MATCH);
@@ -308,9 +365,21 @@ async function main() {
     `query=${resetCall?.query}`
   );
 
-  // 8.6 projectId＋runKind → 仅 errors 携带（其余四口不带）
+  // 8.6 projectId（可搜索项目下拉）＋runKind → 仅 errors 携带（其余四口不带）
   const beforeProject = calls.length;
-  await page.getByPlaceholder(/项目 ID/).fill(runRecordsFixtures.SECOND_PROJECT_ID);
+  const projectItem = page.locator('.n-form-item').filter({ hasText: '项目' }).first();
+  await pickProject(page, projectItem, '社团', runRecordsFixtures.SECOND_PROJECT_NAME);
+  const projectSearchCall = calls.filter(c => c.method === 'GET' && c.path === '/aiplatform/projects').at(-1);
+  h.check(
+    '项目下拉远程搜索走 GET /aiplatform/projects?keyword=社团',
+    Boolean(projectSearchCall) && queryOf(projectSearchCall).get('keyword') === '社团',
+    projectSearchCall?.query
+  );
+  h.check(
+    '项目下拉选中后回显项目名（校园社团招新小程序）',
+    ((await projectItem.locator('.n-base-selection').innerText()) ?? '').includes(runRecordsFixtures.SECOND_PROJECT_NAME),
+    (await projectItem.locator('.n-base-selection').innerText()) ?? ''
+  );
   await page.locator('.run-kind-select').click();
   await page.locator('.n-base-select-option', { hasText: '失败留账' }).click();
   await page.getByRole('button', { name: /搜\s*索/ }).click();
@@ -319,12 +388,36 @@ async function main() {
   const errorsCall = projectCalls.find(c => c.path === '/aiplatform/run-records/errors');
   const others = projectCalls.filter(c => c.path !== '/aiplatform/run-records/errors');
   h.check(
-    'projectId＋runKind=8 仅 errors 口携带（其余四口不带）',
+    'projectId（精确）＋runKind=8 仅 errors 口携带（其余四口不带）',
     Boolean(errorsCall) &&
       queryOf(errorsCall).get('projectId') === runRecordsFixtures.SECOND_PROJECT_ID &&
       queryOf(errorsCall).get('runKind') === '8' &&
       others.every(c => queryOf(c).get('projectId') === null && queryOf(c).get('runKind') === null),
     `errors=${errorsCall?.query}, others=${JSON.stringify(others.map(c => c.query))}`
+  );
+  h.check(
+    'projectId＋runKind 筛选后 errors 返回变体（项目名照常呈现）',
+    ((await errorsCard.locator('tbody tr').first().textContent()) ?? '').includes(runRecordsFixtures.SECOND_PROJECT_NAME),
+    (await errorsCard.textContent()) ?? ''
+  );
+
+  // 8.7 清空项目下拉 → 搜索不带 projectId（清空不传；runKind 保留）
+  const beforeClearProject = calls.length;
+  const projectSelection = projectItem.locator('.n-base-selection').first();
+  await projectSelection.hover();
+  await projectSelection.locator('.n-base-clear').click({ force: true });
+  await sleep(300);
+  await page.getByRole('button', { name: /搜\s*索/ }).click();
+  await sleep(600);
+  const clearedErrorsCall = calls
+    .slice(beforeClearProject)
+    .find(c => c.method === 'GET' && c.path === '/aiplatform/run-records/errors');
+  h.check(
+    '项目下拉清空后搜索不带 projectId（清空不传；runKind=8 保留）',
+    Boolean(clearedErrorsCall) &&
+      queryOf(clearedErrorsCall).get('projectId') === null &&
+      queryOf(clearedErrorsCall).get('runKind') === '8',
+    clearedErrorsCall?.query
   );
 
   /* ================= 9. 逐场下钻抽屉（byProject 点击 → 分页表＋stats 摘要＋老档如实） ================= */
@@ -358,7 +451,7 @@ async function main() {
   );
   const drillCalls = calls.filter(c => c.path.startsWith('/aiplatform/run-records/projects/'));
   h.check(
-    '下钻 GET /projects/9677001（page=1、size 缺省）且分页 total 3',
+    '下钻 GET /projects/{DRILL_PROJECT_ID}（page=1、size 缺省）且分页 total 3',
     drillCalls.length === 1 &&
       drillCalls[0].path.endsWith(`/projects/${runRecordsFixtures.DRILL_PROJECT_ID}`) &&
       queryOf(drillCalls[0]).get('page') === '1' &&

@@ -4,13 +4,16 @@
  * - `from`/`to`：统计窗口 **yyyy-MM-dd 闭区间**、可清空——清空＝缺省（服务端近 7 天，
  *   回执回显生效窗口）；区别于知识观测的 Instant UTC 闭区间（本域是本地日期口径）。
  * - `runType` / `version`：取自 stats 的筛选键（generate 首建 / fix 迭代；版本戳精确匹配）。
- * - `projectId` / `runKind`：**仅错误类别视图消费**（errors 口专属参数——其余四口不带）。
+ * - `projectId` / `runKind`：**仅错误类别视图消费**（errors 口专属参数——其余四口不带）；
+ *   #144 projectId 改可搜索项目下拉（选项源项目清单 `GET /projects` 远程搜索，提交 projectId 精确、
+ *   清空不传；无 project:read 时由 ProjectSelect 降级手输，不绕开读码门控）。
  */
 import { reactive } from 'vue';
 import dayjs from 'dayjs';
 import { NButton, NDatePicker, NForm, NFormItemGi, NGrid, NInput, NSelect } from 'naive-ui';
 import { RUN_RECORD_KIND_RECORD, RUN_RECORD_RUN_TYPE_RECORD } from '@/constants/aiplatform';
 import { $t } from '@/locales';
+import ProjectSelect from '../../modules/project-select.vue';
 
 defineOptions({ name: 'AiplatformRunRecordsSearch' });
 
@@ -46,7 +49,9 @@ function buildFilter(): Api.Aiplatform.RunRecordsErrorParams {
   }
   if (model.runType) filter.runType = model.runType;
   if (model.version?.trim()) filter.version = model.version.trim();
-  if (model.projectId?.trim()) filter.projectId = model.projectId.trim();
+  // 可搜索下拉选中即精确 id；无 project:read 降级手输时按原口径 trim（清空＝null 不传）
+  const projectId = model.projectId?.trim();
+  if (projectId) filter.projectId = projectId;
   if (model.runKind != null) filter.runKind = model.runKind;
   return filter;
 }
@@ -90,11 +95,9 @@ function handleReset() {
           />
         </NFormItemGi>
         <NFormItemGi span="1" :label="$t('page.aiplatform.runRecords.filter.projectId')" path="projectId">
-          <NInput
+          <ProjectSelect
             v-model:value="model.projectId"
             :placeholder="$t('page.aiplatform.runRecords.filter.projectIdPlaceholder')"
-            clearable
-            @keyup.enter="handleSubmit"
           />
         </NFormItemGi>
         <NFormItemGi span="1" :label="$t('page.aiplatform.runRecords.filter.runKind')" path="runKind">

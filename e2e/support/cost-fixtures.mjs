@@ -1,11 +1,11 @@
 /**
- * 成本域 E2E mock fixtures（#61/#64/#109/#115/#130）——字段形状派生自 admin :8081 `/v3/api-docs`：
+ * 成本域 E2E mock fixtures（#61/#64/#109/#115/#130/#144）——字段形状派生自 admin :8081 `/v3/api-docs`：
  * - `AiplatformCostOverviewResponse`（from/to 回显 + total 五档 + cost 币种桶 + byModel + byAgentKind
  *   + byBillingItem 按计费项聚合 + byModelCost 分模型金额按带拆 + byBucket 成本观测切片桶）
  * - `AiplatformUnpricedUsageResponse`（items 元素 `UnpricedTier`【#130 八件】：provider/model/
  *   billingItem/billingItemName/meteringUnit/band/bandName/quantity）
- * - `AiplatformProjectCostResponse`（清单行：projectId/total 五档/cost 币种桶/allUnpriced/byBucket
- *   ——#130 字段不变，无 byBillingItem）
+ * - `AiplatformProjectCostResponse`（清单行：projectId/projectName/total 五档/cost 币种桶/allUnpriced/byBucket
+ *   ——#144 补 projectName〔项目档案缺档为 null〕；#130 无 byBillingItem）
  * - `AiplatformProjectCostDetailResponse`（下钻：+ unpriced 计费项清单【#130 八件，含 quantity】+
  *   byModel + byAgentKind + byBillingItem；不含 byBucket）
  *
@@ -155,10 +155,13 @@ export const UNPRICED_ROWS = [
  * 项目成本清单（12 行 = 两页 @size10；行序即服务端成本降序——全未配价排后）。
  * cost 币种桶随行：教研 USD 12.34（下钻同值锚定）、智能排课双币种（多桶降序断言）、
  * 校园 `{}`（零用量——与下钻 ZERO_DETAIL 叙事一致）、全未配价行 `{}`（空对象断言）。
+ * #144 projectName 对齐 project-fixtures（前 10 行按 id 回查项目档案现名）；末两行
+ * （7392120209090000002／7392120209089500001）项目档案缺档——projectName 为 null 的如实呈现靶。
  */
 export const PROJECT_COST_ROWS = [
   {
     projectId: '7392120209100200009',
+    projectName: '教研备课知识库',
     total: { input: 600000, output: 500000, cacheRead: 250000, cacheWrite: 70000, reasoning: 150000 },
     cost: { USD: 12.34 },
     allUnpriced: false,
@@ -180,6 +183,7 @@ export const PROJECT_COST_ROWS = [
   },
   {
     projectId: '7392120209100500010',
+    projectName: '校园社团招新小程序',
     total: { input: 400000, output: 320000, cacheRead: 140000, cacheWrite: 40000, reasoning: 90000 },
     cost: {},
     allUnpriced: false,
@@ -194,6 +198,7 @@ export const PROJECT_COST_ROWS = [
   },
   {
     projectId: '7392120209101200012',
+    projectName: '智能排课助手',
     total: { input: 150000, output: 120000, cacheRead: 40000, cacheWrite: 9000, reasoning: 20000 },
     cost: { CNY: 208.5, USD: 1.05 },
     allUnpriced: false,
@@ -215,6 +220,7 @@ export const PROJECT_COST_ROWS = [
   {
     // 缺桶样本 A：未翻转项目，仅获客成本桶（用户费用桶不出现）
     projectId: '7392120209100800011',
+    projectName: '幼儿绘本共读机器人',
     total: { input: 50000, output: 30000, cacheRead: 12000, cacheWrite: 3000, reasoning: 6000 },
     cost: { CNY: 30.4 },
     allUnpriced: false,
@@ -230,6 +236,7 @@ export const PROJECT_COST_ROWS = [
   {
     // 缺桶样本 B：窗口落在支付翻转后，仅用户费用桶（获客成本桶不出现）
     projectId: '7392120209092800008',
+    projectName: '家校沟通助手',
     total: { input: 20000, output: 15000, cacheRead: 5000, cacheWrite: 1000, reasoning: 2000 },
     cost: { CNY: 22.1 },
     allUnpriced: false,
@@ -245,6 +252,7 @@ export const PROJECT_COST_ROWS = [
   {
     // 桶级未配价混合样本：获客成本桶 cost 空对象（显「未配价」）、用户费用桶已配价
     projectId: '7392120209092500007',
+    projectName: '口算天天练',
     total: { input: 18000, output: 14000, cacheRead: 4000, cacheWrite: 900, reasoning: 1800 },
     cost: { CNY: 18.9 },
     allUnpriced: false,
@@ -266,6 +274,7 @@ export const PROJECT_COST_ROWS = [
   {
     // 直读 bucketName 探针 + string 五档求和探针（防止端侧硬编码映射或字符串拼接）
     projectId: '7392120209092000006',
+    projectName: '英语晨读陪练',
     total: { input: '12000', output: '9000', cacheRead: '3000', cacheWrite: '700', reasoning: '1200' },
     cost: { CNY: 15.2 },
     allUnpriced: false,
@@ -280,6 +289,7 @@ export const PROJECT_COST_ROWS = [
   },
   {
     projectId: '7392120209091500005',
+    projectName: '实验报告批改助手',
     total: { input: 9000, output: 6000, cacheRead: 2000, cacheWrite: 500, reasoning: 900 },
     cost: { CNY: 11.8 },
     allUnpriced: false,
@@ -294,6 +304,7 @@ export const PROJECT_COST_ROWS = [
   },
   {
     projectId: '7392120209091000004',
+    projectName: '班会课素材生成器',
     total: { input: 6000, output: 4000, cacheRead: 1500, cacheWrite: 300, reasoning: 600 },
     cost: { CNY: 9.6 },
     allUnpriced: false,
@@ -308,6 +319,7 @@ export const PROJECT_COST_ROWS = [
   },
   {
     projectId: '7392120209090500003',
+    projectName: '错题本同步工具',
     total: { input: 4000, output: 2500, cacheRead: 800, cacheWrite: 200, reasoning: 400 },
     cost: { CNY: 7.3 },
     allUnpriced: false,
@@ -322,6 +334,7 @@ export const PROJECT_COST_ROWS = [
   },
   {
     projectId: '7392120209090000002',
+    projectName: null,
     total: { input: 2000, output: 1200, cacheRead: 400, cacheWrite: 100, reasoning: 200 },
     cost: { CNY: 5.1 },
     allUnpriced: false,
@@ -337,6 +350,7 @@ export const PROJECT_COST_ROWS = [
   // 全未配价行（有用量但无任何已配价分量——成本标量缺失排后 + allUnpriced=true 标注 + cost 空对象）
   {
     projectId: '7392120209089500001',
+    projectName: null,
     total: { input: 1000, output: 800, cacheRead: 300, cacheWrite: 80, reasoning: 150 },
     cost: {},
     allUnpriced: true,

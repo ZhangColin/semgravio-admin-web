@@ -1903,10 +1903,16 @@ declare namespace App {
             projects: {
               title: string;
               projectId: string;
+              projectName: string;
               cost: string;
               pricing: string;
               allUnpriced: string;
               priced: string;
+            };
+            /** Keyword filter for project cost table (#144) */
+            filter: {
+              keyword: string;
+              keywordPlaceholder: string;
             };
             drawer: {
               detailTitle: string;
